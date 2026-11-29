@@ -11,6 +11,7 @@ import { Delta } from "@/app/components/num/Delta";
 import { DELTA_ARROW, DELTA_CLASS, DELTA_WORD, deltaDir, pctChange } from "@/lib/format/delta";
 import type { ScenarioCalc } from "@/lib/market/scenario-calc";
 import { burdenOf, scenarioWon } from "@/lib/market/scenario-conclusion";
+import { FooterNote } from "@/app/components/FooterNote";
 
 type BaselineLite = { regionName: string; period: string; avgSaleLabel: string };
 
@@ -157,7 +158,7 @@ export function ScenarioDetails({
           <div className="flex-1 t-body text-text-1">{aiComment}</div>
           <span className="shrink-0 rounded border border-line px-1.5 py-px t-caption font-bold text-text-3">계산 요약</span>
         </div>
-        <div className="t-caption text-text-3">본 분석은 참고용이며 투자 판단의 책임은 이용자에게 있습니다.</div>
+        <FooterNote as="div" className="t-caption text-text-3">본 분석은 참고용이며 투자 판단의 책임은 이용자에게 있습니다.</FooterNote>
       </div>
     </div>
   );

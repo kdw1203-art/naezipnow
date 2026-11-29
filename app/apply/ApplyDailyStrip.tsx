@@ -1,6 +1,7 @@
 import { buildApplyCalendar } from "@/lib/applyhome/calendar";
 import { listRecentCompetition } from "@/lib/applyhome/store";
 import { houseTypeLabel } from "@/lib/applyhome/normalize";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
    [994 · D4] 오늘의 청약 — 매일 적재된 저장소에서 서버가 그린다.
@@ -103,7 +104,7 @@ export async function ApplyDailyStrip() {
             ))}
           </ul>
         )}
-        {basis && <p className="t-caption text-text-3">{basis} · 출처 청약홈(한국부동산원)</p>}
+        {basis && <FooterNote as="p" className="t-caption text-text-3">{basis} · 출처 청약홈(한국부동산원)</FooterNote>}
       </div>
     </section>
   );

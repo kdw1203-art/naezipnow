@@ -25,6 +25,7 @@ import { TimingOverlayChart } from "./TimingOverlayChart";
 import { pickRegionByAnyName } from "@/lib/regions/param";
 import { regionActionLinks, timingConclusion } from "@/lib/market/region-conclusion";
 import { RegionActionCard, RegionPrimaryBar, VerdictCard } from "./region-verdict";
+import { FooterNote } from "@/app/components/FooterNote";
 
 
 /**
@@ -331,12 +332,12 @@ export function TimingClient({
                     ariaLabel={`${selected.label} 매매가격지수${volume.length > 0 ? "와 월별 매매 거래량" : ""}`}
                   />
                   {trend && <p className="t-sub text-text-1">{trend.detail}</p>}
-                  <p className="t-caption text-text-3">
+                  <FooterNote as="p" className="t-caption text-text-3">
                     {trend ? `한국부동산원 ${weekly ? "주간" : "월간"} 아파트 매매가격지수 · 기준 시점 = 100` : ""}
                     {trend && volume.length > 0 ? " · " : ""}
                     {volume.length > 0 ? "국토교통부 실거래 신고 건수 · 가장 진한 막대 = 최다 거래월" : ""}
                     {nowYm && volume.some((v) => v.month >= nowYm) ? " · 마지막 칸은 진행 중인 달" : ""}
-                  </p>
+                  </FooterNote>
                 </>
               ) : (
                 /* [1026] 빈 상태 — 회색 견본(선 + 막대 윤곽) + 한 문장 */
@@ -439,11 +440,11 @@ export function TimingClient({
                         </div>
                       )}
                     </div>
-                    <p className="t-caption mt-auto text-text-3">
+                    <FooterNote as="p" className="t-caption mt-auto text-text-3">
                       {openUntil
                         ? `${openWords}은 신고 기한 전(계약 후 30일 · ${openUntil}까지)이라 실제보다 적음 · 등락은 신고가 끝난 달끼리 비교`
                         : "모든 달이 신고 기한(계약 후 30일)을 지난 값"}
-                    </p>
+                    </FooterNote>
                   </>
                 ) : (
                   <p className="t-sub text-text-3">월별 거래량 집계 아직 없음</p>

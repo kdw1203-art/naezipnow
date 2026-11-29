@@ -85,7 +85,8 @@ test("단지 화면 — 결과 요약 · 다요인 분석은 렌더에서 빠지
   assert.match(view, /import type \{ ComplexInsight \} from "@\/lib\/complex\/insight";/);
   assert.match(view, /<section aria-label="이 단지 결과 요약" className="mt-4 rounded-2xl border border-line bg-surface p-4 max-md:mt-3 max-md:p-3\.5">/);
   assert.match(view, /이 단지 AI 종합 진단 받기 ›/);
-  assert.match(view, /<p className="mt-1\.5 t-caption text-text-3">참고용 요약 · 투자 권유 아님<\/p>/);
+  /* [1213] 고지 줄은 푸터 "이 화면의 기준 · 출처"로(FooterNote · 푸터 없으면 제자리 p) — 문구는 그대로 */
+  assert.match(view, /<FooterNote as="p" className="mt-1\.5 t-caption text-text-3">참고용 요약 · 투자 권유 아님<\/FooterNote>/);
   assert.match(view, /<SignalBoard report=\{signals\} idPrefix="complex" className="mt-3 rise-in-1" \/>/);
 });
 

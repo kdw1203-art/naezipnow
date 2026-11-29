@@ -17,6 +17,7 @@ import { seoAlternates } from "@/lib/seo/alternates";
 import { logger } from "@/lib/log";
 import { BandComplexTable, type BandComplexWire } from "./BandComplexTable";
 import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
    지역 × 구간 실거래 랜딩 — /tx/[region]/[kind]/[band]
@@ -241,9 +242,9 @@ export default async function TxBandPage({ params }: { params: Promise<Params> }
         )}
       </section>
 
-      <p className="mb-2 t-caption text-text-3">
+      <FooterNote as="p" className="mb-2 t-caption text-text-3">
         평균·중앙값은 이 구간에 신고된 거래만의 값 · 특정 단지의 현재 가격이 아님 · 전용면적 기준 · 최근 달 건수는 신고 시차로 더 늘 수 있음
-      </p>
+      </FooterNote>
       {/* [1015 · 규칙 G] 페이지 끝 광고 1 */}
       <AdZone placement="page_bottom" seed={6} plan={null} className="mt-6 max-md:mt-4" />
       </div>
@@ -292,9 +293,9 @@ export default async function TxBandPage({ params }: { params: Promise<Params> }
             다른 지역 <span aria-hidden="true" className="text-text-3">›</span>
           </Link>
         </nav>
-        <p className="px-1 t-caption leading-[1.6] text-text-3">
+        <FooterNote as="p" className="px-1 t-caption leading-[1.6] text-text-3">
           출처 · 국토교통부 실거래가 공개시스템 신고분(해제 신고분 제외){range ? ` · ${range}` : ""}
-        </p>
+        </FooterNote>
         <AdZone placement="sidebar" seed={2} plan={null} className="hidden lg:block" />
       </aside>
       </div>

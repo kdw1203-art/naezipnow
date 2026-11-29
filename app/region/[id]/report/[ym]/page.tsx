@@ -21,6 +21,7 @@ import { seoAlternates } from "@/lib/seo/alternates";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
 import { logger } from "@/lib/log";
 import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
    [#79] 월간 지역 리포트 — /region/[id]/report/2026-07
@@ -302,9 +303,9 @@ export default async function RegionMonthlyReportPage({
             </table>
           </HScroll>
           </div>
-          <p className="t-caption mt-1.5 px-1 text-text-3">
+          <FooterNote as="p" className="t-caption mt-1.5 px-1 text-text-3">
             국토교통부 실거래 신고 기준(취소 신고 제외) · 신고 기한이 계약 후 30일이라 이후 추가·정정될 수 있음
-          </p>
+          </FooterNote>
         </section>
       )}
 

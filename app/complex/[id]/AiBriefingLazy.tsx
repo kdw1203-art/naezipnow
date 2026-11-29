@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import nextDynamic from "next/dynamic";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* [1008 · Q] AI 예습 브리핑 — 버튼을 누를 때 본체를 받는다(번들 상쇄).
    왜: /complex/[id] 첫 로드 JS 가 479/480KB 인데 이번 판에 "호가 점검" 입구(AskingCheckToggle +
@@ -31,9 +32,9 @@ function BriefingShell({ busy, onStart, aptName }: { busy: boolean; onStart?: ()
           {busy ? "브리핑 만드는 중…" : "브리핑 받기"}
         </button>
       </div>
-      <p className="t-caption text-text-3">
+      <FooterNote as="p" className="t-caption text-text-3">
         공개 데이터 기반 참고용이며, 투자 판단의 책임은 이용자 본인에게 있습니다.
-      </p>
+      </FooterNote>
     </section>
   );
 }

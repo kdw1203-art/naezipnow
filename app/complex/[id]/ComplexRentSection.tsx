@@ -6,6 +6,7 @@ import { hubRanges, ymLongKo, ymShortDot } from "@/lib/complex/hub-price";
 import { ScrubLineLazy } from "@/app/components/viz/ScrubLineLazy";
 import { ExplainLazy as Explain } from "./ExplainLazy";
 import { jeonseRatioTrend, ratioTrendLine, type RatioPoint } from "@/lib/complex/jeonse-ratio-trend";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* [#94 잔여] 단지 전월세 이력 — 지역 페이지 전월세 탭(1회차)의 단지 버전.
    market_transactions(rent) 를 (region_name, complex_name) 등치로 읽어
@@ -225,7 +226,7 @@ export function RentView({
         </table>
       </div>
       {/* [1029 · 6] 낱말 꼴 각주 · [1107] 주의 세 가지(신고 지연 · 갱신 혼합 · 면적 미가중)는 제목 옆 ⓘ 풀이가 이미 말한다 — 각주는 출처 · 가장 큰 주의 하나 */}
-      <p className="t-caption mt-1.5 px-1 text-text-3">출처 국토교통부 전월세 신고 · 최근 1~2개월은 적게 잡힐 수 있음</p>
+      <FooterNote as="p" className="t-caption mt-1.5 px-1 text-text-3">출처 국토교통부 전월세 신고 · 최근 1~2개월은 적게 잡힐 수 있음</FooterNote>
     </section>
   );
 }

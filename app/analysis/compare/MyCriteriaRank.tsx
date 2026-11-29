@@ -21,6 +21,7 @@ import {
 } from "@/lib/compare/my-criteria";
 import { Segmented } from "@/app/components/ui/Segmented";
 import { TweenNumber } from "@/app/components/motion/TweenNumber";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* [1008 · Q] 후보 비교 "내 기준" 순위 — 결정 순간의 도구. 위 비교표에 **이미 있는 값**만 쓰고
    (추가 조회 없음), 기준마다 중요도(중요 ×2 · 보통 ×1 · 안 봄)를 고르면 담은 후보 사이의
@@ -148,10 +149,10 @@ export function MyCriteriaRank({ items }: { items: CriteriaInput[] }) {
           </ol>
         </>
       )}
-      <p className="t-caption text-text-3">
+      <FooterNote as="p" className="t-caption text-text-3">
         점수는 담은 후보들 사이의 상대 위치(기준마다 가장 앞선 값 100 · 가장 뒤진 값 0)를 중요도로 평균한 값이에요.
         좋고 나쁨의 판정이 아니고, 중요도는 이 기기에만 저장돼요.
-      </p>
+      </FooterNote>
     </section>
   );
 }

@@ -53,6 +53,7 @@ import { SigFigure, ToolSignature } from "./tool-signature";
 import { isFrameTool } from "./frame-tools";
 import type { Ctx, Footnote, Insight, PickedLite, RunResult, Similar } from "./workbench-types";
 import { SignalBoard } from "@/app/components/signals/SignalBoard";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
    [1008 · W] AI 분석 결과 화면 — 처음 온 사람이 5초 안에 "무엇을 봐야 하는지" 알게.
@@ -227,9 +228,9 @@ function ContractCard({ contract }: { contract: ContractCheck }) {
           ))}
         </ul>
       </div>
-      <p className="t-caption text-text-3">
+      <FooterNote as="p" className="t-caption text-text-3">
         일반 정보(법률 자문 아님). 전입신고·확정일자의 효력은 주택임대차보호법 제3조(대항력)·제3조의2(우선변제)에 따른다.
-      </p>
+      </FooterNote>
     </SigFigure>
   );
 }
@@ -612,10 +613,10 @@ function PriceFlowCard({
               아니에요. 규칙은 &lsquo;읽는 법&rsquo;에 있어요.
             </p>
           )}
-          <p className="t-caption text-text-3 break-words">
+          <FooterNote as="p" className="t-caption text-text-3 break-words">
             출처 국토교통부 실거래(신고) · {range}
             {months.length < 12 ? ` · 모인 자료 ${months.length}개월치` : ""} · 최근 1~2개월은 신고 중이라 덜 잡혔을 수 있어요
-          </p>
+          </FooterNote>
         </>
       ) : (
         <p className="rounded-lg bg-bg px-3 py-3 t-sub text-text-2">
@@ -1128,7 +1129,7 @@ export function ResultView({
       {!running && external && result?.markdown && (
         <Card title="AI 해설" sub="[AI 서술] · 외부 AI 모델이 쓴 문장" id="ai-narrative">
           <MdLite text={result.markdown} />
-          <p className="t-caption text-text-3">숫자의 기준은 위 결과 요약·데이터 출처 · AI 문장은 틀릴 수 있음</p>
+          <FooterNote as="p" className="t-caption text-text-3">숫자의 기준은 위 결과 요약·데이터 출처 · AI 문장은 틀릴 수 있음</FooterNote>
         </Card>
       )}
       {!running && result?.ok && result.askedLlm && !external && (

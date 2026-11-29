@@ -7,6 +7,7 @@ import type { Verdict, VerdictDisplay, VerdictTile } from "@/lib/ai/verdict";
 import { Won } from "@/app/components/num/Won";
 import { Delta } from "@/app/components/num/Delta";
 import { evidenceSources, metricDisplay, tileCaption, tileDisplay, tilesBesideMetric, verdictSources } from "./verdict-display";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
    [993] 판단 카드 → [1008 · W] **결과 요약** — AI 분석의 결과값을 한 형식으로.
@@ -243,9 +244,9 @@ export function VerdictCard({
       )}
       {/* ⑤ 출처·기준 한 줄 — 칸마다 되풀이하던 출처를 여기 모은다 */}
       {!compact && !fold && (
-        <p className="t-caption text-text-3 break-words">
+        <FooterNote as="p" className="t-caption text-text-3 break-words">
           {sources ? `출처 ${sources} · ` : ""}공공데이터 자동 계산{asOf ? ` · 기준 ${asOf}` : ""}
-        </p>
+        </FooterNote>
       )}
 
       {!compact && !bare && !fold && (verdict.evidence.length > 0 || extraChips) && (

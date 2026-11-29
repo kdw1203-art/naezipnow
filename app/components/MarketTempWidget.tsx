@@ -8,6 +8,7 @@ import {
   listRegionTemperatureHistory,
 } from "@/lib/market/temperature-archive";
 import { logger } from "@/lib/log";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ------------------------------------------------------------------
    최적화 27·33 — 이 위젯의 조회를 두 겹으로 접는다.
@@ -226,9 +227,9 @@ export async function MarketTempWidget({ className }: { className?: string }) {
           );
         })}
       </div>
-      <p className="t-caption leading-relaxed text-text-3">
+      <FooterNote as="p" className="t-caption leading-relaxed text-text-3">
         실거래 지수 모멘텀 + 거래량 추이 기반 주간 산출 · 투자 권유 아님
-      </p>
+      </FooterNote>
     </div>
   );
 }

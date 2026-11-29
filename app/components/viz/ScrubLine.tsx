@@ -14,6 +14,7 @@ import {
 } from "@/lib/format/delta";
 import { layoutScrub, nearestValued, rangeStart, rangeUsable, stepValued, yForValue } from "@/lib/viz/scrub-geometry";
 import { Segmented } from "@/app/components/ui/Segmented";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* [1009] 손가락으로 훑는 추세선 — 토스증권의 "누르고 끌면 그 시점 값" + 네이버 부동산의 기간 탭.
  *
@@ -466,7 +467,8 @@ export function ScrubLine({
       <p className="sr-only" aria-live="polite">
         {announce}
       </p>
-      {footnote && <p className="scrub-foot t-caption text-text-3 break-words">{footnote}</p>}
+      {/* [1213] 각주는 푸터 "이 화면의 기준 · 출처"로 */}
+      {footnote && <FooterNote as="p" className="scrub-foot t-caption text-text-3 break-words">{footnote}</FooterNote>}
     </div>
   );
 }

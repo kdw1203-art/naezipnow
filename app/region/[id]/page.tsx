@@ -939,7 +939,7 @@ export default async function RegionHubPage({
           <FooterNote label="단지별 현황">국토부 실거래가 기반 · 매물 호가 아님</FooterNote>
         </div>
         {complexSummaries.length > 0 && complexR.ok && (
-          <p className="m-0 mt-1 t-caption text-text-3">최근 거래순 · 오른쪽 가격은 가장 최근 신고 1건</p>
+          <FooterNote as="p" className="m-0 mt-1 t-caption text-text-3">최근 거래순 · 오른쪽 가격은 가장 최근 신고 1건</FooterNote>
         )}
         <ExpandableComplexRows
           canExpand={complexSummaries.length > 12}

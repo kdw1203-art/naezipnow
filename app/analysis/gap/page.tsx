@@ -19,6 +19,7 @@ import { Explain } from "@/app/components/explain/Explain";
 import { OTHER_SIDO_LABEL, sidoOfRegionName } from "@/lib/market/sido-group";
 import { GAP_HOW, type Row } from "./RankTable";
 import { GapScreener } from "./GapScreener";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* [1021 · 지역 시세 gap] 시안(mock8/gap)대로 — 네이비/히스토그램 히어로(ToolHero)·상위 15/하위 10·시도별 세 표 대신
    머리(아이콘 칩·제목·사실 한 줄 | 오른쪽 "N곳" 칩) → 조건 패널(당시 280px 왼쪽 열 — [1026] 오른쪽 레일 340) + 타일 4칸 + 결과 표(GapScreener).
@@ -172,9 +173,9 @@ export default async function GapScreenerPage() {
           )}
           <GapScreener rows={rows} median={median} yieldFailed={yieldFailed} />
           {/* 출처 줄 — 표 바로 아래(시안). 문구는 그대로 */}
-          <p className="mt-2 t-caption text-text-3">
+          <FooterNote as="p" className="mt-2 t-caption text-text-3">
             출처 한국부동산원(REB) 공표 지역 통계 · 지역·출처별 공표 주기 기준(각 행의 기준 열) · 공표 통계의 산술 정리이며 투자 권유가 아님 · 판단과 책임은 이용자에게 있음
-          </p>
+          </FooterNote>
         </div>
       )}
 

@@ -9,6 +9,7 @@ import { groupBySido, sidoOfMarketRegionName } from "@/lib/market/sido-group";
 import { DongHubGroups, type DongHubRegionWire, type DongHubSidoWire } from "./DongHubGroups";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
+import { FooterNote } from "@/app/components/FooterNote";
 
 export const revalidate = 86_400;
 /* 지역 214곳 × RPC 1회 — 콜드 첫 렌더가 길 수 있다 */
@@ -65,9 +66,9 @@ export default async function DongHubPage() {
         <h2 className="sr-only">시/도별 동 목록</h2>
         <DongHubGroups groups={sidoGroups} />
       </section>
-      <p className="mt-4 t-caption text-text-3">
+      <FooterNote as="p" className="mt-4 t-caption text-text-3">
         동은 지번 주소의 읍·면·동 토큰으로 가른 값 · 지역당 거래 많은 동 20곳까지 · 건수는 최근 6개월 매매 신고(해제 제외) · 지역 이름을 누르면 그 지역의 동 전체 · 집계 내집나우
-      </p>
+      </FooterNote>
       <AdZone placement="page_bottom" seed={5} plan={null} className="mt-6 max-md:mt-4" />
     </PageShell>
   );

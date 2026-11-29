@@ -45,6 +45,7 @@ import {
   type LoanRegion,
   type Ownership,
 } from "@/lib/finance/loan-rules";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* [1052 · 번들] 최대 대출 계산식 카드 — 따로 받는 청크. 서버 렌더는 그대로(가격이 주소에 있으면 첫 HTML 에 카드가 있다) */
 const LoanRuleCard = nextDynamic(() => import("./LoanRuleCard").then((m) => m.LoanRuleCard), {
@@ -921,11 +922,11 @@ export function CalculatorClient({ mortgage, after }: { mortgage: MortgageRatesP
                       </div>
                     );
                   })}
-                  <div className="mt-2 t-caption text-text-3">
+                  <FooterNote as="div" className="mt-2 t-caption text-text-3">
                     출처 · {mortgage.source}
                     {mortgage.asOf ? ` · 공시 기준월 ${mortgage.asOf}` : ""} · 월 원리금은 대출 {manwonText(loan)} ·{" "}
                     {effectiveYears}년 원리금균등 기준 참고 계산 · 실제 조건은 은행 심사
-                  </div>
+                  </FooterNote>
                 </div>
               ) : (
                 /* [1084] 큰 그림 + 채운 파랑 외부 단추의 빈 상태가 결과 열의 주인공이었다(운영 실측) — 사실 두 줄 + 글자 링크로 낮춘다 */

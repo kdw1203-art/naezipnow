@@ -31,20 +31,20 @@ function Tile({
   basis?: string;
   foot?: string | null;
 }) {
+  /* [1213 · 간결하게] 소유자 2026-11-29 "주석 · 참조는 푸터로 · 수치는 더 심플하게" — 칸에는 이름 · 숫자 · 등락만.
+     칸마다 붙던 ⓘ(용어 설명) · 발 줄(기준 달 · 계약분 · 신고 중) · "전월 대비"는 푸터 "이 화면의 기준 · 출처"로(전월 대비는 카드 머리 한 번). */
+  void basis;
   return (
     <div className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-bg px-3 py-2.5">
-      <div className="flex min-h-[24px] items-center gap-0.5 t-caption font-bold text-text-3">
-        <span className="min-w-0 break-words">{label}</span>
-        {explain}
-      </div>
+      <div className="min-h-[20px] t-caption font-bold text-text-3 break-words">{label}</div>
       <div className="t-title t-num text-ink">{value}</div>
-      {delta ? (
-        <div className="flex flex-wrap items-baseline gap-x-1 t-sub">
-          {delta}
-          {basis ? <span className="t-caption text-text-3">{basis}</span> : null}
-        </div>
+      {delta ? <div className="flex flex-wrap items-baseline gap-x-1 t-sub">{delta}</div> : null}
+      {foot || explain ? (
+        <FooterNote label={label}>
+          {foot ? <>{foot} </> : null}
+          {explain}
+        </FooterNote>
       ) : null}
-      {foot ? <div className="t-caption text-text-3 break-words">{foot}</div> : null}
     </div>
   );
 }
@@ -206,6 +206,7 @@ export function RegionHero({
       ) : (
         <h2 id="region-hero-h" className="m-0 t-sub font-bold text-text-2 break-words">
           {overview.headlineCaption ?? `${name} 실거래·가격지수 요약`}
+          <span className="font-medium text-text-3"> · 등락 전월 대비</span>
         </h2>
       )}
       {tiles.length > 0 && (

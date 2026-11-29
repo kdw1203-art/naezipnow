@@ -11,6 +11,7 @@ import { ScoreRing } from "@/app/components/viz/ScoreRing";
 import { ScoreRadar } from "@/app/components/viz/ScoreRadar";
 import { SignalBoard } from "@/app/components/signals/SignalBoard";
 import type { ComplexInsight } from "@/lib/complex/insight";
+import { FooterNote } from "@/app/components/FooterNote";
 
 export default function ComplexInsightView({ data, complexId }: { data: ComplexInsight; complexId: string }) {
   const { summary, signals } = data;
@@ -45,7 +46,7 @@ export default function ComplexInsightView({ data, complexId }: { data: ComplexI
               hideMetric={summary.score != null}
             />
           </div>
-          <p className="mt-1.5 t-caption text-text-3">참고용 요약 · 투자 권유 아님</p>
+          <FooterNote as="p" className="mt-1.5 t-caption text-text-3">참고용 요약 · 투자 권유 아님</FooterNote>
         </section>
       )}
       {signals && <SignalBoard report={signals} idPrefix="complex" className="mt-3 rise-in-1" />}

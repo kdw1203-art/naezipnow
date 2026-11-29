@@ -55,6 +55,7 @@ import { BriefHighlightBridge } from "./BriefHighlightBridge";
 import { BriefMiniChart } from "./BriefMiniChart";
 import { BriefRatioRing } from "./BriefRatioRing";
 import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* 단지 상세와 같은 캐시 정책 — 주소 하나에 HTML 한 벌(searchParams·쿠키·세션 없음). 빈 generateStaticParams 가 ISR 분류를 만든다
    (app/complex/[id]/page.tsx 의 2026-07-28 사고 메모). */
@@ -394,7 +395,7 @@ export default async function ComplexBriefPage({ params }: { params: Promise<{ i
               </div>
               {qr && <div className="brief-qr h-[72px] w-[72px] shrink-0 rounded-sm bg-white p-0.5" dangerouslySetInnerHTML={{ __html: qr }} />}
             </div>
-            <p className="m-0 mt-1 t-caption text-text-3">매물 호가 아님 · 투자 권유 아님 · 현장 확인 후 판단</p>
+            <FooterNote as="p" className="m-0 mt-1 t-caption text-text-3">매물 호가 아님 · 투자 권유 아님 · 현장 확인 후 판단</FooterNote>
           </section>
         </article>
       </div>
