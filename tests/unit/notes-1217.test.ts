@@ -77,3 +77,9 @@ test("[1217] 노트 목록 썸네일 행 · 노트 상세 머리 단추 줄이�
   const actions = strip(read("app/notes/[id]/note-actions.tsx"));
   assert.doesNotMatch(actions, /카드 보기/);
 });
+
+test("[1217] 노트 목록에도 '작성 중인 노트 이어서 쓰기' 카드(홈과 같은 지연 조각) — 이 기기에 저장한 노트로 돌아가는 길", () => {
+  const p = strip(read("app/notes/(index)/page.tsx"));
+  assert.match(p, /import \{ ResumeDraftPopupLazy as ResumeDraftPopup \} from "@\/app\/components\/home\/ResumeDraftPopupLazy";/);
+  assert.equal((p.match(/<ResumeDraftPopup \/>/g) ?? []).length, 1);
+});
