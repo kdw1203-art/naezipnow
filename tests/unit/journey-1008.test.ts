@@ -482,7 +482,7 @@ test("내비 — [1202] '내 집 마련' 셋 + 계산기는 더보기 \"도구\"
   assert.equal(NAV.length, 6);
   assert.equal(NAV[0].label, "임장노트");
   assert.equal(NAV[0].href, "/notes");
-  assert.deepEqual((NAV[0].children ?? []).map((c) => c.href), ["/notes/new", "/notes", "/notes/analysis"]);
+  assert.deepEqual((NAV[0].children ?? []).map((c) => c.href), ["/notes/new", "/notes"]); /* [1213] */
   const tools = NAV.find((n) => n.label === "도구");
   assert.equal(tools?.more, true);
   const kids = (tools?.children ?? []).map((c) => c.href);

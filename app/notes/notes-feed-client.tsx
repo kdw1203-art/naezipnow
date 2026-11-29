@@ -1057,6 +1057,12 @@ export function NotesFeedClient({
                   ariaLabel="노트 범위"
                 />
               )}
+              {/* [1213] 내 노트 → 분석 · 비교(메뉴에서 뺀 자리 — 이 화면이 유일한 입구) */}
+              {mine && (
+                <Link href="/notes/analysis" className="tap-line t-sub font-bold text-primary no-underline">
+                  분석·비교 ›
+                </Link>
+              )}
               {/* [1016] lg+ 는 왼쪽 레일에 같은 링크가 있다 */}
               {!mine && (
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1 t-sub lg:hidden">

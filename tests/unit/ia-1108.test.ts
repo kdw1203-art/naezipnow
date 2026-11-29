@@ -43,13 +43,15 @@ test("① 메뉴 — 상단 넷 + 더보기 둘 · 지도·분석 한 칸 · 실
   assert.deepEqual(NAV.map((g) => g.label), ["임장노트", "지도·분석", "동네", "뉴스", "도구", "요금제"]);
   assert.deepEqual(NAV.filter((g) => !g.more).map((g) => g.label), ["임장노트", "지도·분석", "동네", "뉴스"]);
   const map = NAV.find((g) => g.label === "지도·분석");
-  assert.deepEqual((map?.children ?? []).map((c) => c.href), ["/map", "/analysis/timing", "/analysis/compare", "/analysis"]);
+  assert.deepEqual((map?.children ?? []).map((c) => c.href), ["/map", "/analysis/timing", "/analysis"] /* [1213] 단지 비교는 지도 팝업 · AI 분석에서 */);
   assert.deepEqual([...(map?.also ?? [])].sort(), ["/analysis", "/complex", "/dong", "/region", "/reports", "/tx"].sort());
   /* 허브 앵커가 실재한다 — 기록 계열 앵커는 없다(임장노트 분석 화면으로) */
   const hub = read("app/analysis/page.tsx");
   for (const id of ["tier-complex", "tier-market"]) assert.ok(hub.includes(`id="${id}"`), id);
   assert.ok(!hub.includes('id="tier-record"'));
-  assert.ok((NAV[0].children ?? []).some((c) => c.href === "/notes/analysis" && c.label === "노트 분석·비교"));
+  /* [1213] 노트 분석·비교는 메뉴에서 빠지고 내 노트 화면 머리 링크가 입구 */
+  assert.ok(!(NAV[0].children ?? []).some((c) => c.href === "/notes/analysis"));
+  assert.match(read("app/notes/notes-feed-client.tsx"), /\{mine && \(\s*<Link href="\/notes\/analysis"/);
   const town = NAV.find((g) => g.label === "동네");
   assert.deepEqual(town?.also, ["/talk"]);
   assert.ok(!(town?.children ?? []).some((c) => c.href === "/talk" || c.href === "/town/groups"), "토론 · 모임은 메뉴 밖");
