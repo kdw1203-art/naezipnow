@@ -92,28 +92,27 @@ export default async function Home() {
         {/* 작성 중 노트 복귀 — 우하단 팝업 */}
         <ResumeDraftPopup />
 
-        {/* ① 노트 쓰기 — [1216 · 남색 판] 소유자가 좋다고 한 지역 머리(남색 숫자 판)와 같은 꼴.
-            PC = 왼쪽 검색 · 단추 | 오른쪽 세 걸음(단지 → 사진 · 체크 → 점수 · 한 줄) · 폰 = 위아래, 세 걸음은 아이콘 한 줄 */}
-        <section aria-labelledby="home-note-h" className="rounded-3xl bg-brand-navy p-5 text-on-dark md:p-7">
-          <div className="md:grid md:grid-cols-[minmax(0,1fr)_240px] md:items-center md:gap-8">
-            <div className="flex flex-col gap-3.5">
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 id="home-note-h" className="m-0 t-display font-bold">임장노트</h2>
-                {data.publicNotesTotal ? (
-                  <span className="t-caption font-bold text-on-dark-muted">공개 {formatCount(data.publicNotesTotal)}편</span>
-                ) : null}
-              </div>
-              <NoteStartSearch tone="dark" />
-            </div>
-            <ol aria-label="쓰는 순서" className="m-0 mt-3.5 grid list-none grid-cols-3 gap-2 border-t border-[rgba(246,241,231,0.18)] p-0 pt-3 md:mt-0 md:flex md:flex-col md:gap-4 md:border-l md:border-t-0 md:pl-8 md:pt-0">
+        {/* ① 노트 쓰기 — [1217 · 테마 통일] 소유자 2026-11-29 "홈에서부터 내정보까지 화면 테마가 맞도록" → 흰 바탕으로 통일(소유자 선택).
+            남색 판(1216)을 걷고 다른 탭 화면과 같은 꼴: 머리 = 제목(t-title) + 오른쪽 사실 한 줄(PageHead 와 같은 줄) · 본문 = 흰 카드.
+            채움 파랑은 "임장노트 쓰기" 하나. PC = 왼쪽 검색 · 단추 | 오른쪽 세 걸음 · 폰 = 위아래, 세 걸음은 아이콘 한 줄 */}
+        <section aria-labelledby="home-note-h" className="flex flex-col gap-2">
+          <div className="page-head flex items-baseline justify-between gap-2 px-1">
+            <h2 id="home-note-h" className="m-0 t-title text-ink">임장노트</h2>
+            {data.publicNotesTotal ? (
+              <span className="t-sub font-bold tabular-nums text-text-3">공개 {formatCount(data.publicNotesTotal)}편</span>
+            ) : null}
+          </div>
+          <div className="card rounded-2xl p-[var(--pad-card)] md:grid md:grid-cols-[minmax(0,1fr)_240px] md:items-center md:gap-8 md:p-6">
+            <NoteStartSearch />
+            <ol aria-label="쓰는 순서" className="m-0 mt-3.5 grid list-none grid-cols-3 gap-2 border-t border-divider p-0 pt-3 md:mt-0 md:flex md:flex-col md:gap-4 md:border-l md:border-t-0 md:pl-8 md:pt-0">
               {HOME_NOTE_STEPS.map((st, i) => (
                 <li key={st.label} className="flex flex-col items-center gap-1 text-center md:flex-row md:gap-3 md:text-left">
-                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[rgba(246,241,231,0.12)] md:h-10 md:w-10" aria-hidden="true">
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary md:h-10 md:w-10" aria-hidden="true">
                     <Icon name={st.icon} size={20} />
                   </span>
                   <span className="flex flex-col">
-                    <span className="hidden t-caption font-bold text-on-dark-muted md:inline">{i + 1}</span>
-                    <span className="t-sub font-bold">{st.label}</span>
+                    <span className="hidden t-caption font-bold text-text-3 md:inline">{i + 1}</span>
+                    <span className="t-sub font-bold text-text-1">{st.label}</span>
                   </span>
                 </li>
               ))}

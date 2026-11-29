@@ -49,7 +49,9 @@ test("37 · 38 — 머리줄 노트 쓰기는 작은 링크(단지 고르기 전
   const cta = map.slice(map.indexOf('data-tour="map-note-cta"') - 400, map.indexOf('data-tour="map-note-cta"') + 300);
   assert.match(cta, /\{!infoComplex && \(/);
   assert.doesNotMatch(cta, /btn-primary/, "채운 파랑 단추 아님");
-  assert.match(cta, /t-sub font-bold text-text-2 underline/);
+  /* [1217 · 테마 통일] 사이트 머리줄과 같은 outline "노트 쓰기"(PC) — 채운 파랑 아님 · 폰은 숨김(탭바 기록) · 오른쪽에 Header 와 같은 로그인 · 알림 · 메뉴 */
+  assert.match(cta, /btn-outline btn-cta press hidden shrink-0/);
+  assert.match(map, /<HeaderAuth \/>\s*<NotificationBell variant="desktop" \/>[\s\S]{0,200}<NotificationBell variant="mobile" \/>\s*<MobileMenu \/>/);
   assert.doesNotMatch(map, /이 지역 노트 쓰기/);
   assert.match(map, /\{showListings && \(\s*<Link\s+href="\/listings\/new"\s+aria-label="매물 등록"/);
 });

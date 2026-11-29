@@ -98,7 +98,8 @@ test("허브 13곳 — 셸은 layout 한 벌 · page 는 안쪽만 · (index) �
   /* 경로 줄 · 제목은 화면이 ShellBreadcrumb · ShellTitle 로 */
   assert.match(strip(read("app/listings/page.tsx")), /<ShellBreadcrumb>홈 › 실매물<\/ShellBreadcrumb>/);
   assert.match(strip(read("app/listings/new/page.tsx")), /<ShellBreadcrumb>실매물 › 매물 등록<\/ShellBreadcrumb><ShellTitle>매물 등록<\/ShellTitle>/);
-  assert.match(strip(read("app/my/(index)/page.tsx")), /<ShellBreadcrumb>마이<\/ShellBreadcrumb>/);
+  /* [1217 · 테마 통일] 비회원 마이도 제목(ShellTitle h2) — 경로 글자 대신 */
+  assert.match(strip(read("app/my/(index)/page.tsx")), /<ShellTitle as="h2">마이<\/ShellTitle>/);
   assert.match(strip(read("app/my/(index)/page.tsx")), /<ShellTitle>마이<\/ShellTitle>/);
   assert.match(strip(read("app/notes/[id]/(index)/page.tsx")), /<ShellBreadcrumb>\{v\.breadcrumb\}<\/ShellBreadcrumb>/);
   /* 오류 화면 — 셸 안이라 main 을 겹치지 않는다 */

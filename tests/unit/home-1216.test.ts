@@ -85,8 +85,10 @@ test("[1216] 노트 중심 홈 2차 — 깔때기 앞 단계 · 노트만 받는
 
 test("[1216 · 디자인] 홈 머리 = 남색 판(지역 머리와 같은 꼴) · 세 걸음 아이콘 · 검색 dark 톤", () => {
   const page = readFileSync("app/page.tsx", "utf8");
-  assert.match(page, /className="rounded-3xl bg-brand-navy p-5 text-on-dark md:p-7"/);
-  assert.match(page, /<NoteStartSearch tone="dark" \/>/);
+  /* [1217 · 테마 통일] 소유자 선택 "흰 바탕으로 통일" — 남색 판을 걷고 제목(t-title) + 흰 카드 */
+  assert.doesNotMatch(page, /bg-brand-navy/);
+  assert.match(page, /<h2 id="home-note-h" className="m-0 t-title text-ink">임장노트<\/h2>/);
+  assert.match(page, /<NoteStartSearch \/>/);
   assert.match(page, /\{ icon: "pin", label: "단지 고르기" \},/);
   assert.match(page, /aria-label="쓰는 순서"/);
   assert.match(readFileSync("app/components/home/NoteStartSearch.tsx", "utf8"), /const dark = tone === "dark";/);
