@@ -67,8 +67,8 @@ export function ReportsYearHeatmap({ years }: { years: HeatYear[] }) {
         );
       })}
       <FooterNote as="p" className="m-0 px-1 t-caption text-text-3">
-        칸 = 그 달 리포트 · 큰 글자 = 아파트 매매 신고 건수 · 작은 글자 = 집계 지역 수 · 색 진하기 = 그 해 안에서 견준 크기(해마다 집계 범위가 달라 해끼리는 견주지 않는다)
-        · 점선 = 신고 기한(계약 후 30일) 전 달
+        {/* [1213 간결] 범례 한 줄 */}
+        큰 글자 = 매매 신고 · 작은 글자 = 집계 지역 · 색 = 그 해 안 크기 · 점선 = 신고 기한(30일) 전
       </FooterNote>
     </div>
   );

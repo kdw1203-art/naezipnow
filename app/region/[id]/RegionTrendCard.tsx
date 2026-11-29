@@ -7,6 +7,7 @@ import { Explain } from "@/app/components/explain/Explain";
 import type { ExplainTerm } from "@/lib/explain/term-index";
 import type { ScrubFormat, ScrubRange, ScrubTone } from "@/app/components/viz/ScrubLine";
 import type { TrendKey } from "./region-overview";
+import { PendingLegend, type PendingPoint } from "./PendingLegend";
 
 /* [1009 · H] 지역 시세 흐름 — 지표 탭(시세 지수 · 전세가율 · 거래량) + 손가락으로 훑는 추세선.
  *
@@ -15,7 +16,7 @@ import type { TrendKey } from "./region-overview";
  * 전세가율 추이는 아예 없었다(부동산원 월간 13개월이 DB 에 있는데도). 한 카드에서 지표를 바꿔 보며(미끄러지는
  * Segmented), 누르고 끌면 그 달 값과 "기간 시작 대비" 등락이 머리에 뜬다(ScrubLine).
  * ScrubLine 은 따로 받는 청크(ScrubLineLazy) — 이 라우트 번들에 얹지 않는다. 거래량은 신고가 끝난 달만 선으로 그리고
- * 신고 중인 달은 아래 줄에 따로 적는다(region-overview.ts countsToTrend). */
+ * 신고 중인 달은 아래 옅은 범례 한 줄로([1213] PendingLegend · region-overview.ts countsToTrend). */
 
 export type RegionTrendDataset = {
   key: TrendKey;
@@ -32,6 +33,8 @@ export type RegionTrendDataset = {
   footnote: string;
   ranges?: ScrubRange[];
   explain: { term: ExplainTerm; how: string[]; source: string };
+  /** [1213] 신고 기한 안이라 선에서 뺀 달 — 옅은 범례 한 줄로 */
+  pending?: PendingPoint[];
 };
 
 export function RegionTrendCard({
@@ -84,6 +87,7 @@ export function RegionTrendCard({
         ranges={cur.ranges}
         defaultRange={cur.ranges ? "all" : undefined}
       />
+      {cur.pending && cur.pending.length > 0 && <PendingLegend points={cur.pending} className="mt-1.5" />}
       {after}
     </section>
   );

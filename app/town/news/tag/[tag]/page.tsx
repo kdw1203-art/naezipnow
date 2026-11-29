@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "@/app/components/IntentLink";
 import { notFound } from "next/navigation";
 import { ShellBreadcrumb, ShellNarrow } from "@/app/components/PageShell";
+import { FooterNote } from "@/app/components/FooterNote";
 import { PageHead } from "@/app/components/PageHead";
 import { readNewsTagHubPosts } from "./tag-posts";
 import { NEWS_TAGS, findNewsTag, postMatchesTag } from "@/lib/news/tags";
@@ -106,9 +107,9 @@ export default async function NewsTagPage({
       <PageHead
         icon="newspaper"
         title={`${tag.label} 뉴스`}
-        sub={`${tag.label} 관련 보도 · 같은 사건은 한 묶음 · 출처·원문 링크 명시`}
-        subOnPhone
       />
+      {/* [1213 간결] 머리는 제목만 — 설명 줄("같은 사건은 한 묶음 · 출처·원문 링크 명시")은 푸터로 */}
+      <FooterNote label="뉴스">{`${tag.label} 관련 보도 · 같은 사건은 한 묶음 · 출처·원문 링크 명시`}</FooterNote>
 
       {/* 다른 주제 칩 */}
       <div className="rise-in-1 mt-3 flex flex-wrap gap-1.5">
@@ -137,7 +138,7 @@ export default async function NewsTagPage({
         </div>
       ) : clusters.length === 0 ? (
         <div className="card mt-4 rounded-2xl px-5 py-6 t-body leading-[1.7] text-text-2">
-최근 수집분에 {tag.label} 보도 없음 · 기사는 매일 수집해요.
+최근 {tag.label} 보도 없음 · 매일 수집
         </div>
       ) : (
         /* [1006] 뉴스룸과 같은 행 재질(.news-row) — 분류 태그 · 출처 · 날짜 · 제목 */
@@ -159,17 +160,21 @@ export default async function NewsTagPage({
                     }
                   />
                 </Link>
-                <div className="flex min-w-0 flex-col gap-1">
-                  <div className="news-row__meta">
-                    {p.category && <span className="news-tag">{p.category}</span>}
-                    <span className="news-source">{p.sourceName || "뉴스"}</span>
+                {/* [1213 간결] 메타 줄 + 두 줄 제목 → 한 줄: 제목 · 날짜 · 관련 수(매체는 PC 칩 · 제목 title) */}
+                <div className="flex min-w-0 items-center gap-2 self-center">
+                  <Link
+                    href={`/town/news/${p.id}`}
+                    className="news-row__title min-w-0 flex-1 no-underline"
+                    title={[p.category, p.sourceName || "뉴스"].filter(Boolean).join(" · ")}
+                  >
+                    <span className="line-clamp-1">{p.title}</span>
+                  </Link>
+                  <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap t-caption tabular-nums text-text-3">
+                    <span className="font-bold text-text-2 max-md:hidden">{p.sourceName || "뉴스"}</span>
                     {/* [970 · C-04] timeZone 없는 toLocaleDateString — 서버(UTC)에서 자정 전후 기사가 전날로 */}
                     <time dateTime={displayIso(p)}>{formatKstShortDate(displayIso(p))}</time>
-                    {c.related.length > 0 && <span>· 관련 보도 {c.related.length}건</span>}
-                  </div>
-                  <Link href={`/town/news/${p.id}`} className="news-row__title no-underline">
-                    <span className="line-clamp-2">{p.title}</span>
-                  </Link>
+                    {c.related.length > 0 && <span>· 관련 {c.related.length}</span>}
+                  </span>
                 </div>
                 <span aria-hidden="true" />
               </article>

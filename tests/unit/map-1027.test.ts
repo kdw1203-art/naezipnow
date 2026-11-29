@@ -171,13 +171,17 @@ const mapClient = readFileSync("app/map/map-client.tsx", "utf8");
 const redevPage = readFileSync("app/redevelopment/(index)/page.tsx", "utf8");
 
 test("map-client — 첫 화면은 홈 화면(목록 좌표 평균을 쓰지 않는다) · 줌 캡션은 탭이 켜는 내용만(축척 숫자 없음)", () => {
-  assert.ok(mapClient.includes('if (initialLevel == null) return hasEntryFocus ? "danji" : MAP_HOME_VIEW.tab;'));
+  /* [1213 간결] 줌 탭을 걷었다 — 표시 단계는 축척(level)에서 나온다. 홈 화면 level 10 = 시·군·구(MAP_HOME_VIEW.tab 과 같은 단계) */
+  assert.ok(mapClient.includes("const zoom: Zoom = zoomForLevel(level);"));
+  assert.ok(mapClient.includes("if (level >= MAP_HOME_VIEW.level) return \"city\";"));
+  assert.equal(MAP_HOME_VIEW.tab, "city");
   /* [1028] "줌 레벨 N · " 접두는 개발 용어라 화면에 내지 않는다 — 탭이 켜는 내용만 돌려준다 */
   assert.ok(mapClient.includes("return ZOOM_CAPTION_TEXT[tab];"));
   assert.ok(mapClient.includes('city: "시·군·구별 평균",') && mapClient.includes('dong: "동별 평균 · 거래량",') && mapClient.includes('danji: "단지별 실거래",'));
   assert.ok(!mapClient.includes("`줌 레벨 ${"), "축척 숫자를 문구에 넣지 않는다");
   assert.ok(!/줌 레벨 (9|12|15) ·/.test(mapClient), "탭마다 박아 둔 숫자 없음");
-  assert.ok(mapClient.includes('import { MAP_HOME_VIEW, initialMapLevel, nearestZoomTab } from "@/lib/map/home-view";'));
+  /* [1213 간결] nearestZoomTab(공유 ?z → 탭)은 지도가 더 쓰지 않는다(단계 = zoomForLevel) — 함수 자체 검사는 아래 "줌 탭" 시험에 남는다 */
+  assert.ok(mapClient.includes('import { MAP_HOME_VIEW, initialMapLevel } from "@/lib/map/home-view";'));
   assert.ok(mapClient.includes("return { lat: MAP_HOME_VIEW.lat, lng: MAP_HOME_VIEW.lng };"));
   assert.ok(mapClient.includes("initialMapLevel({ initialLevel, hasEntryFocus, focusLevel: LEVEL_BY_ZOOM.danji })"));
   assert.ok(!/danji\.reduce\(\(s, d\) => s \+ d\.lat, 0\)/.test(mapClient), "단지 목록 좌표 평균");

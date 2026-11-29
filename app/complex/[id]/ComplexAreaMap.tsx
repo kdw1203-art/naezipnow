@@ -1,5 +1,6 @@
 "use client";
 
+import { FooterNote } from "@/app/components/FooterNote";
 import { useEffect, useMemo, useState } from "react";
 import Link from "@/app/components/IntentLink";
 import { NaverMap } from "@/components/map/NaverMapLazy";
@@ -245,7 +246,8 @@ export function ComplexAreaMap({
     <section className="card rise-in-1 flex flex-col gap-2.5 rounded-2xl p-3" aria-labelledby={`area-map-title-${media}`}>
       <div className="flex items-center justify-between gap-2 px-1">
         <h2 id={`area-map-title-${media}`} className="t-section text-ink">
-          위치 · 주변
+          {/* [1213 간결 · 36] "주변"(학교 · 역 · 정비사업 · 입주 예정)은 아래 한 칸(ComplexAround) — 이 카드는 위치 */}
+          위치
         </h2>
         {/* 반경 고르기 — 원과 목록이 함께 바뀐다 */}
         <div role="group" aria-label="반경" className="flex rounded-full bg-bg p-0.5">
@@ -352,7 +354,8 @@ export function ComplexAreaMap({
           </Link>
         </span>
       </div>
-      <p className="px-1 t-caption text-text-3">
+      {/* [1213 간결] 기준 · 출처 줄은 푸터로(FooterNote · 푸터 없으면 제자리 p) */}
+      <FooterNote label="위치" as="p" className="px-1 t-caption text-text-3">
         {status.similar === "ok" && similar.basis === "nearest"
           ? "주변 단지 = 가까운 순 · 비교할 실거래 없음"
           : "유사 단지 = 국토부 실거래 평당가·준공 연도가 닮은 순"}
@@ -362,7 +365,7 @@ export function ComplexAreaMap({
           ? ` · ${view.stationSource === "osm" && status.stations === "ok" ? "역·관공서" : "관공서"} © OpenStreetMap 기여자`
           : ""}
         {status.offices === "failed" ? " · 관공서 불러오기 실패" : ""}
-      </p>
+      </FooterNote>
     </section>
   );
 }

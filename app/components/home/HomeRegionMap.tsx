@@ -9,6 +9,17 @@ import { useRouter } from "next/navigation";
 import Link from "@/app/components/IntentLink";
 import { NaverMap } from "@/components/map/NaverMapLazy";
 import { NATIONAL_VIEW, sidoViewports, toMapMarkerData, type RegionMapMarker } from "@/lib/region/region-map";
+import { FooterNote } from "@/app/components/FooterNote";
+
+/* [1213 · 위 6곳 + 더보기] 목록은 평균 매매가 높은 순 6곳만 먼저 — "27.2억" · "7,938만" 을 원 단위로 되돌려 줄 세운다 */
+const LIST_FOLD = 6;
+function krwOf(v: string | null | undefined): number {
+  if (!v) return -1;
+  const eok = /([\d.,]+)억/.exec(v);
+  const man = /([\d.,]+)만/.exec(v);
+  const n = (m: RegExpExecArray | null) => (m ? Number(m[1].replace(/,/g, "")) : 0);
+  return n(eok) * 1e8 + n(man) * 1e4;
+}
 
 export function HomeRegionMap({
   markers,
@@ -26,10 +37,15 @@ export function HomeRegionMap({
 }) {
   const router = useRouter();
   const [fallback, setFallback] = useState(false);
+  const [listAll, setListAll] = useState(false);
   const viewports = useMemo(() => sidoViewports(markers), [markers]);
   const view = viewports.find((v) => v.sido === sido) ?? viewports[0] ?? NATIONAL_VIEW;
   const data = useMemo(() => markers.map(toMapMarkerData), [markers]);
-  const inSido = useMemo(() => markers.filter((m) => m.sido === view.sido && m.value), [markers, view.sido]);
+  const inSido = useMemo(
+    () => markers.filter((m) => m.sido === view.sido && m.value).sort((a, b) => krwOf(b.value) - krwOf(a.value)),
+    [markers, view.sido],
+  );
+  const listShown = listAll ? inSido : inSido.slice(0, LIST_FOLD);
 
   const listFallback = (
     <div className="p-3">
@@ -38,7 +54,7 @@ export function HomeRegionMap({
         <p className="m-0 px-1 t-sub text-text-3">지역 시세 없음</p>
       ) : (
         <ul className="m-0 grid list-none grid-cols-2 gap-1 p-0 sm:grid-cols-3">
-          {inSido.map((m) => (
+          {listShown.map((m) => (
             <li key={m.id}>
               <Link href={m.href} className="flex min-h-10 items-center justify-between gap-2 rounded-lg bg-bg px-3 t-sub font-bold text-text-1 no-underline hover:bg-divider">
                 <span className="truncate">{m.name}</span>
@@ -47,6 +63,16 @@ export function HomeRegionMap({
             </li>
           ))}
         </ul>
+      )}
+      {inSido.length > LIST_FOLD && (
+        <button
+          type="button"
+          onClick={() => setListAll((v) => !v)}
+          aria-expanded={listAll}
+          className="press mt-1 flex min-h-10 w-full items-center justify-center t-sub font-bold text-primary"
+        >
+          {listAll ? "접기" : `더보기 ${inSido.length - LIST_FOLD}곳`}
+        </button>
       )}
     </div>
   );
@@ -58,9 +84,10 @@ export function HomeRegionMap({
         <h2 id="home-map-h" className="m-0 t-section text-ink">
           {view.sido} 지역 시세 지도
         </h2>
-        <p className="m-0 t-caption text-text-3">
+        {/* [1213 · 제목만] 부제(평균 매매가 · 전월 대비 · 기준월)는 푸터 "이 화면의 기준 · 출처"로 */}
+        <FooterNote label={`${view.sido} 지역 시세 지도`}>
           평균 매매가 · 전월 대비{periodLabel ? ` · ${periodLabel}` : ""}
-        </p>
+        </FooterNote>
       </div>
       <div className={fallback ? "" : "relative h-[300px] md:h-[440px] lg:h-auto lg:min-h-[440px] lg:flex-1"}>
         <NaverMap

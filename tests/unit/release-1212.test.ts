@@ -38,7 +38,9 @@ test("2차 — 판정 근거 한 줄 · 지도 같은 동 비교 · 없는 자�
   assert.match(read("app/map/ComplexInfoPanel.tsx"), /onClick=\{\(\) => onComparePair\(p\.slug\)\}/);
   assert.match(read("app/map/map-client.tsx"), /onComparePair=\{setPairSlug\}/);
   assert.match(read("app/api/map/complex-pairs/route.ts"), /\.filter\(\(p\) => p\.region === decoded\.region && \(p\.a === decoded\.name \|\| p\.b === decoded\.name\)\)/);
-  assert.match(read("app/complex/[id]/ComplexFactsCard.tsx"), /<details className="group">\s*<summary[^>]*>\s*비어 있는 자료/);
+  /* [1213 간결 · 6] 접힘 안 접힘을 없앴다 — "비어 있는 자료"는 푸터(FooterNote)로 · 접힘은 한 단만 */
+  assert.match(read("app/complex/[id]/ComplexFactsCard.tsx"), /<FooterNote label=\{`비어 있는 자료 \$\{have\.length\}\/\$\{have\.length \+ missing\.length\}`\} as="div">/);
+  assert.equal((read("app/complex/[id]/ComplexFactsCard.tsx").match(/<details\s+className/g) ?? []).length, 1);
   assert.match(read("app/listings/page.tsx"), /\{items !== null && items\.length > 0 && <AdZone placement="page_bottom"/);
   const api = read("app/api/redevelopment/projects/route.ts");
   assert.match(api, /items\.map\(\(\{ summary: _s, source: _src, isSample: _x, \.\.\.rest \}\) => rest\)/);

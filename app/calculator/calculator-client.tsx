@@ -714,9 +714,10 @@ export function CalculatorClient({ mortgage, after }: { mortgage: MortgageRatesP
                 {conclusion.caveat && (
                   <p className="t-sub break-words font-bold text-on-navy-amber">{conclusion.caveat}</p>
                 )}
-                <p className="t-sub break-words text-ai-muted">
+                {/* [1213 간결 · 8] 계산 근거 문장 → 푸터 각주 */}
+                <FooterNote label="대출 계산" as="p" className="t-sub break-words text-ai-muted">
                   {conclusion.basis} · {LOAN_RULES_BASIS_LABEL}
-                </p>
+                </FooterNote>
               </div>
 
               <div className="flex flex-col gap-3 border-t border-ai-muted/30 pt-4">
@@ -732,9 +733,38 @@ export function CalculatorClient({ mortgage, after }: { mortgage: MortgageRatesP
                     </div>
                   )}
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                {/* [1213 간결 · 8] 결과 숫자 셋 — 월 상환 · 총이자 · 필요 현금(예전 총이자는 아래 세부 줄에 있었다) */}
+                <dl className="m-0 grid grid-cols-3 gap-3 max-md:gap-2">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-0.5 t-sub text-ai-muted">
+                    <dt className="flex items-center gap-0.5 t-sub text-ai-muted">
+                      월 상환
+                      <Explain
+                        term="wonligeum-gyundeung"
+                        how={monthlyHow}
+                        source={rateIsLive ? `${mortgage.source}${mortgage.asOf ? ` · ${mortgage.asOf} 기준` : ""}` : undefined}
+                        label="월 상환액"
+                      />
+                    </dt>
+                    <dd className="m-0">
+                      {loan > 0 ? (
+                        <TweenMoney value={monthly} className="mt-0.5 block t-section text-ai-text" />
+                      ) : (
+                        <span className="mt-0.5 block t-section text-ai-text">대출 없음</span>
+                      )}
+                      <span className="block t-caption text-ai-muted">
+                        {rate}% · {effectiveYears}년
+                      </span>
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="t-sub text-ai-muted">총이자</dt>
+                    <dd className="m-0">
+                      <span className="mt-0.5 block t-section t-num text-ai-text">{loan > 0 ? manwonText(totalInterest) : "0원"}</span>
+                      <span className="block t-caption text-ai-muted">{effectiveYears}년 합계</span>
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="flex items-center gap-0.5 t-sub text-ai-muted">
                       필요 현금
                       <Explain
                         title="필요 현금"
@@ -742,30 +772,13 @@ export function CalculatorClient({ mortgage, after }: { mortgage: MortgageRatesP
                         how={cashHow}
                         source={`${ACQ_TAX_BASIS} · ${BROKERAGE_BASIS}`}
                       />
-                    </div>
-                    <TweenMoney value={cashNeeded} className="mt-0.5 block t-title text-ai-text" />
-                    <div className="t-caption text-ai-muted">취득세·중개보수 포함</div>
+                    </dt>
+                    <dd className="m-0">
+                      <TweenMoney value={cashNeeded} className="mt-0.5 block t-section text-ai-text" />
+                      <span className="block t-caption text-ai-muted">세금·중개 포함</span>
+                    </dd>
                   </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-0.5 t-sub text-ai-muted">
-                      월 상환액
-                      <Explain
-                        term="wonligeum-gyundeung"
-                        how={monthlyHow}
-                        source={rateIsLive ? `${mortgage.source}${mortgage.asOf ? ` · ${mortgage.asOf} 기준` : ""}` : undefined}
-                        label="월 상환액"
-                      />
-                    </div>
-                    {loan > 0 ? (
-                      <TweenMoney value={monthly} className="mt-0.5 block t-title text-ai-text" />
-                    ) : (
-                      <div className="mt-0.5 t-title text-ai-text">대출 없음</div>
-                    )}
-                    <div className="t-caption text-ai-muted">
-                      금리 {rate}% · {effectiveYears}년 원리금균등
-                    </div>
-                  </div>
-                </div>
+                </dl>
               </div>
 
               {breakdown && (
@@ -776,12 +789,6 @@ export function CalculatorClient({ mortgage, after }: { mortgage: MortgageRatesP
 
               <div className="flex flex-col gap-1.5 border-t border-ai-muted/30 pt-3 t-sub text-ai-muted">
                 <dl className="m-0 flex flex-col gap-1.5">
-                  {loan > 0 && (
-                    <div className="flex justify-between gap-2">
-                      <dt>총 이자 ({effectiveYears}년)</dt>
-                      <dd className="m-0 t-num font-bold text-ai-text">{manwonText(totalInterest)}</dd>
-                    </div>
-                  )}
                   <div className="flex justify-between gap-2">
                     <dt className="flex items-center gap-0.5">
                       취득세 ({acqRateLabel})

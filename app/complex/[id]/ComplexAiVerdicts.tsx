@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import Link from "@/app/components/IntentLink";
 import { FRAME_TABS, frameTabHref } from "@/lib/ai/frame-tabs";
+import { FooterNote } from "@/app/components/FooterNote";
 
 type Row = { id: string; label: string; bandLabel: string; band: string; headline: string; reason: string | null };
 
@@ -55,12 +56,12 @@ export function ComplexAiVerdicts({ complexId, className = "" }: { complexId: st
         <div className="card h-[120px] animate-pulse rounded-2xl" aria-hidden="true" />
       ) : (
         <section className="card rounded-2xl p-[var(--pad-card)]" aria-labelledby="complex-ai-verdicts-h">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 id="complex-ai-verdicts-h" className="t-section text-ink">
-              AI 한 줄 판정
-            </h2>
-            <span className="t-caption text-text-3">실거래 · 규칙 판정 · 참고용</span>
-          </div>
+          {/* [1213 간결 · 34] 단지 화면의 판정은 이 칸 하나(예전 "이 단지 결과 요약" · "AI 종합 진단 받기 ›"를 걷었다) ·
+              기준 줄은 푸터로 */}
+          <h2 id="complex-ai-verdicts-h" className="t-section text-ink">
+            AI 한 줄 판정
+          </h2>
+          <FooterNote label="AI 한 줄 판정">실거래 · 규칙 판정 · 참고용 · 투자 권유 아님</FooterNote>
           <ul className="mt-1.5 flex flex-col">
             {rows.map((r) => (
               <li key={r.id} className="border-t border-divider first:border-t-0">

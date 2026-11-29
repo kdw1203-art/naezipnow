@@ -169,7 +169,7 @@ export function RecordPrefsTab({ onGoNotification }: { onGoNotification: () => v
         <div className="flex items-center justify-between gap-3 border-b border-divider py-3">
           <span className="flex min-w-0 flex-col">
             <span className="t-body font-semibold text-text-1">기본 공개 범위</span>
-            <span className="t-caption text-text-3">새 노트의 시작값 · 정한 적 없으면 비공개 · 노트마다 바꿀 수 있어요</span>
+            <span className="t-caption text-text-3">새 노트 시작값 · 기본 비공개 · 노트마다 변경</span>
           </span>
           <div className="lg-capsule shrink-0" role="group" aria-label="기본 공개 범위">
             {NOTE_VISIBILITY_OPTIONS.map((o) => (
@@ -234,7 +234,7 @@ export function RecordPrefsTab({ onGoNotification }: { onGoNotification: () => v
       {/* [1006 · 리뷰 H1] 주간 다이제스트는 여기서 켜고 끄지 않는다 — 발송 크론은 알림 탭의
           설정(notification_preferences)만 읽는다. 여기 토글을 두면 어디에도 닿지 않는 죽은 스위치다. */}
       <div className="card flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
-        <span className="t-sub text-text-2">주간 다이제스트 수신은 알림 탭에서 켜고 끌 수 있어요</span>
+        <span className="t-sub text-text-2">주간 다이제스트 · 알림 탭</span>
         <button
           type="button"
           onClick={onGoNotification}
@@ -245,7 +245,7 @@ export function RecordPrefsTab({ onGoNotification }: { onGoNotification: () => v
       </div>
 
       <div className="t-caption text-text-3">
-        변경 즉시 저장돼요
+        변경 즉시 저장
         {prefs.updatedAt ? ` · 마지막 저장 ${formatKstDateTime(prefs.updatedAt)}` : ""}
       </div>
     </div>

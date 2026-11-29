@@ -703,6 +703,7 @@ function Details({
   ctx,
   result,
   hideEvidence = false,
+  children,
 }: {
   tool: AiAnalysisToolId;
   picked: PickedLite | null;
@@ -713,6 +714,8 @@ function Details({
   result: RunResult | null;
   /** [1021] 단지 분석 4종은 "근거 · 출처" 카드가 위에 따로 선다 — 여기서는 되풀이하지 않는다 */
   hideEvidence?: boolean;
+  /** [1213 간결 · 7] 근거 · 출처 목록(EvidenceCard)을 이 접힘 안 맨 위에 — 접힘은 결과 화면에 하나 */
+  children?: ReactNode;
 }) {
   const [feedback, setFeedback] = useState<"idle" | "busy" | "sent">("idle");
   const [note, setNote] = useState("");
@@ -724,6 +727,7 @@ function Details({
     ? verdict.evidence.map((e) => ({ label: e.label, source: e.source, asOf: e.asOf, confidence: e.confidence, href: e.href }))
     : footnotes.map((f) => ({ label: f.label, source: f.source, asOf: f.asOf, confidence: "ok" as const, href: f.href }));
   const shareUrl = result?.ok && result.runId ? `/analysis/ai/r/${result.runId}` : null;
+  const staleN = evidence.filter((e) => e.confidence === "stale").length;
 
   /* [1009 · A · 리뷰] 의견은 로그인한 사람만 기록된다(/api/ai/feedback 은 비로그인 401). 예전엔 보내기 전에
      "기록했어요"를 먼저 띄워, 비로그인 👍 도 기록된 것처럼 보였다 — 서버가 받았을 때만 고맙다고 한다. */
@@ -794,13 +798,16 @@ function Details({
       <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3">
         <h2 className="min-w-0 truncate t-body font-bold text-ink">
           자세히 보기{" "}
-          <span className="t-caption font-medium text-text-3">
-            {hideEvidence ? "" : `데이터 출처 ${evidence.length}곳 · `}결과가 달라지는 경우 · 공유
+          <span className="t-caption font-medium tabular-nums text-text-3">
+            {`근거 ${evidence.length}개`}
+            {staleN > 0 ? ` · 오래된 자료 ${staleN}개` : ""}
+            {counters.length > 0 ? ` · 달라지는 경우 ${counters.length}` : ""}
           </span>
         </h2>
         <FoldWord />
       </summary>
       <div className="flex flex-col gap-4 pb-4 pt-1">
+        {children}
         <div className={hideEvidence ? "hidden" : ""}>
           <h3 className="t-sub font-bold text-text-1">데이터 출처</h3>
           <ul className="mt-1.5 flex flex-col gap-1.5">
@@ -953,7 +960,9 @@ function Details({
 }
 
 /* ── [1021] 근거 · 출처 카드(단지 분석 4종) — evidence 행 + 내 임장노트 칩 + 다음 행동 한 줄(next-action-routing) ──
-   [1026] 펼친 목록 → <details> 닫힘. 요약 줄 = "근거 N개 · 오래된 자료 N개"(verdict.evidence 의 confidence 만 센다). */
+   [1026] 펼친 목록 → <details> 닫힘. 요약 줄 = "근거 N개 · 오래된 자료 N개"(verdict.evidence 의 confidence 만 센다).
+   [1213 간결 · 7] 접힘 셋(실거래 흐름 · 근거 · 자세히)이 줄줄이 → 근거는 제 접힘을 벗고 "자세히 보기" 접힘 안 맨 위 목록이 된다.
+   개수(근거 N개 · 오래된 자료 N개)는 그 접힘의 요약 줄이 말한다. */
 
 const CONF_WORD: Record<string, string> = { thin: "거래 적음 · 참고용", insufficient: "자료 부족", stale: "오래된 자료" };
 
@@ -962,18 +971,10 @@ function EvidenceCard({ tool, picked, verdict, footnotes }: { tool: AiAnalysisTo
     ? verdict.evidence.map((e) => ({ label: e.label, source: e.source, asOf: e.asOf, confidence: e.confidence, href: e.href }))
     : footnotes.map((f) => ({ label: f.label, source: f.source, asOf: f.asOf, confidence: "ok" as const, href: f.href }));
   const next = picked ? verdictNextActions({ tool, verdict, complexId: picked.id, complexName: picked.name, region: picked.region }).secondary : null;
-  const evidenceN = evidence.length;
-  const staleN = evidence.filter((e) => e.confidence === "stale").length;
   return (
-    <details className="group px-4 max-md:px-3.5" aria-label="근거 · 출처">
-      <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3">
-        {/* [1182] 한 줄 — 개수는 제목 옆에, 오른쪽은 꺾쇠만(두 줄이 같은 글자로 겹쳐 보이던 것) */}
-        <h2 className="min-w-0 truncate t-body font-bold text-ink">
-          근거 · 출처 <span className="t-caption font-medium tabular-nums text-text-3">{`${evidenceN}개${staleN > 0 ? ` · 오래된 자료 ${staleN}개` : ""}`}</span>
-        </h2>
-        <FoldWord />
-      </summary>
-      <div className="pb-3">
+    <section aria-label="근거 · 출처">
+      <h3 className="t-sub font-bold text-text-1">근거 · 출처</h3>
+      <div>
       {evidence.length > 0 ? (
         <ul className="flex flex-col divide-y divide-line" data-tone="plain">
           {evidence.map((e) => (
@@ -1006,7 +1007,7 @@ function EvidenceCard({ tool, picked, verdict, footnotes }: { tool: AiAnalysisTo
         </div>
       )}
       </div>
-    </details>
+    </section>
   );
 }
 
@@ -1312,10 +1313,7 @@ export function ResultView({
       {/* divide-y 는 전역 lq 판(색 면 + 테두리)을 부른다 — 카드 안 목록이라 plain(판 없이 선만) · 카드는 바깥 div 가 맡는다 */}
       <div className="card rounded-2xl" data-testid="cxw-more">
         <div className="flex flex-col divide-y divide-line" data-tone="plain">
-          {/* ⑤ 근거 · 출처(닫힘) + 단지 홈 링크 */}
-          <EvidenceCard tool={tool} picked={hasComplex ? picked : null} verdict={verdict} footnotes={footnotes} />
-
-          {/* ⑥ 자세히 보기 — 출처는 위 카드가 말했다 */}
+          {/* ⑤⑥ [1213 간결 · 7] 자세히 보기 접힘 하나 — 맨 위가 근거 · 출처(+ 단지 홈 링크) 목록. 예전엔 근거 · 자세히 접힘 두 줄 */}
           <Details
             tool={tool}
             picked={hasComplex ? picked : null}
@@ -1325,7 +1323,9 @@ export function ResultView({
             ctx={ctx}
             result={result}
             hideEvidence
-          />
+          >
+            <EvidenceCard tool={tool} picked={hasComplex ? picked : null} verdict={verdict} footnotes={footnotes} />
+          </Details>
         </div>
       </div>
     </div>

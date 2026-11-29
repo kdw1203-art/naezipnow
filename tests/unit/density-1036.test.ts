@@ -42,9 +42,10 @@ test("[1036] 결과 요약 — VerdictCard fold(출처 줄 + 근거 + 반례 →
   assert.match(card, /fold\?: boolean/);
   assert.match(card, /\{fold && !compact && \(\s*<Fineprint label="출처 · 기준">/);
   assert.match(card, /공공데이터 자동 계산/);
-  /* [1089] 결과 요약의 그리기 몫은 ComplexInsightView 로 옮겼다(같은 마크업) */
-  assert.match(read("app/complex/[id]/ComplexInsightView.tsx"), /\n\s*fold\n/);
-  assert.match(read("app/complex/[id]/ComplexInsightView.tsx"), /참고용 요약 · 투자 권유 아님/);
+  /* [1089] 결과 요약의 그리기 몫은 ComplexInsightView 로 옮겼다(같은 마크업)
+     [1213 간결 · 34] 단지 화면의 결과 요약(판단 카드)은 걷었다 — 판정은 "AI 한 줄 판정" 한 칸 · 면책은 그 칸의 푸터 줄 하나 */
+  assert.doesNotMatch(read("app/complex/[id]/ComplexInsightView.tsx"), /<VerdictCard/);
+  assert.match(read("app/complex/[id]/ComplexAiVerdicts.tsx"), /<FooterNote label="AI 한 줄 판정">실거래 · 규칙 판정 · 참고용 · 투자 권유 아님<\/FooterNote>/);
   /* AI 도구 화면(ResultView)의 VerdictCard 는 fold 를 켜지 않는다 — 근거·반례가 펼쳐진 채 남는다 */
   assert.doesNotMatch(read("app/analysis/ai/[tool]/ResultView.tsx"), /<VerdictCard[^>]*\sfold[\s>]/s);
 });

@@ -247,7 +247,8 @@ test("단지 허브 — buildComplexFacts 재료를 이미 띄운 로더로 채�
     assert.match(loaders, new RegExp(`export (const|function) ${name}`), name);
   }
   const card = read("app/complex/[id]/ComplexFactsCard.tsx");
-  assert.match(card, /아직 계산하지 않아요/);
+  /* [1213 간결] "아직 계산하지 않아요" → 낱말 꼴 "계산 안 함"(이유는 그대로 뒤에) */
+  assert.match(card, /전세가율<\/span> · 계산 안 함 · \{facts\.jeonseRatioReason\}/);
   assert.match(card, /facts\.jeonseRatioReason/);
   assert.doesNotMatch(card, /시세/);
 });

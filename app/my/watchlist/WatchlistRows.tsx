@@ -177,7 +177,7 @@ export function WatchlistRows({
       <EmptyState
         icon="pin"
         title="관심 단지를 모두 뺐어요"
-        desc="단지 화면의 “단지 팔로우”나 지도의 “관심 단지 담기”로 다시 모을 수 있어요."
+        desc="단지 팔로우 · 지도의 관심 단지 담기"
         action={{ label: "지도에서 단지 찾기", href: "/map" }}
       />
     );

@@ -1516,7 +1516,8 @@ test("[1185] 공매 물건 이름 — 용도 칸과 같은 말은 이름에서 �
   assert.equal(auctionDisplayName("대지", "대지"), "대지");
   assert.equal(auctionDisplayName(null, "대지"), "");
   const redev = readFileSync("app/redevelopment/(index)/page.tsx", "utf8");
-  assert.equal((redev.match(/일반 절차 기준의 개념 안내입니다/g) ?? []).length, 1);
+  /* [1213 간결] 문장 → 명사 한 줄 — 면책은 여전히 한 번만 */
+  assert.equal((redev.match(/일반 절차 기준 개념 안내/g) ?? []).length, 1);
 });
 
 test("[1188] KOSIS 키 — 주소용으로 바뀐 꼴은 되돌리고, err 11 이면 키를 그대로 붙여 한 번 더", async () => {

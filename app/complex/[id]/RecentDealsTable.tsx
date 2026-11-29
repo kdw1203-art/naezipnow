@@ -19,6 +19,7 @@ export function RecentDealsTable({
   allHref,
   failed = false,
   historyHref = null,
+  collapsed = false,
 }: {
   rows: readonly RecentDealRow[];
   /** 기간 안 매매 건수(해제 제외) — 모르면 null */
@@ -29,21 +30,25 @@ export function RecentDealsTable({
   failed?: boolean;
   /** [1108] 국토부 실거래 이력(/complex/tx/…) — 같은 단지명 매칭이 있을 때만. 예전엔 표 아래 따로 선 카드 한 장이었다 */
   historyHref?: string | null;
+  /** [1213 간결 · 33] 그래프가 위에 있으면 표는 접어 둔다(머리 한 줄 = 펼치기 하나 · 한 단). 그래프가 없으면 펼친 채 */
+  collapsed?: boolean;
 }) {
-  return (
-    <section aria-labelledby="recent-deals-title" className="card rise-in-1 mt-3 rounded-2xl px-4 py-3.5 max-md:px-3.5 max-md:py-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="recent-deals-title" className="t-section text-ink">
-          최근 실거래
-        </h2>
-        {/* [1054] 표에는 해제 신고 행(취소선)이 함께 실리는데 머리는 "해제 제외"라고만 적혀 어긋났다 — 건수에만 (해제 제외)를 붙이고
-            해제 행이 있으면 그 사실을 적는다 */}
-        <span className="t-caption text-text-3 tabular-nums">
-          매매 · 전체 타입
-          {total != null ? ` · ${total.toLocaleString("ko-KR")}건(해제 제외)` : ""}
-          {rows.some((r) => r.cancelled) ? " · 해제 신고는 취소선" : ""}
-        </span>
-      </div>
+  const head = (
+    <>
+      <h2 id="recent-deals-title" className="t-section text-ink">
+        최근 실거래
+      </h2>
+      {/* [1054] 표에는 해제 신고 행(취소선)이 함께 실리는데 머리는 "해제 제외"라고만 적혀 어긋났다 — 건수에만 (해제 제외)를 붙이고
+          해제 행이 있으면 그 사실을 적는다 */}
+      <span className="t-caption text-text-3 tabular-nums">
+        매매 · 전체 타입
+        {total != null ? ` · ${total.toLocaleString("ko-KR")}건(해제 제외)` : ""}
+        {rows.some((r) => r.cancelled) ? " · 해제 신고는 취소선" : ""}
+      </span>
+    </>
+  );
+  const body = (
+    <>
       {rows.length === 0 ? (
         <p className="mt-2 rounded-lg bg-bg px-3 py-4 text-center t-body text-text-3">
           {failed ? "실거래 불러오기 실패 · 잠시 후 다시" : "아직 신고된 매매 실거래 없음"}
@@ -125,8 +130,26 @@ export function RecentDealsTable({
           <Fineprint>국토교통부 실거래가 · 신고가 = 타입별 기간 내 최고가 · 직거래·등기는 2026년 계약분부터 표시</Fineprint>
         </div>
       )}
+    </>
+  );
+  /* [1213 간결 · 33] 그래프가 먼저 · 표는 머리 한 줄(펼치기) 뒤로 — 접힘 안에 다른 접힘은 없다(기준 줄은 푸터로 간다 · Fineprint) */
+  if (collapsed && rows.length > 0) {
+    return (
+      <details className="group card rise-in-1 mt-3 rounded-2xl px-4 py-3.5 max-md:px-3.5 max-md:py-3" data-recent-deals="">
+        <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+          <span className="flex flex-wrap items-baseline gap-x-2">{head}</span>
+          <span aria-hidden="true" className="t-body text-text-3 transition-transform group-open:rotate-90">
+            ›
+          </span>
+        </summary>
+        {body}
+      </details>
+    );
+  }
+  return (
+    <section aria-labelledby="recent-deals-title" className="card rise-in-1 mt-3 rounded-2xl px-4 py-3.5 max-md:px-3.5 max-md:py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">{head}</div>
+      {body}
     </section>
   );
 }
-
-export default RecentDealsTable;

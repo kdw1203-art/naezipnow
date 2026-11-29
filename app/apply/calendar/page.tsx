@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/app/components/IntentLink";
 import { PageShell } from "@/app/components/PageShell";
+import { FooterNote } from "@/app/components/FooterNote";
 import { AdZone } from "@/app/components/ads/AdZone";
 import { ErrorState, EmptyState } from "@/app/components/ui/EmptyState";
 import { buildApplyCalendar, parseWeekSlug, weekSlugFor } from "@/lib/applyhome/calendar";
@@ -60,7 +61,7 @@ export default async function ApplyCalendarPage() {
         <div className="rise-in mb-4 flex flex-wrap items-center gap-2 max-md:mb-3">
           {/* [1015] 안내문 → 사실 한 줄(브리프 규칙 D) */}
           <p className="min-w-0 flex-1 t-body text-text-2">
-            앞으로 5주 <b className="text-ink">접수 시작·마감</b> · 청약홈(한국부동산원) 공공데이터
+            앞으로 5주 <b className="text-ink">접수 시작·마감</b>
           </p>
           <Link
             href="/apply"
@@ -121,13 +122,14 @@ export default async function ApplyCalendarPage() {
                 </div>
               </section>
             ))}
-            <p className="text-center t-sub text-text-3">
+            {/* [1213 간결] 기준 시각 · 원문 우선 줄은 푸터로(출처 줄과 한 칸) */}
+            <FooterNote label="청약 일정" as="p" className="text-center t-sub text-text-3">
               {/* [994] 저장소(매일 적재)면 기준 시각을, 라이브면 그 사실을 적는다 */}
               {cal.source === "store"
                 ? `${formatKstDateTime(cal.fetchedAt)} 기준 · 매일 갱신` /* [1084] "10. 21. 오후 07:56" → "2026.10.21 19:56"(사이트 표준 · 운영 실측) */
                 : "청약홈 즉시 조회 기준"}
               {" "}· 정확한 일정·자격 기준 = 청약홈 공고 원문
-            </p>
+            </FooterNote>
           </div>
         )}
         {/* [#53] 주간 아카이브 링크 — 지난 주 일정은 고정 URL 로 남는다 */}
@@ -166,12 +168,12 @@ export default async function ApplyCalendarPage() {
             청약홈 공고 원문 ↗
           </a>
         </div>
-        <p className="px-1 t-caption text-text-3">
-          출처 청약홈(한국부동산원) 공공데이터 ·{" "}
+        <FooterNote label="출처" as="p" className="px-1 t-caption text-text-3">
+          청약홈(한국부동산원) 공공데이터 ·{" "}
           <Link href="/data-sources" className="font-bold text-primary no-underline">
             데이터 출처와 한계
           </Link>
-        </p>
+        </FooterNote>
       </aside>
       </div>
       {/* [1015] 광고 — 페이지 끝 1곳(브리프 규칙 G: 첫 화면 밖). 레일은 짧아 데스크톱 첫 화면 안에 들어오므로 본문 뒤에 둔다 */}

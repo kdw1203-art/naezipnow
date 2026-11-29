@@ -368,8 +368,8 @@ export default async function DongLandingPage({ params }: { params: Promise<Para
           <CitationBlock sentence={dongCitation(label, complexes.length, recent, months)} />
 
           <Fineprint className="mb-2">
-            국토교통부 실거래가 공개시스템 신고분(해제 신고분 제외) · 계약월 기준 · 최근 6개월 건수는 단지 집계(search_complex_mv)와 같은 값 · 계약 후 신고까지 30일
-            시차가 있어 {lastYm ? `${ymKo(lastYm)} 등 ` : ""}최근 달 건수는 이후 늘 수 있음 · 동은 지번 주소의 읍·면·동 토큰으로 가른 값(도로명만 있는 신고는 제외) · 집계 내집나우(naezipnow.com)
+            {/* [1213 간결] 출처(국토교통부 신고분 · 해제 제외)는 옆 출처 줄과 같다 — 여기는 기준만 */}
+            계약월 기준 · 최근 6개월 = 단지 집계와 같은 값 · 신고 시차 30일({lastYm ? `${ymKo(lastYm)} 등 ` : ""}최근 달은 늘 수 있음) · 동 = 지번 주소의 읍·면·동(도로명만 제외) · 집계 내집나우
           </Fineprint>
           <AdZone placement="page_bottom" seed={3} plan={null} className="mt-6 max-md:mt-4" />
         </div>

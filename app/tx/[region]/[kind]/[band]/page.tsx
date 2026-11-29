@@ -243,7 +243,8 @@ export default async function TxBandPage({ params }: { params: Promise<Params> }
       </section>
 
       <FooterNote as="p" className="mb-2 t-caption text-text-3">
-        평균·중앙값은 이 구간에 신고된 거래만의 값 · 특정 단지의 현재 가격이 아님 · 전용면적 기준 · 최근 달 건수는 신고 시차로 더 늘 수 있음
+        {/* [1213 간결] 한 줄로 */}
+        평균 · 중앙값 = 이 구간 신고 거래만 · 단지 현재 가격 아님 · 전용면적 · 최근 달은 늘 수 있음
       </FooterNote>
       {/* [1015 · 규칙 G] 페이지 끝 광고 1 */}
       <AdZone placement="page_bottom" seed={6} plan={null} className="mt-6 max-md:mt-4" />

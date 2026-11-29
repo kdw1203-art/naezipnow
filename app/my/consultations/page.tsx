@@ -1,6 +1,7 @@
 /* [1012] 규칙 8 — 굵기 800 이상 금지: 이 파일의 font-bold/black 17곳을 font-bold(700)로 바꿨다. */
 import type { Metadata } from "next";
 import Link from "@/app/components/IntentLink";
+import { FooterNote } from "@/app/components/FooterNote";
 import { redirect } from "next/navigation";
 import { PageShell } from "../../components/PageShell";
 import { Icon } from "@/app/components/Icon";
@@ -185,7 +186,7 @@ export default async function MyConsultationsPage() {
 
       {/* ══════════ 보낸 상담 (의뢰자) ══════════ */}
       <section className="mb-9">
-        <SectionHead id="sent" title="보낸 상담" count={sent.length} hint="답변이 오면 알림과 여기에 함께 도착해요" />
+        <SectionHead id="sent" title="보낸 상담" count={sent.length} hint="답변 · 알림 함께 도착" />
         {sent.length === 0 ? (
           <EmptyCard
             title="보낸 상담 없음"
@@ -225,7 +226,8 @@ export default async function MyConsultationsPage() {
                     </div>
                   ) : c.status === "pending" ? (
                     <p className="t-sub text-text-3">
-                      전문가가 확인하면 답변이 여기에 도착해요. 보통 1~2일 안에 답이 와요. 3일이 지나도 없으면 다른 전문가에게 다시 물어볼 수 있어요.
+                      {/* [1213 간결 · 49] 세 문장 → 한 줄 */}
+                      답변 대기 · 보통 1~2일 · 3일 넘으면 다른 전문가에게
                     </p>
                   ) : null}
 
@@ -252,11 +254,11 @@ export default async function MyConsultationsPage() {
 
       {/* ══════════ 내 견적 요청 + 받은 제안 (의뢰자) ══════════ */}
       <section className="mb-9">
-        <SectionHead id="requests" title="내 견적 요청" count={myRequests.length} hint="전문가 제안은 요청 아래에 모여요" />
+        <SectionHead id="requests" title="내 견적 요청" count={myRequests.length} hint="제안은 요청 아래" />
         {myRequests.length === 0 ? (
           <EmptyCard
             title="보낸 견적 요청 없음"
-            body="어떤 전문가가 필요한지 모르겠다면 전문가 목록의 '견적 요청'에 필요한 내용을 남겨 보세요. 인증 전문가가 제안을 보내면 여기서 비교할 수 있어요."
+            body="전문가 목록의 견적 요청 · 받은 제안 비교"
             cta={{ href: "/town/experts", label: "견적 요청하러 가기" }}
           />
         ) : (
@@ -364,14 +366,14 @@ export default async function MyConsultationsPage() {
 
           {!expert.isVerified && (
             <div className="rise-in mb-4 rounded-xl border border-warning-border bg-warning-soft px-4 py-3 t-sub text-warning">
-              아직 인증 검토 중이에요. 인증이 완료되면 전문가 목록에 노출되고 상담 신청을 받을 수 있어요.
+              인증 검토 중 · 완료 뒤 목록 노출 · 상담 신청 받기
             </div>
           )}
 
           {received.length === 0 ? (
             <EmptyCard
               title="받은 상담 없음"
-              body="이용자가 상담을 신청하면 여기로 도착해요. 소개·전문 분야·활동 지역을 채우고 응답 시간을 적어 두면 신청이 늘어요."
+              body="소개 · 분야 · 지역 · 응답 시간을 채우면 신청 증가"
               cta={{ href: "/my/expert-profile", label: "프로필 채우기" }}
             />
           ) : (
@@ -461,7 +463,7 @@ export default async function MyConsultationsPage() {
                   {expert.isVerified ? (
                     <ProposeQuote requestId={r.id} alreadyProposed={myProposed.has(r.id)} />
                   ) : (
-                    <span className="t-sub text-text-3">제안 보내기는 인증 완료 후 열려요.</span>
+                    <span className="t-sub text-text-3">제안 보내기 · 인증 완료 뒤</span>
                   )}
                 </div>
               ))}
@@ -474,7 +476,7 @@ export default async function MyConsultationsPage() {
         <div className="mb-9 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong bg-brand-hanji px-5 py-6 text-center">
           <div className="t-body font-bold text-brand-hanji-ink">전문가이신가요?</div>
           <p className="t-sub text-brand-hanji-ink">
-            자격 인증을 마치면 이 화면에서 상담 신청을 받고 답변하며, 견적 요청 보드에 제안을 보낼 수 있어요.
+            인증 뒤 상담 받기 · 답변 · 견적 제안
           </p>
           <Link href="/town/experts/apply" className="btn-primary btn-md mt-1 no-underline">
             전문가 인증 신청
@@ -482,11 +484,11 @@ export default async function MyConsultationsPage() {
         </div>
       )}
 
-      {/* 법적 고지 */}
-      <div className="rounded-xl bg-bg px-4 py-3 t-sub text-text-3">
+      {/* 법적 고지 — [1213 간결] 글은 그대로, 자리는 푸터 각주로 */}
+      <FooterNote label="상담" as="p" className="rounded-xl bg-bg px-4 py-3 t-sub text-text-3">
         상담 답변은 전문가 개인의 의견이며, 내집나우는 상담 당사자가 아니에요. 투자·세무 판단의 최종
         책임은 이용자 본인에게 있습니다. 개인정보(전화번호·계좌)는 남기지 마시고, 플랫폼 밖 결제 유도는 신고해 주세요.
-      </div>
+      </FooterNote>
     </PageShell>
   );
 }

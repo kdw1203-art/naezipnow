@@ -16,7 +16,10 @@ export function HomeRecentDeals({
   rows,
   failed = false,
   mapHref,
+  bare = false,
 }: {
+  /** [1213] 홈 "지역" 탭 카드 안 — 카드 껍데기 · 제목 줄 없이 내용만(제목 · 전체 링크는 탭 카드가) */
+  bare?: boolean;
   regionName: string;
   rows: readonly HomeDealRow[];
   failed?: boolean;
@@ -26,16 +29,8 @@ export function HomeRecentDeals({
   const ranked = rankHomeDeals(rows, 10);
   /* [1204 · 빈 공간 없이] 홈에서는 보여 줄 거래가 없으면(0건 · 실패) 칸째 그리지 않는다 — "실거래 없음" 카드가 빈자리처럼 읽혔다 */
   if (ranked.length === 0) return null;
-  return (
-    <section className="card flex flex-col gap-2.5 rounded-2xl p-[var(--pad-card)]" aria-labelledby="home-recent-deals-title">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 id="home-recent-deals-title" className="t-section text-ink">
-          {regionName} 실거래 금액 순위
-        </h2>
-        <Link href={mapHref} className="tap-line inline-block shrink-0 py-[5px] t-sub font-bold text-primary no-underline">
-          전체 ›
-        </Link>
-      </div>
+  const body = (
+    <>
       {ranked.length === 0 ? (
         <p className="m-0 t-sub text-text-3">
           {failed ? "최근 실거래 불러오기 실패 · 잠시 후 다시" : `${regionName} 신고된 매매 실거래 없음`}
@@ -94,6 +89,20 @@ export function HomeRecentDeals({
           </p>
         </>
       )}
+    </>
+  );
+  if (bare) return body;
+  return (
+    <section className="card flex flex-col gap-2.5 rounded-2xl p-[var(--pad-card)]" aria-labelledby="home-recent-deals-title">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 id="home-recent-deals-title" className="t-section text-ink">
+          {regionName} 실거래 금액 순위
+        </h2>
+        <Link href={mapHref} className="tap-line inline-block shrink-0 py-[5px] t-sub font-bold text-primary no-underline">
+          전체 ›
+        </Link>
+      </div>
+      {body}
     </section>
   );
 }

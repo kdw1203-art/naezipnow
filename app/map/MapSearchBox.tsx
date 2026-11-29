@@ -526,8 +526,10 @@ export function MapSearchBox({
               <div role="status" className="flex flex-col gap-1">
                 {intent && intent.mode !== "name" ? (
                   <>
-                    <p className="break-words t-sub font-bold text-ink">조건에 맞는 단지 없음</p>
-                    <p className="break-words t-caption text-text-3">조건을 줄이면 결과가 나올 수 있어요</p>
+                    {/* [1213 간결] 두 줄 → 한 줄 */}
+                    <p className="break-words t-sub font-bold text-ink">
+                      조건에 맞는 단지 없음 <span className="t-caption font-normal text-text-3">· 조건 줄이기</span>
+                    </p>
                   </>
                 ) : (
                   <>

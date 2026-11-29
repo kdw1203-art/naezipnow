@@ -10,7 +10,7 @@ import { RegionSearchBox } from "@/app/analysis/region-search-box";
 import { REGION_ALIASES, REGION_CATALOG } from "@/lib/region/catalog";
 import { listRegionSiseRegions } from "@/lib/region/region-sise";
 import type { RegionMarketSnapshot } from "@/lib/market/types";
-import { formatKrwShort } from "@/lib/market/format";
+import { MarketFigures, marketFigureParts } from "@/app/components/region/MarketFigures";
 
 /* [1114 · 홈 = 지역 화면 형식] 소유자 2026-11-09(지역 종합 캡처 두 장): "이런 형식은 그대로 두고 이런 그래프 · 표를 적극 사용해주고
    홈 화면은 잘 어우러지도록". 지역 화면 머리의 숫자 칸(regionHeroTiles)과 시세 흐름 카드(RegionTrendCard · 지표 탭 + 훑는 선)를
@@ -63,43 +63,28 @@ export async function HomeMarketBoard({ id, name, compact = false }: { id: strin
   /* [1213 · 시안 F] 홈(compact) 시세판 = 남색 대표 카드 — 대표 숫자(매매가격지수) 하나를 크게, 아래 세 칸(평균가 · 전세가율 · 거래량)을 가는 줄로.
      소유자 2026-11-29 "F 로 · 전체적으로". 값이 있는 칸만 그린다(가짜 "—" 없음) · 지수가 없으면 예전 칸 그대로. */
   if (compact && overview.index) {
-    const { index, avgPrice, jeonse, volume } = overview;
-    const pct = (v: number | null | undefined, unit = "%") =>
-      v == null || !Number.isFinite(v) ? null : `${v > 0 ? "▲" : v < 0 ? "▼" : ""}${Math.abs(v).toFixed(1)}${unit}`;
-    const tone = (v: number | null | undefined) =>
-      v == null || v === 0 ? "text-on-dark-muted" : v > 0 ? "text-[color:var(--brand-red-on-dark)]" : "text-[color:var(--on-navy-blue)]";
-    const ymLabel = `${index.ym.slice(0, 4)}.${index.ym.slice(4)}`;
-    const cells: { label: string; value: string; delta: string | null; deltaV: number | null }[] = [];
-    if (avgPrice) cells.push({ label: "평균가", value: formatKrwShort(avgPrice.krw), delta: null, deltaV: null });
-    if (jeonse) cells.push({ label: "전세가율", value: `${jeonse.value.toFixed(1)}%`, delta: pct(jeonse.ppChange, "%p"), deltaV: jeonse.ppChange });
-    if (volume) cells.push({ label: "거래량", value: `${volume.count.toLocaleString("ko-KR")}건`, delta: pct(volume.momPct), deltaV: volume.momPct });
+    /* [1213 · 간결] 큰 숫자 + 세 칸은 공용 조각(MarketFigures) — 지역 화면 머리와 같은 꼴 · 같은 계산(marketFigureParts) */
+    const { big, cells, ymLabel } = marketFigureParts(overview);
+    if (!big) return null;
     return (
-      <section aria-labelledby="home-market-h" className="flex flex-col gap-3.5 rounded-3xl bg-brand-navy p-5 text-on-dark">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 id="home-market-h" className="m-0 t-sub font-bold text-on-dark-muted">{name} 매매가격지수</h2>
-          <Link href={regionHref} className="tap-line inline-block shrink-0 py-[5px] t-sub font-bold text-on-dark no-underline">
-            종합 ›
-          </Link>
-        </div>
-        <div className="flex items-baseline gap-2.5">
-          <span className="t-num text-[44px] font-bold leading-none tracking-[-0.03em] md:text-[52px]">{index.value.toFixed(1)}</span>
-          {pct(index.momPct) && <span className={`t-num t-section font-bold ${tone(index.momPct)}`}>{pct(index.momPct)} 전월</span>}
-        </div>
-        {cells.length > 0 && (
-          <div className={`grid border-t border-[rgba(246,241,231,0.18)] pt-3.5 ${cells.length === 3 ? "grid-cols-3" : cells.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
-            {cells.map((c, i) => (
-              <div key={c.label} className={`min-w-0 ${i > 0 ? "border-l border-[rgba(246,241,231,0.18)] pl-2.5" : ""} ${i < cells.length - 1 ? "pr-2.5" : ""}`}>
-                <p className="m-0 t-caption font-bold text-on-dark-muted">{c.label}</p>
-                <p className="m-0 mt-1 t-num t-title font-bold leading-tight">{c.value}</p>
-                {c.delta && <p className={`m-0 t-caption font-bold ${tone(c.deltaV)}`}>{c.delta}</p>}
-              </div>
-            ))}
-          </div>
-        )}
+      <MarketFigures
+        labelledBy="home-market-h"
+        big={big}
+        cells={cells}
+        bigSuffix="전월"
+        head={
+          <>
+            <h2 id="home-market-h" className="m-0 t-sub font-bold text-on-dark-muted">{name} 매매가격지수</h2>
+            <Link href={regionHref} className="tap-line inline-block shrink-0 py-[5px] t-sub font-bold text-on-dark no-underline">
+              종합 ›
+            </Link>
+          </>
+        }
+      >
         <FooterNote label="홈 지수 카드">
           {ymLabel} · {overview.hasReb ? "부동산원 · 국토부 실거래" : "국토부 실거래"} · 호가 아님
         </FooterNote>
-      </section>
+      </MarketFigures>
     );
   }
 

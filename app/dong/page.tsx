@@ -67,7 +67,8 @@ export default async function DongHubPage() {
         <DongHubGroups groups={sidoGroups} />
       </section>
       <FooterNote as="p" className="mt-4 t-caption text-text-3">
-        동은 지번 주소의 읍·면·동 토큰으로 가른 값 · 지역당 거래 많은 동 20곳까지 · 건수는 최근 6개월 매매 신고(해제 제외) · 지역 이름을 누르면 그 지역의 동 전체 · 집계 내집나우
+        {/* [1213 간결] 사용법("지역 이름을 누르면 …")은 걷고 기준만 */}
+        동 = 지번 주소의 읍·면·동 · 지역당 거래 많은 동 20곳 · 최근 6개월 매매 신고(해제 제외) · 집계 내집나우
       </FooterNote>
       <AdZone placement="page_bottom" seed={5} plan={null} className="mt-6 max-md:mt-4" />
     </PageShell>

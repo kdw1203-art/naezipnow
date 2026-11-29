@@ -47,7 +47,7 @@ import { NaverMap, type MapIdleInfo, type MapMarkerData, type MapPolygonData, ty
 /* [1009 · C] 호버 말풍선 등락 표기 — 사이트 공통 규칙(상승 ▲ 빨강 · 하락 ▼ 파랑 · 보합) */
 import { DELTA_CLASS, deltaDir, deltaText } from "@/lib/format/delta";
 import { stepLevel, syncCenterState, syncLevelState } from "@/lib/map/viewport-sync";
-import { MAP_HOME_VIEW, initialMapLevel, nearestZoomTab } from "@/lib/map/home-view";
+import { MAP_HOME_VIEW, initialMapLevel } from "@/lib/map/home-view";
 import {
   MapSearchBox,
   type MapSearchSelectAddress,
@@ -106,6 +106,7 @@ import { ZONE_HISTORY_COLOR, ZONE_HISTORY_LABEL, ZONE_SHAPES_CREDIT, ZONE_SHAPES
 import { NEWTOWN_SHAPES_NOTE, NEWTOWN_SHAPES_URL } from "@/lib/redevelopment/newtown-shapes";
 import { VWORLD_ZONE_SHAPES_URL } from "@/lib/redevelopment/vworld-zone-shapes";
 import { Icon } from "@/app/components/Icon";
+import { FooterNote } from "@/app/components/FooterNote";
 import { TabBar } from "@/app/components/TabBar";
 import {
   NO_DATA_COLOR,
@@ -173,35 +174,9 @@ export interface DanjiItem {
 
 type Zoom = "city" | "dong" | "danji";
 
-const ZOOM_TABS: { key: Zoom; label: string }[] = [
-  { key: "city", label: "시·군·구" },
-  { key: "dong", label: "동" },
-  { key: "danji", label: "단지" },
-];
-
-/** 줌 레벨 탭 버튼 — 헤더(xl+)와 플로팅 판(xl 미만)이 같은 마크업을 복사해
-    쓰다 서로 어긋날 수 있던 것을 한 곳으로 모은다(래퍼 스타일만 다르다). */
-function ZoomTabButtons({ zoom, onSelect }: { zoom: Zoom; onSelect: (k: Zoom) => void }) {
-  return (
-    <>
-      {ZOOM_TABS.map((t) => (
-        <button
-          key={t.key}
-          type="button"
-          aria-pressed={zoom === t.key}
-          onClick={() => onSelect(t.key)}
-          className={`chip px-3 py-1.5 t-sub transition-colors ${
-            zoom === t.key ? "bg-[rgba(27, 75, 145,.12)] font-bold text-primary" : "text-text-1"
-          }`}
-        >
-          {t.label}
-        </button>
-      ))}
-    </>
-  );
-}
-
-/* [1028] 탭이 켜는 내용만 한 줄로 말한다. 축척 숫자("줌 레벨 N")는 개발 용어라 화면에 내지 않는다
+/* [1213 간결] 줌 탭(시·군·구 · 동 · 단지)을 걷었다 — 표시 단계는 지도 축척을 그대로 따른다(zoomForLevel).
+   예전엔 탭이 무엇을 그릴지(구 평균 버블 · 단지 이름)를 정해, 핀치로 단지까지 확대해도 탭이 "시·군·구"면 구 버블이 남았다. */
+/* [1028] 단계가 켜는 내용만 한 줄로 말한다. 축척 숫자("줌 레벨 N")는 개발 용어라 화면에 내지 않는다
    ([1027] 까지는 실제 줌(21 − level)을 앞에 적었다). */
 const ZOOM_CAPTION_TEXT: Record<Zoom, string> = {
   city: "시·군·구별 평균",
@@ -214,6 +189,13 @@ function zoomCaption(tab: Zoom, _level: number): string {
 
 /** 내부 level(1~14) — naver zoom = 21 - level (city 9 / dong 12 / danji 15) */
 const LEVEL_BY_ZOOM: Record<Zoom, number> = { city: 12, dong: 9, danji: 6 };
+
+/** [1213 간결] 축척 → 표시 단계. level 10 이상 = 시·군·구(홈 화면 level 10 = 구 평균 버블) · 8~9 = 동 · 7 이하 = 단지 */
+function zoomForLevel(level: number): Zoom {
+  if (level >= MAP_HOME_VIEW.level) return "city";
+  if (level >= 8) return "dong";
+  return "danji";
+}
 
 
 function HomeIcon() {
@@ -741,14 +723,11 @@ export function MapClient({
      단지 줌이었고 중심은 그 목록 좌표의 평균이라, 전국 인기 단지 30곳의 평균인 충북 진천 산속이
      단지 줌으로 열렸다(운영 실측 — lib/map/home-view.ts). 홈 화면의 탭은 "시·군·구" — 그 축척에서 지도가
      그리는 것이 구 평균 버블이다(탭은 표시만이 아니라 무엇을 그릴지도 정한다). */
-  const [zoom, setZoom] = useState<Zoom>(() => {
-    if (initialLevel == null) return hasEntryFocus ? "danji" : MAP_HOME_VIEW.tab;
-    // 공유 URL 의 축척(?z) → 가장 가까운 탭으로 표시 동기화
-    return nearestZoomTab(initialLevel, LEVEL_BY_ZOOM);
-  });
   const [level, setLevel] = useState<number>(() =>
     initialMapLevel({ initialLevel, hasEntryFocus, focusLevel: LEVEL_BY_ZOOM.danji }),
   );
+  /* [1213 간결] 표시 단계 = 축척(탭 없음). 공유 URL ?z · 홈 화면 · 목적지 진입 모두 level 하나에서 나온다 */
+  const zoom: Zoom = zoomForLevel(level);
   const [panelOpen, setPanelOpen] = useState(true);
   /* 모바일 지도↔목록 전환 — 데스크탑은 좌측 목록 패널이 항상 있지만 모바일은
      지도뿐이었다. 저사양 기기·지도 로드 실패 시 대안이 없고, 목록으로 훑고
@@ -822,7 +801,6 @@ export function MapClient({
             if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
             if (latitude < 32.5 || latitude > 39.5 || longitude < 124 || longitude > 132.5) return;
             setCenter({ lat: latitude, lng: longitude });
-            setZoom("danji");
             setLevel(LEVEL_BY_ZOOM.danji);
             setGeoApplied(true);
           },
@@ -839,16 +817,6 @@ export function MapClient({
     const t = setTimeout(() => setGeoApplied(false), 4_000);
     return () => clearTimeout(t);
   }, [geoApplied]);
-
-  /* 줌 단계 탭 선택 — 지도 위 플로팅 탭과 헤더 탭(xl+)이 같은 동작을 쓴다.
-     두 렌더 자리가 각자 onClick 을 들고 있으면 언젠가 한쪽만 고쳐진다. */
-  const handleZoomTab = (k: Zoom) => {
-    setZoom(k);
-    setLevel(LEVEL_BY_ZOOM[k]);
-    setInfoComplex(null);
-    setSearchMarker(null);
-  };
-
 
   /* ===== 검색 선택 · 단지 정보 패널 (item1·item2) =====
      infoComplex: 목록 밖 단지(검색/포인트)용 정보 패널 대상.
@@ -890,7 +858,6 @@ export function MapClient({
   useEffect(() => {
     if (!initialComplexFocus || complexFocusAppliedRef.current) return;
     complexFocusAppliedRef.current = true;
-    setZoom("danji");
     setLevel(LEVEL_BY_ZOOM.danji);
     setInfoComplex({
       id: initialComplexFocus.id,
@@ -1087,8 +1054,6 @@ export function MapClient({
      또는 탭에 다시 편다. 전이 규칙은 lib/map/chrome-state.ts(순수 함수·단위테스트).
      접힌 동안에도 컨트롤은 DOM 에 남는다(inert) — 없애는 게 아니라 잠깐 비키는 것. */
   const [chromeState, setChromeState] = useState<MapChromeState>("expanded");
-  /* [1103] 폰 검색 칸에 초점 — 이때만 검색 칸이 줄 전체로 넓어지고 줌 탭은 잠시 비킨다(아래 "모바일 검색" 주석) */
-  const [phoneSearchFocus, setPhoneSearchFocus] = useState(false);
   const chromeStateRef = useRef<MapChromeState>("expanded");
   chromeStateRef.current = chromeState;
   const chromeNarrowRef = useRef(false);
@@ -1987,6 +1952,27 @@ export function MapClient({
     return [{ key: "all", label: "전체" }, ...top];
   }, [cxc.builders, cx.builder]);
 
+  /* [1213 간결] 필터 패널 안 인라인 펼침 둘(각 한 단 · 서로 겹치지 않는다) — 조건 더보기 · 레이어 더보기 */
+  const [condMoreOpen, setCondMoreOpen] = useState(false);
+  const [layerMoreOpen, setLayerMoreOpen] = useState(false);
+  const hiddenCondCount = [
+    ranges.year[0] !== null || ranges.year[1] !== null,
+    ranges.households[0] !== null || ranges.households[1] !== null,
+    cxOn,
+    commuteThreshold !== null,
+  ].filter(Boolean).length;
+  const hiddenLayerCount = [
+    showSupply,
+    showMyNotes,
+    showWatchlist,
+    showRentShare,
+    showAuctions,
+    showSchools,
+    showStations,
+    showCadastral,
+    baseMap !== "normal",
+  ].filter(Boolean).length;
+
   const filterPanel = filtersExpanded ? (
     /* 높이 상한은 바깥 래퍼가 화면 높이·상단 레인·하단 예약 레인으로 계산해
        내려준다(--nz-filter-max-h). 예전에는 여기서 `calc(100dvh-210px)` 로 잡았는데,
@@ -2004,56 +1990,322 @@ export function MapClient({
           <Icon name="x" size={18} />
         </button>
       </div>
-      {/* [1213] 지도 도구 — 예전 칩 줄의 반경 · 거리. 켜면 패널을 닫아 지도를 바로 찍을 수 있게 한다(끝내기는 도구 카드에). */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="t-sub font-bold text-text-2">지도 도구</span>
-        <button
-          type="button"
-          aria-pressed={radiusMode}
-          onClick={() => {
-            setMeasureMode(false);
-            setMeasurePoints([]);
-            setSelectedMeasureIdx(null);
-            setMeasureRelocate(false);
-            if (radiusMode) setRadiusCenter(null);
-            setRadiusMode(!radiusMode);
-            if (!radiusMode) setFiltersExpanded(false);
-          }}
-          className="map-chip"
-        >
-          반경
-        </button>
-        <button
-          type="button"
-          aria-pressed={measureMode}
-          onClick={() => {
-            setRadiusMode(false);
-            setRadiusCenter(null);
-            if (measureMode) {
-              setMeasurePoints([]);
-              setSelectedMeasureIdx(null);
-              setMeasureRelocate(false);
-              setRouteResult(null);
-            }
-            setMeasureMode(!measureMode);
-            if (!measureMode) setFiltersExpanded(false);
-          }}
-          className="map-chip"
-        >
-          거리
-        </button>
-      </div>
-      {/* [1213 · 지도 합치기] 정비사업 — 예전 정비사업 지도(/redevelopment)의 사업종류 · 진행단계 필터가 여기 한 곳 */}
-      {!showRedevelopment && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="t-sub font-bold text-text-2">정비사업</span>
-          <button type="button" aria-pressed={false} onClick={() => setShowRedevelopment(true)} className="map-chip">
-            정비구역 보기
+      {/* [1213 간결] 매물 조건 — 예전 접는 묶음(<details> · 패널 안 3단)을 걷었다. 매물이 켜져 있으면 칩을 패널 맨 위에 바로,
+          꺼져 있으면 한 줄("매물 조건 · 매물 켜기"). 고르면 매물이 켜지는 건 그대로. 빈 화면 안내는 지도 위 고지 하나(여기 중복 없음). */}
+      {showListings || listingDetailFilterActive ? (
+        <div className="flex flex-col gap-3 border-b border-line pb-3" data-testid="map-listing-conditions">
+          <span className="t-body font-bold text-ink">매물 조건</span>
+          <FilterChipGroup
+            label="건물 유형"
+            options={PROPERTY_KIND_OPTIONS}
+            valueKey={propertyKindKey}
+            onSelect={(key) => {
+              setPropertyKindKey(key);
+              if (key !== "all") setShowListings(true);
+            }}
+          />
+          <FilterChipGroup
+            label="방 개수"
+            options={ROOM_OPTIONS}
+            valueKey={roomsKey}
+            onSelect={(key) => {
+              setRoomsKey(key);
+              if (key !== "all") setShowListings(true);
+            }}
+          />
+          <FilterChipGroup
+            label="화장실"
+            options={BATH_OPTIONS}
+            valueKey={bathroomsKey}
+            onSelect={(key) => {
+              setBathroomsKey(key);
+              if (key !== "all") setShowListings(true);
+            }}
+          />
+          <FilterChipGroup
+            label="주차"
+            options={PARKING_OPTIONS}
+            valueKey={parkingKey}
+            onSelect={(key) => {
+              setParkingKey(key);
+              if (key !== "all") setShowListings(true);
+            }}
+          />
+          <FooterNote label="매물 조건" as="p" className="t-caption text-text-3">
+            등록 매물 기준 · 값 없는 매물 제외
+          </FooterNote>
+          {!detailFiltersSupported && (
+            <p className="t-caption font-bold text-warning">유형 · 방 · 화장실 · 주차 자료 없음 · 참고용</p>
+          )}
+        </div>
+      ) : (
+        <div className="flex items-center justify-between gap-2 border-b border-line pb-3" data-testid="map-listing-conditions">
+          <span className="t-body font-bold text-ink">매물 조건</span>
+          <button type="button" aria-pressed={false} onClick={() => setShowListings(true)} className="map-chip">
+            매물 켜기
           </button>
         </div>
       )}
+      {/* ── 범위 슬라이더 (막대그래프) ──────────────────────────────────
+          고정 칩("5억 이하 / 5~10억")을 걷어냈다. 남의 기준이라 "이 동네에서
+          6~9억"을 고를 수 없었고, 무엇보다 그 구간에 몇 개가 있는지 모른 채
+          눌러야 했다. 막대는 지금 보이는 지역의 실측 분포다.
+          [1102] 값 없는 단지 제외 규칙을 슬라이더마다 적던 것(네 번)을 여기 한 번으로. 슬라이더 밑에는 수만. */}
+      <p className="-mt-1 t-caption text-text-3">단지 = 국토교통부 실거래 · 값 없는 단지는 조건을 걸면 제외</p>
+      {facets ? (
+        <>
+          <HistogramRangeSlider
+            label="가격대(매매 평균)"
+            lo={facets.price.lo ?? 0}
+            hi={facets.price.hi ?? 0}
+            bins={facets.price.bins}
+            value={ranges.price}
+            onChange={(v) => setRanges((p) => ({ ...p, price: v }))}
+            format={manwonShort}
+            available={facets.price.n}
+            total={facets.total}
+            step={500}
+          />
+          <HistogramRangeSlider
+            label="전용면적"
+            lo={facets.area.lo ?? 0}
+            hi={facets.area.hi ?? 0}
+            bins={facets.area.bins}
+            value={ranges.area}
+            onChange={(v) => setRanges((p) => ({ ...p, area: v }))}
+            format={(v) => `${Math.round(v)}㎡`}
+            available={facets.area.n}
+            total={facets.total}
+            step={1}
+          />
+        </>
+      ) : facetsFailed ? (
+        <div className="py-2 t-sub text-text-3">분포 불러오기 실패 · 잠시 후 다시</div>
+      ) : (
+        <div className="py-2 t-sub text-text-3">이 지역 분포를 불러오는 중…</div>
+      )}
+      {/* [1213 간결] 가격 · 면적만 먼저 — 준공 · 세대수 · 단지 조건 · 출퇴근은 "조건 더보기" 한 번 아래(그 안에는 접는 것 없음) */}
+      <button
+        type="button"
+        aria-expanded={condMoreOpen}
+        aria-controls="map-cond-more"
+        onClick={() => setCondMoreOpen((v) => !v)}
+        className={`map-chip self-start ${hiddenCondCount > 0 ? "map-chip-soft" : ""}`}
+      >
+        {condMoreOpen ? "조건 접기" : `조건 더보기${hiddenCondCount > 0 ? ` · ${hiddenCondCount}개 적용` : ""}`}
+      </button>
+      {condMoreOpen && (
+        <div id="map-cond-more" className="flex flex-col gap-3">
+      {facets && (
+        <>
+          <HistogramRangeSlider
+            label="준공연도"
+            lo={facets.year.lo ?? 0}
+            hi={facets.year.hi ?? 0}
+            bins={facets.year.bins}
+            value={ranges.year}
+            onChange={(v) => setRanges((p) => ({ ...p, year: v }))}
+            format={(v) => `${Math.round(v)}년`}
+            available={facets.year.n}
+            total={facets.total}
+            step={1}
+          />
+          {/* 세대수 — 예전엔 "데이터 준비 중" 비활성이었다. 국토부 상세(V4)
+              백필이 돌면서 값이 들어오기 시작해 이제 실제로 동작한다.
+              아직 값이 없는 단지가 많다는 사실은 슬라이더 아래에 그대로 적힌다.
+              [1006 · B] 왜 비는지도 적는다 — 세대수는 K-apt 대장(complex_master_link)이
+              연결된 단지만 안다(2026-09-20 실측 전국 53%). 나머지는 대부분 비의무관리
+              (소규모)라 대장 자체가 없다 — 곧 채워질 값이 아니다. 비율은 손으로 적지 않고
+              facets(화면 안 값 있는 단지 수/전체)에서 그때그때 계산한다 — 적어 둔 숫자는
+              갱신되지 않으면 거짓이 된다. */}
+          <HistogramRangeSlider
+            label="세대수 규모"
+            lo={facets.households.lo ?? 0}
+            hi={facets.households.hi ?? 0}
+            bins={facets.households.bins}
+            value={ranges.households}
+            onChange={(v) => setRanges((p) => ({ ...p, households: v }))}
+            format={(v) => `${Math.round(v).toLocaleString("ko-KR")}세대`}
+            available={facets.households.n}
+            total={facets.total}
+            step={10}
+            /* [1102] 비율(51%)은 바로 위 "값 있는 단지 N / 화면 M" 과 같은 사실이라 뺐다 — 왜 비는지만 */
+            note="세대수 = K-apt 대장 단지만 · 대장 없는 소규모 단지 공란"
+          />
+        </>
+      )}
+      {/* ── [1053 · 지도 상세 필터 2] 단지 조건 ─────────────────────────────
+          K-apt 단지 대장(난방 · 세대당 주차 · 동 수 · 승강기 · 시공사)과 국토교통부 실거래(6개월 매매 · 평당가).
+          수는 지금 화면에 찍힌 단지(거래 많은 순 최대 300곳) 기준 · 대장 없는 단지는 조건을 걸면 빠진다(지어 채우지 않는다). */}
+      <div className="flex flex-col gap-3 border-t border-line pt-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="t-body font-bold text-ink">단지 조건</span>
+          {cxOn && (
+            <button
+              type="button"
+              onClick={() => setCx(EMPTY_CX)}
+              className="inline-flex min-h-[40px] items-center t-sub font-bold text-text-3 underline md:min-h-6"
+            >
+              단지 조건 풀기
+            </button>
+          )}
+        </div>
+        <p className="t-caption text-text-3">
+          {cxc.total > 0
+            ? `화면 단지 ${cxc.total.toLocaleString("ko-KR")}곳${cxOn ? ` · 맞는 단지 ${cxMatchCount.toLocaleString("ko-KR")}곳` : ""} · 확대 시 적용`
+            : "화면 단지 없음 · 확대 시 조건 열림"}
+        </p>
+        {/* [1102 · 빈 칸 접기] 넓게 볼 때(단지 0곳) 칩 여섯 줄이 전부 "0"으로 그려졌다(운영 재현: 난방 0 · 주차 0 · 동 수 0 …).
+            고를 수 없는 칩은 접고, 걸어 둔 조건이 있으면(cxOn) 풀 수 있게 그대로 둔다. */}
+        {(cxc.total > 0 || cxOn) && (
+        <>
+        {pyeongFacet.n > 0 && pyeongFacet.lo !== null && pyeongFacet.hi !== null && (
+          <HistogramRangeSlider
+            label="평당가(실거래 평균)"
+            lo={pyeongFacet.lo}
+            hi={pyeongFacet.hi}
+            bins={pyeongFacet.bins}
+            value={cx.pyeong}
+            onChange={(v) => setCx((p) => ({ ...p, pyeong: v }))}
+            format={(v) => `${Math.round(v).toLocaleString("ko-KR")}만`}
+            available={pyeongFacet.n}
+            total={cxc.total}
+            step={100}
+          />
+        )}
+        <FilterChipGroup
+          label={`난방 · 대장 있는 단지 ${cxc.heatingKnown}곳`}
+          options={[
+            { key: "all", label: "전체" },
+            ...(["district", "individual", "central"] as const).map((k) => ({ key: k, label: `${HEATING_LABEL[k]} ${cxc.heating[k]}` })),
+          ]}
+          valueKey={cx.heating}
+          onSelect={(k) => setCx((p) => ({ ...p, heating: k as ComplexExtraFilters["heating"] }))}
+        />
+        <FilterChipGroup
+          label={`세대당 주차 · 값 있는 단지 ${cxc.parkingKnown}곳`}
+          options={[
+            { key: "all", label: "전체" },
+            ...(["1", "1.2", "1.5"] as const).map((k) => ({ key: k, label: `${k}대 이상 ${cxc.parking[k]}` })),
+          ]}
+          valueKey={cx.parkingMin}
+          onSelect={(k) => setCx((p) => ({ ...p, parkingMin: k as ComplexExtraFilters["parkingMin"] }))}
+        />
+        <FilterChipGroup
+          label={`동 수 · 값 있는 단지 ${cxc.buildingsKnown}곳`}
+          options={[
+            { key: "all", label: "전체" },
+            { key: "2", label: `2개 동 이상(나홀로 제외) ${cxc.buildings["2"]}` },
+            { key: "5", label: `5개 동 이상 ${cxc.buildings["5"]}` },
+            { key: "10", label: `10개 동 이상 ${cxc.buildings["10"]}` },
+          ]}
+          valueKey={cx.buildingsMin}
+          onSelect={(k) => setCx((p) => ({ ...p, buildingsMin: k as ComplexExtraFilters["buildingsMin"] }))}
+        />
+        <FilterChipGroup
+          label="최근 6개월 매매(국토교통부)"
+          options={[
+            { key: "all", label: "전체" },
+            ...(["1", "5", "10"] as const).map((k) => ({ key: k, label: `${k}건 이상 ${cxc.recent[k]}` })),
+          ]}
+          valueKey={cx.recentMin}
+          onSelect={(k) => setCx((p) => ({ ...p, recentMin: k as ComplexExtraFilters["recentMin"] }))}
+        />
+        <FilterChipGroup
+          label={`승강기 · 값 있는 단지 ${cxc.elevatorKnown}곳`}
+          options={[
+            { key: "all", label: "전체" },
+            { key: "yes", label: `있음 ${cxc.elevator}` },
+          ]}
+          valueKey={cx.elevator}
+          onSelect={(k) => setCx((p) => ({ ...p, elevator: k === "yes" ? "yes" : "all" }))}
+        />
+        {cxBuilderOptions.length > 1 && (
+          <FilterChipGroup
+            label={`시공사 · 화면 상위 ${cxc.builders.length}곳`}
+            options={cxBuilderOptions}
+            valueKey={cx.builder}
+            onSelect={(k) => setCx((p) => ({ ...p, builder: k }))}
+          />
+        )}
+        <FooterNote label="단지 조건" as="p" className="t-caption text-text-3">
+          단지 조건 = K-apt 대장 · 국토부 실거래 · 인기 순위 미반영
+        </FooterNote>
+        </>
+        )}
+      </div>
+      {/* ===== 출퇴근 필터 (#10) — 회사 주소 + 임계 소요시간 ===== */}
+      {/* [1104] 구분선 border-line(다크에서 보이게 · 위 절과 같은 값) */}
+      <div className="flex flex-col gap-1.5 border-t border-line pt-2.5">
+        <div className="t-body font-bold text-ink">출퇴근 (회사 위치)</div>
+        <div className="flex items-center gap-1.5">
+        <input
+          type="text"
+          value={officeInput}
+          onChange={(e) => setOfficeInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              setOfficeQuery(officeInput.trim());
+            }
+          }}
+          placeholder="회사 주소"
+          aria-label="회사 주소"
+          className="min-w-0 flex-1 rounded-lg border border-line bg-[var(--glass-bg-strong)] px-2.5 py-1.5 t-sub text-text-1 placeholder:text-text-3"
+        />
+          <button
+            type="button"
+            onClick={() => setOfficeQuery(officeInput.trim())}
+            className="btn-soft inline-flex min-h-[40px] shrink-0 items-center rounded-lg px-3 py-1.5 t-sub font-bold md:min-h-8"
+          >
+            주소 적용
+          </button>
+        </div>
+        {/* [1102] 주소 적용 단추는 주소 칸 옆 · 시간 칩은 다른 칩 줄과 같은 꼴(고른 칩 옅은 채움 · "전체" = 조건 없음) */}
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="출퇴근 시간">
+          {COMMUTE_OPTIONS.map((o) => {
+            const active = o.key === commuteKey;
+            return (
+              <button
+                key={o.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setCommuteKey(o.key)}
+                className={`chip whitespace-nowrap px-2.5 py-1.5 t-sub transition-colors ${
+                  active
+                    ? "border border-primary bg-primary-soft font-bold text-primary"
+                    : "border border-line bg-surface text-text-2"
+                }`}
+              >
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
+        {commuteLoading && (
+          <div className="t-caption text-text-3">소요시간 계산 중…</div>
+        )}
+        {commuteError && <div className="t-caption text-danger">{commuteError}</div>}
+        {!commuteError && commuteOfficeResolved && commuteBasis === "haversine" && (
+          <div className="t-caption text-text-3">
+            직선거리 기준 추정 소요시간
+          </div>
+        )}
+        {!commuteError && commuteOfficeResolved && commuteBasis === "directions" && (
+          <div className="t-caption text-text-3">실시간 경로 기준 소요시간</div>
+        )}
+        {commuteActive && commuteThreshold !== null && (
+          <div className="t-caption font-bold text-primary">
+            출퇴근 {commuteThreshold}분 이내 · 단지 {filteredDanji.length}개
+          </div>
+        )}
+      </div>
+
+        </div>
+      )}
         {/* [1027] 정비사업 걸러 보기 — 레이어가 켜져 있을 때만. 칩의 수는 "눌렀을 때 보이는 수"
-            (다른 축 조건을 건 뒤 센다 — lib/redevelopment/map-layer). 0곳인 칩은 고를 게 없어 비활성. */}
+            (다른 축 조건을 건 뒤 센다 — lib/redevelopment/map-layer). 0곳인 칩은 고를 게 없어 비활성.
+            [1213 간결] 꺼진 동안의 "정비구역 보기" 줄은 아래 레이어 칩 "정비사업"과 같아 뺐다. */}
         {showRedevelopment && (
           /* [1104] 하위 판 바탕 = 잉크 5% — 남색 4% 고정값은 다크에서 판과 그 안 칩 알약이 통째로 사라졌다(잉크는 다크에서 밝은 색이라 판이 살짝 떠오른다) */
           <div className="flex flex-col gap-1.5 rounded-xl bg-[color-mix(in_srgb,var(--ink)_5%,transparent)] px-2.5 py-2">
@@ -2191,8 +2443,9 @@ export function MapClient({
                   <span aria-hidden="true" className="inline-block h-2.5 w-4 rounded-sm border border-dashed" style={{ borderColor: ZONE_HISTORY_COLOR }} />
                   {ZONE_HISTORY_LABEL} · 구 단위로 확대하면 표시
                 </p>
-                <p className="m-0 t-caption text-text-3">{ZONE_SHAPES_CREDIT}</p>
-                <p className="m-0 t-caption text-text-3">{NEWTOWN_SHAPES_NOTE}</p>
+                <FooterNote label="구역 경계" as="p" className="m-0 t-caption text-text-3">
+                  {ZONE_SHAPES_CREDIT} · {NEWTOWN_SHAPES_NOTE}
+                </FooterNote>
               </>
             )}
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="마커 색">
@@ -2215,266 +2468,6 @@ export function MapClient({
             </div>
           </div>
         )}
-      {/* ── 범위 슬라이더 (막대그래프) ──────────────────────────────────
-          고정 칩("5억 이하 / 5~10억")을 걷어냈다. 남의 기준이라 "이 동네에서
-          6~9억"을 고를 수 없었고, 무엇보다 그 구간에 몇 개가 있는지 모른 채
-          눌러야 했다. 막대는 지금 보이는 지역의 실측 분포다.
-          [1102] 값 없는 단지 제외 규칙을 슬라이더마다 적던 것(네 번)을 여기 한 번으로. 슬라이더 밑에는 수만. */}
-      <p className="-mt-1 t-caption text-text-3">단지 = 국토교통부 실거래 · 값 없는 단지는 조건을 걸면 제외</p>
-      {facets ? (
-        <>
-          <HistogramRangeSlider
-            label="가격대(매매 평균)"
-            lo={facets.price.lo ?? 0}
-            hi={facets.price.hi ?? 0}
-            bins={facets.price.bins}
-            value={ranges.price}
-            onChange={(v) => setRanges((p) => ({ ...p, price: v }))}
-            format={manwonShort}
-            available={facets.price.n}
-            total={facets.total}
-            step={500}
-          />
-          <HistogramRangeSlider
-            label="전용면적"
-            lo={facets.area.lo ?? 0}
-            hi={facets.area.hi ?? 0}
-            bins={facets.area.bins}
-            value={ranges.area}
-            onChange={(v) => setRanges((p) => ({ ...p, area: v }))}
-            format={(v) => `${Math.round(v)}㎡`}
-            available={facets.area.n}
-            total={facets.total}
-            step={1}
-          />
-          <HistogramRangeSlider
-            label="준공연도"
-            lo={facets.year.lo ?? 0}
-            hi={facets.year.hi ?? 0}
-            bins={facets.year.bins}
-            value={ranges.year}
-            onChange={(v) => setRanges((p) => ({ ...p, year: v }))}
-            format={(v) => `${Math.round(v)}년`}
-            available={facets.year.n}
-            total={facets.total}
-            step={1}
-          />
-          {/* 세대수 — 예전엔 "데이터 준비 중" 비활성이었다. 국토부 상세(V4)
-              백필이 돌면서 값이 들어오기 시작해 이제 실제로 동작한다.
-              아직 값이 없는 단지가 많다는 사실은 슬라이더 아래에 그대로 적힌다.
-              [1006 · B] 왜 비는지도 적는다 — 세대수는 K-apt 대장(complex_master_link)이
-              연결된 단지만 안다(2026-09-20 실측 전국 53%). 나머지는 대부분 비의무관리
-              (소규모)라 대장 자체가 없다 — 곧 채워질 값이 아니다. 비율은 손으로 적지 않고
-              facets(화면 안 값 있는 단지 수/전체)에서 그때그때 계산한다 — 적어 둔 숫자는
-              갱신되지 않으면 거짓이 된다. */}
-          <HistogramRangeSlider
-            label="세대수 규모"
-            lo={facets.households.lo ?? 0}
-            hi={facets.households.hi ?? 0}
-            bins={facets.households.bins}
-            value={ranges.households}
-            onChange={(v) => setRanges((p) => ({ ...p, households: v }))}
-            format={(v) => `${Math.round(v).toLocaleString("ko-KR")}세대`}
-            available={facets.households.n}
-            total={facets.total}
-            step={10}
-            /* [1102] 비율(51%)은 바로 위 "값 있는 단지 N / 화면 M" 과 같은 사실이라 뺐다 — 왜 비는지만 */
-            note="세대수 = K-apt 대장 단지만 · 대장 없는 소규모 단지 공란"
-          />
-        </>
-      ) : facetsFailed ? (
-        <div className="py-2 t-sub text-text-3">분포 불러오기 실패 · 잠시 후 다시</div>
-      ) : (
-        <div className="py-2 t-sub text-text-3">이 지역 분포를 불러오는 중…</div>
-      )}
-      {/* ── [1053 · 지도 상세 필터 2] 단지 조건 ─────────────────────────────
-          K-apt 단지 대장(난방 · 세대당 주차 · 동 수 · 승강기 · 시공사)과 국토교통부 실거래(6개월 매매 · 평당가).
-          수는 지금 화면에 찍힌 단지(거래 많은 순 최대 300곳) 기준 · 대장 없는 단지는 조건을 걸면 빠진다(지어 채우지 않는다). */}
-      <div className="flex flex-col gap-3 border-t border-line pt-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="t-body font-bold text-ink">단지 조건</span>
-          {cxOn && (
-            <button
-              type="button"
-              onClick={() => setCx(EMPTY_CX)}
-              className="inline-flex min-h-[40px] items-center t-sub font-bold text-text-3 underline md:min-h-6"
-            >
-              단지 조건 풀기
-            </button>
-          )}
-        </div>
-        <p className="t-caption text-text-3">
-          {cxc.total > 0
-            ? `화면 단지 ${cxc.total.toLocaleString("ko-KR")}곳 기준${cxOn ? ` · 조건 맞는 단지 ${cxMatchCount.toLocaleString("ko-KR")}곳` : ""} · 확대해 단지가 하나씩 보일 때 적용`
-            : "지금 화면 단지 없음 · 확대해 단지가 하나씩 보이면 조건 칩이 열림"}
-        </p>
-        {/* [1102 · 빈 칸 접기] 넓게 볼 때(단지 0곳) 칩 여섯 줄이 전부 "0"으로 그려졌다(운영 재현: 난방 0 · 주차 0 · 동 수 0 …).
-            고를 수 없는 칩은 접고, 걸어 둔 조건이 있으면(cxOn) 풀 수 있게 그대로 둔다. */}
-        {(cxc.total > 0 || cxOn) && (
-        <>
-        {pyeongFacet.n > 0 && pyeongFacet.lo !== null && pyeongFacet.hi !== null && (
-          <HistogramRangeSlider
-            label="평당가(실거래 평균)"
-            lo={pyeongFacet.lo}
-            hi={pyeongFacet.hi}
-            bins={pyeongFacet.bins}
-            value={cx.pyeong}
-            onChange={(v) => setCx((p) => ({ ...p, pyeong: v }))}
-            format={(v) => `${Math.round(v).toLocaleString("ko-KR")}만`}
-            available={pyeongFacet.n}
-            total={cxc.total}
-            step={100}
-          />
-        )}
-        <FilterChipGroup
-          label={`난방 · 대장 있는 단지 ${cxc.heatingKnown}곳`}
-          options={[
-            { key: "all", label: "전체" },
-            ...(["district", "individual", "central"] as const).map((k) => ({ key: k, label: `${HEATING_LABEL[k]} ${cxc.heating[k]}` })),
-          ]}
-          valueKey={cx.heating}
-          onSelect={(k) => setCx((p) => ({ ...p, heating: k as ComplexExtraFilters["heating"] }))}
-        />
-        <FilterChipGroup
-          label={`세대당 주차 · 값 있는 단지 ${cxc.parkingKnown}곳`}
-          options={[
-            { key: "all", label: "전체" },
-            ...(["1", "1.2", "1.5"] as const).map((k) => ({ key: k, label: `${k}대 이상 ${cxc.parking[k]}` })),
-          ]}
-          valueKey={cx.parkingMin}
-          onSelect={(k) => setCx((p) => ({ ...p, parkingMin: k as ComplexExtraFilters["parkingMin"] }))}
-        />
-        <FilterChipGroup
-          label={`동 수 · 값 있는 단지 ${cxc.buildingsKnown}곳`}
-          options={[
-            { key: "all", label: "전체" },
-            { key: "2", label: `2개 동 이상(나홀로 제외) ${cxc.buildings["2"]}` },
-            { key: "5", label: `5개 동 이상 ${cxc.buildings["5"]}` },
-            { key: "10", label: `10개 동 이상 ${cxc.buildings["10"]}` },
-          ]}
-          valueKey={cx.buildingsMin}
-          onSelect={(k) => setCx((p) => ({ ...p, buildingsMin: k as ComplexExtraFilters["buildingsMin"] }))}
-        />
-        <FilterChipGroup
-          label="최근 6개월 매매(국토교통부)"
-          options={[
-            { key: "all", label: "전체" },
-            ...(["1", "5", "10"] as const).map((k) => ({ key: k, label: `${k}건 이상 ${cxc.recent[k]}` })),
-          ]}
-          valueKey={cx.recentMin}
-          onSelect={(k) => setCx((p) => ({ ...p, recentMin: k as ComplexExtraFilters["recentMin"] }))}
-        />
-        <FilterChipGroup
-          label={`승강기 · 값 있는 단지 ${cxc.elevatorKnown}곳`}
-          options={[
-            { key: "all", label: "전체" },
-            { key: "yes", label: `있음 ${cxc.elevator}` },
-          ]}
-          valueKey={cx.elevator}
-          onSelect={(k) => setCx((p) => ({ ...p, elevator: k === "yes" ? "yes" : "all" }))}
-        />
-        {cxBuilderOptions.length > 1 && (
-          <FilterChipGroup
-            label={`시공사 · 화면 상위 ${cxc.builders.length}곳`}
-            options={cxBuilderOptions}
-            valueKey={cx.builder}
-            onSelect={(k) => setCx((p) => ({ ...p, builder: k }))}
-          />
-        )}
-        <p className="t-caption text-text-3">
-          난방 · 주차 · 동 수 · 승강기 · 시공사 = K-apt 단지 대장 · 6개월 매매 · 평당가 = 국토교통부 실거래 · 인기 단지 순위에는
-          미반영
-        </p>
-        </>
-        )}
-      </div>
-      {/* [1102] 등록 매물 조건 — 실거래 단지 조건과 섞여 있었다(같은 패널 한 줄기 · 고르면 매물 레이어가 말없이 켜짐).
-          따로 묶고, 매물 레이어가 꺼져 있고 건 조건도 없으면 접어 둔다. 고르면 매물이 켜지는 건 그대로(머리줄에 적는다). */}
-      <details
-        className="group border-t border-line pt-1"
-        open={showListings || listingDetailFilterActive}
-      >
-        <summary className="flex min-h-[40px] cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden md:min-h-8">
-          <span className="t-body font-bold text-ink">등록 매물 조건</span>
-          <span className="t-caption text-text-3">
-            {listingDetailFilterActive ? "조건 있음" : showListings ? "매물 켜짐" : "고르면 매물 켜짐"}{" "}
-            {/* dead-control-ok: <summary> 안 — 줄 전체가 펼침 단추(details) */}
-            <span className="inline-block transition-transform group-open:rotate-180">▾</span>
-          </span>
-        </summary>
-        <div className="mt-1.5 flex flex-col gap-3">
-      <FilterChipGroup
-        label="건물 유형"
-        options={PROPERTY_KIND_OPTIONS}
-        valueKey={propertyKindKey}
-        onSelect={(key) => {
-          setPropertyKindKey(key);
-          if (key !== "all") setShowListings(true);
-        }}
-      />
-      <FilterChipGroup
-        label="방 개수"
-        options={ROOM_OPTIONS}
-        valueKey={roomsKey}
-        onSelect={(key) => {
-          setRoomsKey(key);
-          if (key !== "all") setShowListings(true);
-        }}
-      />
-      <FilterChipGroup
-        label="화장실"
-        options={BATH_OPTIONS}
-        valueKey={bathroomsKey}
-        onSelect={(key) => {
-          setBathroomsKey(key);
-          if (key !== "all") setShowListings(true);
-        }}
-      />
-      <FilterChipGroup
-        label="주차"
-        options={PARKING_OPTIONS}
-        valueKey={parkingKey}
-        onSelect={(key) => {
-          setParkingKey(key);
-          if (key !== "all") setShowListings(true);
-        }}
-      />
-      <p className="t-caption text-text-3">
-        등록 매물 기준 · 값 없는 매물 제외
-        {showListings &&
-          listingFetchStatus === "ok" &&
-          listingItems.length === 0 &&
-          !listingDetailFilterActive && (
-            <>
-              {" "}
-              <b className="text-text-2">
-이 화면에는 승인된 등록 매물 없음
-              </b>
-            </>
-          )}
-        {showListings &&
-          listingFetchStatus === "ok" &&
-          listingItems.length === 0 &&
-          listingDetailFilterActive && (
-            <>
-              {" "}
-              <b className="text-text-2">
-                조건에 맞는 등록 매물 없음
-              </b>
-            </>
-          )}
-        {!detailFiltersSupported && (
-          <>
-            {" "}
-            <b className="text-warning">
-              유형 · 방 · 화장실 · 주차 자료 없음 · 조건 결과 참고용
-            </b>
-          </>
-        )}
-      </p>
-        </div>
-      </details>
-
       {/* ===== 지도 레이어 — 정비사업(실적재 공개 자료) ===== */}
       {/* [968 · 24] id — 접힌 칩 행의 "레이어 N" 이 패널을 열고 여기로 스크롤한다 */}
       {/* [1104] 절 구분선 rgba(남색 8%) → border-line — 다크 패널에서 선이 사라져 위 "등록 매물 조건"과 붙어 보였다(위 두 절은 이미 border-line) */}
@@ -2483,47 +2476,6 @@ export function MapClient({
         className="flex flex-col gap-2 border-t-2 border-line pt-3"
       >
         <div className="t-body font-bold text-ink">지도 레이어</div>
-        {/* [1027] 바탕 지도 — 일반/위성은 둘 중 하나, 지적편집도는 그 위에 얹는 선(따로 켜고 끈다).
-            지도를 못 그린 폴백 화면에서는 바꿀 바탕이 없어 비활성. */}
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="바탕 지도">
-          <span className="basis-full t-caption font-bold text-text-2">바탕 지도</span>
-          {(
-            [
-              ["normal", "일반"],
-              ["satelliteOnly", "위성"],
-              ["satellite", "겹쳐보기"],
-              ["terrain", "지형"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={baseMap === key}
-              disabled={mapFallback}
-              onClick={() => setBaseMap(key)}
-              className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors disabled:opacity-40 ${
-                baseMap === key
-                  ? "border border-primary bg-primary-soft font-bold text-primary"
-                  : "border border-line bg-surface text-text-2"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-          <button
-            type="button"
-            aria-pressed={showCadastral}
-            disabled={mapFallback}
-            onClick={() => setShowCadastral((v) => !v)}
-            className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors disabled:opacity-40 ${
-              showCadastral
-                ? "border border-primary bg-primary-soft font-bold text-primary"
-                : "border border-line bg-surface text-text-2"
-            }`}
-          >
-            지적편집도
-          </button>
-        </div>
         <div className="flex flex-wrap gap-1.5">
           {/* C1 시세 색상 오버레이 토글 — 실거래 평단가 구간별 색 */}
           <button
@@ -2537,6 +2489,19 @@ export function MapClient({
             }`}
           >
             <Icon name="tag" size={14} className="inline align-middle" /> 실거래가 색상
+          </button>
+          {/* [1213 간결] 매물 — 위 칩 줄 "매물"과 같은 상태(자주 쓰는 셋: 시세 · 매물 · 정비사업) */}
+          <button
+            type="button"
+            aria-pressed={showListings}
+            onClick={() => setShowListings((v) => !v)}
+            className={`chip whitespace-nowrap px-2.5 py-1.5 t-sub transition-colors ${
+              showListings
+                ? "border border-primary bg-primary-soft font-bold text-primary"
+                : "border border-line bg-surface text-text-2"
+            }`}
+          >
+            <Icon name="house" size={14} className="inline align-middle" /> 매물
           </button>
           {/* 정비사업 레이어 토글 — 재개발·재건축 사업장을 사업종류별 색상 마커로 */}
           <button
@@ -2555,6 +2520,25 @@ export function MapClient({
           >
             <Icon name="landmark" size={14} className="inline align-middle" /> 정비사업
           </button>
+          {/* [1213 간결] 나머지 레이어 · 바탕 지도 · 표시 방식은 "더보기" 한 번 아래(패널 안 인라인 · 팝업 없음) */}
+          <button
+            type="button"
+            aria-expanded={layerMoreOpen}
+            aria-controls="map-layer-more"
+            onClick={() => setLayerMoreOpen((v) => !v)}
+            className={`chip whitespace-nowrap px-2.5 py-1.5 t-sub transition-colors ${
+              hiddenLayerCount > 0 ? "border border-primary bg-primary-soft font-bold text-primary" : "border border-line bg-surface text-text-2"
+            }`}
+          >
+            {layerMoreOpen ? "접기" : `더보기${hiddenLayerCount > 0 ? ` ${hiddenLayerCount}` : ""}`}
+            {!layerMoreOpen && auctionChipIsNew && (
+              <span aria-hidden className="pulse-dot ml-1 align-middle" style={{ color: "var(--brand-red)" }} />
+            )}
+          </button>
+        </div>
+        {layerMoreOpen && (
+          <div id="map-layer-more" className="flex flex-col gap-2">
+            <div className="flex flex-wrap gap-1.5">
           {/* [#74] 입주 예정 레이어 토글 — 자동 수집 입주물량(청약홈) 좌표분 */}
           <button
             type="button"
@@ -2669,6 +2653,47 @@ export function MapClient({
           >
             <Icon name="train" size={14} className="inline align-middle" /> 지하철
           </button>
+            </div>
+        {/* [1027] 바탕 지도 — 일반/위성은 둘 중 하나, 지적편집도는 그 위에 얹는 선(따로 켜고 끈다).
+            지도를 못 그린 폴백 화면에서는 바꿀 바탕이 없어 비활성. */}
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="바탕 지도">
+          <span className="basis-full t-caption font-bold text-text-2">바탕 지도</span>
+          {(
+            [
+              ["normal", "일반"],
+              ["satelliteOnly", "위성"],
+              ["satellite", "겹쳐보기"],
+              ["terrain", "지형"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={baseMap === key}
+              disabled={mapFallback}
+              onClick={() => setBaseMap(key)}
+              className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors disabled:opacity-40 ${
+                baseMap === key
+                  ? "border border-primary bg-primary-soft font-bold text-primary"
+                  : "border border-line bg-surface text-text-2"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-pressed={showCadastral}
+            disabled={mapFallback}
+            onClick={() => setShowCadastral((v) => !v)}
+            className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors disabled:opacity-40 ${
+              showCadastral
+                ? "border border-primary bg-primary-soft font-bold text-primary"
+                : "border border-line bg-surface text-text-2"
+            }`}
+          >
+            지적편집도
+          </button>
         </div>
         {/* [1213 · 지도 합치기] 정비사업 걸러 보기는 필터 패널로 옮겼다(정비사업 지도 /redevelopment 의 지도도 여기로 합침) */}
         {/* [940] 구 버블 지표 전환 — 넓은 줌의 구 단위 버블에 어떤 숫자를 띄울지.
@@ -2709,92 +2734,57 @@ export function MapClient({
           valueKey={markerMetric}
           onSelect={(k) => setMarkerMetric(parseMetric(k))}
         />
-        <div className="t-caption text-text-3">
-          정비사업은 공개 자료 기준 참고값 · 실제 추진 단계는 관할 구청 고시.
-          {showSupply && supplyItems.length > 0 && (
-            <>
-              {" "}
-              입주 예정 {supplyItems.length}곳 표시
-              {supplyUncoordinated > 0 ? ` · 좌표 준비 중 ${supplyUncoordinated}곳` : ""} · 입주월 = 청약홈 공고 기준.
-            </>
-          )}
-          {showAuctions && auctionItems.length > 0 && (
-            <>
-              {" "}
-              공매 = 구 중심에 건수로 모아 표시(물건 좌표 없음)
-              {auctionsUncharted > 0 ? ` · 지도 밖 권역 ${auctionsUncharted}건 제외` : ""}.
-            </>
-          )}
-        </div>
+          </div>
+        )}
+        <FooterNote label="지도 레이어" as="p" className="t-caption text-text-3">
+          정비사업 = 공개 자료 참고값 · 단계는 구청 고시
+          {showSupply && supplyItems.length > 0
+            ? ` · 입주 예정 ${supplyItems.length}곳${supplyUncoordinated > 0 ? `(좌표 준비 ${supplyUncoordinated})` : ""} · 청약홈 공고`
+            : ""}
+          {showAuctions && auctionItems.length > 0
+            ? ` · 공매 = 구 중심 건수${auctionsUncharted > 0 ? `(지도 밖 ${auctionsUncharted}건 제외)` : ""}`
+            : ""}
+        </FooterNote>
       </div>
-
-      {/* ===== 출퇴근 필터 (#10) — 회사 주소 + 임계 소요시간 ===== */}
-      {/* [1104] 구분선 border-line(다크에서 보이게 · 위 절과 같은 값) */}
-      <div className="flex flex-col gap-1.5 border-t border-line pt-2.5">
-        <div className="t-body font-bold text-ink">출퇴근 (회사 위치)</div>
-        <div className="flex items-center gap-1.5">
-        <input
-          type="text"
-          value={officeInput}
-          onChange={(e) => setOfficeInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              setOfficeQuery(officeInput.trim());
-            }
+      {/* [1213] 지도 도구 — 예전 칩 줄의 반경 · 거리. 켜면 패널을 닫아 지도를 바로 찍을 수 있게 한다(끝내기는 도구 카드에). */}
+      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+        <span className="t-sub font-bold text-text-2">지도 도구</span>
+        <button
+          type="button"
+          aria-pressed={radiusMode}
+          onClick={() => {
+            setMeasureMode(false);
+            setMeasurePoints([]);
+            setSelectedMeasureIdx(null);
+            setMeasureRelocate(false);
+            if (radiusMode) setRadiusCenter(null);
+            setRadiusMode(!radiusMode);
+            if (!radiusMode) setFiltersExpanded(false);
           }}
-          placeholder="회사 주소"
-          aria-label="회사 주소"
-          className="min-w-0 flex-1 rounded-lg border border-line bg-[var(--glass-bg-strong)] px-2.5 py-1.5 t-sub text-text-1 placeholder:text-text-3"
-        />
-          <button
-            type="button"
-            onClick={() => setOfficeQuery(officeInput.trim())}
-            className="btn-soft inline-flex min-h-[40px] shrink-0 items-center rounded-lg px-3 py-1.5 t-sub font-bold md:min-h-8"
-          >
-            주소 적용
-          </button>
-        </div>
-        {/* [1102] 주소 적용 단추는 주소 칸 옆 · 시간 칩은 다른 칩 줄과 같은 꼴(고른 칩 옅은 채움 · "전체" = 조건 없음) */}
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="출퇴근 시간">
-          {COMMUTE_OPTIONS.map((o) => {
-            const active = o.key === commuteKey;
-            return (
-              <button
-                key={o.key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setCommuteKey(o.key)}
-                className={`chip whitespace-nowrap px-2.5 py-1.5 t-sub transition-colors ${
-                  active
-                    ? "border border-primary bg-primary-soft font-bold text-primary"
-                    : "border border-line bg-surface text-text-2"
-                }`}
-              >
-                {o.label}
-              </button>
-            );
-          })}
-        </div>
-        {commuteLoading && (
-          <div className="t-caption text-text-3">소요시간 계산 중…</div>
-        )}
-        {commuteError && <div className="t-caption text-danger">{commuteError}</div>}
-        {!commuteError && commuteOfficeResolved && commuteBasis === "haversine" && (
-          <div className="t-caption text-text-3">
-            직선거리 기준 추정 소요시간
-          </div>
-        )}
-        {!commuteError && commuteOfficeResolved && commuteBasis === "directions" && (
-          <div className="t-caption text-text-3">실시간 경로 기준 소요시간</div>
-        )}
-        {commuteActive && commuteThreshold !== null && (
-          <div className="t-caption font-bold text-primary">
-            출퇴근 {commuteThreshold}분 이내 · 단지 {filteredDanji.length}개
-          </div>
-        )}
+          className="map-chip"
+        >
+          반경
+        </button>
+        <button
+          type="button"
+          aria-pressed={measureMode}
+          onClick={() => {
+            setRadiusMode(false);
+            setRadiusCenter(null);
+            if (measureMode) {
+              setMeasurePoints([]);
+              setSelectedMeasureIdx(null);
+              setMeasureRelocate(false);
+              setRouteResult(null);
+            }
+            setMeasureMode(!measureMode);
+            if (!measureMode) setFiltersExpanded(false);
+          }}
+          className="map-chip"
+        >
+          거리
+        </button>
       </div>
-
       <div className="flex items-center justify-between border-t border-line pt-2.5">
         <button type="button" onClick={resetFilters} className="inline-flex min-h-[40px] items-center t-sub font-bold text-text-3 underline md:min-h-6">
           전체 초기화
@@ -4204,8 +4194,23 @@ export function MapClient({
       /* 주소를 못 읽으면 팝업 없음 */
     }
   }, []);
+  /* [1213 간결] 팝업 위 팝업 없음 — 단지 시트에서 비교를 누르면 시트를 닫고 비교 팝업 하나만 띄운다.
+     팝업을 닫으면 보던 단지 시트로 돌아간다(쌓아 두지 않고 기억만). */
+  const pairReturnRef = useRef<{ id: string; name: string } | null>(null);
+  const openPairFromPanel = useCallback(
+    (slug: string) => {
+      pairReturnRef.current = infoComplex;
+      setInfoComplex(null);
+      setPairSlug(slug);
+    },
+    [infoComplex],
+  );
   const closePairPopup = useCallback(() => {
     setPairSlug(null);
+    if (pairReturnRef.current) {
+      setInfoComplex(pairReturnRef.current);
+      pairReturnRef.current = null;
+    }
     try {
       const u = new URL(window.location.href);
       u.searchParams.delete("pair");
@@ -4351,7 +4356,7 @@ export function MapClient({
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-hidden bg-bg px-8 text-center">
       <Icon name="map" size={34} />
       <div className="t-section text-ink">지도 불러오기 실패</div>
-      <p className="max-w-[300px] t-sub text-text-2">단지 목록은 그대로 볼 수 있어요.</p>
+      <p className="max-w-[300px] t-sub text-text-2">단지 목록은 그대로</p>
       {/* 막다른 길로 두지 않는다 — 지도 없이도 갈 수 있는 곳을 준다 */}
       <div className="flex flex-wrap items-center justify-center gap-1.5">
         <button
@@ -4426,6 +4431,25 @@ export function MapClient({
       tapLabel: "한 단계 확대",
     });
   }
+  /* [1213 간결] 단지는 받아 왔는데 필터가 전부 걸러 지도가 빈 경우 — 한 줄 "조건에 맞는 단지 없음 · 조건 풀기".
+     마커 그리기(위 markers 의 extraPoints 걸러내기)와 같은 기준으로 센다. */
+  const pointsFilteredOut =
+    clusterMode === "points" &&
+    clusterFetchStatus === "ok" &&
+    extraPoints.length > 0 &&
+    ((rangeActive && txType !== "rent") || cxOn) &&
+    !extraPoints.some(
+      (p) =>
+        (!(rangeActive && txType !== "rent") ||
+          (withinSel(p.avgPriceManwon ?? null, ranges.price) &&
+            withinSel(p.avgAreaM2 ?? null, ranges.area) &&
+            withinSel(p.buildYear ?? null, ranges.year) &&
+            withinSel(p.households ?? null, ranges.households))) &&
+        (!cxOn || passesCx(p, cx, { price: txType !== "rent" })),
+    );
+  if (pointsFilteredOut) {
+    mapNotices.push({ key: "filtered-out", text: "조건에 맞는 단지 없음", retry: resetFilters, retryLabel: "조건 풀기" });
+  }
   if (viewportEmpty || clusterFetchStatus === "error") {
     mapNotices.push({
       key: "cluster",
@@ -4471,7 +4495,7 @@ export function MapClient({
   if (showRedevelopment && redevCountsReady && redevFilterActive && redevItems.length > 0 && redevShown.length === 0) {
     mapNotices.push({
       key: "redev-filtered-out",
-      text: `이 화면 · 조건에 맞는 정비사업 구역 없음 · 조건 해제 시 ${redevItems.length.toLocaleString("ko-KR")}곳`,
+      text: `조건에 맞는 정비구역 없음 · 전체 ${redevItems.length.toLocaleString("ko-KR")}곳`,
       retry: () => {
         setRedevGroups(new Set());
         setRedevStages(new Set());
@@ -4490,7 +4514,7 @@ export function MapClient({
       retry: () => retryLayer("mynotes"),
     });
   } else if (showMyNotes && myNotesState === "idle" && myNotesLoaded && myNotes.length === 0 && myNotesManualRef.current) {
-    mapNotices.push({ key: "mynotes-empty", text: "좌표 있는 내 노트 없음 · 단지 검색으로 고른 노트만 지도 표시" });
+    mapNotices.push({ key: "mynotes-empty", text: "좌표 있는 내 노트 없음 · 단지 고른 노트만 표시" });
   }
 
   /* [1023 · 지도] 관심 단지 — 로그인·실패·0건·좌표 못 붙인 수를 구분해 말한다(내 노트와 같은 규칙) */
@@ -4795,9 +4819,9 @@ export function MapClient({
           ))}
 
           {listingNoticeKind === "error" && (
-            <div className="glass pointer-events-auto max-w-full rounded-xl px-3.5 py-2.5">
-              <div className="t-sub font-bold text-ink">매물 불러오기 실패</div>
-              <div className="mt-0.5 t-sub text-text-3">잠시 후 다시 · 지도를 움직이면 다시 불러옴</div>
+            /* [1213 간결] 제목 · 설명 두 줄 → 한 줄 */
+            <div className="glass pointer-events-auto max-w-full rounded-xl px-3.5 py-2 t-sub text-text-2">
+              <b className="text-ink">매물 불러오기 실패</b> · 지도를 옮기면 다시
             </div>
           )}
 
@@ -4811,7 +4835,7 @@ export function MapClient({
                   onClick={resetFilters}
                   className="map-notice-retry inline-flex min-h-[40px] items-center t-sub font-bold md:min-h-6"
                 >
-                  필터 초기화
+                  조건 풀기
                 </button>
               )}
             </div>
@@ -4843,31 +4867,23 @@ export function MapClient({
           {viewportCountChip}
         </div>
         <div className="flex-1" />
-        {/* 줌 단계 탭 (xl+) — 지도 위에 떠서 우측 마커 라벨(과천제이드자이류 가격
-            알약)을 덮던 것을, 이 폭에서는 비어 있던 헤더 가운데로 올린다.
-            1024~1279 는 filterBar 까지 넣으면 1180 폭이 모자라 플로팅 판을 유지.
-            줌 레벨 설명(zoomCaption)은 title 로 남긴다 — 캡션 상자까지 올리면
-            헤더가 두 줄이 된다. */}
-        {/* [1104] 판 바탕 잉크 5% — 남색 5% 고정값은 다크 머리줄에서 판이 사라져 줌 탭 셋이 맨글자로 떠 있었다 */}
-        <div
-          className="hidden shrink-0 items-center gap-0.5 rounded-full bg-[color-mix(in_srgb,var(--ink)_5%,transparent)] p-1 xl:flex"
-          title={zoomCaption(zoom, level)}
-        >
-          <ZoomTabButtons zoom={zoom} onSelect={handleZoomTab} />
-        </div>
         {/* 흐름 캡션("기록 → AI 정리 → 지도 비교")은 소유자 요청(2026-08-16)으로
             제거 — 버튼 문구만으로 충분하고, 캡션이 지도 위 컨트롤 행을 어지럽혔다. */}
-        <Link
-          href={
-            regionLabel.trim()
-              ? `/notes/new?region=${encodeURIComponent(regionLabel.trim())}`
-              : "/notes/new"
-          }
-          data-tour="map-note-cta"
-          className="btn-primary btn-cta shrink-0 rounded-xl px-4 py-[9px] t-body"
-        >
-          이 지역 노트 쓰기
-        </Link>
+        {/* [1213 간결] 파란 "이 지역 노트 쓰기"는 단지를 고른 뒤에만(그때는 단지 시트의 "임장노트 쓰기"가 맡는다).
+            고르기 전에는 작은 글자 링크 하나 — 첫 화면의 채운 단추를 줄인다. */}
+        {!infoComplex && (
+          <Link
+            href={
+              regionLabel.trim()
+                ? `/notes/new?region=${encodeURIComponent(regionLabel.trim())}`
+                : "/notes/new"
+            }
+            data-tour="map-note-cta"
+            className="inline-flex min-h-10 shrink-0 items-center t-sub font-bold text-text-2 underline"
+          >
+            노트 쓰기
+          </Link>
+        )}
       </div>
 
       {/* ===== 모바일 검색 (md 미만) — 패널 열려 있으면 숨김 ===== */}
@@ -4875,17 +4891,13 @@ export function MapClient({
           감속 모션이면 전환 없이 즉시(motion-safe). */}
       {/* [1103 · 조작 다이어트] 폰 위쪽 크롬이 네 줄(머리 16~74 · 검색 82~128 · 줌 탭 128~176 · 칩 176~223 = 화면의 26%)이었다.
           검색 칸과 줌 탭을 한 줄에 둔다 — 검색 칸은 줌 탭(약 154px) 왼쪽까지, 누르면(초점) 줄 전체로 넓어지고 줌 탭은 잠시 비킨다.
-          칩 줄은 136 · 상세 필터 패널은 178 로 한 줄만큼(40px) 올렸다. */}
+          칩 줄은 136 · 상세 필터 패널은 178 로 한 줄만큼(40px) 올렸다.
+          [1213 간결] 줌 탭을 걷어 검색 칸이 늘 줄 전체(right-4) — 초점 때 넓히던 phoneSearchFocus 는 지웠다. */}
       {!infoComplex && (
         <div
-          className={`absolute left-4 z-40 transition-[right] duration-150 md:hidden ${phoneSearchFocus ? "right-4" : "right-[178px]"} ${chromeFoldClass}`}
+          className={`absolute left-4 right-4 z-40 md:hidden ${chromeFoldClass}`}
           style={{ top: "calc(env(safe-area-inset-top, 0px) + 82px)" }}
           inert={chromeCompact}
-          onFocusCapture={() => setPhoneSearchFocus(true)}
-          onBlurCapture={(e) => {
-            const next = e.relatedTarget as Node | null;
-            if (!next || !e.currentTarget.contains(next)) setPhoneSearchFocus(false);
-          }}
         >
           <MapSearchBox
             variant="floating"
@@ -5279,23 +5291,7 @@ export function MapClient({
         </div>
       )}
 
-      {/* ===== 줌 레벨 탭 (xl 미만 — xl 이상은 헤더에 표시) =====
-           지도 위 플로팅 판은 우측 마커 라벨 위에 뜬다. 넓은 화면은 헤더로
-           올렸고(위 헤더 블록), 이 판은 헤더에 자리가 없는 폭에서만 남는다. */}
-      {/* [968 · 24] 모바일 접힘 대상 — 줌 탭도 상단 크롬(128~176 레인)이다
-          [1102] mt-9(이 테마 간격 단위로 27px)가 판을 검색 칸 아래끝에 9px 파고들게 했다 → 픽셀로 못박음.
-          [1103] 폰은 검색 칸과 같은 줄(82~130 · 오른쪽) — 아래 "모바일 검색" 주석. md 이상은 그대로(md:mt-0 · translate-y-9). */}
-      <div
-        inert={chromeCompact}
-        className={`glass absolute right-4 z-30 -mt-[10px] flex items-center gap-0.5 rounded-full p-1 md:right-5 md:mt-0 md:translate-y-9 xl:hidden ${phoneSearchFocus ? "max-md:pointer-events-none max-md:opacity-0" : ""} ${chromeFoldClass}`}
-        style={{ top: "calc(env(safe-area-inset-top, 0px) + 92px)" }}
-      >
-        <ZoomTabButtons zoom={zoom} onSelect={handleZoomTab} />
-      </div>
-      <div className="absolute right-5 top-[92px] z-30 hidden translate-y-[76px] rounded-lg bg-[var(--glass-bg)] px-2.5 py-[5px] t-sub text-text-3 md:block xl:hidden">
-        {zoomCaption(zoom, level)}
-      </div>
-
+      {/* [1213 간결] 줌 탭 판(폰 · md)과 그 캡션 상자를 걷었다 — 단계는 축척을 따른다. 캡션은 범례 안 한 줄 */}
       {/* 줌별 하단 정보 오버레이(보는 사람 수·전문가 수·조회수·급매 등)는
           집계 소스가 없어 허위 수치였으므로 사실 우선 원칙에 따라 제거함. */}
 
@@ -5330,31 +5326,20 @@ export function MapClient({
             {popularScope === "viewport" ? "보이는 지도 범위 기준" : "확대하면 지도 범위 기준"}
           </div>
           {popularFailed && (
-            <div className="mx-3 mb-2 rounded-lg border border-line bg-surface px-3.5 py-3">
-              <div className="t-sub font-bold text-ink">
-인기 단지 불러오기 실패
-              </div>
-              {/* [1028] "지도는 그대로 쓸 수 있어요" 꼬리를 뺐다 — 지도까지 못 불러온 날엔 바로 옆 "지도를 불러오지 못했어요"와 어긋나고,
-                  평소엔 눈앞에 보이는 것을 되풀이하는 말이다 */}
-              <p className="mt-1 t-sub text-text-3">잠시 후 다시 시도해 주세요.</p>
+            /* [1028] "지도는 그대로 쓸 수 있어요" 꼬리를 뺐다. [1213 간결] 제목 · 설명 두 줄 → 한 줄 */
+            <div className="mx-3 mb-2 rounded-lg border border-line bg-surface px-3.5 py-2.5 t-sub text-text-2">
+              <b className="text-ink">인기 단지 불러오기 실패</b> · 잠시 후 다시
             </div>
           )}
           {danjiLoadFailed && (
-            <div className="mx-3 mb-2 rounded-lg border border-line bg-surface px-3.5 py-3">
-              {/* [970 · B-38] 실패한 건 지도 마커용 목록이다 — 바로 아래 인기 단지는 멀쩡히
-                  나오는데 "단지 목록을 못 불러왔다"고 하면 화면이 스스로를 부정한다 */}
-              <div className="t-sub font-bold text-ink">
-지도에 표시할 단지 불러오기 실패
-              </div>
-              <p className="mt-1 t-sub text-text-3">잠시 후 다시 시도해 주세요.</p>
+            /* [970 · B-38] 실패한 건 지도 마커용 목록이다(아래 인기 단지는 멀쩡하다). [1213 간결] 한 줄 */
+            <div className="mx-3 mb-2 rounded-lg border border-line bg-surface px-3.5 py-2.5 t-sub text-text-2">
+              <b className="text-ink">지도에 표시할 단지 불러오기 실패</b> · 잠시 후 다시
             </div>
           )}
           {!danjiLoadFailed && regionMarkersLoadFailed && (
-            <div className="mx-3 mb-2 rounded-lg border border-line bg-surface px-3.5 py-3">
-              <div className="t-sub font-bold text-ink">
-시·군·구별 평균 불러오기 실패
-              </div>
-              <p className="mt-1 t-sub text-text-3">잠시 후 다시 시도해 주세요.</p>
+            <div className="mx-3 mb-2 rounded-lg border border-line bg-surface px-3.5 py-2.5 t-sub text-text-2">
+              <b className="text-ink">시·군·구별 평균 불러오기 실패</b> · 잠시 후 다시
             </div>
           )}
           {txType === "rent" && (
@@ -5362,27 +5347,27 @@ export function MapClient({
               목록 가격은 매매 실거래 평균 · 전세 보증금은 지도 마커
             </div>
           )}
+          {/* [1213 간결] 빈 상태 한 줄 — "조건에 맞는 단지 없음 · 조건 풀기" */}
           {!danjiLoadFailed && (rangeActive || commuteActive || cxOn) && filteredDanji.length === 0 && (
-            <div className="flex flex-col items-center gap-2 px-5 py-6 text-center">
-              <div className="t-sub text-text-2">조건에 맞는 단지 없음</div>
+            <div className="flex items-center justify-center gap-2 px-5 py-4 t-sub text-text-2">
+              <span>조건에 맞는 단지 없음</span>
               <button
                 type="button"
                 onClick={resetFilters}
-                className="btn-soft rounded-lg px-3 py-1.5 t-sub"
+                className="inline-flex min-h-[40px] items-center t-sub font-bold text-primary underline md:min-h-6"
               >
-                필터 초기화
+                조건 풀기
               </button>
             </div>
           )}
           <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-3">
             {/* [1028] 가격·면적·준공·세대수 범위는 인기 목록 조회에 그대로 실린다(/api/map/popular) — "상세 필터와 무관"은
                 틀린 말이었다. 반영되지 않는 것은 출퇴근 조건뿐이라 그때만 적는다. */}
-            {commuteActive && popular.length > 0 && (
-              <div className="px-2 pb-1 t-caption text-text-3">출퇴근 조건은 인기 순위에 반영되지 않아요.</div>
-            )}
-            {/* [1053] 단지 조건(난방 · 주차 · 시공사 …)도 서버 순위에는 실리지 않는다 */}
-            {cxOn && popular.length > 0 && (
-              <div className="px-2 pb-1 t-caption text-text-3">단지 조건(난방 · 주차 · 시공사 등)은 인기 순위 미반영</div>
+            {/* [1053] 단지 조건(난방 · 주차 · 시공사 …)도 서버 순위에는 실리지 않는다. [1213 간결] 두 줄 → 한 줄 */}
+            {(commuteActive || cxOn) && popular.length > 0 && (
+              <div className="px-2 pb-1 t-caption text-text-3">
+                {[commuteActive ? "출퇴근" : null, cxOn ? "단지 조건" : null].filter(Boolean).join(" · ")} = 인기 순위 미반영
+              </div>
             )}
             {!popularFailed && !popularLoading && popular.length === 0 && (
               <div className="px-2 py-6 text-center t-sub text-text-3">
@@ -5474,9 +5459,9 @@ export function MapClient({
             <span className="t-sub text-text-3">국토부 실거래 평균</span>
           </div>
           {filteredDanji.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 px-5 py-10 text-center">
+            <div className="flex items-center justify-center gap-2 px-5 py-10 text-center">
               {/* 2026-07-26: 조회 실패도 여기로 떨어져서 "이 지역 단지 목록을 준비 중이에요"
-                  라고 안내했다 — 수집이 안 된 것과 못 읽은 것은 전혀 다른 사건이다. */}
+                  라고 안내했다 — 수집이 안 된 것과 못 읽은 것은 전혀 다른 사건이다. [1213 간결] 문구 · 단추 한 줄 */}
               <div className="t-sub text-text-2">
                 {danjiLoadFailed
                   ? "단지 목록 불러오기 실패 · 잠시 후 다시"
@@ -5488,9 +5473,9 @@ export function MapClient({
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="btn-soft rounded-lg px-3 py-1.5 t-sub"
+                  className="inline-flex min-h-[40px] items-center t-sub font-bold text-primary underline md:min-h-6"
                 >
-                  필터 초기화
+                  조건 풀기
                 </button>
               )}
             </div>
@@ -5579,7 +5564,7 @@ export function MapClient({
           focusNoteId={focusNoteId}
           onClose={closeInfoPanel}
           onLoaded={handleInfoLoaded}
-          onComparePair={setPairSlug}
+          onComparePair={openPairFromPanel}
         />
       )}
 
@@ -5605,6 +5590,8 @@ export function MapClient({
            다행이었을 뿐이다 — 줌 열 버튼은 확대도 하지 않고, 위치 실패를 알려 주지도
            않으며, center 상태가 그대로면 두 번째 누름이 아무 일도 하지 않았다.
            그래서 줌 열의 ◎ 를 지우고 NaverMap 것만 남긴다. */}
+      {/* [1213 간결] 매물 레이어가 켜져 있을 때만 — 실거래만 보는 동안엔 지도 위 단추 하나를 덜 띄운다 */}
+      {showListings && (
       <Link
         href="/listings/new"
         aria-label="매물 등록"
@@ -5625,6 +5612,7 @@ export function MapClient({
         <span className="t-body leading-none">＋</span>
         매물 등록
       </Link>
+      )}
 
       {/* ===== 우하단 줌 컨트롤 =====
           [970 · B-37] 폴백(지도를 못 그림)에서는 숨기고, 모바일 목록 뷰가 지도를 덮고 있을
@@ -5854,6 +5842,7 @@ export function MapClient({
                     </div>
                   </div>
                 )}
+                <div className="t-caption text-text-3">{zoomCaption(zoom, level)}</div>
                 <div className="flex gap-3 t-caption text-text-1">
                   <span className="flex items-center gap-1.5">
                     <span className="h-[8px] w-[8px] rounded-sm bg-primary" />

@@ -9,6 +9,7 @@ import { searchApplyhome } from "@/lib/applyhome/applyhome-search";
 import { competitionFallbackPayload } from "@/lib/applyhome/store";
 import { TownCategoryNav } from "@/app/town/TownCategoryNav";
 import { TownHero } from "@/app/town/TownHero";
+import { FooterNote } from "@/app/components/FooterNote";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { logger } from "@/lib/log";
 import { ApplySearchClient } from "../ApplySearchClient";
@@ -180,12 +181,13 @@ export default async function ApplyPage() {
               ))}
             </div>
 
-            <p className="px-1 t-caption text-text-3">
-              출처 청약홈(한국부동산원) 공공데이터포털 ·{" "}
+            {/* [1213 간결] 이 화면의 출처는 이 한 줄(푸터) — 접수 띠 · 표 아래의 같은 출처 줄은 걷었다 */}
+            <FooterNote label="출처" as="p" className="px-1 t-caption text-text-3">
+              청약홈(한국부동산원) 공공데이터포털 ·{" "}
               <Link href="/data-sources" className="tap-line font-bold text-primary no-underline">
                 데이터 출처와 한계
               </Link>
-            </p>
+            </FooterNote>
 
             <div className="rise-in-5">
               <AdZone

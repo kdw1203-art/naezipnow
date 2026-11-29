@@ -105,7 +105,10 @@ test("빈 동네 칸 · 조작 다이어트 — 홈 0건 띠 · 후기 0건 · �
   assert.match(feed, /이 피드 · /);
   const hub = strip(read("app/town/page.tsx"));
   /* [1111] 바로가기 칩 줄(글이 있을 때만)은 지도 고르기로 합쳤다 — 남은 것은 가장 많은 동네 한 줄(hottest 일 때만) */
-  assert.match(hub, /\{hottest && \(\s*<p className="mb-3 px-1 t-caption text-text-3">/);
+  /* [1213 간결] 그 한 줄도 머리 숫자 줄(facts "가장 활발한 동네")과 같은 동네라 합쳤다 — 지도 앵커는 머리 줄에 */
+  assert.doesNotMatch(hub, /\{hottest && \(\s*<p className="mb-3 px-1 t-caption text-text-3">/);
+  assert.match(hub, /가장 활발한 동네 <b className="text-brand-red">\{hottest\.name\} \{hottest\.count\}건 ›<\/b>/);
+  assert.match(hub, /<a href="#town-index" className="no-underline">/);
   assert.doesNotMatch(hub, /data-reveal=""[^]*우리 동네 홈/);
   const news = strip(read("app/town/news/NewsListClient.tsx"));
   assert.equal((news.match(/scroll-x-hidden-bar rise-in mb-2 flex items-center gap-1\.5 max-md:-mx-3\.5 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-3\.5 md:flex-wrap \[&>\*\]:shrink-0/g) ?? []).length, 2);

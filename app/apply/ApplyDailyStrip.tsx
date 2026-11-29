@@ -104,7 +104,8 @@ export async function ApplyDailyStrip() {
             ))}
           </ul>
         )}
-        {basis && <FooterNote as="p" className="t-caption text-text-3">{basis} · 출처 청약홈(한국부동산원)</FooterNote>}
+        {/* [1213 간결] 출처는 화면 푸터의 청약 한 줄(page.tsx) — 여기는 기준 시각만 */}
+        {basis && <FooterNote label="청약 일정" as="p" className="t-caption text-text-3">{basis}</FooterNote>}
       </div>
     </section>
   );

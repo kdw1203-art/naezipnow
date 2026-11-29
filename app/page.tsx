@@ -18,6 +18,8 @@ import { RollingPanel } from "./components/home/RollingPanel";
 import { chunkPages } from "./components/home/chunk-pages";
 import { HomeTownBlock } from "./components/home/HomeTownBlock";
 import { HomeHubLinks } from "./components/home/HomeHubLinks";
+import { HomeTabCard } from "./components/home/HomeTabCard";
+import { rankHomeDeals } from "@/lib/newui/home-deals";
 import { HomeRecentDeals, toHomeDealRows, type HomeDealRow } from "./components/home/HomeRecentDeals";
 import { HomeMarketBoard } from "./components/home/HomeMarketBoard";
 import { HomeAltBoard } from "./components/home/HomeAltBoard";
@@ -276,47 +278,68 @@ export default async function Home() {
               값이 없는 칸은 그리지 않는다(지역 동향 · 실거래 순위 · 동네/뉴스 각 부품). */}
           <div data-autotrim="" className="home-flow mt-3 md:mt-4">
             <div className="home-flow-item">
-              {/* 지역 동향 — [1114] 표 · [1204] 값이 없거나 조회가 실패하면 홈에서는 칸째 뺀다(빈 카드 없음 · 지도 화면이 그대로 맡는다) */}
-              {tableRegions.length > 0 && (
-              <section className="card flex flex-col gap-2 rounded-2xl p-[var(--pad-card)]">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="t-section text-ink">지역 동향</h2>
-                  <Link
-                    href="/map"
-                    className="tap-line inline-block py-[5px] t-sub font-bold text-primary no-underline"
-                  >
-                    전체 ›
-                  </Link>
-                </div>
-                  <>
-                    {/* 대표 지역(위 숫자 칸)은 뺀다 */}
-                    <HomeRegionTable regions={tableRegions} fold={2} />
-                    {/* [1002] 스냅샷 실패 → 월 집계 폴백 — 시점이 오래됐다는 사실을 한 줄로 */}
-                    {data.regionsStale && (
-                      <p className="m-0 t-caption text-text-3">
-                        실시간 집계 불러오기 실패 · 마지막 월 집계 표시
-                      </p>
-                    )}
-                    <Fineprint label="기준 · 출처">
-                      가격 = 평균 매매가(한국부동산원) 또는 실거래 평균(국토교통부 신고 월 집계 · 줄 아래 표기) · 전월 대비 = 매매가격지수 전월 대비 · 막대 = 등락 크기
-                    </Fineprint>
-                  </>
-              </section>
-              )}
-            </div>
-            <div className="home-flow-item">
-              {dealsRegion && (
-                <HomeRecentDeals
-                  regionName={dealsRegion.name}
-                  rows={recentDeals}
-                  failed={recentDealsFailed}
-                  mapHref={mapHref}
+              {/* [1213 · 아래 카드 넷 → 둘] 지역 동향 · 실거래 금액 순위 · 거래 많은 단지(카드 셋) → "지역" 카드 하나의 탭(HomeTabCard) · 노트는 아래 한 장.
+                  칸마다 값이 없거나 조회가 실패하면 그 탭째 뺀다([1204] 빈 카드 없음). 내용은 전부 서버 HTML(안 보이는 탭은 hidden). */}
+              {(tableRegions.length > 0 || (dealsRegion && rankHomeDeals(recentDeals, 10).length > 0) || activeComplexes.length > 0) && (
+                <HomeTabCard
+                  title="지역"
+                  tabs={[
+                    ...(tableRegions.length > 0
+                      ? [
+                          {
+                            key: "trend",
+                            label: "동향",
+                            href: "/map",
+                            content: (
+                              <>
+                                {/* 지역 동향 — [1114] 표 · 대표 지역(위 숫자 칸)은 뺀다 */}
+                                <HomeRegionTable regions={tableRegions} fold={2} />
+                                {/* [1002] 스냅샷 실패 → 월 집계 폴백 — 시점이 오래됐다는 사실을 한 줄로 */}
+                                {data.regionsStale && (
+                                  <p className="m-0 t-caption text-text-3">
+                                    실시간 집계 불러오기 실패 · 마지막 월 집계 표시
+                                  </p>
+                                )}
+                                <Fineprint label="기준 · 출처">
+                                  가격 = 평균 매매가(한국부동산원) 또는 실거래 평균(국토교통부 신고 월 집계 · 줄 아래 표기) · 전월 대비 = 매매가격지수 전월 대비 · 막대 = 등락 크기
+                                </Fineprint>
+                              </>
+                            ),
+                          },
+                        ]
+                      : []),
+                    ...(dealsRegion && rankHomeDeals(recentDeals, 10).length > 0
+                      ? [
+                          {
+                            key: "deals",
+                            label: `${dealsRegion.name} 실거래`,
+                            href: mapHref,
+                            content: (
+                              <HomeRecentDeals
+                                regionName={dealsRegion.name}
+                                rows={recentDeals}
+                                failed={recentDealsFailed}
+                                mapHref={mapHref}
+                                bare
+                              />
+                            ),
+                          },
+                        ]
+                      : []),
+                    ...(activeComplexes.length > 0
+                      ? [
+                          {
+                            key: "active",
+                            label: "거래 많은 단지",
+                            href: null,
+                            /* [1081 · #27] 거래 많은 단지 — 단지 상세 직행 링크(크롤 경로) · 최근 6개월 */
+                            content: <HomeHubLinks regions={regions} complexes={activeComplexes} bare />,
+                          },
+                        ]
+                      : []),
+                  ]}
                 />
               )}
-            </div>
-            <div className="home-flow-item">
-              {/* [1081 · #27] 거래 많은 단지 — 단지 상세 직행 링크(크롤 경로) */}
-              <HomeHubLinks regions={regions} complexes={activeComplexes} />
             </div>
             <div className="home-flow-item">
               {/* ④ 공개 임장노트 — 누가 쓴 노트인지(Lab/이웃)를 숨기지 않는다 */}

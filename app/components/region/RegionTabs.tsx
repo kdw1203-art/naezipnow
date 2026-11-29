@@ -48,35 +48,27 @@ export async function RegionTabs({
     hasTemperature: Boolean(findTemperatureRegion(info.id)),
   });
   if (tabs.length < 2) return null;
-  const { primary, more } = splitRegionTabs(tabs, current);
-  /* [1122] 다른 지역 찾기 — 한 지역만 보이는 화면에서 검색 · 시/도 필터 · 지도로 다른 지역으로(지금 탭 그대로) */
+  /* [1213 · 간결] 개요의 "더보기" 줄은 걷었다 — 같은 세 칸(시장 온도 · 월간 리포트 · 임장 가이드)은 개요 머리 카드의 칩(overviewMoreTabs) */
+  const { primary } = splitRegionTabs(tabs, current);
+  /* [1122 → 1213] 다른 지역 찾기 — 탭 줄 오른쪽 "바꾸기" 단추 하나 · 누르면 검색칸 + 지도가 탭 줄 아래에 한 번에 펼친다(지금 탭 그대로) */
   const switchMarkers = regionSwitchMarkers(REGION_CATALOG, current, (rid) => Boolean(findTemperatureRegion(rid)));
   return (
     <div className={className}>
-    <nav aria-label={`${info.name} 지역 화면`} className="region-tabs news-tabs">
-      {primary.map((t) =>
-        t.key === current ? (
-          <Link key={t.key} href={t.href} aria-current="page" prefetch={false}>
-            {t.label}
-          </Link>
-        ) : (
-          <Link key={t.key} href={t.href} prefetch={false}>
-            {t.label}
-          </Link>
-        ),
-      )}
-    </nav>
-    {current === "overview" && more.length > 0 && (
-      <p className="m-0 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 t-caption text-text-3">
-        <span className="font-bold">더보기</span>
-        {more.map((t) => (
-          <Link key={t.key} href={t.href} prefetch={false} className="tap-line font-bold text-text-2 no-underline">
-            {t.label}
-          </Link>
-        ))}
-      </p>
-    )}
-    <RegionSwitcher markers={switchMarkers} currentName={info.name} defaultSido={info.city ?? "서울"} />
+      <RegionSwitcher markers={switchMarkers} currentName={info.name} defaultSido={info.city ?? "서울"}>
+        <nav aria-label={`${info.name} 지역 화면`} className="region-tabs news-tabs min-w-0 flex-1">
+          {primary.map((t) =>
+            t.key === current ? (
+              <Link key={t.key} href={t.href} aria-current="page" prefetch={false}>
+                {t.label}
+              </Link>
+            ) : (
+              <Link key={t.key} href={t.href} prefetch={false}>
+                {t.label}
+              </Link>
+            ),
+          )}
+        </nav>
+      </RegionSwitcher>
     </div>
   );
 }

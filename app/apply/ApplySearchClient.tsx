@@ -11,7 +11,6 @@ import type {
   ApplyhomeSearchPayload,
   ApplyhomeSearchTab,
 } from "@/lib/applyhome/types";
-import { FooterNote } from "@/app/components/FooterNote";
 
 /**
  * 청약홈 실데이터 검색 — 이미 완성돼 있던 /api/applyhome/search 를 화면에 배선.
@@ -668,10 +667,7 @@ export function ApplySearchClient({ initial }: Props) {
                   })}
                 </>
               )}
-              <FooterNote as="div" className="pb-2 pt-1 t-caption text-text-3">
-                출처 청약홈(한국부동산원) 공공데이터
-                {state.fetchedAt ? ` · ${state.fetchedAt.slice(0, 10)} 조회` : ""}
-              </FooterNote>
+              {/* [1213 간결] 표 아래 출처 줄은 걷었다 — 조회 시각은 위 요약 줄 · 출처는 이 화면 푸터 한 줄(청약 센터 page.tsx) */}
             </div>
           </HScroll></div>
         </>
