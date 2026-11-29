@@ -55,6 +55,7 @@ export function RegionSwitcher({
             valueLabel="고르면 같은 화면 그대로 그 지역으로"
             defaultSido={defaultSido}
             heightClass="h-[440px] max-md:h-[360px]"
+            hideSearch
           />
         </div>
       )}
