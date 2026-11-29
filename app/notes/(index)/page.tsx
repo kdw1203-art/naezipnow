@@ -9,6 +9,8 @@ import { listBestNoteMonths } from "@/lib/inspection/best-notes";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { PUBLIC_NOTES_LIST_TAG } from "@/lib/inspection/note-cache-tags";
 import { AdZone } from "@/app/components/ads/AdZone";
+/* [1217 · 30초 노트] 이 기기에 저장한(가입 전) 노트로 돌아가는 카드 — 홈과 같은 지연 조각. 노트 탭이 하단 탭 넷째라 여기서도 보인다 */
+import { ResumeDraftPopupLazy as ResumeDraftPopup } from "@/app/components/home/ResumeDraftPopupLazy";
 
 /* 시안 7a — 공개 임장노트 피드. 실데이터: inspection_notes(is_public) → listPublicNotes
    [967 · 19] 카드 빌더(toFeedNote·상대시각·태그·관심 지역 대조)는 lib/notes/feed-note 로
@@ -119,6 +121,7 @@ export default async function NotesFeedPage() {
       /* [1016] 데스크톱 오른쪽 레일(페이스북 구성) 광고 — lg+ 에서만 그려지는 레일 안 */
       adSide={<AdZone placement="sidebar" seed={6} plan={null} />}
     />
+      <ResumeDraftPopup />
     </>
   );
 }
