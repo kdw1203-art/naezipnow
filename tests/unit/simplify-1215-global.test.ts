@@ -238,3 +238,10 @@ test("13 공용 부품 — 채움 파랑 하나 + 테두리(GuestGate · NextAct
   const na = strip(read("app/components/NextActions.tsx"));
   assert.match(na, /a\.primary \? "btn-primary" : "btn-secondary"/);
 });
+
+test("[1215 · 49] 단지 화면 — 비회원 관심 단지 문은 붙은 뒤에 받는 조각(첫 로드 예산 435KB 유지)", () => {
+  const page = readFileSync("app/complex/[id]/page.tsx", "utf8");
+  assert.match(page, /import \{ GuestWatchGateLazy as GuestWatchGate \} from "@\/app\/components\/GuestWatchGateLazy";/);
+  assert.match(readFileSync("app/components/GuestWatchGateLazy.tsx", "utf8"), /import\("\.\/GuestWatchGate"\)/);
+  assert.match(readFileSync("scripts/check-bundle-budget.mjs", "utf8"), /"\/complex\/\[id\]\/page": 435,/);
+});

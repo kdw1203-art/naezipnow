@@ -165,7 +165,7 @@ import {
   LISTING_TYPE_LABEL,
   type PublicListing,
 } from "@/lib/listings/store-db";
-import { GuestWatchGate } from "@/app/components/GuestWatchGate";
+import { GuestWatchGateLazy as GuestWatchGate } from "@/app/components/GuestWatchGateLazy";
 
 /* [1213 간결] 요약 글 끝의 기준 · 고지 한 줄 — 두 갈래(대표가 · 월평균 폴백)가 같은 글을 쓴다(한 곳에서만 적는다) */
 const SUMMARY_BASIS = "국토교통부 실거래·공공데이터 기준 · 투자 권유 아님 · 현장 확인 후 판단";
