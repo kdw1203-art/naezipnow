@@ -35,7 +35,8 @@ const TOOLS_BY_CATEGORY: Record<Guide["category"], RelatedLink[]> = {
   전세: [
     { label: "전월세 전환 계산기", href: "/calculator/jeonse-monthly" },
     { label: "갭·전세가율 계산기", href: "/calculator/gap" },
-    { label: "원룸·오피스텔 전월세", href: "/rent" },
+    /* [1217] /rent 자료 0행 — 대신 지도(전세 가이드 자기 링크가 되지 않게) */
+    { label: "실거래가 지도", href: "/map" },
   ],
   "청약·분양": [
     { label: "청약 센터", href: "/apply" },

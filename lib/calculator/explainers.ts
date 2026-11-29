@@ -119,7 +119,6 @@ export const CALCULATOR_EXPLAINERS: Record<string, CalculatorExplainer> = {
       { label: "용어 — 월세", href: "/glossary/wolse" },
       { label: "용어 — 재산세", href: "/glossary/jaesanse" },
       { label: "갭·전세가율 계산기", href: "/calculator/gap" },
-      { label: "원룸·오피스텔 전월세", href: "/rent" },
     ],
   },
   "rent-vs-buy": {

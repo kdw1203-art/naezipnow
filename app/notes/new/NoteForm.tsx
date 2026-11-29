@@ -2389,6 +2389,14 @@ export function NoteForm({
         "note_save",
       ),
     });
+  /* [1217 · C] AI 초안의 가입 안내 — 3단계 도우미 탭과 30초 노트 화면이 같이 쓴다 */
+  const openAiSignup = () =>
+    promptSignup({
+      action: "note_ai_draft",
+      title: "로그인 필요 · AI 초안",
+      benefit: "실거래 · 시세 자료 기반 초안 · 적은 내용 유지",
+      callbackUrl: withResume(window.location.pathname + window.location.search, "note_continue"),
+    });
   const handleSaveRef = useRef(handleSave);
   useEffect(() => {
     handleSaveRef.current = handleSave;
@@ -2947,6 +2955,19 @@ export function NoteForm({
             </div>
             {renderPhotoPickers()}
             {renderPhotoStrip()}
+            {/* [1217 · C] AI 초안 — 단지를 고르면 바로 보인다(예전엔 "자세히 적기 → 도우미 → AI" 세 번째 겹).
+                초안은 한 줄 · 별점 · 항목 탭을 채우고 사용자가 고친다(applyAiDraft 는 적은 것을 덮지 않고 덧붙인다). 지연 로드 그대로 */}
+            {loc.region.trim() ? (
+              <AiDraftPanel
+                region={loc.region}
+                aptName={loc.aptName}
+                complexId={loc.complexId ?? null}
+                purpose={visit["목적"] || null}
+                guest={isGuest === true}
+                onLoginNeeded={openAiSignup}
+                onApply={applyAiDraft}
+              />
+            ) : null}
             {/* [1217 · 탭 노트] 항목마다 좋음 · 보통 · 아쉬움 한 번 탭 — 3단계의 현장 체크와 같은 상태(checks).
                 한 줄을 안 적으면 저장할 때 이 탭이 요약이 된다(lib/notes/tap-summary) */}
             <div className="card flex flex-col gap-2 p-4">
@@ -3291,14 +3312,7 @@ export function NoteForm({
                       emphasize={preferAi || fromWelcome}
                       /* [1005 · A2] 비회원은 401 을 받으러 가지 않는다 — 로그인 안내로 */
                       guest={isGuest === true}
-                      onLoginNeeded={() =>
-                        promptSignup({
-                          action: "note_ai_draft",
-                          title: "로그인 필요 · AI 초안",
-                          benefit: "실거래 · 시세 자료 기반 초안 · 적은 내용 유지",
-                          callbackUrl: withResume(window.location.pathname + window.location.search, "note_continue"),
-                        })
-                      }
+                      onLoginNeeded={openAiSignup}
                       onApply={applyAiDraft}
                     />
                   )}

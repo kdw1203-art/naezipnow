@@ -933,7 +933,8 @@ export const GUIDES: Guide[] = [
     tools: [
       { label: "전월세 전환 계산기", href: "/calculator/jeonse-monthly", why: "전세→월세 전환 금액을 법정 전환율로 계산" },
       { label: "용어사전 — 계약갱신요구권", href: "/glossary/gyeyaks-gaengsin-cheonggugwon", why: "법 조문 기준 요건을 짧게 확인" },
-      { label: "전월세 실거래 보기", href: "/rent", why: "갱신 협의 전 같은 지역·유형의 최근 전월세 실거래 확인" },
+      /* [1217] /rent(원룸 · 오피스텔) 자료 0행 — 아파트 전세가율로 바꿈 */
+      { label: "갭·전세가율 계산기", href: "/calculator/gap", why: "갱신 협의 전 매매가 대비 전세가 수준 확인" },
     ],
     faq: [
       {
