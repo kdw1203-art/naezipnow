@@ -50,6 +50,17 @@ export function regionTabs(input: {
   return tabs;
 }
 
+/* [1213 · 지역 탭 7 → 4] 탭 줄에는 자주 쓰는 네 칸(개요 · 실거래 구간 · 전월세 · 동네)만 둔다.
+   시장 온도 · 월간 리포트 · 임장 가이드는 개요 화면의 "더보기" 한 줄로 — 그 화면에 들어와 있으면 탭 끝에 지금 칸으로 보인다. */
+export const REGION_PRIMARY_TABS: readonly RegionTabKey[] = ["overview", "tx", "rent", "town"];
+
+export function splitRegionTabs(tabs: RegionTab[], current: RegionTabKey): { primary: RegionTab[]; more: RegionTab[] } {
+  const isPrimary = (k: RegionTabKey) => REGION_PRIMARY_TABS.includes(k);
+  const primary = tabs.filter((t) => isPrimary(t.key) || t.key === current);
+  const more = tabs.filter((t) => !isPrimary(t.key) && t.key !== current);
+  return { primary, more };
+}
+
 /** 실거래 구간 화면의 지역 이름("서울 강남구" · "고양 덕양구" · "평택시") → 카탈로그 id. 폐지 지역은 건너뛴다.
  *  같은 후보 규칙(marketRegionNameCandidates)을 거꾸로 대조한다 — 못 찾으면 null(그 화면에는 탭 줄을 그리지 않는다). */
 export function catalogIdForTxRegionName(txName: string): string | null {

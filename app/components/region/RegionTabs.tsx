@@ -10,7 +10,7 @@ import { isSudogwonRegion } from "@/lib/rent/params";
 import { hasAnyNonAptRent } from "@/lib/rent/any-rows";
 import { findTemperatureRegion } from "@/lib/market/temperature";
 import { findTxRegionForMarketRegion } from "@/lib/market/tx-bands";
-import { regionTabs, type RegionTabKey } from "@/lib/region/region-tabs";
+import { regionTabs, splitRegionTabs, type RegionTabKey } from "@/lib/region/region-tabs";
 import { logger } from "@/lib/log";
 
 export async function RegionTabs({
@@ -48,12 +48,13 @@ export async function RegionTabs({
     hasTemperature: Boolean(findTemperatureRegion(info.id)),
   });
   if (tabs.length < 2) return null;
+  const { primary, more } = splitRegionTabs(tabs, current);
   /* [1122] 다른 지역 찾기 — 한 지역만 보이는 화면에서 검색 · 시/도 필터 · 지도로 다른 지역으로(지금 탭 그대로) */
   const switchMarkers = regionSwitchMarkers(REGION_CATALOG, current, (rid) => Boolean(findTemperatureRegion(rid)));
   return (
     <div className={className}>
     <nav aria-label={`${info.name} 지역 화면`} className="region-tabs news-tabs">
-      {tabs.map((t) =>
+      {primary.map((t) =>
         t.key === current ? (
           <Link key={t.key} href={t.href} aria-current="page" prefetch={false}>
             {t.label}
@@ -65,6 +66,16 @@ export async function RegionTabs({
         ),
       )}
     </nav>
+    {current === "overview" && more.length > 0 && (
+      <p className="m-0 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 t-caption text-text-3">
+        <span className="font-bold">더보기</span>
+        {more.map((t) => (
+          <Link key={t.key} href={t.href} prefetch={false} className="tap-line font-bold text-text-2 no-underline">
+            {t.label}
+          </Link>
+        ))}
+      </p>
+    )}
     <RegionSwitcher markers={switchMarkers} currentName={info.name} defaultSido={info.city ?? "서울"} />
     </div>
   );
