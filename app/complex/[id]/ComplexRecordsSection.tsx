@@ -80,7 +80,8 @@ export async function ComplexRecordsSection({
       initial="notes"
       summary={summaryBits.length > 1 ? summaryBits.join(" · ") : null}
       action={
-        <Link href={noteHref} className="btn-outline block rounded-xl p-2.5 text-center t-sub font-bold">
+        /* [1217 · 개선 3] 폰은 아래 떠 있는 행동 바의 "노트 쓰기"와 같은 단추라 숨긴다(PC 는 행동 바가 없어 그대로) */
+        <Link href={noteHref} className="btn-outline block rounded-xl p-2.5 text-center t-sub font-bold max-md:hidden">
           이 단지 임장노트 쓰기
         </Link>
       }

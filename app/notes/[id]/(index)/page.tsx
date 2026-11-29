@@ -268,7 +268,8 @@ function toView(n: InspectionNote, visitsOverride?: Visit[]): NoteView {
      링크가 사이트에 0개였다). Lab·마스킹·익명은 글자 그대로. */
   const author = displayAuthorLabel(n.authorLabel) || "내집나우 스카우트";
 
-  const chips = [n.region, displayTitle].filter(Boolean);
+  /* [1217 · 개선 10] 칩은 지역 하나 — 단지 이름은 바로 위 경로 줄(공개 임장노트 › 단지)과 제목에 이미 있다(같은 이름 세 번) */
+  const chips = [n.region].filter(Boolean);
   const weakest = scoreEntries
     .filter(([, v]) => v > 0)
     .sort((a, b) => a[1] - b[1])[0];
@@ -329,15 +330,17 @@ function toView(n: InspectionNote, visitsOverride?: Visit[]): NoteView {
       : `점수 미입력 · 체크 ${n.checklist.length}건`,
     aiInline: storedAiText ?? ruleInline,
     aiBadge,
+    /* [1217 · 개선 9] "남양주시 e편한세상다산 방문 기록 기준 항목 평점 3.6/5. 강점 입지 우수 (4/5), 축별 점수 참고." —
+       지역 · 단지 이름은 바로 위 머리에 있고, "축별 점수 참고"는 아무것도 말하지 않았다. 숫자 · 강점 · 약점만 한 줄로 */
     aiSummary: scored
-      ? `${n.region} ${displayTitle} 방문 기록 기준 항목 평점 ${avg.toFixed(1)}/5. ${
-          goodPoints[0] && goodPoints[0] !== "기록 없음" ? `강점 ${goodPoints[0]}, ` : ""
-        }${
-          cautionPoints[0] && cautionPoints[0] !== "기록 없음"
-            ? `약점 ${cautionPoints[0]}.`
-            : "축별 점수 참고."
-        }`
-      : `${n.region} ${displayTitle} 방문 기록. 축 점수가 없어 기록 점수는 없음.`,
+      ? [
+          `항목 평점 ${avg.toFixed(1)}/5`,
+          goodPoints[0] && goodPoints[0] !== "기록 없음" ? `강점 ${goodPoints[0]}` : null,
+          cautionPoints[0] && cautionPoints[0] !== "기록 없음" ? `약점 ${cautionPoints[0]}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "축 점수 미입력 · 기록 점수 없음",
     totalScore: total,
     scoredAxisCount,
     weakestAxis: weakest ? { label: weakest[0], score: weakest[1] } : null,

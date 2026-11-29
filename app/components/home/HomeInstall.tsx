@@ -18,6 +18,18 @@ import {
 
 type Mode = "none" | "prompt" | "ios" | "inapp";
 
+/* [1217 · 개선 8] 닫기(×) — 안 쓰는 사람에게 홈 첫 판 아래 카드가 매번 섰다. 이 기기에서 닫으면 30일 동안 안 보인다(메뉴의 "홈 화면에 추가"는 그대로) */
+const DISMISS_KEY = "nz_home_install_dismissed_at";
+const DISMISS_MS = 30 * 24 * 60 * 60 * 1000;
+function dismissedRecently(): boolean {
+  try {
+    const t = Number(window.localStorage.getItem(DISMISS_KEY));
+    return Number.isFinite(t) && t > 0 && Date.now() - t < DISMISS_MS;
+  } catch {
+    return false;
+  }
+}
+
 export function HomeInstall() {
   const promptReady = useInstallPromptAvailable();
   const [env, setEnv] = useState<{ standalone: boolean; ios: boolean; inapp: boolean } | null>(null);
@@ -26,7 +38,15 @@ export function HomeInstall() {
 
   useEffect(() => {
     captureInstallPrompt();
-    setEnv({ standalone: isInstalled(), ios: isIosSafari(), inapp: isInAppBrowser() });
+    setEnv({ standalone: isInstalled() || dismissedRecently(), ios: isIosSafari(), inapp: isInAppBrowser() });
+  }, []);
+  const dismiss = useCallback(() => {
+    try {
+      window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    } catch {
+      /* 저장이 막혀도 이 화면에서는 닫힌다 */
+    }
+    setEnv((e) => (e ? { ...e, standalone: true } : e));
   }, []);
 
   const mode: Mode = !env || env.standalone ? "none" : promptReady ? "prompt" : env.ios ? "ios" : env.inapp ? "inapp" : "none";
@@ -67,29 +87,32 @@ export function HomeInstall() {
 
   if (mode === "none") return null;
 
+  /* [1217 · 개선 8] 카드(아이콘 원 · 두 줄 · 테두리 단추) → 얇은 한 줄(누르면 추가 · 오른쪽 ×). 홈 첫 판(노트 쓰기)보다 무겁지 않게 */
   return (
-    <div className="card mt-3 flex flex-col gap-2 rounded-2xl px-4 py-3 md:mt-4">
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 items-center gap-2.5">
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bg text-ink" aria-hidden="true">
-            <Icon name="square-plus" size={20} />
-          </span>
-          <span className="flex min-w-0 flex-col">
-            <span className="t-body font-bold text-ink">홈 화면에 추가</span>
-            <span className="truncate t-caption text-text-3">앱처럼 바로 열기</span>
-          </span>
-        </span>
+    <div className="mt-3 flex flex-col gap-1.5 rounded-2xl bg-surface px-3 py-1.5 md:mt-4">
+      <div className="flex items-center gap-1">
         <button
           type="button"
           onClick={onClick}
           aria-expanded={mode === "inapp" ? open : undefined}
-          className="btn-outline inline-flex min-h-[40px] shrink-0 items-center rounded-xl px-3.5 t-sub font-bold"
+          className="press flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left"
         >
-          추가
+          <Icon name="square-plus" size={18} className="shrink-0 text-text-2" />
+          <span className="truncate t-sub font-bold text-ink">홈 화면에 추가</span>
+          <span className="truncate t-caption text-text-3">앱처럼 바로 열기</span>
+          <span className="ml-auto shrink-0 t-sub font-bold text-primary">추가 ›</span>
+        </button>
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label="홈 화면에 추가 안내 닫기"
+          className="flex h-10 w-10 shrink-0 items-center justify-center text-text-3"
+        >
+          <Icon name="x" size={16} />
         </button>
       </div>
       {mode === "inapp" && open && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-divider pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-divider py-1.5">
           <span className="t-sub text-text-2">이 앱에서는 안 됨 · 사파리 · 크롬에서 열기</span>
           <button type="button" onClick={copyUrl} className="tap-line t-sub font-bold text-text-2">
             {copied ? "주소 복사됨" : "주소 복사"}

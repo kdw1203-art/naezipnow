@@ -122,6 +122,10 @@ const TYPING_SCRIPT =
 /* [1098 · 깜박임] 광고 제거 판정(lib/client/ad-free-flag)이 기억돼 있으면 그리기 전에 광고 자리를 숨긴다(globals.css html[data-ad-free="1"]) */
 const AD_FREE_SCRIPT =
   "(function(){try{if(localStorage.getItem('nz_ad_free')==='1')document.documentElement.setAttribute('data-ad-free','1')}catch(e){}})();";
+/* [1217 · 개선 4] 로그인 힌트(nz_authed=1 · lib/auth/authed-hint)를 그리기 전에 <html data-authed="1"> 로 — 비회원 폰 머리줄의 알림 벨을
+   CSS 로 숨긴다(벨은 비회원에게 조회도 안 하고 누르면 로그인으로 간다). JS 로 숨기면 머리줄이 한 번 흔들리므로 그리기 전에 단다. */
+const AUTHED_SCRIPT =
+  "(function(){try{if(/(?:^|;\\s*)nz_authed=1(?:;|$)/.test(document.cookie))document.documentElement.setAttribute('data-authed','1')}catch(e){}})();";
 const LOWEND_SCRIPT =
   "(function(){try{var m=navigator.deviceMemory;if(typeof m==='number'&&m<=4)document.documentElement.setAttribute('data-lowend','1');}catch(e){}})();";
 /* [1105 · 속도] <html> 테마 class(light/dark)를 그리기 전에 — 예전엔 next-themes 의 인라인 스크립트가 달았고, 이제 next-themes 는
@@ -198,6 +202,7 @@ export default function RootLayout({
             <html> 은 suppressHydrationWarning 이라(테마 class 와 같은 이유) 속성이 붙어도
             하이드레이션 경고가 없다. */}
         <script dangerouslySetInnerHTML={{ __html: LOWEND_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: AUTHED_SCRIPT }} />
         {/* [1012 · 모바일 60%] 폰에서만 뷰포트 배율 0.6 — 위 MSCALE_SCRIPT 주석 참고 */}
         <script dangerouslySetInnerHTML={{ __html: MSCALE_SCRIPT }} />
         {/* [1054 · 속도] 쿠키 동의 배너를 서버 HTML 에 넣고(첫 그림에 바로 보이게), 이미 결정한 브라우저는 그리기 전에

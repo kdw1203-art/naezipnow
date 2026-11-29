@@ -9087,3 +9087,9 @@ html[data-mscale] {
 .seg > button:hover {
   color: var(--ink);
 }
+
+/* [1217 · 개선 4] 비회원(로그인 힌트 없음) 폰 머리줄의 알림 벨 — 그리기 전 스크립트(app/layout AUTHED_SCRIPT)가 단 data-authed 로 숨긴다.
+   벨 자리 40px 은 검색칸이 받는다. PC 벨(hidden md:flex)은 그대로 */
+html:not([data-authed="1"]) .nz-authed-only {
+  display: none;
+}
