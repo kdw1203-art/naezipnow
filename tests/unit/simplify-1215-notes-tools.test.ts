@@ -89,13 +89,14 @@ test("20 · 21 · 살까 빌릴까 — 절차 줄 없음 · 단지 검색 기본
   assert.match(rb, /className="tap-line t-sub font-bold text-primary"\s*>\s*\{mode === "search" \? "직접 입력" : "단지 검색"\}/);
 });
 
-test("36 · 노트 쓰기 한 화면 — 사진 단추 · 사진 줄이 위치 검색보다 앞(DOM 순서)", () => {
+test("36 → [1217] 30초 노트 한 화면 — 단지 → 별점 · 한 줄 → 사진 → 항목 탭 → 저장(DOM 순서)", () => {
   const form = strip(read("app/notes/new/NoteForm.tsx"));
-  const quick = form.slice(form.indexOf("{quickMode && !isEdit && ("), form.indexOf('htmlFor="note-quick-memo"'));
-  assert.ok(quick.length > 100);
-  const at = ["renderPhotoPickers()", "renderPhotoStrip()", "<NoteLocationSearch", "<NoteMapPick"].map((k) => quick.indexOf(k));
+  const s = form.indexOf("{quickMode && !isEdit && !deviceSaved && (");
+  const quick = form.slice(s, form.indexOf("일반 3단계 — 퀵모드가 아닐 때만", s));
+  assert.ok(s > 0 && quick.length > 100);
+  const at = ["<NoteLocationSearch", 'aria-label="별점"', 'htmlFor="note-quick-memo"', "renderPhotoPickers()", "renderPhotoStrip()", "CHECK_KEYS.map", 'busyLabel="저장 중"'].map((k) => quick.indexOf(k));
   for (const i of at) assert.ok(i > 0);
-  assert.ok(at[0] < at[1] && at[1] < at[2] && at[2] < at[3]);
+  for (let k = 1; k < at.length; k++) assert.ok(at[k - 1] < at[k], `순서 ${k}`);
   /* 저장 조건은 그대로(위치 하나) */
   assert.match(form, /if \(!aptName \|\| !region\) \{\s*setSaveError\("단지·주소를 먼저 검색해 위치를 선택해 주세요\."\);/);
 });

@@ -246,7 +246,8 @@ test("NoteForm — 절차 한 줄(StepLine 모양 · 버튼) · 진행 막대 �
 test("NoteForm — 레일이 있으면 채움 파랑은 레일의 저장 하나(다음 단계 outline · 저장 바 숨김) · 저장 뒤 saved=1", () => {
   const src = code("app/notes/new/NoteForm.tsx");
   assert.ok(src.includes('${showRail ? "btn-outline" : "btn-primary"}'), "레일 화면의 '다음 단계'는 outline");
-  assert.ok(src.includes("const showSaveBar = !ctaInView && !showRail;"));
+  /* [1217] 기기 저장 패널이 서 있으면 저장 바도 숨긴다 */
+  assert.ok(src.includes("const showSaveBar = !ctaInView && !showRail && !deviceSaved;"));
   assert.ok(src.includes("{!showRail && <FieldCaptureConsentNotice />}"), "고지는 저장 버튼 곁(레일)으로");
   assert.ok((src.match(/\bbtn-primary\b/g) ?? []).length <= 2, "check-ai-look 상한(2) 안");
   assert.ok(src.includes("return savedLandingHref(noteId, isEdit);"));

@@ -80,6 +80,7 @@ import {
   type PhotoRole,
 } from "@/lib/notes/unit-core";
 import { noteTitleFor } from "@/lib/notes/title-rule";
+import { STAR_MAX, STAR_WORD, noteSummaryForSave, satisfactionFromStars, starsFromSatisfaction, tapSummary } from "@/lib/notes/tap-summary";
 import {
   localDateIso,
   makeCoverPhoto,
@@ -1153,6 +1154,8 @@ export function NoteForm({
   const [autosaveFailed, setAutosaveFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [needLogin, setNeedLogin] = useState(false);
+  /* [1217 · 30초 노트] 비회원 저장 = 이 기기에 보관(초안 키) → "올리려면 가입" 안내. 가입 창을 먼저 들이밀지 않는다 */
+  const [deviceSaved, setDeviceSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   /* [1005 · B2] 업로드 중에 저장을 누르면 무시하지 않고 예약한다 — 업로드가 끝나는
      순간 handleSave 가 이어진다(아래 effect). */
@@ -1182,7 +1185,7 @@ export function NoteForm({
      계측 모듈은 부를 때만 받는다(작성 화면 첫 로드 예산 470KB) · 실패해도 작성 흐름과 무관. */
   const funnelFired = useRef<Set<string>>(new Set());
   const noteFunnel = useCallback(
-    (step: "note_form_open" | "note_first_input" | "note_save_attempt" | "note_save_login_required" | "note_save_done", meta?: Record<string, unknown>) => {
+    (step: "note_form_open" | "note_first_input" | "note_save_attempt" | "note_save_login_required" | "note_save_device" | "note_save_done", meta?: Record<string, unknown>) => {
       if (isEdit || funnelFired.current.has(step)) return;
       funnelFired.current.add(step);
       void import("@/lib/platform-events-client")
@@ -2089,7 +2092,7 @@ export function NoteForm({
     /* [1005 · B5] 퀵모드 ↔ 3단계를 오가면 CTA 블록이 다른 요소다 — 다시 관찰한다 */
   }, [quickMode]);
   /* [1026] 레일이 있으면(lg) 저장은 sticky 레일이 늘 들고 있다 — 고정 저장 바를 또 띄우지 않는다 */
-  const showSaveBar = !ctaInView && !showRail;
+  const showSaveBar = !ctaInView && !showRail && !deviceSaved;
 
   /* [970 · B-11] 위치 카드 — 검증 오류 때 여기로 스크롤한다(오류 문구는 3,000px 아래
      CTA 블록에만 있었고, 저장 바에서 누른 사람은 아무 변화도 못 봤다) */
@@ -2171,7 +2174,8 @@ export function NoteForm({
         visitDate: visitDateIso,
         transportation: visit["시간대"] ?? null,
         weather: weather.trim() || null,
-        summary: memo.trim() || null,
+        /* [1217 · 탭 노트] 한 줄을 안 적었으면 탭한 항목으로 요약("채광 · 교통 좋음 / 주차 아쉬움") — lib/notes/tap-summary */
+        summary: noteSummaryForSave(memo, checks),
         scores,
         checklist: [...categoryChecklist, ...todoChecklist],
         sections: {
@@ -2256,15 +2260,16 @@ export function NoteForm({
         /* [1086 · A1] 초안을 지금 상태로 한 번 더 적고(1초 자동 저장을 기다리지 않는다), 돌아올 주소에 재개 표식을 싣는다 —
            가입(→ 관심 지역)을 마치고 돌아오면 작성 화면이 초안을 채우고 저장을 잇는다 */
         writeDraft();
-        promptSignup({
-          action: "note_save",
-          title: "임장노트를 저장하려면 로그인",
-          benefit: "가입하면 방금 작성한 기록을 저장하고 AI 정리·지도 비교로 이어갈 수 있어요.",
-          callbackUrl: withResume(
-            typeof window !== "undefined" ? window.location.pathname + window.location.search : "/notes/new",
-            "note_save",
-          ),
-        });
+        /* [1217 · 30초 노트] 가입 창 대신 "이 기기에 저장됨" — 가입은 그 아래 단추(openSaveSignup)가 연다 */
+        if (quickMode) {
+          setDeviceSaved(true);
+          noteFunnel("note_save_device");
+          try {
+            window.scrollTo({ top: 0 });
+          } catch {
+            /* 스크롤 불가 — 패널은 그대로 */
+          }
+        } else openSaveSignup();
         return;
       }
       const json: { note?: { id: string }; error?: string } = await res
@@ -2373,6 +2378,17 @@ export function NoteForm({
 
   /* [1005 · B2] 업로드가 끝나는 순간 예약된 저장을 잇는다. handleSave 는 렌더마다 새
      클로저라 ref 로 최신 것을 잡는다 — 예약 시점의 낡은 상태로 저장하지 않게. */
+  /* [1217] 기기 저장 뒤 "가입하고 올리기" — 예전 401 즉시 창과 같은 인자(돌아오면 저장 재개) */
+  const openSaveSignup = () =>
+    promptSignup({
+      action: "note_save",
+      title: "임장노트를 저장하려면 로그인",
+      benefit: "가입하면 방금 작성한 기록을 저장하고 AI 정리·지도 비교로 이어갈 수 있어요.",
+      callbackUrl: withResume(
+        typeof window !== "undefined" ? window.location.pathname + window.location.search : "/notes/new",
+        "note_save",
+      ),
+    });
   const handleSaveRef = useRef(handleSave);
   useEffect(() => {
     handleSaveRef.current = handleSave;
@@ -2852,23 +2868,69 @@ export function NoteForm({
           </div>
         )}
 
-        {/* [1005 · B5] 퀵모드 한 화면 — [1215] 사진 → 위치 → 한 줄 메모 → 저장. 같은 상태(loc·photos·memo)를
-            쓰므로 "자세히 적기"로 3단계를 열어도 적은 것이 그대로 있다. 페이로드는 일반 흐름과 같다. */}
-        {quickMode && !isEdit && (
+        {/* [1005 · B5] 퀵모드 한 화면 — 같은 상태(loc · photos · memo · checks)를 쓰므로 "자세히 적기"로 3단계를 열어도
+            적은 것이 그대로 있다. 페이로드는 일반 흐름과 같다.
+            [1217 · 30초 노트] 순서 = 단지 → 별점 · 한 줄 → 사진(선택) → 항목 탭(선택) → 저장. 저장 조건은 위치 하나 그대로.
+            지도 고르기는 위치가 비었을 때만 · 임장한 타입(평형 · 동 · 층)은 "자세히 적기"로 미룬다(첫 화면 길이 절반). */}
+        {quickMode && !isEdit && deviceSaved && (
+          <section aria-label="이 기기에 저장됨" className="card flex flex-col gap-3 rounded-2xl p-5">
+            <div className="flex items-center gap-2">
+              <Icon name="check" size={20} className="shrink-0 text-primary" />
+              <h2 className="m-0 t-section text-ink">이 기기에 저장됨</h2>
+            </div>
+            <p className="m-0 t-body text-text-2">
+              {loc.aptName.trim()}
+              {starsFromSatisfaction(satisfaction) > 0 ? ` · ${"★".repeat(starsFromSatisfaction(satisfaction))}` : ""}
+              {memo.trim() || tapSummary(checks) ? ` · ${memo.trim() || tapSummary(checks)}` : ""}
+            </p>
+            <button type="button" onClick={openSaveSignup} className="btn-cta rounded-2xl p-[15px] text-center t-section">
+              가입하고 내 노트로 올리기
+            </button>
+            <div className="flex items-center justify-between">
+              <span className="t-caption text-text-3">가입하면 공개 · AI 정리 · 지도 비교</span>
+              <button
+                type="button"
+                onClick={() => setDeviceSaved(false)}
+                className="inline-block shrink-0 py-[5px] t-sub font-bold text-primary"
+              >
+                계속 쓰기 ›
+              </button>
+            </div>
+          </section>
+        )}
+        {quickMode && !isEdit && !deviceSaved && (
           <div className="flex flex-col gap-3">
-            {/* [1215 · 36] 사진 먼저, 글은 나중 — 현장에서는 찍는 것이 첫 행동이다(3단계 흐름도 사진 단추가 맨 위).
-                DOM 순서째 옮긴다(Tab · 스크린리더도 같은 순서). 저장 조건(위치)은 그대로 */}
-            {renderPhotoPickers()}
-            {renderPhotoStrip()}
             <div ref={locationRef} className="scroll-mt-24">
               <NoteLocationSearch value={loc} onChange={setLoc} />
             </div>
-            {/* [1033] 퀵모드(현장)에도 지도·임장한 타입 — 현장에서는 지금 서 있는 자리가 곧 단지이고, "어느 집"이 첫 사실이다 */}
-            <NoteMapPick value={loc} onPick={setLoc} fallbackCenter={carryOverCenter} />
-            {renderUnitPick()}
-            <div className="card flex flex-col gap-2 p-4">
+            {!loc.aptName.trim() && <NoteMapPick value={loc} onPick={setLoc} fallbackCenter={carryOverCenter} />}
+            <div className="card flex flex-col gap-3 p-4">
+              {/* [1217] 별점 — 종합 만족도(0~10)와 같은 값(별 n = n×2). 같은 별을 다시 누르면 지운다 */}
+              <div className="flex items-center justify-between gap-2">
+                <span className="t-body font-bold text-ink">어땠나요</span>
+                <span className="t-sub font-bold text-text-3">
+                  {STAR_WORD[starsFromSatisfaction(satisfaction)] ?? "별을 눌러 주세요"}
+                </span>
+              </div>
+              <div role="group" aria-label="별점" className="flex items-center gap-1">
+                {Array.from({ length: STAR_MAX }, (_, i) => i + 1).map((n) => {
+                  const on = starsFromSatisfaction(satisfaction) >= n;
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      aria-label={`별 ${n}개`}
+                      aria-pressed={starsFromSatisfaction(satisfaction) === n}
+                      onClick={() => setSatisfaction(satisfactionFromStars(n, satisfaction))}
+                      className={`press flex min-h-11 min-w-11 items-center justify-center t-title leading-none ${on ? "text-primary" : "text-line-strong"}`}
+                    >
+                      ★
+                    </button>
+                  );
+                })}
+              </div>
               <label htmlFor="note-quick-memo" className="t-body font-bold text-ink">
-                한 줄 메모 <span className="t-sub font-medium text-text-3">(선택)</span>
+                한 줄 <span className="t-sub font-medium text-text-3">(선택)</span>
               </label>
               <textarea
                 id="note-quick-memo"
@@ -2880,6 +2942,59 @@ export function NoteForm({
                 className="w-full resize-none rounded-xl bg-bg p-3 t-body leading-[1.55] text-text-1 outline-none placeholder:text-text-3"
                 placeholder="예: 남향이라 오후 채광 좋음. 뒤 도로 소음 약간"
               />
+            </div>
+            {renderPhotoPickers()}
+            {renderPhotoStrip()}
+            {/* [1217 · 탭 노트] 항목마다 좋음 · 보통 · 아쉬움 한 번 탭 — 3단계의 현장 체크와 같은 상태(checks).
+                한 줄을 안 적으면 저장할 때 이 탭이 요약이 된다(lib/notes/tap-summary) */}
+            <div className="card flex flex-col gap-2 p-4">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="t-body font-bold text-ink">
+                  항목 탭 <span className="t-sub font-medium text-text-3">(선택)</span>
+                </span>
+                <span className="t-caption tabular-nums text-text-3">
+                  {countCheckedItems(checks)}/{CHECK_KEYS.length}
+                </span>
+              </div>
+              {CHECK_KEYS.map((item) => (
+                <div key={item} className="flex items-center gap-2">
+                  <span className="w-10 shrink-0 t-sub font-semibold text-text-1">{item}</span>
+                  <div className="flex flex-1 gap-1.5" role="group" aria-label={`${item} 평가`}>
+                    {LEVELS.map((lv) => {
+                      const active = checks[item] === lv;
+                      return (
+                        <button
+                          key={lv}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            setChecks((prev) => {
+                              if (prev[item] === lv) {
+                                const next = { ...prev };
+                                delete next[item];
+                                return next;
+                              }
+                              return { ...prev, [item]: lv };
+                            })
+                          }
+                          className={`flex h-10 flex-1 items-center justify-center rounded-lg border px-1 t-sub ${
+                            active
+                              ? "border-brand-hanji-ink bg-brand-hanji font-bold text-brand-hanji-ink"
+                              : "border-line bg-surface font-semibold text-text-2"
+                          }`}
+                        >
+                          {lv}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+              {tapSummary(checks) && !memo.trim() ? (
+                <p className="m-0 rounded-lg bg-bg px-3 py-2 t-sub text-text-2">
+                  <b className="text-ink">요약</b> {tapSummary(checks)}
+                </p>
+              ) : null}
             </div>
             <div ref={ctaRef} className="flex flex-col gap-2">
               {/* [1006 · H2] 공개/비공개 한 줄 — 퀵모드에는 3단계의 스위치가 없어, 설정에서 "공개"를 기본으로
@@ -2924,7 +3039,7 @@ export function NoteForm({
                 저장
               </ActionButton>
               <div className="flex items-center justify-between">
-                <span className="t-caption text-text-3">저장할 때만 로그인 · 나머지는 나중에</span>
+                <span className="t-caption text-text-3">로그인 없이 저장 · 나머지는 나중에</span>
                 <button
                   type="button"
                   onClick={() => setQuickMode(false)}

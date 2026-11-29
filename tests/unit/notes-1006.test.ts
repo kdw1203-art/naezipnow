@@ -204,7 +204,8 @@ test("NoteForm — 설정 기본값은 1회 조회·스위치를 건드리지 �
   assert.ok(!src.includes('from "@/app/components/ui/CharCount"'), "CharCount 는 지연 조각(3단계 본문)으로");
   /* [1006 · H2] 퀵모드 한 화면에도 공개/비공개 줄 — 3단계 스위치와 같은 상태·같은 손잡이(togglePublic).
      설정에서 "공개"를 기본으로 저장한 사람이 표식 없이 공개로 저장하는 구멍을 막는다. */
-  const quickStart = src.indexOf("{quickMode && !isEdit && (");
+  /* [1217] 30초 노트 — 퀵 화면은 기기 저장 패널과 갈린다(!deviceSaved) */
+  const quickStart = src.indexOf("{quickMode && !isEdit && !deviceSaved && (");
   const quickEnd = src.indexOf("일반 3단계 — 퀵모드가 아닐 때만 마운트한다", quickStart);
   const quick = src.slice(quickStart, quickEnd);
   assert.ok(quickStart > 0 && quickEnd > quickStart);

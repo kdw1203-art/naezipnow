@@ -135,6 +135,7 @@ const EVENT_LABEL: Record<string, string> = {
   note_first_input: "노트 쓰기 1.5 · 첫 입력(위치 · 글자 · 점수)",
   note_save_attempt: "노트 쓰기 2 · 저장 누름(위치 통과)",
   note_save_login_required: "노트 쓰기 3 · 로그인 요구",
+  note_save_device: "노트 쓰기 3b · 기기에 저장(비회원)",
   note_save_done: "노트 쓰기 4 · 저장 완료",
   onboarding_tour_skip: "온보딩 투어 건너뜀",
   onboarding_tour_complete: "온보딩 투어 완료",

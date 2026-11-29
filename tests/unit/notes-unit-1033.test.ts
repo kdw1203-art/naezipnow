@@ -137,7 +137,9 @@ test("타입 카드 — 단지 id 없이도 · 실패와 없음을 가른다 · 
   assert.match(u, /실거래 타입 없음 · 직접 입력/);
   const f = src("app/notes/new/NoteForm.tsx");
   assert.equal((f.match(/<NoteMapPick value=\{loc\} onPick=\{setLoc\} fallbackCenter=\{carryOverCenter\} \/>/g) ?? []).length, 2, "퀵모드 + 1단계");
-  assert.equal((f.match(/\{renderUnitPick\(\)\}/g) ?? []).length, 2, "퀵모드 + 1단계");
+  /* [1217 · 30초 노트] 퀵모드의 타입 카드는 "자세히 적기"로 미뤘다 — 1단계 하나 · 지도는 퀵모드에서 위치가 비었을 때만 */
+  assert.equal((f.match(/\{renderUnitPick\(\)\}/g) ?? []).length, 1, "1단계만");
+  assert.match(f, /\{!loc\.aptName\.trim\(\) && <NoteMapPick value=\{loc\}/);
   const m = src("app/notes/new/NoteMapPick.tsx");
   assert.match(m, /st\.state !== "granted"/, "위치 권한을 이미 준 기기만 — 권한 창을 띄우지 않는다");
   assert.match(m, /fallbackCenter \?\? DEFAULT_CENTER/);
