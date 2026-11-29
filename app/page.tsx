@@ -39,6 +39,7 @@ import { loadNewHomeData } from "@/lib/newui/home-data";
 import { loadHomeCoverage } from "@/lib/newui/home-coverage";
 import { formatCount } from "@/lib/newui/home-coverage";
 import { Explain } from "./components/explain/Explain";
+import { FooterNote } from "./components/FooterNote";
 import { getBaseRate } from "@/lib/market/base-rate";
 import type { Metadata } from "next";
 import { HOME_PAGE_H1 } from "@/lib/brand/home-copy";
@@ -347,32 +348,18 @@ export default async function Home() {
               <section className="card flex flex-col gap-2 rounded-2xl px-4 py-4">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="t-section text-ink">공개 임장노트</h2>
-                  <span className="flex items-center gap-2">
-                    {/* [1009 · H] 점수 배지의 뜻 — 누르면 열리는 ⓘ 시트로. 배지는 링크 행 안이라 ⓘ 는 머리에 한 번만 둔다
-                        (링크 안 버튼 = 중첩 인터랙티브). 계산은 lib/newui/home-data.ts noteScoreOf ·
-                        lib/inspection/store-db.ts inspectionAverageScore 그대로. */}
-                    {notes.length > 0 && (
-                      <span className="inline-flex items-center t-caption text-text-3">
-                        기록 점수
-                        <Explain
-                          title="기록 점수"
-                          body="작성자가 매긴 항목 평점(5점 만점)을 100점 만점으로 바꾼 숫자예요. 같은 단지라도 쓴 사람·시점마다 달라요."
-                          how={[
-                            "항목 평점: 입지·학군·교통·시설·미래가치 5개 항목(항목마다 5점 만점) 중 점수를 매긴 항목만 평균해요.",
-                            "기록 점수: 항목 평점 × 20 을 반올림해요.",
-                            "75점 이상은 파란 배지로 표시해요.",
-                          ]}
-                          source="공개 임장노트 · 작성자 입력"
-                        />
-                      </span>
-                    )}
-                    <Link
-                      href="/notes"
-                      className="tap-line inline-block shrink-0 py-[5px] t-sub font-bold text-primary no-underline"
-                    >
-                      전체 ›
-                    </Link>
-                  </span>
+                  {/* [1213 · 설명은 푸터로] "기록 점수 ⓘ"(머리 둘째 칸)는 푸터 한 줄로 — 계산은 lib/newui/home-data.ts noteScoreOf 그대로 */}
+                  {notes.length > 0 && (
+                    <FooterNote label="기록 점수">
+                      작성자 항목 평점(입지 · 학군 · 교통 · 시설 · 미래가치 · 5점 만점) 평균 × 20 · 75점 이상 파란 배지 · 공개 임장노트 작성자 입력
+                    </FooterNote>
+                  )}
+                  <Link
+                    href="/notes"
+                    className="tap-line inline-block shrink-0 py-[5px] t-sub font-bold text-primary no-underline"
+                  >
+                    전체 ›
+                  </Link>
                 </div>
                 {notes.length === 0 ? (
                   failed.notes ? (

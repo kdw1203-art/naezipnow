@@ -113,7 +113,7 @@ test("③ 단지 상세 — 기록 한 자리 · 인근 단지+비교 한 목록
   assert.match(page, /<ComplexRelatedNews name=\{v\.name\} region=\{v\.dong\} \/>/);
   assert.doesNotMatch(page, /이 단지 AI 분석 받기/, "본문 AI 단추 없음 — 입구는 결과 요약 머리 하나");
   /* [1213 간결 · 34] AI 입구 = "AI 한 줄 판정" 칸 하나(줄을 누르면 그 도구 화면 · 종합 진단 포함) — 결과 요약 머리의 단추는 걷었다 */
-  assert.doesNotMatch(read("app/complex/[id]/ComplexInsightView.tsx"), /AI 종합 진단 받기/);
+  assert.doesNotMatch(strip(read("app/complex/[id]/ComplexInsightView.tsx")), /AI 종합 진단 받기/);
   assert.match(read("app/complex/[id]/ComplexAiVerdicts.tsx"), /href=\{frameTabHref\(r\.id, complexId\)\}/);
   assert.match(page, /historyHref=\{v\.txHref \?\? null\}/);
   assert.doesNotMatch(page, /국토부 실거래 이력 보기/, "본문 중간 카드 없음");

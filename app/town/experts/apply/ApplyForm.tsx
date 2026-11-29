@@ -87,7 +87,7 @@ export function ApplyForm() {
   const [businessName, setBusinessName] = useState("");
   const [bizNo, setBizNo] = useState("");
   const [certNumber, setCertNumber] = useState("");
-  const [city, setCity] = useState<string>("서울특별시");
+  const [city, setCity] = useState("서울특별시");
   const [district, setDistrict] = useState("");
   const [customCity, setCustomCity] = useState("");
   const [specialties, setSpecialties] = useState<string[]>([]);
@@ -467,7 +467,8 @@ export function ApplyForm() {
 
       <Section title="3. 서류 첨부">
         <p className="t-sub text-text-2">
-          운영자만 열어 봅니다(공개되지 않음). 사진(JPG·PNG·WEBP) 또는 PDF · 한 장 10MB 이하. 주민등록번호 뒷자리는 가리고 올려 주세요.
+          {/* [1213 간결] 한 줄 */}
+          운영자만 열람(비공개) · JPG·PNG·WEBP·PDF · 한 장 10MB 이하 · 주민번호 뒷자리 가림
         </p>
         <ul className="flex flex-col gap-2">
           {DOC_KINDS.map((k) => {
