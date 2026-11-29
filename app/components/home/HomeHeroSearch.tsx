@@ -370,8 +370,7 @@ export function HomeHeroSearch({
           보조 정보"라 한 줄에 놓아도 읽는 순서가 흐트러지지 않는다.
           flex-wrap 이라 칩이 여럿이거나 좁은 화면에서는 알아서 접힌다. */}
       {/* [1024] 소유자: "홈 모바일도 처음이라면 부분을 위로 올려서 한 줄로" — 폰은 줄바꿈 대신 한 줄 가로 스크롤(칩 + ⓘ 같은 줄). */}
-      {/* [1213 · 칩 두 줄 → 한 줄] 소유자 2026-11-29 "1줄 이상은 1줄로" — PC 에서도 접지 않고 한 줄(넘치면 가로로 민다) */}
-      <div className="scroll-x-hidden-bar mt-3 flex flex-nowrap items-center gap-x-2 overflow-x-auto py-1 max-md:-mx-3.5 max-md:mt-2 max-md:px-3.5">
+      <div className="scroll-x-hidden-bar mt-3 flex items-center gap-x-2 gap-y-1.5 max-md:-mx-3.5 max-md:mt-2 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-3.5 max-md:py-1 md:flex-wrap md:justify-center">
         {/* [1210] 소유자 "이건 지워줘" — 최근 검색 · 최근 본 단지 칩(⌕ 공작부영아파트 · 초원부영 …)을 걷었다(기록 자체는 기기에 남는다 · 검색창 안내 문구의 최근 본 단지는 그대로).
             칩 줄은 누구에게나 같은 바로 보기 지역만 */}
         {regionChips.length > 0 && (

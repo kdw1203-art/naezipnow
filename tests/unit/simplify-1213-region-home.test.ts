@@ -95,19 +95,10 @@ test("14 · 신고 중인 달 = 문장 대신 옅은 범례 한 줄(거래량 ·
   assert.equal(vol.footnote, "국토교통부 실거래 신고 · 계약월 기준");
 });
 
-test("21 · 22 · 23 · 24 · 홈 — 칩 한 줄 · 지도 목록 위 6곳 + 더보기 · 제목만 · 아래 카드 넷 → 둘(지역 탭 카드 · 노트)", () => {
-  const hs = read("app/components/home/HomeHeroSearch.tsx");
-  assert.match(hs, /scroll-x-hidden-bar mt-3 flex flex-nowrap items-center gap-x-2 overflow-x-auto/);
-  assert.doesNotMatch(hs, /md:flex-wrap md:justify-center/);
-  const map = strip(read("app/components/home/HomeRegionMap.tsx"));
-  assert.match(map, /const LIST_FOLD = 6;/);
-  assert.match(map, /`더보기 \$\{inSido\.length - LIST_FOLD\}곳`/);
-  assert.match(map, /<FooterNote label=\{`\$\{view\.sido\} 지역 시세 지도`\}>/, "부제는 푸터로");
+test("[1213] 홈 아래 — 소유자 \"변경 전이 좋아\" · 탭 카드(HomeTabCard)를 걷고 예전 카드 셋 · 서울 표 전체로", () => {
   const home = strip(read("app/page.tsx"));
-  assert.match(home, /<HomeTabCard\s+title="지역"/);
-  assert.match(home, /<HomeRecentDeals[\s\S]*?bare\s*\/>/);
-  assert.match(home, /<HomeHubLinks regions=\{regions\} complexes=\{activeComplexes\} bare \/>/);
-  assert.equal((home.match(/<section className="card/g) ?? []).length, 2, "검색 판 + 공개 임장노트(노트) — 지역 카드 셋은 탭 카드 하나로");
-  const card = read("app/components/home/HomeTabCard.tsx");
-  assert.match(card, /hidden=\{t\.key !== cur\.key\}/, "안 보이는 탭도 HTML 에(크롤 경로)");
+  assert.doesNotMatch(home, /HomeTabCard/);
+  assert.match(home, /<HomeHubLinks regions=\{regions\} complexes=\{activeComplexes\} \/>/);
+  assert.doesNotMatch(strip(read("app/components/home/HomeRegionMap.tsx")), /const LIST_FOLD = 6;/);
 });
+
