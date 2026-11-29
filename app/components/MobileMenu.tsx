@@ -241,10 +241,11 @@ export function MobileMenu() {
   /* [1044] 대분류는 "가장 긴 접두 하나"만 켠다(nav-data navGroupOf) — 뉴스 화면에서 동네·뉴스가 같이 켜지지 않게 */
   const activeNavLabel = navGroupOf(pathname)?.label ?? null;
 
+  /* [1217 · 메뉴칸] 내 계정 · 지원 줄도 위 하위 링크와 같은 타일(높이 44 · 옅은 면) */
   const rowClass = (href: string) =>
     isActive(href)
-      ? "flex items-center gap-2.5 rounded-lg bg-primary-soft px-3 py-[9px] t-body font-bold text-primary"
-      : "flex items-center gap-2.5 rounded-lg px-3 py-[9px] t-body font-semibold text-text-2 transition-colors active:bg-[rgba(27, 75, 145,.08)] active:text-primary";
+      ? "flex min-h-11 items-center gap-2.5 rounded-xl bg-primary-soft px-3 t-body font-bold text-primary"
+      : "flex min-h-11 items-center gap-2.5 rounded-xl bg-bg px-3 t-body font-semibold text-text-1 transition-colors active:bg-primary-soft active:text-primary";
 
   return (
     <>
@@ -342,7 +343,9 @@ export function MobileMenu() {
               </Link>
 
               {/* 6 대분류 + 하위 메뉴 ([1003] 요금제 · [1008] 내 집 마련 포함 — NAV 를 그대로 읽는다) */}
-              <nav className="flex flex-col gap-3.5">
+              {/* [1217 · 메뉴칸] 소유자 "메뉴칸 개선" — 대분류 이름과 하위 링크가 같은 굵기 · 같은 간격의 글자 줄이라 어디까지가 한 묶음인지,
+                  어디가 누르는 자리인지 안 보였다. 대분류 = 작은 머리(아이콘 · 이름 · ›), 하위 = 2열 타일(높이 44 · 옅은 면). 묶음 사이만 넓게 */}
+              <nav className="flex flex-col gap-4">
                 {NAV.map((item) => (
                   <div key={item.label}>
                     <Link
@@ -350,21 +353,22 @@ export function MobileMenu() {
                       href={item.href}
                       className={
                         activeNavLabel === item.label
-                          ? "flex items-center gap-2 rounded-xl bg-primary-soft px-3 py-2 t-section font-bold text-primary"
-                          : "flex items-center gap-2 rounded-xl px-3 py-2 t-section font-bold text-ink transition-colors active:bg-[rgba(27, 75, 145,.07)]"
+                          ? "flex min-h-10 items-center gap-2 px-1 t-body font-bold text-primary"
+                          : "flex min-h-10 items-center gap-2 px-1 t-body font-bold text-ink transition-colors active:text-primary"
                       }
                     >
                       <Icon name={CAT_ICON[item.label] ?? "search"} size={18} />
-                      {item.label}
+                      <span className="flex-1">{item.label}</span>
+                      <span aria-hidden="true" className="t-sub text-text-3">›</span>
                     </Link>
                     {item.children && (
-                      <div className="mt-0.5 grid grid-cols-2 gap-x-1">
+                      <div className="mt-1 grid grid-cols-2 gap-1.5">
                         {item.children.map((c) => (
                           <Link
                     prefetch={false}
                             key={c.href + c.label}
                             href={c.href}
-                            className="truncate rounded-lg px-3 py-[8px] t-body font-semibold text-text-2 transition-colors active:bg-[rgba(27, 75, 145,.08)] active:text-primary"
+                            className="flex min-h-11 items-center truncate rounded-xl bg-bg px-3 t-body font-semibold text-text-1 transition-colors active:bg-primary-soft active:text-primary"
                           >
                             {/* [970 · A-26] 2열 칸에서 잘리던 긴 라벨은 shortLabel(nav-data) */}
                             {c.shortLabel ?? c.label}
@@ -381,7 +385,7 @@ export function MobileMenu() {
                 <div className="mb-1 px-1 t-sub font-bold uppercase tracking-wide text-text-3">
                   내 계정 · 지원
                 </div>
-                <div className="grid grid-cols-2 gap-x-1">
+                <div className="grid grid-cols-2 gap-1.5">
                   {[...ACCOUNT_LINKS, ...SUPPORT_LINKS].map((l) => (
                     <Link prefetch={false} key={l.href + l.label} href={l.href} className={rowClass(l.href)}>
                       <Icon name={l.icon} size={17} />

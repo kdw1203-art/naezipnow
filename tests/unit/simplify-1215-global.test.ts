@@ -151,7 +151,8 @@ test("47 한 검색 — 단지 · 지역 · 동네가 한 화면 · 헤더 제�
   const u = read("app/search/unified-suggest.ts");
   assert.ok(u.indexOf('push("story", "동네"') < u.indexOf('push("listing", "매물"'), "헤더 제안도 동네가 매물보다 먼저");
   assert.match(read("app/components/HeaderSearch.tsx"), /placeholder="단지 · 지역 · 동네 검색"/);
-  assert.match(read("app/components/Header.tsx"), /<span className="truncate">단지 · 지역 · 동네 검색<\/span>/);
+  /* [1217 · 머리 빈칸] 폰 검색칸은 좁아 "단지 · ..."로 잘렸다 — 보이는 글자는 "검색", 같은 이름은 aria-label 에 */
+  assert.match(read("app/components/Header.tsx"), /aria-label="단지 · 지역 · 동네 검색"[\s\S]{0,400}<span className="truncate">검색<\/span>/);
 });
 
 function memStorage(): Storage & { data: Map<string, string> } {

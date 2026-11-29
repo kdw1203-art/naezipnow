@@ -1,0 +1,30 @@
+/* [1217 · 테마 통일 · 머리 · 메뉴칸] 소유자 2026-11-29~30 "홈에서부터 내정보까지 화면 테마가 맞도록"(흰 바탕 통일) ·
+   "헤더의 여분공간 · 메뉴칸 개선"(캡처: 설치 앱에서 머리줄이 상태바 띠에 붙음 · 홈 첫 화면 머리 가운데 빈칸). */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+const strip = (s: string) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/[^\n]*$/gm, "");
+
+test("[1217] 머리줄 — 세이프에어리어 아래 8px 더 · 홈에서도 검색칸을 감추지 않는다", () => {
+  const h = strip(read("app/components/Header.tsx"));
+  assert.match(h, /paddingTop: "max\(14px, calc\(env\(safe-area-inset-top, 0px\) \+ 8px\)\)"/);
+  assert.doesNotMatch(h, /hideHeaderSearch|pastHero/);
+  assert.match(h, /<div className="hidden lg:block">\s*<HeaderSearch \/>/);
+});
+
+test("[1217] 메뉴칸 — 대분류는 작은 머리(›) · 하위 링크와 계정 줄은 높이 44 타일", () => {
+  const m = strip(read("app/components/MobileMenu.tsx"));
+  assert.match(m, /flex min-h-11 items-center truncate rounded-xl bg-bg px-3 t-body font-semibold text-text-1/);
+  assert.match(m, /<span aria-hidden="true" className="t-sub text-text-3">›<\/span>/);
+  assert.match(m, /"flex min-h-11 items-center gap-2\.5 rounded-xl bg-bg px-3 t-body font-semibold text-text-1/);
+});
+
+test("[1217] 테마 — 홈은 흰 카드 · 비회원 마이 제목 · 지도 머리줄은 사이트 머리줄 부품", () => {
+  assert.doesNotMatch(read("app/page.tsx"), /bg-brand-navy/);
+  assert.match(strip(read("app/my/(index)/page.tsx")), /<ShellTitle as="h2">마이<\/ShellTitle>/);
+  const map = read("app/map/map-client.tsx");
+  assert.match(map, /import \{ HeaderAuth \} from "\.\.\/components\/HeaderAuth";/);
+  assert.match(map, /h-12 w-\[calc\(100%-28px\)\] max-w-\[1180px\] -translate-x-1\/2 items-center gap-2 rounded-2xl/);
+});
