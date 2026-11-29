@@ -52,12 +52,9 @@ test("홈 — 지역 동향 아래 서울 구별 막대 · 서버 조각 · 홈 
 
 test("임장노트 목록 — 표(데스크톱 기본) · 피드는 전환 · 폰 목록 · 지역 막대", () => {
   const f = code("app/notes/notes-feed-client.tsx");
-  assert.match(f, /type ViewMode = "grid" \| "feed" \| "table"/);
-  /* [1052] 점수 머리 정렬 props 가 붙었다 */
-  assert.match(f, /<NotesTable\s+notes=\{visible\}/);
-  assert.match(f, /deskView === "feed" \? "md:flex" : "md:hidden"/, "피드 카드는 전환으로 남는다");
-  assert.match(f, /aria-label="목록 보기"/);
-  assert.match(f, /window\.localStorage\.getItem\(DESK_VIEW_KEY\)/);
+  /* [1215] 소유자 "중복은 하나로" — 보기 전환(표 · 피드 · 격자)을 걷고 피드 하나만 남겼다(simplify-1215-notes-tools 가 잠근다) */
+  assert.doesNotMatch(f, /type ViewMode|<NotesTable|aria-label="목록 보기"|DESK_VIEW_KEY/);
+  assert.match(f, /<PostCard n=\{n\} priority=\{i === 0\} \/>/);
   assert.match(f, /\(r\.count \/ top\) \* 100/, "지역 레일 막대");
 });
 

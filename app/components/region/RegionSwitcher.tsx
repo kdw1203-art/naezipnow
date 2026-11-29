@@ -15,12 +15,15 @@ export function RegionSwitcher({
   currentName,
   defaultSido,
   children,
+  trailing,
 }: {
   markers: RegionMapMarker[];
   currentName: string;
   defaultSido: string | null;
   /** 단추 왼쪽에 놓일 탭 줄(서버 조각) */
   children?: ReactNode;
+  /** [1215] 탭 줄과 "바꾸기" 사이 작은 단추(지역 화면의 새 소식 알림 벨) — 같은 줄 · 같은 밑줄 */
+  trailing?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -32,6 +35,7 @@ export function RegionSwitcher({
     <>
       <div className="flex items-stretch">
         {children}
+        {trailing}
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}

@@ -94,7 +94,8 @@ test("② 푸터 17 — 묶음 4 · 구간 · 동별 · 리포트 · 온도는 �
   }
   /* [1209] 메뉴에서 뺀 셋 → 잇는 화면(크롤 경로 보존) */
   const navElsewhere: Record<string, string> = {
-    "/digest": "app/town/news/NewsHead.tsx",
+    /* [1215 · 29] 뉴스룸 머리 단추 → 분류 탭 줄 끝 칸 */
+    "/digest": "app/town/news/NewsListClient.tsx",
     "/quiz": "app/calculator/CalculatorNav.tsx",
     "/journey/contract": "app/journey/JourneyBoard.tsx",
   };

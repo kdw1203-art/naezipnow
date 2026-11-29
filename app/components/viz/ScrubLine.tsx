@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { formatByKey, type NumFormatKey } from "@/lib/format/by-key";
 import {
-  DELTA_ARROW,
-  DELTA_CLASS,
   DELTA_WORD,
   absManwonText,
   absPctText,
@@ -15,6 +13,7 @@ import {
 import { layoutScrub, nearestValued, rangeStart, rangeUsable, stepValued, yForValue } from "@/lib/viz/scrub-geometry";
 import { Segmented } from "@/app/components/ui/Segmented";
 import { FooterNote } from "@/app/components/FooterNote";
+import { Delta } from "@/app/components/num/Delta";
 
 /* [1009] 손가락으로 훑는 추세선 — 토스증권의 "누르고 끌면 그 시점 값" + 네이버 부동산의 기간 탭.
  *
@@ -54,6 +53,23 @@ function changeParts(curr: number, base: number, format: ScrubFormat) {
   return { dir, text: absPctText(pct) };
 }
 
+/** [1215 · 등락은 한 조각] 머리 등락을 공용 <Delta>(▲ 빨강 · ▼ 파랑 · 보합)로 — changeParts 와 같은 문턱 · 같은 글자 */
+function HeadDelta({ curr, base, format }: { curr: number; base: number; format: ScrubFormat }) {
+  if (format === "pct1") return <Delta pp={curr - base} className="t-sub t-num" />;
+  const pct = pctChange(curr, base);
+  return (
+    <Delta
+      pct={pct}
+      diffManwon={format === "eok1" || format === "eokman" ? curr - base : undefined}
+      hideUnknown
+      className="t-sub t-num"
+    />
+  );
+}
+
+/** [1215] 신고 중(신고 기한 30일 안) 칸 — 선 끝에 옅은 점 · 점선으로 이어 그린다(확정 값 · 비교 · 최고/최저에는 넣지 않는다) */
+export type ScrubPending = { label: string; fullLabel?: string; value: number };
+
 const PAD = { padL: 8, padR: 8, padT: 26, padB: 22 };
 
 export function ScrubLine({
@@ -77,6 +93,7 @@ export function ScrubLine({
   showDots,
   yDomain,
   refLine,
+  pending,
   className,
 }: {
   /** 시간 순(과거 → 최신) 값. 빈 달은 null */
@@ -114,6 +131,8 @@ export function ScrubLine({
   yDomain?: readonly [number, number];
   /** 가로 기준선(점선) + 오른쪽 라벨 — 예 { value: 50, label: "중립 50" }. 주면 "기간 시작" 기준선 대신 그린다 */
   refLine?: { value: number; label: string };
+  /** [1215] 신고 중인 칸(선 뒤에 이어 붙는다) — 옅은 점 · 점선 · 말풍선 "신고 중". 없으면 예전 그대로 */
+  pending?: readonly ScrubPending[];
   className?: string;
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -131,21 +150,47 @@ export function ScrubLine({
   const [draw, setDraw] = useState<"idle" | "armed" | "run">("idle");
   const drawDecided = useRef(false);
 
+  /* [1215] 신고 중인 칸은 확정 값 뒤에 붙인다 — 칸 자리(x)는 갖되, 표본 적은 칸과 같은 길(속 빈 점 · 점선 · 비교 제외)로 그린다 */
+  const pend = pending ?? [];
+  const mainLen = values.length;
+  const allValues = useMemo(
+    () => (pend.length > 0 ? [...values, ...pend.map((p) => p.value)] : values),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [values, pending],
+  );
+  const allLabels = pend.length > 0 ? [...labels, ...pend.map((p) => p.label)] : labels;
+  const allFull = pend.length > 0 ? [...(fullLabels ?? labels), ...pend.map((p) => p.fullLabel ?? p.label)] : fullLabels;
+  /* 말풍선 건수(신고 중 칸은 없음)와 배치용 건수(신고 중 칸 = -1 → 표본 적은 칸 취급)를 나눈다 —
+     fewBelow 를 쓰지 않는 차트에서 건수 0 인 확정 칸이 '적은 표본'으로 바뀌지 않게 */
+  const allCounts = pend.length > 0 && counts ? [...counts, ...pend.map(() => null)] : counts;
+  const layoutCounts = useMemo(
+    () =>
+      pend.length > 0
+        ? [...(fewBelow > 0 && counts ? counts : values.map(() => null)), ...pend.map(() => -1)]
+        : counts,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [counts, values, pending, fewBelow],
+  );
+  const fewAt = pend.length > 0 ? Math.max(fewBelow, 1) : fewBelow;
+
   const usableRanges = useMemo(
-    () => (ranges ?? []).filter((r) => rangeUsable(values, r.last)),
-    [ranges, values],
+    () => (ranges ?? []).filter((r) => rangeUsable(allValues, r.last)),
+    [ranges, allValues],
   );
   const [rangeKey, setRangeKey] = useState<string | null>(() => {
-    const pick = (ranges ?? []).find((r) => r.key === defaultRange && rangeUsable(values, r.last));
+    const pick = (ranges ?? []).find((r) => r.key === defaultRange && rangeUsable(allValues, r.last));
     return pick?.key ?? null;
   });
   const range = usableRanges.find((r) => r.key === rangeKey) ?? usableRanges[usableRanges.length - 1] ?? null;
-  const start = range ? rangeStart(values.length, range.last) : 0;
+  const start = range ? rangeStart(allValues.length, range.last) : 0;
 
-  const vis = useMemo(() => values.slice(start), [values, start]);
-  const visLabels = labels.slice(start);
-  const visFull = (fullLabels ?? labels).slice(start);
-  const visCounts = counts?.slice(start);
+  const vis = useMemo(() => allValues.slice(start), [allValues, start]);
+  const visLabels = allLabels.slice(start);
+  const visFull = (allFull ?? allLabels).slice(start);
+  const visCounts = allCounts?.slice(start);
+  const visLayoutCounts = useMemo(() => layoutCounts?.slice(start), [layoutCounts, start]);
+  /** 보이는 칸 i 가 신고 중인 칸인가 */
+  const isPending = (i: number) => i + start >= mainLen;
 
   /* 폭 재기 — 첫 그림은 320 가정(서버 렌더), 붙은 뒤 실제 폭으로 다시 그린다 */
   useEffect(() => {
@@ -195,10 +240,10 @@ export function ScrubLine({
 
   const box = { width, height, ...PAD };
   const layout = useMemo(
-    () => layoutScrub({ values: vis, counts: visCounts, fewBelow, box, domain: yDomain }),
+    () => layoutScrub({ values: vis, counts: visLayoutCounts, fewBelow: fewAt, box, domain: yDomain }),
     // box 는 width·height 에서만 달라진다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [vis, visCounts, fewBelow, width, height, yDomain?.[0], yDomain?.[1]],
+    [vis, visLayoutCounts, fewAt, width, height, yDomain?.[0], yDomain?.[1]],
   );
 
   /* 기간이 바뀌면 훑던 자리를 놓는다(인덱스가 다른 달을 가리키게 된다) */
@@ -239,6 +284,8 @@ export function ScrubLine({
             ? "text-ink"
             : "text-primary";
   const dots = showDots ?? vis.length <= 24;
+  /** 강조 끝점 — 신고 중인 칸이 뒤에 붙으면 확정 마지막 칸(idleI) */
+  const endI = pend.length > 0 ? idleI : lastI;
   const plotW = width;
   const baseLineY = refLine ? yForValue(layout, refLine.value) : canCompare ? layout.pts[baseI].y : null;
 
@@ -254,6 +301,10 @@ export function ScrubLine({
     if (p.v === null) return "";
     const c = visCounts?.[i];
     const parts = [`${visFull[i] ?? visLabels[i]} ${fmtValue(p.v, format, suffix)}`];
+    if (isPending(i)) {
+      parts.push("신고 중 · 집계 전");
+      return parts.join(", ");
+    }
     if (c !== undefined && c !== null) parts.push(`${countLabel} ${c.toLocaleString("ko-KR")}${countUnit}`);
     if (p.few) parts.push("표본 적음 · 참고용");
     const ch = canCompare && i !== baseI ? changeParts(p.v, base, format) : null;
@@ -279,10 +330,13 @@ export function ScrubLine({
     }
   };
 
-  const maxP = layout.maxAt !== null ? layout.pts[layout.maxAt] : null;
-  const minP = layout.minAt !== null ? layout.pts[layout.minAt] : null;
+  /* [1215 · 겹침 없이] 최고 · 최저가 지금 머리의 칸(idleI)과 같은 점이면 표식을 달지 않는다 — 큰 숫자가 같은 값을 이미 말하고,
+     끝점 바로 옆 글자가 끝점 · 신고 중 점과 겹쳤다(운영 강남구 "최저 96.7"). */
+  const maxP = layout.maxAt !== null && layout.maxAt !== idleI ? layout.pts[layout.maxAt] : null;
+  const minP = layout.minAt !== null && layout.minAt !== idleI ? layout.pts[layout.minAt] : null;
   const edge = (x: number) => (x < 44 ? "0%" : x > plotW - 44 ? "-100%" : "-50%");
-  const activeCount = act !== null ? visCounts?.[act] : undefined;
+  const actPending = act !== null && isPending(act);
+  const activeCount = act !== null && !actPending ? visCounts?.[act] : undefined;
   const tipText =
     act !== null
       ? [
@@ -291,7 +345,7 @@ export function ScrubLine({
           activeCount !== undefined && activeCount !== null
             ? `${countLabel} ${activeCount.toLocaleString("ko-KR")}${countUnit}`
             : null,
-          layout.pts[act].few ? "표본 적음" : null,
+          actPending ? "신고 중" : layout.pts[act].few ? "표본 적음" : null,
         ]
           .filter(Boolean)
           .join(" · ")
@@ -307,23 +361,13 @@ export function ScrubLine({
                 {act !== null ? (visFull[act] ?? visLabels[act]) : title}
                 {act === null && caption ? <span className="ml-1">· {caption}</span> : null}
                 {act === null && idleI !== lastI ? <span className="ml-1">· {visLabels[idleI]} 기준</span> : null}
-                {act !== null && shown.few ? <span className="ml-1">· 거래가 적어 참고용</span> : null}
+                {act !== null && actPending ? <span className="ml-1">· 신고 중 · 집계 전</span> : act !== null && shown.few ? <span className="ml-1">· 거래가 적어 참고용</span> : null}
               </div>
               <div className="flex flex-wrap items-baseline gap-x-2">
                 <span className="t-title t-num text-ink">
                   {shown.v !== null ? fmtValue(shown.v, format, suffix) : "—"}
                 </span>
-                {change ? (
-                  <span className={`t-sub t-num ${DELTA_CLASS[change.dir]}`}>
-                    {change.dir !== "flat" && (
-                      <>
-                        <span aria-hidden="true">{DELTA_ARROW[change.dir]} </span>
-                        <span className="sr-only">{DELTA_WORD[change.dir]} </span>
-                      </>
-                    )}
-                    {change.text}
-                  </span>
-                ) : null}
+                {change && shown.v !== null ? <HeadDelta curr={shown.v} base={base} format={format} /> : null}
                 <span className="t-caption text-text-3">
                   {!canCompare
                     ? "거래가 적어 비교하지 않아요 · 참고용"
@@ -376,7 +420,7 @@ export function ScrubLine({
           viewBox={`0 0 ${plotW} ${height}`}
           className="block"
           role="img"
-          aria-label={`${ariaLabel}. ${visLabels[firstI]}부터 ${visLabels[lastI]}까지, 최근 ${fmtValue(layout.pts[lastI].v as number, format, suffix)}${maxP?.v != null ? `, 최고 ${fmtValue(maxP.v, format, suffix)}` : ""}${minP?.v != null ? `, 최저 ${fmtValue(minP.v, format, suffix)}` : ""}${refLine ? `, 기준선 ${refLine.label}` : ""}`}
+          aria-label={`${ariaLabel}. ${visLabels[firstI]}부터 ${visLabels[lastI]}까지, 최근 ${fmtValue(layout.pts[isPending(lastI) ? idleI : lastI].v as number, format, suffix)}${isPending(lastI) ? `, ${visLabels[lastI]} 신고 중` : ""}${maxP?.v != null ? `, 최고 ${fmtValue(maxP.v, format, suffix)}` : ""}${minP?.v != null ? `, 최저 ${fmtValue(minP.v, format, suffix)}` : ""}${refLine ? `, 기준선 ${refLine.label}` : ""}`}
         >
           <defs>
             <linearGradient id={`sg-${uid}`} x1="0" y1="0" x2="0" y2="1">
@@ -411,9 +455,9 @@ export function ScrubLine({
           )}
           {layout.pts.map((p) =>
             p.y === null ? null : p.few ? (
-              <circle key={p.i} cx={p.x} cy={p.y} r={3} className="scrub-dot-few" />
-            ) : dots || p.i === lastI ? (
-              <circle key={p.i} cx={p.x} cy={p.y} r={p.i === lastI ? 3.5 : 2} fill="currentColor" />
+              <circle key={p.i} cx={p.x} cy={p.y} r={3} className="scrub-dot-few" opacity={isPending(p.i) ? 0.5 : undefined} data-pending={isPending(p.i) ? "" : undefined} />
+            ) : dots || p.i === endI ? (
+              <circle key={p.i} cx={p.x} cy={p.y} r={p.i === endI ? 3.5 : 2} fill="currentColor" />
             ) : null,
           )}
           {act !== null && shown.y !== null && (

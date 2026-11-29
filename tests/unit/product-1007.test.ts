@@ -88,7 +88,8 @@ test("통합 검색 API — stories 그룹이 따로 있고, 뉴스는 is_automa
 
 test("검색 화면 — 이야기는 .story-card, 뉴스는 .news-row, 필터에 두 그룹이 따로 선다", () => {
   const src = read("app/search/search-client.tsx");
-  assert.match(src, /key: "stories",\s*label: "이야기"/);
+  /* [1215 · 47] 한 검색 — 이웃 이야기 묶음은 화면 이름 "동네"(단지 바로 아래) · 뉴스와 따로 서는 것은 그대로 */
+  assert.match(src, /key: "stories",\s*label: "동네"/);
   assert.match(src, /key: "news",\s*label: "뉴스"/);
   assert.match(src, /className=\{`story-card tile/);
   assert.match(src, /className=\{`news-row min-h-10/);

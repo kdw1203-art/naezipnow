@@ -10,6 +10,7 @@ import {
   splitByReporting,
   toYm,
   trendRanges,
+  ymLong,
   type SeriesPoint,
   type VolumePoint,
 } from "./region-overview";
@@ -79,16 +80,19 @@ export function buildRegionTrendDatasets(input: {
     ).open;
     /* [1213 · 문장 → 범례] 신고 중인 달은 문장 대신 옅은 범례 한 줄(RegionTrendCard → PendingLegend) */
     const pending = open.map((v) => ({ label: ymShort(v.month), value: `${v.count.toLocaleString("ko-KR")}건` }));
+    /* [1215 · 신고 중 = 선 위 옅은 점] 같은 달을 선 끝에 옅은 점 · 점선으로 잇는다(확정 값 · 비교 · 최고/최저에는 넣지 않는다 — ScrubLine pending) */
+    const pendingLine = open.map((v) => ({ label: ymShort(v.month), fullLabel: ymLong(v.month), value: v.count }));
     out.push({
       ...vol,
       format: "int",
       suffix: "건",
       tone: "primary",
       title: "월별 매매 거래량",
-      caption: "신고가 끝난 달",
+      caption: pendingLine.length > 0 ? undefined : "신고가 끝난 달",
       ariaLabel: `${name} 아파트 매매 월별 신고 건수`,
       footnote: "국토교통부 실거래 신고 · 계약월 기준",
       pending,
+      pendingLine,
       explain: {
         term: "geoRae-ryang",
         how: [

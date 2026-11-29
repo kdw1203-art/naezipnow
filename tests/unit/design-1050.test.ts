@@ -38,20 +38,13 @@ test("분석 순서 — 실행 중 문구를 단계 이름으로(설명 걷기 �
   }
 });
 
-test("임장노트 — 표 · 폰 격자: 첫 누름 펼침(피드 카드) · 다시 누름 노트 · 새 탭은 그대로", () => {
+test("임장노트 — [1215] 피드 하나(표 · 격자 펼침 걷음) · 카드 사진이 노트로 간다", () => {
   const f = code("app/notes/notes-feed-client.tsx");
-  assert.match(f, /function firstTapExpands\(/);
-  assert.match(f, /if \(isOpen \|\| e\.defaultPrevented \|\| e\.button !== 0 \|\| e\.metaKey \|\| e\.ctrlKey \|\| e\.shiftKey \|\| e\.altKey\) return;/);
-  assert.match(f, /const \[openId, setOpenId\] = useState<string \| null>\(null\)/, "표 — 펼침 하나");
-  assert.match(f, /onClick=\{\(e\) => firstTapExpands\(e, isOpen, \(\) => setOpenId\(n\.id\)\)\}/);
-  /* [1052] 펼친 칸에 role=region · Esc 접기가 붙었다 */
-  assert.match(f, /grid grid-flow-row-dense grid-cols-2/, "격자 — 누른 줄 아래에 펼침([1078] 3열 → 2열)");
-  /* [1054] 첫 줄 priority(LCP 가 두 번째 타일 사진이었다) · [1078] 2열이라 첫 줄 두 칸 */
-  assert.match(f, /<GridTile n=\{n\} priority=\{i < 2\} open=\{gridOpen === n\.id\} onOpen=\{\(\) => setGridOpen\(n\.id\)\} \/>/);
-  assert.match(f, /className="col-span-2 bg-bg px-2 pb-1 pt-2">\s*<PostCard n=\{n\} \/>/);
-  assert.match(f, /접기 ▴/);
-  assert.match(f, /노트 열기 ›/, "펼친 줄 · 펼친 타일에 다음 동작");
+  /* [1215] 표 · 격자 보기를 걷어(피드 하나) 펼침(첫 누름 = 카드)도 함께 걷었다 — 카드가 곧 첫 화면이다 */
+  assert.doesNotMatch(f, /function firstTapExpands\(|<GridTile|setOpenId|접기 ▴/);
+  assert.match(f, /<PostMedia n=\{n\} priority=\{priority\} href=\{detailHref\} \/>/);
 });
+
 
 /* [1110] 1050 의 "첫 누름 = 펼침(분석 순서 · 시장 신호) · 다시 누름 = 도구"는 소유자 2026-11-07 "1, 2 같은 문구는 필요없어"로 걷었다 —
    줄을 누르면 바로 도구다. 번들 규칙(서버 조립 · 클라이언트는 tool-persona · tool-identity · 신호 엔진을 import 하지 않는다)은 그대로 지킨다. */

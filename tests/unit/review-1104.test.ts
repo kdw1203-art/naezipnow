@@ -16,7 +16,8 @@ test("시안 반영 — 가격 결론 근거 줄 없음 · 타이밍 근거 줄�
 });
 
 test("시안 반영 — 정비사업 폰 지도 먼저 · 여정 폰 칩 줄 숨김", () => {
-  assert.match(read("app/redevelopment/(index)/page.tsx"), /<section className="rise-in flex flex-col gap-3 max-md:-order-1">/);
+  /* [1215 · 32] 지도 카드 · 요약 카드 두 장 → 한 장(지도 링크 + 숫자 + 주 액션) — 폰 순서를 바꿀 형제 카드가 없다 */
+  assert.match(read("app/redevelopment/(index)/page.tsx"), /<section className="rise-in card flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl px-5 py-3 max-md:px-4" aria-label="정비사업 요약">\s*\{\/\*[^]*?\*\/\}\s*<Link href="\/map\?filter=redev"/);
   assert.match(read("app/journey/JourneyBoard.tsx"), /className="jr-steps--light flex gap-1\.5 overflow-x-auto max-md:hidden lg:hidden"/);
 });
 

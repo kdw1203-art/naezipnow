@@ -53,20 +53,20 @@ export function AreaError({
         desc={desc}
         cause={error.digest ? `오류 코드 ${error.digest}` : undefined}
         onRetry={reset}
-        retryLabel="다시 시도"
+        retryLabel="다시"
         className="w-full"
       />
       <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 t-body">
         {links.map((l, i) => (
           <span key={l.href} className="flex items-center gap-2">
             {i > 0 && <span className="text-text-3">·</span>}
-            <Link href={l.href} className="tap-line inline-block py-[5px] font-bold text-primary">
+            <Link href={l.href} className="tap-line inline-block py-[5px] font-semibold text-text-2" /* [1215 · 44] 보조 링크는 회색 */>
               {l.label}
             </Link>
           </span>
         ))}
         <span className="text-text-3">·</span>
-        <Link href="/support" className="tap-line inline-block py-[5px] font-bold text-primary">
+        <Link href="/support" className="tap-line inline-block py-[5px] font-semibold text-text-2" /* [1215 · 44] 보조 링크는 회색 */>
           문의하기
         </Link>
       </div>

@@ -136,7 +136,7 @@ export default function UnifiedSuggestPanel(p: Props) {
             <Link
               href={`/map?q=${encodeURIComponent(q)}`}
               prefetch={false}
-              className="mt-0.5 inline-flex min-h-10 w-fit items-center t-sub font-bold text-primary no-underline"
+              className="mt-0.5 inline-flex min-h-10 w-fit items-center t-sub font-semibold text-text-2 no-underline"
             >
               지도에서 찾기 ›
             </Link>
@@ -235,8 +235,9 @@ export default function UnifiedSuggestPanel(p: Props) {
         <button
           type="button"
           onClick={p.onSubmit}
-          className="mt-0.5 flex min-h-10 w-full items-center rounded-lg border-t border-divider px-3 text-left t-sub font-bold text-primary transition-colors hover:bg-primary-soft"
+          className="mt-0.5 flex min-h-10 w-full items-center rounded-lg border-t border-divider px-3 text-left t-sub font-semibold text-text-2 transition-colors hover:bg-bg hover:text-text-1"
         >
+          {/* [1215 · 44·47] 맨 아래 "통합 검색 ›" — 한 검색 결과(/search)로 가는 보조 줄이라 회색 글자 + 꺾쇠 */}
           {p.submitLabel}
         </button>
       </div>

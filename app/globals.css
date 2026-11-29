@@ -9042,3 +9042,48 @@ html[data-mscale] {
 /* [1213 · 설명은 푸터로] 푸터 "이 화면의 기준 · 출처" — 모인 줄이 없으면 칸째 숨김 */
 .page-notes:not(:has(.page-note)) { display: none; }
 .page-note { line-height: 1.5; }
+
+/* [1215 · 공용 정리] 소유자 2026-11-29 "1줄 이상은 1줄로 · 중복은 하나로 · 표현은 간결 · 내용은 직관" — 공용 부품 몫.
+   ① 카드 한 모양(43·17): 흰 면 + 1px 선 + 그림자 없음. 올려도 그림자·들림 없이 선만 한 단계 진하게.
+      반경 두 단계 — 카드 = --radius-card · 카드 안 조각 = --radius-md. .bento(22px 고정)도 카드 반경으로.
+      패딩 두 단계 — .card-pad-sm(--pad-compact) · .card-pad(--pad-card). .card-pad-lg 는 .card-pad 와 같다.
+      포커스 링(box-shadow)은 살린다(:focus-visible 제외).
+   ② 하단 탭바 "기록"(40): 떠 있는 원 → 바 안의 한 칸. 아이콘 자리의 작은 네이비 알약만 주 행동 표시. */
+.card:not(:focus-visible) {
+  box-shadow: none;
+}
+.card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.bento {
+  border-radius: var(--radius-card);
+}
+@media (hover: hover) and (pointer: fine) {
+  .card:hover:not(:focus-visible),
+  .tile:hover:not(:focus-visible) {
+    box-shadow: none;
+    transform: none;
+    border-color: var(--border-strong);
+  }
+}
+.card-pad-lg {
+  padding: var(--pad-card);
+}
+.tabbar-write {
+  background: var(--brand-navy);
+  color: var(--on-dark);
+}
+.dark .tabbar-write {
+  background: var(--on-dark);
+  color: var(--brand-navy);
+}
+.tabbar-write-tab[aria-current="page"] .tabbar-write {
+  outline: 2px solid var(--brand-red);
+  outline-offset: 1px;
+}
+/* [1215 · 19 · 탭 두 가지] 화면 이동 = 밑줄 탭(.news-tabs · SectionTabs) · 같은 화면 상태 전환 = 세그먼트(.seg · Segmented).
+   세그먼트 호버의 파랑 글자를 기본 글자로 — 파랑은 주 단추 하나에게(44). */
+.seg > button:hover {
+  color: var(--ink);
+}

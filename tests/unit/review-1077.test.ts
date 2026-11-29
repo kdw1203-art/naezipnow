@@ -16,7 +16,9 @@ const read = (p: string) => readFileSync(p, "utf8");
 
 test("R1 헤더 회원가입 — 네이비 채움 · 화면의 채움 파랑은 그 화면 것 하나", () => {
   const h = read("app/components/HeaderAuth.tsx");
-  assert.match(h, /href=(?:"\/signup"|\{signupHref\})\s+prefetch=\{false\}\s+className="btn-navy press inline-flex min-h-10 shrink-0/);
+  /* [1215 · 39] 헤더 회원가입은 채움 단추가 아니라 글자 링크(네이비 채움도 거뒀다) — 채움 파랑 0 은 그대로 */
+  assert.match(h, /href=(?:"\/signup"|\{signupHref\})\s+prefetch=\{false\}\s+className="inline-flex min-h-11 shrink-0/);
+  assert.doesNotMatch(h, /btn-navy/);
   assert.doesNotMatch(h, /btn-primary/);
   const css = read("app/globals.css");
   const at = css.indexOf("[1077 · 헤더 회원가입 네이비]");
@@ -91,7 +93,9 @@ test("R7 말투 — 문학 투 제목·라벨 → 표준 이름", () => {
   assert.doesNotMatch(cr, /있는 그대로의 고지|자주 묻는 것/);
   assert.match(read("app/region/[id]/page.tsx"), /title=\{`\$\{name\} 아파트 실거래 · 지역 분석`\}/);
   /* [1101 · 같은 사실 한 번] "{name} 시장 흐름 요약" 카드는 시세 흐름 카드 아래 줄로 합쳤다 — 문장은 그대로(marketRead) · 제목 없이 */
-  assert.match(read("app/region/[id]/page.tsx"), /\{marketRead\.paragraphs\.map\(\(p, i\) => \(/);
+  /* [1215 · 설명은 ⓘ · 기준은 푸터] 문장 줄은 splitMarketRead 로 숫자 줄 + ⓘ · 푸터로 갈라 그린다(글은 그대로 · 자리만) */
+  assert.match(read("app/region/[id]/page.tsx"), /const read = splitMarketRead\(marketRead\.paragraphs\);/);
+  assert.match(read("app/region/[id]/page.tsx"), /<MarketReadLines lines=\{read\.lines\} notes=\{read\.notes\} \/>/);
   assert.match(read("app/region/[id]/page.tsx"), /\{name\} 요약 문장/);
   assert.match(read("app/region/[id]/RegionHero.tsx"), /`\$\{name\} 실거래·가격지수 요약`/);
   const checks: Array<[string, string, string]> = [

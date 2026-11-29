@@ -14,6 +14,8 @@ import type { RedevelopmentProject } from "@/lib/redevelopment/types";
 import { logger } from "@/lib/log";
 import { TownCategoryNav } from "@/app/town/TownCategoryNav";
 import { TownHero } from "@/app/town/TownHero";
+import { SectionTabs } from "@/app/components/nav/SectionTabs";
+import { REDEV_TABS } from "@/app/town/hub-tabs";
 import { SeoulPlanSection } from "../SeoulPlanSection";
 import { STAGE_GUIDES, REDEV_GLOSSARY } from "@/lib/redevelopment/stage-guide";
 import { FooterNote } from "@/app/components/FooterNote";
@@ -140,6 +142,8 @@ export default async function RedevelopmentPage() {
         href="/redevelopment"
       />
       <TownCategoryNav stick />
+      {/* [1215 · 4] 정비사업 입구 하나 — 지도(이 화면) | 전국 목록(/redev-list) 탭 줄. 목록 화면도 같은 줄 */}
+      <SectionTabs tabs={REDEV_TABS} current="/redevelopment" label="정비사업" className="mb-3" />
       {/* [1075 · 한 틀] 형제(공매·입주·청약)는 칸 전폭인데 이 화면만 1080px 가운데 — 같은 폭으로 */}
       <div className="flex w-full flex-col gap-6 max-md:gap-3">
         {/* ===== [1063 · 표·그래프] 요약 판 — 숫자 · 단계 막대 · 주 액션 =====
@@ -150,61 +154,47 @@ export default async function RedevelopmentPage() {
             문장은 지우지 않았다 — 기준·세는 방법만 접기 뒤로 간다. */}
         {/* [1182 · 통폐합] 소유자(2026-11-15): "통폐합으로 2~3줄로". 숫자 칸 · 단계 막대 7줄 · 기준 접기 → 한 줄.
             단계별 구역 수는 아래 지도 필터의 진행단계 칩(같은 이름 옆 숫자)이 한 번만 말한다. */}
-        <section className="rise-in card flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5" aria-label="정비사업 요약">
-          <p className="m-0 min-w-0 t-sub text-text-2">
-            {headFacts.map((f, i) => (
-              <span key={f.k}>
-                {i > 0 ? " · " : ""}
-                {f.k} <b className="t-num font-bold text-ink">{f.v}</b>
-              </span>
-            ))}
-            {" · "}
-            <Link href="/redev-list" className="tap-line font-bold text-primary no-underline">
-              전국 정비구역 목록 ›
-            </Link>
-          </p>
+        {/* [1215 · 32] 소유자 "중복은 하나로" — 요약 카드(숫자 줄 + "관심 지역 검색조건 저장하기") + 지도 링크 카드 두 장 → **한 장**.
+            왼쪽은 지도로 가는 링크(제목 · 숫자 한 줄), 오른쪽은 이 화면의 주 액션 하나(저장 검색). "전국 정비구역 목록 ›"은 위 탭 줄(지도 | 전국 목록) */}
+        {loadError ? (
+          /* 실패를 "구역 없음"으로 바꿔 그리지 않는다 — 둘은 다른 사실이다. 원인 원문(cause)도 감추지 않고 그대로 보여 준다. */
+          <ErrorState
+            title="정비사업 구역 불러오기 실패"
+            desc="잠시 후 다시 시도해 주세요."
+            cause={loadError}
+            className="rounded-2xl"
+          />
+        ) : null}
+        <section className="rise-in card flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl px-5 py-3 max-md:px-4" aria-label="정비사업 요약">
+          {/* [1213 · 지도 합치기] 소유자 2026-11-29 "정비지도랑 지도랑 합쳐줘" — 이 화면의 지도(RedevelopmentMap)를 걷고
+              공용 지도(/map)의 정비구역 레이어 + 필터 패널 정비사업 칸으로 보낸다. 구역 상세(/redevelopment/[id])는 그대로 */}
+          <Link href="/map?filter=redev" prefetch={false} className="flex min-h-[44px] min-w-0 flex-1 flex-col justify-center no-underline">
+            <span className="t-section font-bold text-ink">
+              정비구역 지도 <span className="t-body text-primary">›</span>
+            </span>
+            <span className="t-sub text-text-3">
+              {!loadError ? (
+                <>
+                  <b className="t-num font-bold text-ink">{projects.length.toLocaleString("ko-KR")}</b>곳
+                </>
+              ) : null}
+              {headFacts.map((f, i) => (
+                <span key={f.k}>
+                  {i > 0 || !loadError ? " · " : ""}
+                  {f.k} <b className="t-num font-bold text-ink">{f.v}</b>
+                </span>
+              ))}
+            </span>
+          </Link>
           {/* 관심 등록 — 실제 있는 기능(저장 검색 알림)으로만. 단계 변경 알림은 없다 */}
           <Link
             href="/my/watchlist?tab=searches"
             title="새 매물 알림 · 저장 조건 기준 · 단계 변경 알림 미제공"
+            aria-label="관심 지역 검색조건 저장하기"
             className="btn-primary inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-xl px-4 t-body no-underline md:min-h-9"
           >
-            관심 지역 검색조건 저장하기
+            관심 지역 저장
           </Link>
-        </section>
-
-        {/* ===== 정비사업 지도 히어로 =====
-            [1104] 소유자 시안 승인(2026-11-03 "시안 4장 반영") — 폰은 지도 · 필터가 요약 판보다 먼저(-order-1).
-            요약 판이 495px 라 지도가 두 번째 화면 아래에서 시작했다. PC 는 그대로(요약 → 지도). */}
-        {/* [1015] 지도 위 사용법 문장("…걸러 원하는 구역만 골라보세요. 마커·목록을 누르면 …이동해요")은 걷었다
-            (브리프 규칙 B) — 필터·마커는 화면이 스스로 말한다. */}
-        <section className="rise-in flex flex-col gap-3 max-md:-order-1">
-          {loadError ? (
-            /* 실패를 "구역 없음"으로 바꿔 그리지 않는다 — 둘은 다른 사실이다.
-               원인 원문(cause)도 감추지 않고 그대로 보여 준다. */
-            <ErrorState
-              title="정비사업 구역 불러오기 실패"
-              desc="잠시 후 다시 시도해 주세요."
-              cause={loadError}
-              className="rounded-2xl"
-            />
-          ) : (
-            /* [1213 · 지도 합치기] 소유자 2026-11-29 "정비지도랑 지도랑 합쳐줘" — 이 화면의 지도(RedevelopmentMap)를 걷고
-               공용 지도(/map)의 정비구역 레이어 + 필터 패널 정비사업 칸으로 보낸다. 구역 상세(/redevelopment/[id])는 그대로 */
-            <Link
-              href="/map?filter=redev"
-              prefetch={false}
-              className="card flex min-h-[64px] items-center justify-between gap-3 rounded-2xl px-5 py-3 no-underline max-md:px-4"
-            >
-              <span className="flex min-w-0 flex-col">
-                <span className="t-section font-bold text-ink">정비구역 지도</span>
-                <span className="t-sub text-text-3">
-                  <b className="t-num font-bold text-ink">{projects.length.toLocaleString("ko-KR")}</b>곳 · 사업종류 · 진행단계 필터
-                </span>
-              </span>
-              <span className="inline-flex min-h-[44px] shrink-0 items-center t-body font-bold text-primary">지도에서 보기 ›</span>
-            </Link>
-          )}
         </section>
 
         {/* [1029] 서울시 도시계획 결정 조서(열린데이터광장 UPIS) — 지도 바로 아래 전폭. 표가 비어 있으면 안 그린다. */}

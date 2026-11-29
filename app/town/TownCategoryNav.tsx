@@ -83,16 +83,11 @@ export function TownCategoryNav({
     }
   }, [activeHref]);
 
+  /* [1215 · 41] 폰에서 줄 끝 "더보기"가 오른쪽 페이드(mask)에 덮여 잘렸다(레일 안 마지막 칸이라 늘 흐림 28px 밑).
+     단추를 레일 **밖** 줄 끝에 고정한다 — 칸들만 가로로 밀리고, 더보기 · 접기는 늘 보인다. 고정 · 여백은 바깥 줄이 맡는다 */
   return (
     <div
-      ref={railRef}
-      /* 모바일 실측 11 — 스크롤바를 숨겨 두어 "더 있다"는 힌트가 우연히 잘린
-         카드뿐이었다. 우측 가장자리 페이드(mask)로 이어짐을 암시한다(md+ 는
-         전체가 보이므로 불필요 — 해제). */
-      /* [1043] 고정 모드에서 w-full 을 뺐다 — w-full(=100%) 에 음수 좌우 여백을 주면 폭은 그대로인 채 왼쪽으로만 밀려
-         오른쪽 끝이 본문보다 20px(폰 14px) 짧았다(청약·뉴스룸 등 하위 화면의 카드 줄이 본문 카드와 어긋나 보이던 이유).
-         폭을 auto 로 두면 음수 여백만큼 양쪽으로 넓어져 안쪽 패딩과 상쇄된다. */
-      className={`rise-in mb-5 flex gap-2 overflow-x-auto pb-1 max-md:mb-3 ${stick ? "" : "w-full"} [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)] md:[mask-image:none] ${
+      className={`rise-in mb-5 flex items-center gap-2 max-md:mb-3 ${stick ? "" : "w-full"} ${
         stick
           ? /* 헤더는 sticky top-0 이고 스크롤 시 높이가 56px(패딩 8 + h-12)로 줄어든다.
                그 아래에 붙이고 z-40(헤더 z-50 미만)으로 두어 헤더가 항상 위에 오게 한다.
@@ -102,6 +97,16 @@ export function TownCategoryNav({
             "sticky top-[56px] z-40 -mx-3.5 bg-bg px-3.5 pt-2 md:-mx-5 md:px-5"
           : ""
       }`}
+    >
+    <div
+      ref={railRef}
+      /* 모바일 실측 11 — 스크롤바를 숨겨 두어 "더 있다"는 힌트가 우연히 잘린
+         카드뿐이었다. 우측 가장자리 페이드(mask)로 이어짐을 암시한다(md+ 는
+         전체가 보이므로 불필요 — 해제). */
+      /* [1043] 고정 모드에서 w-full 을 뺐다 — w-full(=100%) 에 음수 좌우 여백을 주면 폭은 그대로인 채 왼쪽으로만 밀려
+         오른쪽 끝이 본문보다 20px(폰 14px) 짧았다(청약·뉴스룸 등 하위 화면의 카드 줄이 본문 카드와 어긋나 보이던 이유).
+         폭을 auto 로 두면 음수 여백만큼 양쪽으로 넓어져 안쪽 패딩과 상쇄된다. */
+      className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)] md:[mask-image:none]"
     >
       {shown.map((l) => {
         const pinned = pending === l.href || activeHref === l.href;
@@ -163,14 +168,15 @@ export function TownCategoryNav({
           </Link>
         );
       })}
+    </div>
       {rest.length > 0 && (
-        /* [1213 간결] 나머지 칸 펼치기 — 같은 줄 안 한 겹(접기 안 접기 없음) */
+        /* [1213 간결] 나머지 칸 펼치기 — 같은 줄 안 한 겹(접기 안 접기 없음) · [1215 · 41] 레일 밖 줄 끝(잘리지 않게) */
         <button
           type="button"
           onClick={() => setMoreOpen((v) => !v)}
           aria-expanded={moreOpen}
           aria-label={moreOpen ? "카테고리 접기" : `카테고리 더보기 — ${rest.map((r) => r.label).join(" · ")}`}
-          className="press card tile flex h-10 shrink-0 items-center rounded-full border border-transparent px-3 t-sub font-bold text-text-2 md:px-3.5"
+          className="press card tile mb-1 flex h-10 shrink-0 items-center rounded-full border border-transparent px-3 t-sub font-bold text-text-2 md:px-3.5"
         >
           {moreOpen ? "접기" : "더보기"}
         </button>

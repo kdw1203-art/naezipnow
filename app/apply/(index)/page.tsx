@@ -9,6 +9,8 @@ import { searchApplyhome } from "@/lib/applyhome/applyhome-search";
 import { competitionFallbackPayload } from "@/lib/applyhome/store";
 import { TownCategoryNav } from "@/app/town/TownCategoryNav";
 import { TownHero } from "@/app/town/TownHero";
+import { SectionTabs } from "@/app/components/nav/SectionTabs";
+import { APPLY_TABS } from "@/app/town/hub-tabs";
 import { FooterNote } from "@/app/components/FooterNote";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { logger } from "@/lib/log";
@@ -112,8 +114,10 @@ export default async function ApplyPage() {
     <>
       <HubBreadcrumbLd trail={[{ name: "동네이야기", path: "/town" }, { name: "청약 센터", path: "/apply" }]} />
       {/* 카테고리 줄 고정 — 여기서 바로 다른 카테고리로 넘어갈 수 있게 (뒤로가기 불필요) */}
-      <TownHero href="/apply" />
+      {/* [1215 · 25] 머리 오른쪽 큰 테두리 단추 "청약 캘린더"(heroCta) → 목록 옆 탭 한 칸(목록 | 캘린더 · 캘린더 화면도 같은 줄) */}
+      <TownHero href="/apply" action={null} />
       <TownCategoryNav stick />
+      <SectionTabs tabs={APPLY_TABS} current="/apply" label="청약" />
 
       {/* [1030 · 3차] 예전 THEME_APPLY 인라인 style(--primary #1b4b91 · --primary-soft #eaf0f9 인라인 고정)를 뺐다 — 값은 전역 라이트 토큰과
           같아 라이트에선 차이가 없고, 다크에선 .dark 토큰(#7aa5ea · #17243b)을 덮어 "날짜별 캘린더 ›"·칩 글자가 어두운 파랑(대비 2.6:1),
@@ -124,7 +128,7 @@ export default async function ApplyPage() {
         {/* [1015] 제목 옆 "청약홈 실데이터" 부연 라벨과 아래 안내 띠("…예요. …확인하세요. 예측치는 만들지
             않습니다"), 오른쪽 레일의 "이 숫자를 읽는 법" 카드를 걷고 ⓘ 하나로 접었다(브리프 규칙 B·C).
             읽는 법(공고·주택형·순위별 행 · 단지명 미제공 행)과 출처는 그대로 시트 안에 있다. */}
-        <div className="rise-in mt-4 mb-4 flex flex-wrap items-center gap-2 max-md:mb-3">
+        <div className="rise-in mt-3 mb-4 flex flex-wrap items-center gap-2 max-md:mb-3">
           <h2 className="flex items-center gap-0.5 t-section text-ink">
             청약 경쟁률 · 특별공급
             <Explain

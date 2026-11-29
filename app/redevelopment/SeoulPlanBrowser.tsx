@@ -14,6 +14,7 @@ import {
   type UpisService,
 } from "@/lib/seoul/upis-display";
 import { Icon } from "@/app/components/Icon";
+import Link from "@/app/components/IntentLink";
 
 /* [1029] 서울시 도시계획 결정 조서 — 구·종류 칩으로 거르고 표로 본다. 첫 목록은 서버가 넘긴다(전체 최근 순).
    칩을 바꾸면 /api/seoul/upis(CDN 하루 캐시)에서 읽는다. 조회 실패는 실패라고 적는다(0건과 다른 사실).
@@ -23,13 +24,15 @@ import { Icon } from "@/app/components/Icon";
 type Props = {
   initialItems: UpisRecord[];
   summary: UpisGuSummary[];
+  /** [1215 · 33] 구 이름 → 자치구 조서 화면(/redevelopment/seoul/[gu]) — 고른 구의 건수 줄 끝 링크 하나 */
+  guLinks?: Readonly<Record<string, string>>;
 };
 
 type State = { items: UpisRecord[]; status: "ok" | "loading" | "error" };
 
 const GU_RE = /^[가-힣]{1,4}구$/;
 
-export function SeoulPlanBrowser({ initialItems, summary }: Props) {
+export function SeoulPlanBrowser({ initialItems, summary, guLinks = {} }: Props) {
   const [gu, setGu] = useState<string | null>(null);
   const [service, setService] = useState<UpisService | null>(null);
   const [state, setState] = useState<State>({ items: initialItems, status: "ok" });
@@ -38,6 +41,9 @@ export function SeoulPlanBrowser({ initialItems, summary }: Props) {
   const [query, setQuery] = useState<string | null>(null);
   /* [1182] 최근 5건만 — 소유자(2026-11-15): "최근 5개만 보이고 나머지는 더보기". 조건을 바꾸면 다시 접는다 */
   const [showAll, setShowAll] = useState(false);
+  /* [1215 · 33] 소유자 "1줄 이상은 1줄로 · 기능은 2번 안에" — 검색칸 + 종류 칩 줄 + 구 칩 줄(세 줄)이 표보다 먼저 섰다.
+     검색칸 한 줄 옆 "조건" 단추 한 번 뒤로 칩 두 줄을 접는다(한 겹 · 접기 안 접기 없음). 지역 화면에서 ?gu= 로 오면 펼쳐 둔다 */
+  const [filtersOpen, setFiltersOpen] = useState(false);
   useEffect(() => {
     setShowAll(false);
   }, [gu, service, query]);
@@ -48,6 +54,7 @@ export function SeoulPlanBrowser({ initialItems, summary }: Props) {
       const g = new URLSearchParams(window.location.search).get("gu");
       if (g && GU_RE.test(g) && summary.some((s) => s.sigungu === g)) {
         setGu(g);
+        setFiltersOpen(true);
         setTouched(true);
       }
     } catch {
@@ -145,9 +152,21 @@ export function SeoulPlanBrowser({ initialItems, summary }: Props) {
         <button type="submit" className="btn-soft h-10 shrink-0 rounded-xl px-3.5 t-sub font-bold">
           검색
         </button>
+        <button
+          type="button"
+          onClick={() => setFiltersOpen((v) => !v)}
+          aria-expanded={filtersOpen}
+          aria-controls="seoul-plan-filters"
+          className={`press h-10 shrink-0 rounded-xl border px-3 t-sub font-bold ${gu || service ? "border-primary text-primary" : "border-line bg-surface text-text-2"}`}
+        >
+          {/* 고른 조건이 있으면 단추 이름이 그 조건(접어 두어도 무엇이 걸렸는지 보인다) */}
+          {[service ? UPIS_SERVICE_META[service].label : null, gu].filter(Boolean).join(" · ") || "조건"}
+        </button>
       </form>
-      {/* 종류 칩 */}
-      <div className="flex flex-wrap gap-1.5">
+      {filtersOpen && (
+      <div id="seoul-plan-filters" className="flex flex-col gap-2">
+      {/* 종류 칩 — [1215 · 33] 한 줄(폰은 가로 밀기) */}
+      <div className="scroll-x-hidden-bar flex gap-1.5 overflow-x-auto [&>*]:shrink-0 md:flex-wrap">
         <button type="button" onClick={() => pick({ service: null })} className={chip(!service)} aria-pressed={!service}>
           전체
         </button>
@@ -173,6 +192,8 @@ export function SeoulPlanBrowser({ initialItems, summary }: Props) {
           </div>
         </div>
       )}
+      </div>
+      )}
       {(counts || query) && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 t-caption text-text-3 tabular-nums">
           {query && state.status !== "error" && (
@@ -184,6 +205,12 @@ export function SeoulPlanBrowser({ initialItems, summary }: Props) {
             <span>
               {counts.sigungu} · 정비 {counts.rebuild.toLocaleString("ko-KR")} · 도시개발 {counts.urbanDev.toLocaleString("ko-KR")} · 지구단위 {counts.distUnitPlan.toLocaleString("ko-KR")}
             </span>
+          )}
+          {/* [1215 · 33] 아래 25곳 링크 칩 벽 대신 — 고른 구의 자치구 조서 화면(고유 주소) 링크 하나 */}
+          {counts && guLinks[counts.sigungu] && (
+            <Link href={guLinks[counts.sigungu]} prefetch={false} className="inline-flex min-h-[24px] items-center font-bold text-primary no-underline">
+              {counts.sigungu} 조서 화면 ›
+            </Link>
           )}
         </div>
       )}

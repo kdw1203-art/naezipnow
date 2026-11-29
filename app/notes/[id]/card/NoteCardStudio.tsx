@@ -9,9 +9,9 @@ import { useToast } from "@/app/components/toast/use-toast";
 import { useCopy } from "@/lib/ui/use-copy";
 import { trackPlatformEvent } from "@/lib/platform-events-client";
 import { buildKakaoFeedShare } from "@/lib/kakao/share-template";
-import { CARD_THEMES, getCardTheme } from "@/lib/notes/card-themes";
+import { getCardTheme } from "@/lib/notes/card-themes";
 import { MIN_FRAMES, MAX_FRAMES } from "@/lib/notes/card-config";
-import { CARD_PRESETS, CARD_IMAGE_SIZE } from "@/lib/notes/card-presets";
+import { CARD_IMAGE_SIZE } from "@/lib/notes/card-presets";
 import type { FrameContent } from "@/lib/notes/card-frames";
 
 /* [995] 퍼널 이벤트명 — lib/platform-funnel-events 의 CARD_SHARE·CARD_EXPORT 와 같은 값.
@@ -367,74 +367,8 @@ export function NoteCardStudio({
 
       {editable ? (
         <div className="flex min-w-0 flex-1 flex-col gap-4">
-          {/* [988] 완성본 3벌 — 소유자 지시("2~3가지 버전으로 제공하는 디자인 양식").
-              지금까지는 테마 10종 × 장 13종을 직접 조합하는 빌더뿐이었다. 조합이
-              130가지라 고르는 것 자체가 일이고, 실제로 만들어진 카드는 0건이었다.
-              고르면 끝나는 벌을 먼저 두고, 빌더는 아래에 그대로 남긴다. */}
-          <div>
-            <div className="mb-1 t-sub font-bold text-ink">완성된 카드 고르기</div>
-            <p className="mb-2 t-caption text-text-3">
-              누르면 색과 장 구성이 한 번에 잡혀요. 아래에서 계속 손볼 수 있어요.
-            </p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {CARD_PRESETS.map((p) => {
-                const usable = p.frameIds.filter((id) => byId.has(id));
-                const on = themeId === p.themeId && selected.join(",") === usable.join(",");
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      setThemeId(p.themeId);
-                      setSelected(usable);
-                      setActive(0);
-                      setMsg(
-                        usable.length < p.frameIds.length
-                          ? `${p.label} 적용 · 재료가 없는 장 ${p.frameIds.length - usable.length}개는 빠졌어요`
-                          : `${p.label} 적용`,
-                      );
-                    }}
-                    aria-pressed={on}
-                    className={`press flex flex-col gap-0.5 rounded-lg border px-3 py-2.5 text-left ${
-                      on ? "border-primary bg-primary-soft" : "border-line bg-surface"
-                    }`}
-                  >
-                    <span className="t-body font-bold text-ink">{p.label}</span>
-                    <span className="t-caption leading-[1.5] text-text-2">{p.premise}</span>
-                    <span className="t-caption text-text-3">
-                      {usable.length}장
-                      {p.withMarket ? " · 실거래 숫자 포함" : ""}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 테마 10종 */}
-          <div>
-            <div className="mb-2 t-sub font-bold text-ink">카드 색상 테마</div>
-            <div className="flex flex-wrap gap-2">
-              {CARD_THEMES.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setThemeId(t.id)}
-                  aria-pressed={themeId === t.id}
-                  className={`press flex h-9 items-center gap-1.5 rounded-full border px-2.5 t-sub font-bold transition-all ${
-                    themeId === t.id ? "border-primary ring-2 ring-primary/30" : "border-line"
-                  }`}
-                >
-                  <span
-                    className="inline-block h-4 w-4 rounded-full border border-black/10"
-                    style={{ background: t.bg }}
-                  />
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
+          {/* [1215 · 38] 공유 이미지 양식은 하나 — 완성본 3벌 · 색상 테마 10종 고르기를 걷었다(소유자 "중복은 하나로").
+              테마는 저장된 값(없으면 기본) 그대로 · 장 구성만 손본다. 완성본 정의(lib/notes/card-presets)는 그대로 둔다 */}
           {/* 프레임(장) 선택 */}
           <div>
             <div className="mb-2 flex items-center justify-between">

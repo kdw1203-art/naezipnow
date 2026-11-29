@@ -19,23 +19,25 @@ export const CALCULATORS = [
   { href: "/analysis/scenario", label: "시장·대출 시나리오" },
 ] as const;
 
+/* [1215 · 19] 숫자로 정하는 화면 셋(결정 카드 · 여정 · 실거래가 게임)은 둘째 줄("이어서 … ›")이 아니라 같은 칩 줄 끝에 — 줄 하나 */
 const EXTRAS = [
   { href: "/decide", label: "결정 카드" },
   { href: "/journey", label: "내 집 마련 여정" },
   { href: "/quiz", label: "실거래가 게임" },
 ] as const;
 
+const ALL = [...CALCULATORS, ...EXTRAS];
+
 export function CalculatorNav({ current }: { current: string }) {
   /* [1084] 640px 틀에서 여섯 번째 칩이 잘리고 스크롤 막대가 숨어 "더 있다"를 알 수 없었다(운영 실측 · 계산기 3쪽).
      넓은 화면은 줄바꿈, 폰은 옆으로 밀기 + 오른쪽 흐림(HScroll · 안내 줄 없음). */
   return (
-    <>
     <HScroll hint={null} className="mb-4">
     <nav
       aria-label="계산기 목록"
       className="flex w-max gap-1.5 pb-1 md:w-auto md:flex-wrap"
     >
-      {CALCULATORS.map((c) =>
+      {ALL.map((c) =>
         c.href === current ? (
           <span
             key={c.href}
@@ -56,15 +58,5 @@ export function CalculatorNav({ current }: { current: string }) {
       )}
     </nav>
     </HScroll>
-    {/* [1121 · 기능 통폐합] 숫자로 정하는 화면 셋은 계산기 묶음 아래 한 줄로(결정 카드 · 여정 · 실거래가 게임 — 각 30일 한 자릿수 방문) */}
-    <p className="-mt-2 mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 t-sub">
-      <span className="text-text-3">이어서</span>
-      {EXTRAS.map((x) => (
-        <Link key={x.href} href={x.href} className="tap-line font-bold text-text-2 no-underline hover:underline">
-          {x.label} ›
-        </Link>
-      ))}
-    </p>
-    </>
   );
 }

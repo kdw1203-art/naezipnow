@@ -51,7 +51,7 @@ export function StartSteps({ from, returnTo, className = "", fold = false }: { f
         </h2>
         {/* [1125] 비회원은 /my/expert-profile 에서 로그인 벽만 봤다 — 등록 신청 화면으로 바로 */}
         <span className="flex flex-wrap items-center gap-x-3">
-          <Link href="/town/experts/apply" className="tap-line inline-block py-[5px] t-sub font-bold text-primary no-underline">
+          <Link href="/town/experts/apply" className="tap-line inline-block py-[5px] t-sub font-semibold text-text-2 no-underline">
             중개사 · 전문가 등록 ›
           </Link>
           <button type="button" onClick={() => close(true)} className="tap-line min-h-10 px-1 t-sub text-text-3 hover:text-text-1">

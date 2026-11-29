@@ -23,4 +23,6 @@ export const GUIDE_TABS: readonly SectionTab[] = [
   { href: "/guides/contract", label: "계약" },
   { href: "/guides/regulations", label: "규제" },
   { href: "/methodology", label: "데이터" },
+  /* [1215 · 도움말 한 줄] 용어도 같은 탭 줄 — 가이드 · 방법론 · 출처 화면이 같은 줄을 쓴다 */
+  { href: "/glossary", label: "용어" },
 ];

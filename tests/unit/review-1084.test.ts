@@ -61,10 +61,12 @@ test("지도 — 라벨 솎기(declutter)가 idle 이벤트 없이도 화면 범
   assert.match(src, /new ResizeObserver\(settle\)/);
   assert.match(src, /for \(const t of viewTimers\) window\.clearTimeout\(t\);/, "정리");
   assert.match(src, /\}, 10_000\);/);
-  assert.match(read("components/map/NaverMap.tsx"), /지도 불러오기 실패 · 잠시 후 다시 시도해 주세요\./);
+  /* [1215] 실패 문장도 낱말 꼴 — "~해 주세요" 없이 */
+  assert.match(read("components/map/NaverMap.tsx"), /지도 불러오기 실패 · 잠시 후 다시\n/);
   /* 범위가 상태에 들어오면 헤더 칩이 "단지 10 · 거래 340,753건"으로 길어져 검색 칸을 밀었다(운영 재현) — 칩은 단지 수만, 전체는 풍선 도움말 */
   const mc = strip(read("app/map/map-client.tsx"));
-  assert.match(mc, /title=\{viewportCountLabel\(filteredDanji\.length, priceMeta\.txCount, danjiLoadFailed\)\}>\s*\{viewportCountLabel\(filteredDanji\.length, 0, danjiLoadFailed\)\}/);
+  /* [1215] 칩 글자는 "화면 단지 N곳"(무슨 수인지 읽히게) — 풍선 도움말은 그대로 viewportCountLabel */
+  assert.match(mc, /title=\{viewportCountLabel\(filteredDanji\.length, priceMeta\.txCount, danjiLoadFailed\)\}>\s*화면 단지 \{danjiLoadFailed \? "—" : `\$\{filteredDanji\.length\.toLocaleString\("ko-KR"\)\}곳`\}/);
 });
 
 test("막다른 길 — /analysis/ai(하위 도구만 있는 상위 경로) → /analysis", () => {

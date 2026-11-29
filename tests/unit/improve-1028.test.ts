@@ -281,7 +281,8 @@ test("[1028 · 17] 공매 — 묶음 제목에 그 묶음의 카드 수를 건�
   const src = code("app/auctions/AuctionsClient.tsx");
   assert.ok(!src.includes("진행 중 물건 ({ongoing.length}건)"));
   assert.ok(!src.includes("({imminent.length}건)"));
-  assert.ok(src.includes("마감 임박 · D-3 이내"), "임박 기준(D-3 이내)은 ddayFrom 의 urgent 와 같다");
+  /* [1215 · 28] 숫자 한 줄은 "D-3 N건" — 기준 문장("마감 임박 = D-3 이내")은 요약 창의 읽는 법에 그대로 */
+  assert.ok(src.includes("· D-3 <strong") && src.includes("마감 임박 = D-3 이내"), "임박 기준(D-3 이내)은 ddayFrom 의 urgent 와 같다");
   assert.ok(src.includes("return { label: `D-${diff}`, urgent: diff <= 3 };"));
 });
 

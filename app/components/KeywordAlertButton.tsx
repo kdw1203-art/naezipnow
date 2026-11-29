@@ -97,7 +97,7 @@ export function KeywordAlertButton({
   if (phase === "done" || phase === "exists") {
     return (
       <span className={`inline-flex items-center gap-1.5 t-sub font-medium text-text-2 ${className}`}>
-        <Icon name="check" size={14} className={phase === "done" ? "njn-pop-once text-success" : ""} />
+        <Icon name="check" size={14} className={phase === "done" ? "njn-pop-once text-text-1" : "" /* [1215 · 46] 초록 → 중립 */} />
         {phase === "done" ? "알림 설정됨" : "이미 받고 있어요"} ·{" "}
         <Link href="/my/watchlist?tab=searches" className="underline underline-offset-2">
           관리

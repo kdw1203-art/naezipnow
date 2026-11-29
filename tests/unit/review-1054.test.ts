@@ -122,7 +122,7 @@ test("D4 HScroll — 넘칠 때만 끝 흐림·안내, 끝에 닿으면 '표 끝
     "app/supply/SupplyClient.tsx",
     "app/auctions/AuctionsClient.tsx",
     "app/apply/ApplySearchClient.tsx",
-    "app/region/[id]/page.tsx",
+    /* [1215 · 중복은 하나로] 지역 화면 평형대 표(막대와 같은 건수)는 걷었다 — 막대 하나(MiniBar) · 가로 스크롤 표 없음 */
     "app/region/[id]/report/[ym]/page.tsx",
     /* [1118] ComplexSummaryTable 은 표 → 순위 목록(가로 스크롤 없음) */
     "app/notes/best/[ym]/page.tsx",
@@ -217,7 +217,8 @@ test("D7 쿠키 배너 — 서버 HTML 에 있고(data-cc 로 숨김) · 동의 
 test("D7 목록 상태 — 노트 실패≠없음 · 동네 ?mine=1 · 재설정 링크 확인 실패 · 홈 검색 실패 · 카운트업 새 값 · 롤링 터치", () => {
   const notes = read("app/notes/notes-feed-client.tsx");
   assert.match(notes, /\) : activeLoadError \? \(\s*\/\*[^*]*\*\/\s*null/);
-  assert.match(notes, /priority=\{i < 2\}/); /* [1078] 폰 격자 2열 — 첫 줄 두 칸 eager */
+  /* [1215] 격자를 걷어 피드 첫 카드만 eager(LCP 후보) */
+  assert.match(notes, /priority=\{i === 0\}/);
   const feed = read("app/town/feed-client.tsx");
   assert.match(feed, /\(mineCount > 0 \|\| onlyMine\)/);
   assert.match(feed, /if \(onlyMine && myRegions !== null && myRegions\.length === 0\) setOnlyMine\(false\)/);

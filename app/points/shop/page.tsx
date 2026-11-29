@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { PageShell } from "@/app/components/PageShell";
+import { SectionTabs } from "@/app/components/nav/SectionTabs";
+import { POINT_TABS } from "@/app/town/hub-tabs";
 import { Icon } from "@/app/components/Icon";
 import { safeAuth } from "@/lib/safe-auth";
 import { getBalance } from "@/lib/points/ledger";
@@ -70,8 +72,14 @@ function GuestView() {
 }
 
 /* [1082] 정적 216쪽 중 유일하게 h1 이 없던 화면(운영 실측 — 로그인 전 화면이 크롤된다) — 세 분기 모두 같은 제목 한 줄 */
+/* [1215 · 7 · 42] 경로 줄("포인트 상점")은 제목과 같은 말이라 뺐다 — 포인트 묶음(지갑 · 상점 · 퀴즈 · 친구 초대) 탭 줄이 길을 잇는다 */
 function ShopTitle() {
-  return <h1 className="mx-auto mb-3 w-full max-w-[720px] t-title text-ink">포인트 상점</h1>;
+  return (
+    <div className="mx-auto mb-3 w-full max-w-[720px]">
+      <h1 className="t-title text-ink">포인트 상점</h1>
+      <SectionTabs tabs={POINT_TABS} current="/points/shop" label="포인트" className="mt-2" />
+    </div>
+  );
 }
 
 export default async function PointsShopPage() {
@@ -80,7 +88,7 @@ export default async function PointsShopPage() {
 
   if (!email) {
     return (
-      <PageShell breadcrumb="포인트 상점">
+      <PageShell>
         <ShopTitle />
         <GuestView />
       </PageShell>
@@ -100,7 +108,7 @@ export default async function PointsShopPage() {
 
   if (!loaded.ok) {
     return (
-      <PageShell breadcrumb="포인트 상점">
+      <PageShell>
         <ShopTitle />
         <div className="mx-auto w-full max-w-[720px]">
           <ErrorState
@@ -116,7 +124,7 @@ export default async function PointsShopPage() {
   }
 
   return (
-    <PageShell breadcrumb="포인트 상점">
+    <PageShell>
       <ShopTitle />
       <ShopClient initialBalance={loaded.balance} />
       {/* [992 · A1] "자료실 유료 리포트도 포인트로 구매" 배너 제거 — 자료실(/town/library)은 보관(비노출) */}

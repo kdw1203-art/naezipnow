@@ -2614,7 +2614,7 @@ export function NoteForm({
           </h1>
           <div className="truncate t-caption text-text-3">
             {quickMode
-              ? "현장 퀵 기록 · 위치 · 사진 · 한 줄"
+              ? "현장 퀵 기록 · 사진 · 위치 · 한 줄"
               : onePage
                 ? "위치 · 체크 · 기록 한 화면"
                 : /* [1213 간결 · 45] 단계 번호 + 이름만(예전 "1단계 · 위치와 방문 정보 · 1/3" — 번호가 두 번) */
@@ -2852,18 +2852,20 @@ export function NoteForm({
           </div>
         )}
 
-        {/* [1005 · B5] 퀵모드 한 화면 — 위치 → 사진 → 한 줄 메모 → 저장. 같은 상태(loc·photos·memo)를
+        {/* [1005 · B5] 퀵모드 한 화면 — [1215] 사진 → 위치 → 한 줄 메모 → 저장. 같은 상태(loc·photos·memo)를
             쓰므로 "자세히 적기"로 3단계를 열어도 적은 것이 그대로 있다. 페이로드는 일반 흐름과 같다. */}
         {quickMode && !isEdit && (
           <div className="flex flex-col gap-3">
+            {/* [1215 · 36] 사진 먼저, 글은 나중 — 현장에서는 찍는 것이 첫 행동이다(3단계 흐름도 사진 단추가 맨 위).
+                DOM 순서째 옮긴다(Tab · 스크린리더도 같은 순서). 저장 조건(위치)은 그대로 */}
+            {renderPhotoPickers()}
+            {renderPhotoStrip()}
             <div ref={locationRef} className="scroll-mt-24">
               <NoteLocationSearch value={loc} onChange={setLoc} />
             </div>
             {/* [1033] 퀵모드(현장)에도 지도·임장한 타입 — 현장에서는 지금 서 있는 자리가 곧 단지이고, "어느 집"이 첫 사실이다 */}
             <NoteMapPick value={loc} onPick={setLoc} fallbackCenter={carryOverCenter} />
             {renderUnitPick()}
-            {renderPhotoPickers()}
-            {renderPhotoStrip()}
             <div className="card flex flex-col gap-2 p-4">
               <label htmlFor="note-quick-memo" className="t-body font-bold text-ink">
                 한 줄 메모 <span className="t-sub font-medium text-text-3">(선택)</span>

@@ -3,6 +3,7 @@ import { Fineprint } from "@/app/components/Fineprint";
 import { ExplainLazy as Explain } from "./ExplainLazy";
 import { formatKrwManwon } from "@/lib/format/krw";
 import { formatEokMan } from "@/lib/format/eok-man";
+import { shortYm } from "@/lib/format/short";
 import type { AreaBandRow } from "@/lib/complex/complex-store";
 import { loadAreaBands, logSectionFailure, withSectionBudget } from "./section-loaders";
 import { AreaTextLazy as AreaText } from "./AreaTextLazy";
@@ -29,6 +30,17 @@ function ymLabel(s: string): string {
   return s.length === 6 ? `${s.slice(0, 4)}.${s.slice(4)}` : s;
 }
 
+/** [1215 · 32] 막대 안 범위 칸의 짧은 표기("17.7억") */
+function short(m: number): string {
+  return formatKrwManwon(m, { style: "short" });
+}
+
+/** [1215 · 32] 0~100 사이 백분율(소수 1자리) — 막대 자리 */
+function pct(v: number, lo: number, hi: number): number {
+  if (!(hi > lo)) return 50;
+  return Math.round(Math.min(100, Math.max(0, ((v - lo) / (hi - lo)) * 100)) * 10) / 10;
+}
+
 export function AreaBandsView({ bands, compact = false }: { bands: readonly AreaBandRow[]; compact?: boolean }) {
   const wrap = compact ? "rise-in-1" : "rise-in-5 mt-6";
   if (bands.length === 0) return null;
@@ -37,6 +49,11 @@ export function AreaBandsView({ bands, compact = false }: { bands: readonly Area
   const latestYm = bands.reduce((max, b) => (b.latestYm > max ? b.latestYm : max), bands[0].latestYm);
   const totalCount = bands.reduce((s, b) => s + b.count, 0);
   const period = firstYm === latestYm ? ymLabel(latestYm) : `${ymLabel(firstYm)}~${ymLabel(latestYm)}`;
+  /* [1215 · 32] 평형별 가격 = 가로 막대 하나 — 모든 면적대가 같은 눈금(가장 싼 최저 ~ 가장 비싼 최고) 위에
+     최저~최고 막대 + 최근 거래 점. 예전엔 면적대마다 세 줄 글(건수 · 평균 / 최근 · 달 / 최저~최고)이 숫자 표처럼 쌓였다.
+     [1215 · 9] 파란 테두리 판(lq-panel blue — "골라진 칸"처럼 보였다) → 흰 카드 안 평범한 줄 */
+  const lo = Math.min(...bands.map((b) => b.minManwon));
+  const hi = Math.max(...bands.map((b) => b.maxManwon));
 
   return (
     <section className={wrap}>
@@ -44,30 +61,45 @@ export function AreaBandsView({ bands, compact = false }: { bands: readonly Area
         면적대별 실거래가{" "}
         <span className="t-sub font-medium text-text-3">{bands.length}구간 · 국토부</span>
       </h2>
-      {/* [1015 · 규칙 I] 실거래 목록 = blue 리퀴드 판 */}
-      <ul className="lq-panel flex flex-col divide-y" data-tone="blue">
-        {bands.map((b) => (
-          <li key={b.label} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 py-2.5">
-            <div className="min-w-0">
-              <div className="t-body font-bold text-ink">
-                <AreaText band={b.label} />
+      <ul className="card m-0 flex list-none flex-col gap-3 rounded-2xl px-4 py-3.5 max-md:px-3.5 max-md:py-3">
+        {bands.map((b) => {
+          const left = pct(b.minManwon, lo, hi);
+          const right = pct(b.maxManwon, lo, hi);
+          const dot = pct(b.latestManwon, lo, hi);
+          return (
+            <li key={b.label} className="flex flex-col gap-1">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="t-body font-bold text-ink">
+                  <AreaText band={b.label} />
+                </span>
+                <span className="t-body font-bold text-ink tabular-nums">
+                  <span className="t-caption font-medium text-text-3">최근 </span>
+                  {formatEokMan(b.latestManwon)}
+                </span>
+              </div>
+              <div
+                role="img"
+                aria-label={`최저 ${formatEokMan(b.minManwon)} · 최고 ${formatEokMan(b.maxManwon)} · 최근 ${formatEokMan(b.latestManwon)}`}
+                className="relative h-2 rounded-full bg-bg"
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-y-0 rounded-full bg-primary/35"
+                  style={{ left: `${left}%`, width: `${Math.max(2, right - left)}%` }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-ink"
+                  style={{ left: `${dot}%` }}
+                />
               </div>
               <div className="t-caption text-text-3 tabular-nums">
                 {b.count.toLocaleString("ko-KR")}건 · 평균 {avg(b.avgManwon)}
+                {b.minManwon !== b.maxManwon ? ` · ${short(b.minManwon)}~${short(b.maxManwon)}` : ""} · {shortYm(b.latestYm)}
               </div>
-            </div>
-            <div className="text-right">
-              <div className="t-body font-bold text-ink tabular-nums">{formatEokMan(b.latestManwon)}</div>
-              <div className="t-caption text-text-3 tabular-nums">최근 거래 · {ymLabel(b.latestYm)}</div>
-            </div>
-            {/* 구간 안 분포 — 최저~최고가 같으면(거래 1건 등) 반복 표기 생략 */}
-            {b.minManwon !== b.maxManwon && (
-              <div className="col-span-2 mt-0.5 t-caption text-text-3 tabular-nums">
-                최저 {formatEokMan(b.minManwon)} ~ 최고 {formatEokMan(b.maxManwon)}
-              </div>
-            )}
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
       {/* [1036 · 밀도] 두 줄 기준 설명 → 접힘(ⓘ 두 개는 접힘 안에 그대로) */}
       <Fineprint className="mt-1 px-1">

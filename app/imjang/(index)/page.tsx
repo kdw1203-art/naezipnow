@@ -8,7 +8,7 @@ import { seoAlternates } from "@/lib/seo/alternates";
 import { logger } from "@/lib/log";
 import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
 import { SectionTabs } from "@/app/components/nav/SectionTabs";
-import { GUIDE_TABS } from "@/lib/nav/section-tabs";
+import { HELP_TABS } from "@/app/town/hub-tabs";
 import { RegionMapPicker } from "@/app/components/region/RegionMapPicker";
 import { imjangMapMarkers } from "@/lib/region/region-switch";
 import { REGION_CATALOG } from "@/lib/region/catalog";
@@ -72,11 +72,15 @@ export default async function ImjangIndexPage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(crumbs) }} />
       {/* [1121 · 기능 통폐합] 가이드 묶음 탭 */}
-      <SectionTabs tabs={GUIDE_TABS} current="/imjang" label="가이드" className="mb-3" />
+      <SectionTabs tabs={HELP_TABS} current="/imjang" label="도움말" className="mb-3" />
 
       {/* [1015 · 규칙 B·D] 설명 문단("임장(臨場)은 … 남기세요") → 사실 한 줄. "시세" 낱말은 실거래만 있는 화면이라 쓰지 않는다 */}
       <p className="rise-in mb-4 t-sub text-text-2 max-md:mb-3">
-        {regions.length > 0 ? `지역 가이드 ${regions.length}곳 · ` : ""}현장 체크포인트 {IMJANG_CHECKPOINTS.length}가지 · 실거래 데이터가 정리된 지역만
+        {regions.length > 0 ? `지역 가이드 ${regions.length}곳 · ` : ""}현장 체크포인트 {IMJANG_CHECKPOINTS.length}가지 · 실거래 데이터가 정리된 지역만 ·{" "}
+        {/* [1215 · 8] 여정 ↔ 임장 가이드 — 여정(/journey) 4단계 "현장 확인"이 여기로 오고, 여기서 여정으로 돌아간다 */}
+        <Link href="/journey" prefetch={false} className="tap-line font-bold text-primary no-underline">
+          내 집 마련 여정 ›
+        </Link>
       </p>
 
       {/* 지역 목록 — 실데이터 있는 지역만, 거래 많은 순 */}

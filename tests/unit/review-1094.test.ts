@@ -34,7 +34,8 @@ test("검색 — 동 줄은 두 갈래(단지 보기 · 실거래 ›) · 주소
   assert.match(read("app/search/unified-suggest.ts"), /href\?: string \| null;/);
   const client = strip(read("app/search/search-client.tsx"));
   assert.match(client, /\{a\.href && \(\s*<Link\s+href=\{a\.href\}\s+className="inline-flex min-h-10 shrink-0 items-center self-center rounded-full border border-line px-3 t-sub font-bold text-ink no-underline hover:border-primary hover:text-primary"\s*>\s*실거래 ›\s*<\/Link>\s*\)\}/);
-  assert.match(client, /<span className="shrink-0 t-sub font-bold text-primary">단지 보기 ›<\/span>/);
+  /* [1215 · 44] 보조 링크는 회색 글자 + 꺾쇠 */
+  assert.match(client, /<span className="shrink-0 t-sub font-semibold text-text-2">단지 보기 ›<\/span>/);
   /* 범위 줄(ScopeBar) — 검색어가 동으로 해석되면 지역 줄이 숨고 범위 줄이 선다(운영 실측 "상계동") → 거기에도 "<동> 실거래 ›" */
   assert.match(server, /href: s\.kind === "dong" && s\.dong && s\.regions\.length === 1 \? dongPath\(s\.regions\[0\], s\.dong\) : null,/);
   assert.match(read("app/search/unified-suggest.ts"), /scope: \{ label: string; kind: string; q: string; lat: number \| null; lng: number \| null; href\?: string \| null \} \| null;/);
@@ -64,7 +65,9 @@ test("문구 — 공개 화면의 빈 상태 · 실패 안내는 사실 낱말(�
     ["app/town/groups/[id]/page.tsx", "모임 없음</div>", ["모임을 찾을 수 없어요</div>", "정원이 차서"]],
     ["app/town/groups/[id]/chat/page.tsx", "모임 없음</div>", ["모임을 찾을 수 없어요</div>"]],
     ["app/analysis/MapPickDrawer.tsx", "지도 불러오기 실패 · 아래 목록이나 검색으로 선택", ["지도를 불러오지 못했어요"]],
-    ["app/components/ui/EmptyState.tsx", 'title = "불러오기 실패 · 잠시 후 다시"', ["지금은 불러올 수 없어요"]],
+    /* [1215 · 16] 실패 한 모양 "불러오기 실패 · 다시" — 다시 단추가 없을 때만 "잠시 후 다시" 글자 */
+    ["app/components/ui/EmptyState.tsx", 'title = "불러오기 실패"', ["지금은 불러올 수 없어요"]],
+    ["app/components/ui/EmptyState.tsx", '<span className="text-text-3"> · 잠시 후 다시</span>', []],
   ];
   for (const [p, want, gone] of CASES) {
     const s = strip(read(p));

@@ -175,7 +175,8 @@ test("[1023] 피드 — 검색칸(40px · 지우기 ×) · 0건 문구 · 회차
   assert.ok(src.includes("/notes/compare?noteId=${encodeURIComponent(latest.id)}"), "묶음 머리 → 회차 비교(있는 화면)");
   assert.ok(src.includes('moreError ? "다시 시도" : "더 보기"'), "더 보기 실패 = 다시 시도");
   assert.ok(src.includes("onClick={() => void loadMine()}"), "내 노트 실패 카드 재시도");
-  assert.ok(src.includes('<NoteBadges n={n} onDark only="decision" />'), "격자 타일은 판단 배지 하나");
+  /* [1215] 격자 타일 · 목록 줄을 걷어 배지(NoteBadges)도 없다 — 카드는 사진 · 제목 · 점수([1213] 44) */
+  assert.ok(!src.includes("<NoteBadges"), "배지 줄 없음");
   assert.ok(!/text-\[\d+px\]/.test(src) && !/font-extrabold|font-black/.test(src));
 });
 

@@ -37,7 +37,7 @@ import {
 } from "@/lib/search/complex-preview";
 
 /* ============================================================
-   통합 검색 경험 — 단지·매물·임장노트·이야기·뉴스 통합 결과
+   통합 검색 경험 — 단지·지역·동네(이야기)·매물·임장노트·뉴스 통합 결과
    /api/search/unified?q= (대기 규칙은 lib/search/settle) · 그룹별 섹션 + 더 보기
    각 항목 → 상세(/complex·/listings·/notes·/town/story·/town/news)
    최근 검색 5개 localStorage · 빈/로딩 상태 처리
@@ -112,7 +112,7 @@ interface UnifiedResults {
 
 const EMPTY: UnifiedResults = { complexes: [], listings: [], notes: [], stories: [], news: [] };
 /** 전 그룹 실패 시 클라이언트가 적는 이름 — API 의 failed 라벨과 같은 말 */
-const ALL_GROUP_LABELS = ["단지", "매물", "임장노트", "이야기", "뉴스"];
+const ALL_GROUP_LABELS = ["단지", "동네", "매물", "임장노트", "뉴스"];
 
 /** 측정된 인기가 아님 — 전국 주요 권역 추천 검색어 (가짜 KPI 금지)
  *  [1026d] 지역 + 조건 예시 — 낱말만 쳐도 지역·조건으로 찾는다는 것을 칩 자체로 보여 준다(운영 DB 에서 결과가 나오는 조합) */
@@ -365,7 +365,8 @@ export function SearchClient() {
           news: json.news ?? [],
         });
         setSuggestions(Array.isArray(json.suggestions) ? json.suggestions : []);
-        setFailed(Array.isArray(json.failed) ? json.failed : []);
+        /* [1215 · 47] 응답의 묶음 이름 "이야기" → 화면 이름 "동네"(한 검색 · 같은 이름) */
+        setFailed(Array.isArray(json.failed) ? json.failed.map((f) => (f === "이야기" ? "동네" : f)) : []);
         /* [937 검색] 무결과 실측 — 커버리지 카드는 버튼을 눌러야 남지만,
            "찾았는데 없었다"는 사실 자체가 확장 우선순위 데이터다.
            [1008 · 리뷰 B] 단지가 '비슷한 이름'(오타 추정)뿐이면 그것도 무결과로 센다 — metadata.fuzzyOnly=true 로
@@ -492,6 +493,14 @@ export function SearchClient() {
       more: "/complex/browse",
       rows: results.complexes.map((c) => ({ id: c.id, title: c.name, complex: c })),
     },
+    /* [1215 · 47] 한 검색 — 단지 · 지역(위 줄) · 동네(이웃 이야기)가 한 화면에 이어서. 동네 묶음을 단지 바로 아래로 올리고
+       이름을 "동네"로(지도 검색 · 동네 검색이 따로 있던 것을 여기 하나로 모은다 — 다른 화면은 /search?q= 로 잇는다). */
+    {
+      key: "stories",
+      label: "동네",
+      more: "/town",
+      rows: results.stories.map((p) => ({ id: p.id, title: p.title, story: p })),
+    },
     {
       key: "listings",
       label: "매물",
@@ -507,12 +516,6 @@ export function SearchClient() {
         title: n.title,
         note: { cover: typeof n.cover === "string" && n.cover ? n.cover : null, seed: n.region || n.id },
       })),
-    },
-    {
-      key: "stories",
-      label: "이야기",
-      more: "/town",
-      rows: results.stories.map((p) => ({ id: p.id, title: p.title, story: p })),
     },
     {
       key: "news",
@@ -1016,7 +1019,7 @@ export function SearchClient() {
                     </span>
                     <span className="block truncate t-caption text-text-3">{areaDetail(a)}</span>
                   </span>
-                  <span className="shrink-0 t-sub font-bold text-primary">단지 보기 ›</span>
+                  <span className="shrink-0 t-sub font-semibold text-text-2">단지 보기 ›</span>
                 </button>
                 {a.href && (
                   <Link
@@ -1083,13 +1086,13 @@ export function SearchClient() {
                       <Link
                         href={`/map?q=${encodeURIComponent(q.trim())}`}
                         onClick={() => saveRecent(q)}
-                        className="tap-line inline-flex min-h-[24px] items-center t-sub font-bold text-primary"
+                        className="tap-line inline-flex min-h-[24px] items-center t-sub font-semibold text-text-2"
                       >
                         지도 ›
                       </Link>
                     )}
                     {/* [1030 · 2차] 폰 조작 검사: 43×20 → 세로 24px */}
-                    <Link href={g.more} className="inline-flex min-h-[24px] items-center t-sub font-bold text-primary">
+                    <Link href={g.more} className="inline-flex min-h-[24px] items-center t-sub font-semibold text-text-2">
                       더 보기 ›
                     </Link>
                   </div>

@@ -68,15 +68,16 @@ test("입주 물량 — 압축 행 왕복(toSupplyWire → fromSupplyWire) · �
 /* ── 남은 허브 셸 두 벌 → 레이아웃 한 벌 ────────────────────────────────── */
 
 test("허브 13곳 — 셸은 layout 한 벌 · page 는 안쪽만 · (index) 그룹으로 옮긴 곳은 옛 자리에 파일이 없다", () => {
+  /* [1215 · 42] 동네 카테고리 넷(청약 · 공매 · 입주 · 정비사업) · 월간 리포트 · 임장 가이드는 경로 줄 없이 제목만(경로 줄 = 바로 아래 제목과 같은 말) */
   const LAYOUTS: [string, RegExp, string[]][] = [
-    ["app/supply/layout.tsx", /<PageShell breadcrumb=\{townBreadcrumb\("\/supply"\)\} wide>/, ["app/supply/page.tsx"]],
-    ["app/auctions/layout.tsx", /<PageShell breadcrumb=\{townBreadcrumb\("\/auctions"\)\} wide>/, ["app/auctions/page.tsx"]],
-    ["app/redevelopment/(index)/layout.tsx", /<PageShell breadcrumb=\{townBreadcrumb\("\/redevelopment"\)\} wide>/, ["app/redevelopment/(index)/page.tsx"]],
-    ["app/apply/(index)/layout.tsx", /<PageShell breadcrumb=\{townBreadcrumb\("\/apply"\)\} wide>/, ["app/apply/(index)/page.tsx"]],
+    ["app/supply/layout.tsx", /return <PageShell wide>\{children\}<\/PageShell>;/, ["app/supply/page.tsx"]],
+    ["app/auctions/layout.tsx", /return <PageShell wide>\{children\}<\/PageShell>;/, ["app/auctions/page.tsx"]],
+    ["app/redevelopment/(index)/layout.tsx", /return <PageShell wide>\{children\}<\/PageShell>;/, ["app/redevelopment/(index)/page.tsx"]],
+    ["app/apply/(index)/layout.tsx", /return <PageShell wide>\{children\}<\/PageShell>;/, ["app/apply/(index)/page.tsx"]],
     ["app/dev-deals/(index)/layout.tsx", /<PageShell breadcrumb="동네이야기 › 개발물건 중개" wide>/, ["app/dev-deals/(index)/page.tsx"]],
-    ["app/reports/(index)/layout.tsx", /<PageShell breadcrumb="월간 실거래 리포트">/, ["app/reports/(index)/page.tsx"]],
+    ["app/reports/(index)/layout.tsx", /return <PageShell>\{children\}<\/PageShell>;/, ["app/reports/(index)/page.tsx"]],
     ["app/digest/(index)/layout.tsx", /<PageShell breadcrumb="뉴스룸 › 주간 다이제스트">/, ["app/digest/(index)/page.tsx"]],
-    ["app/imjang/(index)/layout.tsx", /<PageShell breadcrumb="홈 › 임장 가이드" title="임장 가이드">/, ["app/imjang/(index)/page.tsx"]],
+    ["app/imjang/(index)/layout.tsx", /<PageShell title="임장 가이드">/, ["app/imjang/(index)/page.tsx"]],
     ["app/search/layout.tsx", /<PageShell title="통합 검색" breadcrumb="검색">/, ["app/search/page.tsx"]],
     ["app/rent/[region]/layout.tsx", /return <PageShell wide>\{children\}<\/PageShell>;/, ["app/rent/[region]/page.tsx"]],
     ["app/listings/layout.tsx", /return <PageShell>\{children\}<\/PageShell>;/, ["app/listings/page.tsx", "app/listings/new/page.tsx", "app/listings/[id]/page.tsx", "app/listings/compare/page.tsx"]],

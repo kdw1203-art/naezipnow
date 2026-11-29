@@ -2,6 +2,7 @@ import { buildApplyCalendar } from "@/lib/applyhome/calendar";
 import { listRecentCompetition } from "@/lib/applyhome/store";
 import { houseTypeLabel } from "@/lib/applyhome/normalize";
 import { FooterNote } from "@/app/components/FooterNote";
+import { groupUpcoming } from "./apply-upcoming";
 
 /* ============================================================
    [994 · D4] 오늘의 청약 — 매일 적재된 저장소에서 서버가 그린다.
@@ -66,17 +67,24 @@ export async function ApplyDailyStrip() {
             {ok ? "7일 내 접수 시작·마감 공고 없음" : "청약 일정 불러오기 실패 · 잠시 후 다시"}
           </p>
         ) : (
-          <ul className="lq-panel flex flex-col" data-tone="sand">
-            {upcoming.map((u, i) => (
-              <li key={i} className="flex items-center gap-2 border-b py-1.5 last:border-b-0 t-sub">
-                <span className={`shrink-0 rounded px-1.5 py-px t-caption font-bold ${u.kind === "접수" ? "bg-primary-soft text-primary" : "bg-warning-soft text-warning"}`}>
-                  {mmdd(u.date)} {u.kind}
-                </span>
-                <span className="truncate font-bold text-ink">{u.it.houseName}</span>
-                <span className="shrink-0 text-text-3">{u.it.region}</span>
-              </li>
+          /* [1215 · 26] 행마다 "11.30 접수"가 되풀이됐다 → 날짜 · 구분 머리 한 번, 그 아래 단지 행 */
+          <div className="lq-panel flex flex-col" data-tone="sand">
+            {groupUpcoming(upcoming).map((g) => (
+              <section key={g.key} aria-label={`${mmdd(g.date)} ${g.kind}`} className="border-b py-1 last:border-b-0">
+                <h4 className={`py-0.5 t-caption font-bold ${g.kind === "접수" ? "text-primary" : "text-warning"}`}>
+                  {mmdd(g.date)} {g.kind}
+                </h4>
+                <ul className="flex flex-col">
+                  {g.items.map((it, i) => (
+                    <li key={i} className="flex items-center gap-2 py-1 t-sub">
+                      <span className="truncate font-bold text-ink">{it.houseName}</span>
+                      <span className="shrink-0 text-text-3">{it.region}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </div>
         )}
         {/* [1103] "날짜별 캘린더 ›"는 뺐다 — 머리글 오른쪽 "청약 캘린더" 단추(TownHero heroCta)와 같은 곳(/apply/calendar)이 한 화면에 두 번이었다 */}
       </div>

@@ -57,7 +57,8 @@ export function GuestGate({
           </Link>
           <Link
             href={`/signup?callbackUrl=${cb}`}
-            className="btn-soft rounded-xl px-5 py-2.5 t-body font-bold no-underline"
+            /* [1215 · 13] 채움 하나(로그인) + 테두리(회원가입) — 연파랑 면(btn-soft)도 파랑 면이라 둘로 읽혔다 */
+            className="btn-secondary rounded-xl px-5 py-2.5 t-body font-bold no-underline"
           >
             회원가입
           </Link>

@@ -5,5 +5,6 @@ import { PageShell } from "@/app/components/PageShell";
    loading.tsx 가 PageShell 을 통째로 그리면 React 가 큰 Suspense 경계(12.8KB 초과)를 "대체 조각 + 본문" 으로 내보내 ISR HTML 에 셸이
    두 벌(약 31KB) 실리고, 화면 안 이동 때 헤더가 한 번 더 그려졌다. (index) 그룹 안에만 — 월별 상세(/reports/[ym]) · 시즌은 제 셸 그대로. */
 export default function Layout({ children }: { children: ReactNode }) {
-  return <PageShell breadcrumb="월간 실거래 리포트">{children}</PageShell>;
+  /* [1215 · 42] 경로 줄 "월간 실거래 리포트"는 바로 아래 제목(월간 아파트 실거래 리포트)과 같은 말 — 제목 + 리포트 탭 줄(월간 · 주간)만 */
+  return <PageShell>{children}</PageShell>;
 }

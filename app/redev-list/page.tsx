@@ -1,5 +1,7 @@
 import Link from "@/app/components/IntentLink";
 import { PageShell } from "@/app/components/PageShell";
+import { SectionTabs } from "@/app/components/nav/SectionTabs";
+import { REDEV_TABS } from "@/app/town/hub-tabs";
 import { getServiceSupabase } from "@/lib/supabase/service";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { pageWindow } from "@/lib/community/board-query";
@@ -71,15 +73,15 @@ export default async function RedevListPage({ searchParams }: { searchParams: Pr
   return (
     <PageShell title="전국 정비구역 목록" breadcrumb="정비사업 › 전국 목록">
       <div className="mx-auto flex w-full max-w-[960px] flex-col gap-3">
+        {/* [1215 · 4] 정비사업 입구 하나 — 지도(/redevelopment) | 전국 목록(여기). 정비사업 화면과 같은 탭 줄 */}
+        <SectionTabs tabs={REDEV_TABS} current="/redev-list" label="정비사업" />
         <p className="m-0 px-1 t-sub text-text-2">
           재개발 · 재건축 · 주거환경개선 정비구역 ·{" "}
           <a href={NATIONAL_DATASET_URL} target="_blank" rel="noreferrer" className="tap-line font-bold text-primary">
             {NATIONAL_DATASET}
           </a>{" "}
-          · 서울은 대표 지번이 확인된 구역만 지도에 표시 ·{" "}
-          <Link href="/redevelopment" className="tap-line font-bold text-primary">
-            지도에서 보기 ›
-          </Link>
+          · 서울은 대표 지번이 확인된 구역만 지도에 표시
+          {/* [1215 · 4] "지도에서 보기 ›"는 위 탭 줄 "지도"와 같은 곳이라 뺐다 */}
         </p>
 
         <form action="/redev-list" method="get" role="search" className="card flex flex-wrap items-center gap-2 rounded-2xl p-3">

@@ -55,7 +55,7 @@ export function EmbedSnippet({
             href={previewHref}
             target="_blank"
             rel="noopener"
-            className="inline-block py-[5px] font-bold text-primary no-underline"
+            className="inline-block py-[5px] font-semibold text-text-2 no-underline"
           >
             위젯 미리보기 ›
           </Link>

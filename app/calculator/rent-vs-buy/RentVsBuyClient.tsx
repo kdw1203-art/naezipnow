@@ -27,7 +27,6 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { PageHead } from "@/app/components/PageHead";
-import { StepLine } from "@/app/components/StepLine";
 import { Icon } from "@/app/components/Icon";
 import { LoadingHint } from "@/app/components/ui/LoadingHint";
 import { ComplexPicker, type PickedComplex } from "@/app/analysis/ComplexPicker";
@@ -54,10 +53,6 @@ export type RateDefault = {
 };
 
 type Mode = "search" | "manual";
-const MODES: ReadonlyArray<{ value: Mode; label: string }> = [
-  { value: "search", label: "단지 검색" },
-  { value: "manual", label: "직접 입력" },
-];
 
 type Draft = {
   price: string;
@@ -124,7 +119,6 @@ function pctText(g: number): string {
 const CARD = "card rounded-2xl p-4 max-md:p-3.5";
 const INPUT_CLS =
   "h-10 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 pr-11 t-body font-semibold text-ink outline-none focus:border-primary";
-const CHIP_BASE = "press inline-flex min-h-[32px] items-center whitespace-nowrap rounded-full px-3 py-1 t-sub font-semibold no-underline";
 const CHIP_SM = "press inline-flex min-h-[24px] items-center whitespace-nowrap rounded-full px-2.5 t-caption font-semibold no-underline";
 const DETAILS_SUMMARY = "flex cursor-pointer list-none items-center justify-between gap-3 py-1.5 [&::-webkit-details-marker]:hidden";
 
@@ -422,17 +416,7 @@ export function RentVsBuyClient({ rateDefault }: { rateDefault: RateDefault }) {
       <div className="mt-3">
         <CalculatorNav current="/calculator/rent-vs-buy" />
       </div>
-      {/* [1025b] 절차 한 줄 — 입력 → 조건 → 결과 */}
-      <StepLine
-        className="mt-3"
-        current={ready ? 2 : price != null || jeonse != null ? 1 : 0}
-        steps={[
-          { label: "매매가·전세 입력", note: price != null && jeonse != null ? "완료" : undefined },
-          { label: "조건", note: `보유 ${years}년 · 상승률 ${pctText(growth)}` },
-          { label: "총비용 비교" },
-        ]}
-      />
-
+      {/* [1215 · 20] 절차 줄(1 매매가·전세 입력 › 2 조건 › 3 총비용 비교)은 걷었다 — 입력 · 조건 · 결과가 한 화면에 함께 있다 */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start lg:gap-5">
         {/* ── 입력 ── */}
         <div className="lg:sticky lg:top-[76px]">
@@ -441,22 +425,14 @@ export function RentVsBuyClient({ rateDefault }: { rateDefault: RateDefault }) {
               <h2 id="rb-inputs" className="m-0 t-section text-ink">
                 입력
               </h2>
-              <div role="group" aria-label="입력 방식" className="flex gap-1.5">
-                {MODES.map((m) => {
-                  const on = m.value === mode;
-                  return (
-                    <button
-                      key={m.value}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => setMode(m.value)}
-                      className={`${CHIP_BASE} ${on ? "chip-active" : "chip border border-line bg-surface text-text-1"}`}
-                    >
-                      {m.label}
-                    </button>
-                  );
-                })}
-              </div>
+              {/* [1215 · 21] 단지 검색이 기본 — "직접 입력"은 작은 글자 링크(단추 둘 토글 → 링크 하나) */}
+              <button
+                type="button"
+                onClick={() => setMode(mode === "search" ? "manual" : "search")}
+                className="tap-line t-sub font-bold text-primary"
+              >
+                {mode === "search" ? "직접 입력" : "단지 검색"}
+              </button>
             </div>
 
             {mode === "search" && (

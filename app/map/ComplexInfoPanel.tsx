@@ -342,8 +342,8 @@ function WatchlistToggle({
     promptSignup({
       action: PENDING_WATCH_ACTION,
       title: "관심 단지로 저장할까요?",
-      benefit:
-        "가입하면 이 단지의 국토부 실거래가가 새로 등록될 때 알림을 받고, 임장노트와 함께 모아볼 수 있어요.",
+      /* [1215 간결] 두 줄 문장 → 한 줄 낱말 */
+      benefit: "새 실거래 알림 · 임장노트와 함께 모아보기",
       callbackUrl: `/map?complexId=${encodeURIComponent(complexId)}`,
       /* [1052] 창을 닫으면(가입 거절) 마저 담기 기록도 버린다 */
       onDismiss: () => clearPendingWatch(),

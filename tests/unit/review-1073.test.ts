@@ -119,5 +119,6 @@ test("C6 넘침 — /creators 단계 설명은 접히고 · /auctions 날짜는 
   assert.match(c, /<StepStrip className="mb-8" label="등록 단계" steps=\{STEPS\} note=\{STEPS_NOTE\} \/>/);
   const a = read("app/auctions/AuctionsClient.tsx");
   /* [1190] 숫자 칸 → 한 줄 문장 — 날짜는 그 줄 안에서 접힌다 */
-  assert.match(a, /<p className="m-0 t-sub text-text-2 \[overflow-wrap:anywhere\]">/);
+  /* [1215 · 28] 한 줄 문장 → 숫자 낱말 줄(칸마다 span · 줄바꿈은 칸 단위 · 창 트리거가 같은 줄 끝) */
+  assert.match(a, /<div className="flex min-w-0 flex-wrap items-center gap-x-1\.5 t-sub text-text-2">/);
 });

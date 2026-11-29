@@ -1,6 +1,8 @@
 import { StepStrip } from "@/app/components/StepStrip";
 import Link from "@/app/components/IntentLink";
 import { PageShell } from "../components/PageShell";
+import { SectionTabs } from "@/app/components/nav/SectionTabs";
+import { PARTNER_TABS } from "@/app/town/hub-tabs";
 import { Icon } from "@/app/components/Icon";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { getBusinessInfo } from "@/lib/brand/business-info";
@@ -68,6 +70,8 @@ export default function CreatorsPage() {
   const { supportEmail } = getBusinessInfo();
   return (
     <PageShell breadcrumb="홈 › 크리에이터 입점">
+      {/* [1215 · 9] 제휴 묶음 탭(중개사 · 프로 · 크리에이터 · 개발자) */}
+      <SectionTabs tabs={PARTNER_TABS} current="/creators" label="제휴" className="mb-3" />
       {/* 히어로 — 수익 보장·전망 없이, 구조만 말한다 */}
       <div className="mb-7 max-w-[720px]">
         <h1 className="rise-in t-title text-ink">

@@ -51,7 +51,8 @@ test("지역 탭 — 여섯 화면이 같은 부품 · 같은 자리(머리 아�
   assert.match(tabs, /if \(tabs\.length < 2\) return null;/);
   assert.match(tabs, /hasTemperature: Boolean\(findTemperatureRegion\(info\.id\)\),/);
   const pages: [string, RegExp][] = [
-    ["app/region/[id]/page.tsx", /<RegionTabs id=\{id\} current="overview" txSlug=\{txBandRegion\?\.slug \?\? null\}/],
+    /* [1215] 여러 줄 꼴(탭 줄 오른쪽 벨 trailing 이 붙었다) */
+    ["app/region/[id]/page.tsx", /<RegionTabs\s+id=\{id\}\s+current="overview"\s+txSlug=\{txBandRegion\?\.slug \?\? null\}/],
     ["app/tx/[region]/page.tsx", /\{catalogId && <RegionTabs id=\{catalogId\} current="tx" txSlug=\{region\.slug\}/],
     ["app/rent/[region]/page.tsx", /<RegionTabs id=\{id\} current="rent"/],
     ["app/analysis/temperature/[region]/page.tsx", /<RegionTabs id=\{region\.id\} current="temperature"/],
@@ -69,7 +70,9 @@ test("지역 탭 — 여섯 화면이 같은 부품 · 같은 자리(머리 아�
   assert.ok(region.indexOf('id="ai-summary"') > region.indexOf('id="complexes"'), "요약 문단은 단지별 현황 뒤");
   assert.ok(region.indexOf('id="ai-summary"') < region.indexOf('<aside className="min-w-0">'), "본문 열 안");
   assert.doesNotMatch(region, /\{name\} 시장 흐름 요약/);
-  assert.match(region, /<KeywordAlertButton scope="news" query=\{name\} label=\{`\$\{name\} 새 소식`\} \/>/);
+  /* [1215 · 알림 = 탭 줄 벨] 탭 줄이 있으면 오른쪽 벨(같은 구독) · 탭 줄이 없는 지역만 예전 알약 단추 */
+  assert.match(region, /trailing=\{<RegionNewsBell query=\{name\} label=\{`\$\{name\} 새 소식`\} \/>\}/);
+  assert.match(region, /\{!bellInTabs && \(\s*<div[^>]*>\s*<KeywordAlertButton scope="news" query=\{name\} label=\{`\$\{name\} 새 소식`\} \/>/);
 });
 
 test("첫 화면 · 같은 사실 한 번 — 홈 순서 · 노트 목록 기본 · 지도 모달 없음 · 단지 요약 위치 · 레일 · 노트 상세 점수 카드", () => {
@@ -81,7 +84,9 @@ test("첫 화면 · 같은 사실 한 번 — 홈 순서 · 노트 목록 기본
   assert.doesNotMatch(feed, /njn-fab|<StoryRail|function StoryRail/);
   const map = strip(read("app/map/map-client.tsx"));
   assert.doesNotMatch(map, /CoachmarkTour|MAP_TOUR_STEPS/);
-  assert.match(map, /\{txType !== "rent" && showPriceOverlay \? MAP_PRICE_BASIS_SHORT : "범례"\} \{mobileLegendOpen \? "▾" : "▸"\}/);
+  /* [1215] 폰 범례 알약은 걷고 필터 패널 안 한 칸 — 금액 기준은 그 안 한 줄 */
+  assert.match(map, /data-testid="map-phone-legend"/);
+  assert.doesNotMatch(map, /mobileLegendOpen/);
   assert.match(map, /\{!infoComplex && <TabBar \/>\}/, "폰 아래 바 = 공통 탭바(단지 판 열린 동안은 숨김)");
   assert.match(map, /className="glass-strong absolute inset-x-0 z-40 mx-auto hidden w-fit max-w-\[calc\(100vw_-_24px\)\] items-center gap-0\.5 rounded-full p-1\.5 md:flex"/, "알약은 md+");
   assert.doesNotMatch(map, />\s*동네이야기\s*</, "알약 이름 = 헤더 메뉴(동네)");
@@ -108,7 +113,8 @@ test("빈 동네 칸 · 조작 다이어트 — 홈 0건 띠 · 후기 0건 · �
   /* [1111] 바로가기 칩 줄(글이 있을 때만)은 지도 고르기로 합쳤다 — 남은 것은 가장 많은 동네 한 줄(hottest 일 때만) */
   /* [1213 간결] 그 한 줄도 머리 숫자 줄(facts "가장 활발한 동네")과 같은 동네라 합쳤다 — 지도 앵커는 머리 줄에 */
   assert.doesNotMatch(hub, /\{hottest && \(\s*<p className="mb-3 px-1 t-caption text-text-3">/);
-  assert.match(hub, /가장 활발한 동네 <b className="text-brand-red">\{hottest\.name\} \{hottest\.count\}건 ›<\/b>/);
+  /* [1215] 색 강조는 ▲빨강 · ▼파랑만 — 동네 이름은 잉크 굵게 */
+  assert.match(hub, /가장 활발한 동네 <b className="text-ink">\{hottest\.name\} \{hottest\.count\}건 ›<\/b>/);
   assert.match(hub, /<a href="#town-index" className="no-underline">/);
   assert.doesNotMatch(hub, /data-reveal=""[^]*우리 동네 홈/);
   const news = strip(read("app/town/news/NewsListClient.tsx"));

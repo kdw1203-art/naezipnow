@@ -20,7 +20,15 @@ export function MobileActionBarLazy(props: ComponentProps<typeof Bar>) {
     addEventListener("scroll", arm, { once: true, passive: true });
     /* 해시로 들어온 경우(…#asking-check) 브라우저가 이미 스크롤해 둔 상태일 수 있다 */
     if (scrollY > 0) arm();
-    return () => removeEventListener("scroll", arm);
+    /* [1215 · 31] 첫 화면 = 최근 가격 · 등락 · 그래프 · 노트 쓰기 — 스크롤 전에도 한가할 때(첫 그림 뒤) 받는다.
+       청크는 여전히 따로(라우트 번들 밖) · 바는 fixed 라 첫 화면 배치가 밀리지 않는다 */
+    const idle = typeof requestIdleCallback === "function" ? requestIdleCallback(arm, { timeout: 2500 }) : null;
+    const timer = idle == null ? setTimeout(arm, 1500) : null;
+    return () => {
+      removeEventListener("scroll", arm);
+      if (idle != null) cancelIdleCallback(idle);
+      if (timer != null) clearTimeout(timer);
+    };
   }, []);
   return armed ? <MobileActionBar {...props} /> : null;
 }

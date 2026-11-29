@@ -241,10 +241,11 @@ export function JourneyBanner() {
           <Link
             key={r.href + r.label}
             href={r.href}
-            className="group chip border border-primary/30 bg-primary-soft px-2.5 py-1 t-sub font-bold text-primary no-underline transition-colors duration-150 hover:border-primary"
+            /* [1215 · 44·45] 추천 칩 = 공용 중립 칩(흰 면 · 1px 선 · 회색 꺾쇠) — 연파랑 채움 칩이 파랑 링크와 겹쳐 보였다 */
+            className="group chip border border-line bg-surface px-2.5 py-1 t-sub font-semibold text-text-1 no-underline transition-colors duration-150 hover:border-line-strong"
           >
             {r.label}
-            <span aria-hidden className="ml-0.5 inline-block transition-transform duration-150 group-hover:translate-x-0.5">
+            <span aria-hidden className="ml-0.5 inline-block text-text-3 transition-transform duration-150 group-hover:translate-x-0.5">
               ›
             </span>
           </Link>

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "@/app/components/IntentLink";
 import { cache } from "react";
 import { PageShell } from "@/app/components/PageShell";
+import { SectionTabs } from "@/app/components/nav/SectionTabs";
+import { REPORT_TABS } from "@/lib/nav/section-tabs";
 import {
   listDigestWeeks,
   ARCHIVE_WEEKS,
@@ -66,6 +68,8 @@ export default async function DigestArchivePage() {
     <PageShell breadcrumb="주간 다이제스트 › 아카이브">
       <div className="mx-auto max-w-[760px]">
         <h1 className="rise-in t-title text-ink">주간 다이제스트 아카이브</h1>
+        {/* [1215 · 3] 리포트 묶음 탭(월간 · 주간) — 아카이브도 같은 줄(주간 칸) */}
+        <SectionTabs tabs={REPORT_TABS} current="/digest" label="실거래 리포트" className="mt-2" />
         <p className="rise-in-1 mt-2 t-body text-text-2">
           <Link href="/digest" className="inline-block py-[5px] font-bold text-primary underline">
             이번 주 다이제스트

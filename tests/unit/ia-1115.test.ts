@@ -142,16 +142,17 @@ test("[1121] 기능 통폐합 1 · 3단계 — 묶음 탭(비교 · 리포트 ·
   /* [1211] 단지 짝 비교 화면을 지워 "단지" 탭은 후보 단지 비교로 */
   assert.deepEqual(COMPARE_TABS.map((t) => t.href), ["/analysis/compare", "/notes/compare", "/listings/compare"]);
   assert.deepEqual(REPORT_TABS.map((t) => t.href), ["/reports", "/digest"]);
-  assert.deepEqual(GUIDE_TABS.map((t) => t.label), ["전체", "임장", "계약", "규제", "데이터"]);
+  assert.deepEqual(GUIDE_TABS.map((t) => t.label), ["전체", "임장", "계약", "규제", "데이터", "용어"]); /* [1215] 도움말 한 줄에 용어 */
+  /* [1215 · 6] 도움말 묶음 = 가이드 다섯 + 용어사전(app/town/hub-tabs HELP_TABS) — 내 범위 화면(가이드 · 임장 · 용어)은 HELP_TABS */
   const uses: Array<[string, string]> = [
     ["app/notes/compare/page.tsx", 'tabs={COMPARE_TABS} current="/notes/compare"'],
     ["app/listings/compare/page.tsx", 'tabs={COMPARE_TABS} current="/listings/compare"'],
     ["app/reports/(index)/page.tsx", 'tabs={REPORT_TABS} current="/reports"'],
     ["app/digest/(index)/page.tsx", 'tabs={REPORT_TABS} current="/digest"'],
-    ["app/guides/page.tsx", 'tabs={GUIDE_TABS} current="/guides"'],
-    ["app/imjang/(index)/page.tsx", 'tabs={GUIDE_TABS} current="/imjang"'],
-    ["app/guides/contract/page.tsx", 'tabs={GUIDE_TABS} current="/guides/contract"'],
-    ["app/guides/regulations/page.tsx", 'tabs={GUIDE_TABS} current="/guides/regulations"'],
+    ["app/guides/page.tsx", 'tabs={HELP_TABS} current="/guides"'],
+    ["app/imjang/(index)/page.tsx", 'tabs={HELP_TABS} current="/imjang"'],
+    ["app/guides/contract/page.tsx", 'tabs={HELP_TABS} current="/guides/contract"'],
+    ["app/guides/regulations/page.tsx", 'tabs={HELP_TABS} current="/guides/regulations"'],
     ["app/methodology/page.tsx", 'tabs={GUIDE_TABS} current="/methodology"'],
     ["app/data-sources/page.tsx", 'tabs={GUIDE_TABS} current="/methodology"'],
   ];
@@ -352,7 +353,7 @@ test("[1128] 출처 표기 한 꼴 · 노트 타일 방문일 · 매물 0건의 
     const s2 = strip(read(f)).replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
     assert.doesNotMatch(s2, /출처: /, `${f}: 출처 표기는 「출처 · 」 한 꼴`);
   }
-  assert.match(read("app/notes/notes-feed-client.tsx"), /\.slice\(8, 10\)\)\} 방문/);
+  /* [1215] 노트 격자 타일(방문일 자리)은 보기 전환과 함께 걷었다 — 방문일은 노트 상세에 */
   const l = read("app/listings/ListingsListClient.tsx");
   assert.match(l, /aria-label="다른 곳에서 찾기"/);
   for (const h of ['href="/map"', 'href="/auctions"', 'href="/apply"']) assert.ok(l.includes(h), h);
@@ -1430,9 +1431,8 @@ test("[1181] SMTP 연결 실패 → 짝 포트로 한 번 더", async () => {
 
 test("[1182] 피드 기본 · 한 줄 목록 · 지도 서랍 · 추천 기능 · 정비사업 통폐합", () => {
   const feed = readFileSync("app/notes/notes-feed-client.tsx", "utf8");
-  assert.match(feed, /useState<ViewMode>\("feed"\)/);
-  assert.match(feed, /useState<DeskView>\("feed"\)/);
-  assert.match(feed, /nz_notes_desk_view_v2/);
+  /* [1215] 피드 기본 → 피드 하나(보기 전환 · 기억 열쇠 걷음) */
+  assert.doesNotMatch(feed, /useState<ViewMode>|useState<DeskView>|nz_notes_desk_view_v2/);
   assert.doesNotMatch(feed, /<table className="w-full table-fixed/);
   const drawer = readFileSync("app/analysis/MapPickDrawer.tsx", "utf8");
   assert.match(drawer, /\{mapDown && view\.mode === "points"/);
@@ -1545,7 +1545,8 @@ test("[1190] 동네이야기 공매 · 입주 물량 — 요약은 한 줄 + 창
     assert.match(src, /<PopupSheet/);
     assert.doesNotMatch(src, /sm:grid-cols-[34]">\s*\{/);
   }
-  assert.match(a, /trigger="용도별 요약 · 출처 ›"/);
+  /* [1215 · 28] 숫자 한 줄 + 창 — 창 이름(트리거)은 "요약 ›" 한 낱말 */
+  assert.match(a, /trigger="요약 ›"/);
   assert.match(s, /trigger="연도별 입주 세대수 · 출처 ›"/);
   assert.ok(a.includes("한국자산관리공사") && s.includes("청약홈"), "출처 문장은 창 안에 그대로");
   assert.doesNotMatch(s, /btn-primary/);

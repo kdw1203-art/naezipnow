@@ -29,6 +29,8 @@ import {
 } from "@/lib/newui/compare-tray";
 import { hasSession } from "@/lib/client/has-session";
 import { PageHead } from "@/app/components/PageHead";
+import { SectionTabs } from "@/app/components/nav/SectionTabs";
+import { COMPARE_TABS } from "@/lib/nav/section-tabs";
 import { Icon } from "@/app/components/Icon";
 import { MobilePrimaryBar } from "@/app/components/MobilePrimaryBar";
 import { SkBlock } from "@/app/components/ui/Skeleton";
@@ -302,6 +304,8 @@ export default function ComparePage() {
       <ShellBreadcrumb>분석 › 단지 비교</ShellBreadcrumb>
       <div className="nz-dot-blue mx-auto w-full max-w-[1200px]">
         <PageHead icon="scale" title="후보 단지 비교" sub={`국토교통부 실거래 · 최대 ${COMPARE_TRAY_MAX}곳`} />
+        {/* [1215 · 2] "비교" 입구 하나 — 단지 · 노트 · 매물 비교와 결정 카드가 같은 탭 줄을 둔다(주소는 그대로) */}
+        <SectionTabs tabs={COMPARE_TABS} current="/analysis/compare" label="비교" className="mt-2" />
 
         {/* [1026b] 절차 한 줄 — 화면당 한 번 */}
         {/* [1112 · 중복 제거] 절차 칩 줄은 뺐다 — 결론 카드가 같은 말을 한 줄로 */}

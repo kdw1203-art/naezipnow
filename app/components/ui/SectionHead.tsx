@@ -1,4 +1,5 @@
 import Link from "@/app/components/IntentLink";
+import { Icon } from "@/app/components/Icon";
 
 /**
  * [1000] 섹션 머리 — 제목(h2 기본) + 선택 부제 + 오른쪽 "전체 보기" 링크.
@@ -35,11 +36,13 @@ export function SectionHead({
         {sub && <span className="t-sub text-text-3">{sub}</span>}
       </div>
       {href && (
+        /* [1215 · 44] 보조 링크 = 회색 글자 + 꺾쇠 아이콘(파랑은 화면의 주 단추 하나에게) */
         <Link
           href={href}
-          className="inline-block shrink-0 py-[5px] t-sub font-semibold text-primary no-underline"
+          className="more-link inline-flex shrink-0 items-center gap-0.5 py-[5px] t-sub font-semibold text-text-2 no-underline hover:text-text-1"
         >
-          {hrefLabel ?? "전체 보기"} ›
+          {hrefLabel ?? "전체 보기"}
+          <Icon name="chevron-right" size={16} />
         </Link>
       )}
     </div>

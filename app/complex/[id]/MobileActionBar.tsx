@@ -5,7 +5,7 @@ import Link from "@/app/components/IntentLink";
 import { Icon } from "@/app/components/Icon";
 import { WatchlistButton } from "./hub-client";
 
-/* [967 · 17] 모바일 하단 액션 바 — 관심 등록 · 노트 쓰기 · 전문가 상담.
+/* [967 · 17] 모바일 하단 액션 바 — 관심 등록 · 노트 쓰기 · 호가 점검 · AI 분석([1215 · 8] 아이콘 단추 + 채움 하나 한 줄).
    긴 단지 페이지의 중간에서도 다음 행동이 손에 닿게 한다. 세 행동 모두 페이지에
    이미 있는 것과 같은 컴포넌트·주소다(동작이 두 갈래가 아니다).
 
@@ -84,9 +84,12 @@ export function MobileActionBar({
 
   if (ctaInView || modalOpen) return null;
 
-  /* [1009 · C] 눌림 피드백(.press — scale .985, 모션 최소화면 꺼짐) — 누를 수 있는 칸마다 */
-  const item =
-    "press flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 t-caption font-bold text-text-1 no-underline";
+  /* [1215 · 8] 소유자 "하단 바가 두 겹(탭바 위에 또 바)" — 네 칸 유리판(아이콘+글 칸 넷 = 탭바와 같은 꼴)을 걷고
+     한 줄로: 둥근 아이콘 단추 둘~셋(관심 · 호가 점검 · AI 분석 — 이름은 aria-label · title) + 채움 하나(노트 쓰기).
+     판이 없으니 탭바 위에 떠 있는 단추 줄로 읽힌다. 채움 파랑은 이 화면에서 하나 — 아래 CTA(같은 노트 쓰기)가 보이면 바는 숨는다.
+     [1009 · C] 눌림 피드백(.press — scale .985, 모션 최소화면 꺼짐) — 누를 수 있는 칸마다 */
+  const icon =
+    "press glass inline-flex size-12 shrink-0 items-center justify-center rounded-full text-text-1 no-underline shadow-[var(--shadow-md)]";
 
   return (
     <div
@@ -95,27 +98,23 @@ export function MobileActionBar({
       aria-label="단지 빠른 행동"
       className="complex-actionbar fixed inset-x-0 z-30 flex justify-center px-3 md:hidden"
     >
-      {/* [1012 · 규칙 2] 32px 임의 그림자 → --shadow-md(알파 10%) — .glass 가 1px --line 선을 이미 그린다 */}
-      <div
-        className={`glass grid w-full max-w-[560px] gap-1 rounded-2xl p-1.5 shadow-[var(--shadow-md)] ${
-          askingHref ? "grid-cols-4" : "grid-cols-3"
-        }`}
-      >
+      <div className="flex w-full max-w-[560px] items-center gap-2">
         <WatchlistButton complexId={complexId} complexName={complexName} variant="bar" />
-        <Link href={noteHref} className={item}>
-          <Icon name="notebook-pen" size={18} />
-          노트 쓰기
-        </Link>
         {/* [1008 · Q] 긴 페이지 중간에서도 결정 도구 하나 — 섹션으로 스크롤하며 펼친다(해시 링크, JS 없음) */}
         {askingHref && (
-          <a href={askingHref} className={item}>
-            <Icon name="scale" size={18} />
-            호가 점검
+          <a href={askingHref} className={icon} aria-label="호가 점검" title="호가 점검">
+            <Icon name="scale" size={20} />
           </a>
         )}
-        <Link href={analysisHref} className={item}>
-          <Icon name="sparkles" size={18} />
-          AI 분석
+        <Link href={analysisHref} className={icon} aria-label="AI 분석" title="AI 분석">
+          <Icon name="sparkles" size={20} />
+        </Link>
+        <Link
+          href={noteHref}
+          className="btn-primary press inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-4 t-body font-bold no-underline shadow-[var(--shadow-md)]"
+        >
+          <Icon name="notebook-pen" size={18} />
+          노트 쓰기
         </Link>
       </div>
     </div>

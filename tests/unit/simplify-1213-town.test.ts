@@ -66,7 +66,8 @@ test("동네 허브 — 가장 활발한 동네는 머리 숫자 줄 한 번(아
   const hub = strip(read("app/town/page.tsx"));
   assert.equal((hub.match(/hottest\.name/g) ?? []).length, 1, "같은 동네 이름 한 번");
   assert.doesNotMatch(hub, /최근 글이 가장 많은 동네/);
-  assert.match(hub, /<a href="#town-index" className="no-underline">\s*지도에서 고르기 ›/);
+  /* [1215 · 23] 지도가 검색칸 하나로 바뀌어 앵커 이름도 "동네 고르기" */
+  assert.match(hub, /<a href="#town-index" className="no-underline">\s*동네 고르기 ›/);
 });
 
 test("48 · 공매 폰 목록 — 한 줄(D-day · 이름 · 마감일 · 지역 | 최저가 · % 칩) · 감정가는 이름표 · PC 표에", () => {

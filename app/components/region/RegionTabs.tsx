@@ -17,6 +17,7 @@ export async function RegionTabs({
   id,
   current,
   txSlug,
+  trailing,
   className = "",
 }: {
   /** 지역 카탈로그 id */
@@ -25,6 +26,8 @@ export async function RegionTabs({
   current: RegionTabKey;
   /** 실거래 구간 슬러그를 화면이 이미 알면 넘긴다(모르면 undefined — 여기서 찾는다 · null 이면 그 탭 없음) */
   txSlug?: string | null;
+  /** [1215] 탭 줄 오른쪽("바꾸기" 앞) 작은 단추 — 개요 화면의 새 소식 알림 벨(RegionNewsBell) */
+  trailing?: React.ReactNode;
   className?: string;
 }) {
   const info = findCatalogRegionById(id);
@@ -54,7 +57,7 @@ export async function RegionTabs({
   const switchMarkers = regionSwitchMarkers(REGION_CATALOG, current, (rid) => Boolean(findTemperatureRegion(rid)));
   return (
     <div className={className}>
-      <RegionSwitcher markers={switchMarkers} currentName={info.name} defaultSido={info.city ?? "서울"}>
+      <RegionSwitcher markers={switchMarkers} currentName={info.name} defaultSido={info.city ?? "서울"} trailing={trailing}>
         <nav aria-label={`${info.name} 지역 화면`} className="region-tabs news-tabs min-w-0 flex-1">
           {primary.map((t) =>
             t.key === current ? (

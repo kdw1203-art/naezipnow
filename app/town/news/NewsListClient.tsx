@@ -17,6 +17,7 @@ import Link from "@/app/components/IntentLink";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { groupNewsRowsByDay } from "@/lib/town/news-day";
 import { Icon } from "@/app/components/Icon";
+import { FooterNote } from "@/app/components/FooterNote";
 import { CoverImage } from "@/app/components/CoverImage";
 import { findNewsRegionChip, type NewsRegionChip } from "@/lib/town/news-regions";
 import { newsThumbPath } from "@/lib/news/thumb";
@@ -54,16 +55,18 @@ function NewsRowView({ row, lead = false }: { row: NewsRow; lead?: boolean }) {
       <Icon name="newspaper" size={18} />
     </span>
   );
+  /* [1215 · 31] 소유자 "중복은 하나로" — 행마다 서던 원문 링크 아이콘(40px)을 뺐다. **행 전체가 기사 화면 링크**(제목 링크를 행 크기로 펼침 · after:inset-0).
+     원문은 기사 화면의 원문 단추 하나. 세 번째 칸은 시각 · 지역 · 관련(빈 칸이 남지 않게 아이콘 자리를 그대로 쓴다) */
   return (
-    <article className={`news-row news-row--thumb ${lead ? "news-row--lead" : ""}`}>
-      <Link href={`/town/news/${row.id}`} className="news-row__thumb block bg-divider" tabIndex={-1} aria-hidden="true">
+    <article className={`news-row news-row--thumb relative ${lead ? "news-row--lead" : ""}`}>
+      <span className="news-row__thumb block bg-divider" aria-hidden="true">
         {thumb ? (
           /* [1079] 원본(매체 og:image · 최대 3.3MB)이 아니라 글 id 로 받는 176×132 webp(/api/town/news/thumb) —
              폰 한 번에 8.5MB 받던 목록이 수백 KB 로. 원본 주소가 없는 글은 종전처럼 요청하지 않는다(row.image 조건). */
           <CoverImage
             src={newsThumbPath(row.id)}
             /* [1066 · 이미지 설명] 운영 실측 2026-10-13: /town/news 의 <img> 40장 전부 alt="" 였다 —
-               이미지 검색에 한 장도 잡히지 않는다. 이 썸네일 링크는 aria-hidden 장식(제목 링크가 옆에 있다)이라
+               이미지 검색에 한 장도 잡히지 않는다. 이 썸네일 칸은 aria-hidden 장식(제목 링크가 같은 행에 있다)이라
                읽기 보조기기에는 영향이 없고, 크롤러만 이 문장을 읽는다. 기사 제목 그대로 — 없는 말을 붙이지 않는다. */
             alt={row.title}
             imgClassName="absolute inset-0 h-full w-full object-cover"
@@ -73,48 +76,32 @@ function NewsRowView({ row, lead = false }: { row: NewsRow; lead?: boolean }) {
         ) : (
           thumbFallback
         )}
-      </Link>
+      </span>
       {/* [1213 간결] 소유자 2026-11-29 "1줄 이상은 1줄로" — 메타 줄 · 제목 · 요약 세 줄을 한 줄로: 제목 · 시각 · 지역.
-          요약은 기사 화면에, 분류는 위 탭이, 매체는 PC 한 칩 + 제목 링크 title · 원문 단추 이름(호스트)이 든다 */}
-      <div className="flex min-w-0 items-center gap-2 self-center">
-        <Link
-          href={`/town/news/${row.id}`}
-          className="news-row__title min-w-0 flex-1 no-underline"
-          title={[row.category, row.source].filter(Boolean).join(" · ") || undefined}
-        >
-          {/* [1075] 제목은 한 줄(넘치면 말줄임) — 두 줄 제목이 목록의 결을 끊었다. 전문은 기사 화면에.
-              [1097] 폰도 한 줄 그대로 — 1012 폰 배율 규칙("최대한 한 줄로" · html[data-mscale] 이 line-clamp-2/3 을 1로)이 소유자 지시라 두 줄로 풀지 않는다 */}
-          <span className={lead ? "line-clamp-3" : "line-clamp-1"}>{row.title}</span>
-        </Link>
-        <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap t-caption tabular-nums text-text-3">
-          {row.source && <span className="font-bold text-text-2 max-md:hidden">{row.source}</span>}
-          <time dateTime={row.publishedAt}>{row.timeLabel}</time>
-          {row.city && <span>· {row.city}</span>}
-          {row.related.length > 0 && (
-            <Link
-              href={`/town/news/${row.id}#related`}
-              className="news-tag no-underline"
-              aria-label={`관련 보도 ${row.related.length}건`}
-            >
-              관련 {row.related.length}
-            </Link>
-          )}
-        </span>
-      </div>
-      {row.sourceUrl ? (
-        <a
-          href={row.sourceUrl}
-          target="_blank"
-          rel="noopener nofollow"
-          className="news-ext"
-          aria-label={`원문 보기${row.host ? ` — ${row.host}` : ""}`}
-          title={row.host ? `원문 · ${row.host}` : "원문 보기"}
-        >
-          <Icon name="link" size={15} />
-        </a>
-      ) : (
-        <span aria-hidden="true" />
-      )}
+          요약은 기사 화면에, 분류는 위 탭이, 매체는 PC 한 칩 + 제목 링크 title 이 든다 */}
+      <Link
+        href={`/town/news/${row.id}`}
+        className="news-row__title min-w-0 self-center no-underline after:absolute after:inset-0"
+        title={[row.category, row.source].filter(Boolean).join(" · ") || undefined}
+      >
+        {/* [1075] 제목은 한 줄(넘치면 말줄임) — 두 줄 제목이 목록의 결을 끊었다. 전문은 기사 화면에.
+            [1097] 폰도 한 줄 그대로 — 1012 폰 배율 규칙("최대한 한 줄로" · html[data-mscale] 이 line-clamp-2/3 을 1로)이 소유자 지시라 두 줄로 풀지 않는다 */}
+        <span className={lead ? "line-clamp-3" : "line-clamp-1"}>{row.title}</span>
+      </Link>
+      <span className="flex shrink-0 items-center gap-1.5 self-center whitespace-nowrap t-caption tabular-nums text-text-3">
+        {row.source && <span className="font-bold text-text-2 max-md:hidden">{row.source}</span>}
+        <time dateTime={row.publishedAt}>{row.timeLabel}</time>
+        {row.city && <span>· {row.city}</span>}
+        {row.related.length > 0 && (
+          <Link
+            href={`/town/news/${row.id}#related`}
+            className="news-tag relative z-10 no-underline"
+            aria-label={`관련 보도 ${row.related.length}건`}
+          >
+            관련 {row.related.length}
+          </Link>
+        )}
+      </span>
     </article>
   );
 }
@@ -230,6 +217,10 @@ export function NewsListClient({
               <span className="t-num">{c.count}</span>
             </button>
           ))}
+          {/* [1215 · 29] 머리 오른쪽 큰 단추 "주간 다이제스트" → 이 탭 줄 끝 한 칸(다른 화면으로 가는 링크 · 리포트 묶음 /digest) */}
+          <Link href="/digest" prefetch={false}>
+            주간 다이제스트
+          </Link>
         </div>
       )}
 
@@ -313,10 +304,12 @@ export function NewsListClient({
       <p className="mb-1 t-sub text-text-3" role="status">
         {/* 여기서 세는 건 같은 사건을 묶은 뒤의 수다 — 머리의 "최근 n건"(기사 수)과 다른 수라
             "같은 사건은 한 건으로 묶음"을 함께 적는다. [1028 · 제안 8] 단위 "행"(내부 말) → "건" */}
+        {/* [1215 · 30] 숫자만 — "같은 사건은 한 건으로 묶음"은 푸터(이 화면의 기준)로 */}
         {anyFilter
-          ? `지금까지 받은 ${allRows.length.toLocaleString("ko-KR")}건 중 이 조건 ${list.length.toLocaleString("ko-KR")}건`
-          : `${allRows.length.toLocaleString("ko-KR")} / ${total.toLocaleString("ko-KR")}건 · 같은 사건은 한 건으로 묶음`}
+          ? `${list.length.toLocaleString("ko-KR")} / ${allRows.length.toLocaleString("ko-KR")}건`
+          : `${allRows.length.toLocaleString("ko-KR")} / ${total.toLocaleString("ko-KR")}건`}
       </p>
+      <FooterNote label="건수">같은 사건 기사는 한 건으로 묶어 셈 · 조건을 고르면 받은 목록 안에서</FooterNote>
 
       {/* 행 목록 — [1075] 첫 행 톱기사(제목 t-title · 두 줄 접힘)를 걷었다. 소유자(2026-10-18): "이것도 두 줄이고 뉴스 이외의 요소가 복잡".
           모든 행이 같은 꼴(제목 한 줄 굵게 · 요약 한 줄) — 네이버 뉴스 목록처럼 훑는다 */}

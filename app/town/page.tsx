@@ -15,7 +15,7 @@ import { groupRegionsByCity } from "@/lib/town/region-groups";
 import { REGION_CATALOG } from "@/lib/region/catalog";
 import { townMapMarkers } from "@/lib/town/town-map";
 import type { RegionMapMarker } from "@/lib/region/region-map";
-import { RegionMapPicker } from "@/app/components/region/RegionMapPicker";
+import { TownHomeSearch } from "./TownHomeSearch";
 
 /* [1069 · 검색어] 운영 실측 2026-10-15 — 허브 제목이 전부 우리끼리 쓰는 이름이라 검색에 걸릴 말이 없었다
    (홈은 1066 에서 고쳤다). "동네이야기"는 사람이 치는 말이 아니다. 설명도 25자뿐이라 발췌가 비었다.
@@ -52,28 +52,20 @@ export const revalidate = 86_400;
    소유자 2026-11-08(이 화면 캡처): "지도를 통해 호갱노노 · 재개발닷컴처럼 디자인을 변경해줘 너무 나열식이야" · "항목이 5개를 넘으면 필터식".
    시/도별로 펼치던 107개 칩 벽 대신 실지도(RegionMapPicker) 위 말풍선 — 값은 이 피드의 이웃 글 수(0건이면 이름만) · 시/도 칩이 화면 범위 ·
    검색칸이 필터. 107개 링크는 크롤 경로(970 · C-17 "고아 페이지" 방지)로 닫힌 <details> 하나에 그대로 남긴다 — 눈에는 한 줄, HTML 에는 전부. */
-function TownIndex({ first = false, markers }: { first?: boolean; markers: RegionMapMarker[] }) {
+function TownIndex({ markers }: { markers: RegionMapMarker[] }) {
   const groups = groupRegionsByCity();
   const total = groups.reduce((n, g) => n + g.items.length, 0);
-  const withPosts = markers.filter((m) => m.value).length;
   return (
-    /* [1101] 맨 앞에 설 때(이웃 글 0건)는 위 카테고리 줄과 같은 간격 — 바로가기 칩 줄이 빠진 자리가 32px 빈 띠로 남지 않게 */
-    <section id="town-index" className={`${first ? "mt-0" : "mt-8"} scroll-mt-24`} aria-labelledby="town-index-title">
+    /* [1215 · 22] 동네 홈 고르기는 늘 피드 아래(글이 0건이어도) — 카테고리 줄 바로 아래는 이웃 글 */
+    <section id="town-index" className="mt-8 scroll-mt-24 max-md:mt-6" aria-labelledby="town-index-title">
       <div className="mb-2 flex items-baseline justify-between px-1">
         <h2 id="town-index-title" className="t-section text-ink">
           동네 홈 고르기
         </h2>
-        <span className="t-caption text-text-3">
-          {total}곳{withPosts > 0 ? ` · 최근 글 있는 동네 ${withPosts}곳` : ""}
-        </span>
+        <span className="t-caption text-text-3">{total}곳</span>
       </div>
-      <RegionMapPicker
-        markers={markers}
-        label="동네 홈 고르기 지도"
-        valueLabel={withPosts > 0 ? "말풍선 = 이 피드의 최근 이웃 글 수" : null}
-        defaultSido="서울"
-        searchPlaceholder="동네 이름(시 · 구)"
-      />
+      {/* [1215 · 23 · 24] 시·도 칩 + 검색칸 + 지도(실패 문구 · 구 격자) → 검색칸 하나(제안 8곳). 지도를 받지 않아 실패 문구도 없다 */}
+      <TownHomeSearch markers={markers} />
       {/* 크롤 경로 — 107곳 링크 전부(닫힘). 시/도 묶음 순서 · 글자는 예전 인덱스 그대로 */}
       <details className="group mt-2 px-1">
         <summary className="flex cursor-pointer list-none items-center gap-2 py-1.5 t-caption font-bold text-text-3">
@@ -142,8 +134,9 @@ export default async function TownPage() {
         actions={
           <>
             {/* [1209] 게시판 · 글 검색을 쓰기 단추 옆으로(따로 한 줄이던 것) · 폰도 제목과 같은 줄(작은 단추) */}
-            <Link href="/board" className="tap-line t-sub font-bold text-primary no-underline">
-              글 검색
+            {/* [1215 · 5] 질문 입구 하나 — 글 검색(게시판) · 토론 · 단지 Q&A 는 그 화면의 탭 줄(app/town/hub-tabs ASK_TABS) */}
+            <Link href="/board" aria-label="질문 — 글 검색 · 토론 · 단지 Q&A" className="tap-line t-sub font-bold text-primary no-underline">
+              질문
             </Link>
             <Link href="/town/write" className="btn-primary btn-md rounded-xl no-underline">
               이야기 쓰기
@@ -171,12 +164,13 @@ export default async function TownPage() {
               </span>
               {hottest && (
                 <Link href={`/town/${hottest.id}`} className="no-underline">
-                  가장 활발한 동네 <b className="text-brand-red">{hottest.name} {hottest.count}건 ›</b>
+                  가장 활발한 동네 <b className="text-ink">{hottest.name} {hottest.count}건 ›</b>
                 </Link>
               )}
               {/* [1213 간결] 머리 아래 따로 있던 "최근 글이 가장 많은 동네 … · 지도에서 고르기 ›" 줄을 이 줄로 합쳤다(같은 동네가 두 번) */}
+              {/* [1215 · 23] 지도가 없어졌다 — 같은 앵커, 이름만 "동네 고르기" */}
               <a href="#town-index" className="no-underline">
-                지도에서 고르기 ›
+                동네 고르기 ›
               </a>
             </>
           ) : undefined
@@ -206,8 +200,8 @@ export default async function TownPage() {
           → 0건일 때는 인덱스가 먼저, 빈 피드는 그 아래(order). 글이 생기면 예전 순서 그대로. */}
       {/* [1143] 오래된 글 찾기 — 쪽 번호로 넘기고 제목 · 내용 · 키워드로 찾는 게시판 */}
       {/* [1209] "게시판 · 글 검색 ›" 줄은 머리(PageHead 오른쪽 "글 검색")로 옮겼다 */}
-      <div className="flex flex-col">
-      <div className={!loadFailed && firstPage.length === 0 ? "order-2" : ""}>
+      {/* [1215 · 22] 소유자 "기능은 2번 안에" — 이웃 글은 카테고리 줄 바로 아래(0건이어도 빈 피드 한 줄이 먼저) · 동네 홈 고르기는 그 아래.
+          예전(1078)에는 0건일 때 고르기(지도 600px)를 앞에 세워 피드가 한 화면 아래로 밀렸다 — 고르기는 머리 숫자 줄 "동네 고르기 ›" 한 번으로 닿는다 */}
       <TownFeed
         cards={firstPage}
         hasMore={hasMore}
@@ -221,14 +215,9 @@ export default async function TownPage() {
           </>
         }
       />
-      </div>
 
-      {/* [970 · C-17] 동네 홈 전체 인덱스 → [1111] 지도에서 고르기(RegionMapPicker) + 닫힌 전체 목록(크롤 경로).
-          피드 아래에 두어 첫 화면(LCP)에는 끼어들지 않는다(글이 0건이면 앞 — 1078). */}
-      <div className={!loadFailed && firstPage.length === 0 ? "order-1" : ""}>
-      <TownIndex first={!loadFailed && firstPage.length === 0} markers={markers} />
-      </div>
-      </div>
+      {/* [970 · C-17] 동네 홈 전체 인덱스 → [1111] 지도 → [1215] 검색칸 하나 + 닫힌 전체 목록(크롤 경로). 피드 아래 */}
+      <TownIndex markers={markers} />
 
     </>
   );

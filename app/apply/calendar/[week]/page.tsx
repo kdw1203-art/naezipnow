@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "@/app/components/IntentLink";
 import { notFound } from "next/navigation";
 import { PageShell } from "@/app/components/PageShell";
+import { SectionTabs } from "@/app/components/nav/SectionTabs";
+import { APPLY_TABS } from "@/app/town/hub-tabs";
 import { FooterNote } from "@/app/components/FooterNote";
 import { AdZone } from "@/app/components/ads/AdZone";
 import { ErrorState, EmptyState } from "@/app/components/ui/EmptyState";
@@ -80,6 +82,8 @@ export default async function ApplyWeekPage({
 
   return (
     <PageShell breadcrumb="동네이야기 › 청약 센터 › 청약 캘린더" title={`${label} 청약 일정`}>
+      {/* [1215 · 25] 청약 묶음 탭(목록 | 캘린더) — 캘린더 화면과 같은 줄 */}
+      <SectionTabs tabs={APPLY_TABS} current="/apply/calendar" label="청약" className="mb-3" />
       {/* [1015] 데스크톱 2단(이번 주 캘린더와 같은 레일 — 관련 링크 · 출처 · 광고 1, 브리프 규칙 F·G) */}
       {/* [1084 · D-053] 가운데 정렬(mx-auto) → 왼쪽 정렬 — 크럼·제목(PageShell 왼쪽)과 본문의 왼쪽 선을 맞춘다 */}
       <div className="grid w-full max-w-[1080px] grid-cols-1 gap-4 max-md:gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
