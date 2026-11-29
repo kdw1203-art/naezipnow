@@ -629,6 +629,8 @@ export function NotesFeedClient({
               : "다녀온 사람의 공개 기록 · 항목 점수"
           }
           className="px-1"
+          /* [1217] 폰에서도 [전체 · 분석] 을 제목 줄 오른쪽에 — 첫 노트 위 줄을 하나 줄인다 */
+          inlineActions
           actions={
             <>
               {/* [1213 간결 · 5] 머리 탭 한 줄 [전체 · 내 노트 · 분석] — 노트 분석이 노트 → 내 노트 → 분석·비교(3탭)였다 → 2탭.
@@ -695,9 +697,10 @@ export function NotesFeedClient({
         {/* [1215 · 17 · 40] 검색 + 정렬 한 줄 — 보기 전환(피드 · 목록) 단추는 걷었다(보기는 피드 하나). 검색은 단지 · 지역, 정렬은 최신 · 점수순.
             [1006] 내 노트가 0건이면 그리지 않는다 — 고를 것이 없다. 내 노트의 정렬 · 지역은 아래 MineFilterBar */}
         {(!mine || allNotes.length > 0) && (
-        <div className="flex flex-wrap items-center gap-2 px-1">
-          {/* [1023 · 임장노트 ①] 검색칸 — 폰은 한 줄 통째, sm+ 는 왼쪽 220px. 높이 40 · 지우기 × 40px. 손에 든 목록에서 즉시 거른다(추가 조회 없음) */}
-          <div className="field-focus relative flex h-10 basis-full items-center rounded-full border border-line bg-surface sm:w-[220px] sm:basis-auto">
+        <div className="flex items-center gap-2 px-1">
+          {/* [1023 · 임장노트 ①] 검색칸 — 높이 40 · 지우기 × 40px. 손에 든 목록에서 즉시 거른다(추가 조회 없음)
+              [1217] 폰에서도 검색 · 정렬 한 줄(예전엔 검색이 한 줄 통째라 정렬이 아래 줄로) — 검색칸이 남는 폭을, 정렬 칩은 제 폭만 */}
+          <div className="field-focus relative flex h-10 min-w-[120px] flex-1 items-center rounded-full border border-line bg-surface sm:w-[220px] sm:flex-none">
             <Icon name="search" size={16} className="pointer-events-none absolute left-3 text-text-3" />
             <input
               type="search"
@@ -721,7 +724,7 @@ export function NotesFeedClient({
             )}
           </div>
           {!mine && (
-          <div role="group" aria-label="정렬" className="-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 t-sub [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div role="group" aria-label="정렬" className="-mx-1 flex min-w-0 max-w-[62%] shrink-0 gap-1.5 overflow-x-auto px-1 t-sub sm:max-w-none sm:flex-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {filters.map((f) => (
               <button
                 key={f}
