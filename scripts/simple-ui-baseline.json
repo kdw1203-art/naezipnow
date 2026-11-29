@@ -199,6 +199,11 @@
     "long": 1,
     "dup": 0
   },
+  "app/page.tsx": {
+    "nest": 0,
+    "long": 1,
+    "dup": 0
+  },
   "app/partners/page.tsx": {
     "nest": 0,
     "long": 1,

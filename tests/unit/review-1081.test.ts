@@ -250,8 +250,7 @@ test("내부 링크 — 임장 가이드 → 지역(#15) · 리포트 지역 링
   const home = strip(read("app/page.tsx"));
   assert.match(home, /regions\.slice\(0, 8\)/);
   assert.match(home, /getActiveComplexes\(12\)/);
-  /* [1213 간결] 거래 많은 단지는 홈 "지역" 탭 카드의 한 탭(bare — 카드 껍데기 없이) */
-  assert.match(home, /<HomeHubLinks regions=\{regions\} complexes=\{activeComplexes\} bare \/>/);
+  assert.match(home, /<HomeHubLinks regions=\{regions\} complexes=\{activeComplexes\} \/>/);
   const hub = read("app/components/home/HomeHubLinks.tsx");
   assert.doesNotMatch(hub, /"use client"/, "서버 조각(클라이언트 JS 0)");
   assert.match(hub, /complexCanonicalPathFromNames\(/);

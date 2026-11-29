@@ -18,8 +18,6 @@ import { RollingPanel } from "./components/home/RollingPanel";
 import { chunkPages } from "./components/home/chunk-pages";
 import { HomeTownBlock } from "./components/home/HomeTownBlock";
 import { HomeHubLinks } from "./components/home/HomeHubLinks";
-import { HomeTabCard } from "./components/home/HomeTabCard";
-import { rankHomeDeals } from "@/lib/newui/home-deals";
 import { HomeRecentDeals, toHomeDealRows, type HomeDealRow } from "./components/home/HomeRecentDeals";
 import { HomeMarketBoard } from "./components/home/HomeMarketBoard";
 import { HomeAltBoard } from "./components/home/HomeAltBoard";
@@ -39,7 +37,6 @@ import { loadNewHomeData } from "@/lib/newui/home-data";
 import { loadHomeCoverage } from "@/lib/newui/home-coverage";
 import { formatCount } from "@/lib/newui/home-coverage";
 import { Explain } from "./components/explain/Explain";
-import { FooterNote } from "./components/FooterNote";
 import { getBaseRate } from "@/lib/market/base-rate";
 import type { Metadata } from "next";
 import { HOME_PAGE_H1 } from "@/lib/brand/home-copy";
@@ -279,69 +276,47 @@ export default async function Home() {
               값이 없는 칸은 그리지 않는다(지역 동향 · 실거래 순위 · 동네/뉴스 각 부품). */}
           <div data-autotrim="" className="home-flow mt-3 md:mt-4">
             <div className="home-flow-item">
-              {/* [1213 · 아래 카드 넷 → 둘] 지역 동향 · 실거래 금액 순위 · 거래 많은 단지(카드 셋) → "지역" 카드 하나의 탭(HomeTabCard) · 노트는 아래 한 장.
-                  칸마다 값이 없거나 조회가 실패하면 그 탭째 뺀다([1204] 빈 카드 없음). 내용은 전부 서버 HTML(안 보이는 탭은 hidden). */}
-              {(tableRegions.length > 0 || (dealsRegion && rankHomeDeals(recentDeals, 10).length > 0) || activeComplexes.length > 0) && (
-                <HomeTabCard
-                  title="지역"
-                  tabs={[
-                    ...(tableRegions.length > 0
-                      ? [
-                          {
-                            key: "trend",
-                            label: "동향",
-                            href: "/map",
-                            content: (
-                              <>
-                                {/* 지역 동향 — [1114] 표 · 대표 지역(위 숫자 칸)은 뺀다 */}
-                                <HomeRegionTable regions={tableRegions} fold={2} />
-                                {/* [1002] 스냅샷 실패 → 월 집계 폴백 — 시점이 오래됐다는 사실을 한 줄로 */}
-                                {data.regionsStale && (
-                                  <p className="m-0 t-caption text-text-3">
-                                    실시간 집계 불러오기 실패 · 마지막 월 집계 표시
-                                  </p>
-                                )}
-                                {/* [1213 · 한 줄 · 푸터로] 표 범례는 짧게(70자 이하) 푸터 "이 화면의 기준 · 출처"로 */}
-                                <FooterNote label="지역 동향">
-                                  가격 = 평균 매매가(부동산원) 또는 실거래 평균(국토부 · 줄 아래 표기) · 등락 = 지수 전월 대비 · 막대 = 크기
-                                </FooterNote>
-                              </>
-                            ),
-                          },
-                        ]
-                      : []),
-                    ...(dealsRegion && rankHomeDeals(recentDeals, 10).length > 0
-                      ? [
-                          {
-                            key: "deals",
-                            label: `${dealsRegion.name} 실거래`,
-                            href: mapHref,
-                            content: (
-                              <HomeRecentDeals
-                                regionName={dealsRegion.name}
-                                rows={recentDeals}
-                                failed={recentDealsFailed}
-                                mapHref={mapHref}
-                                bare
-                              />
-                            ),
-                          },
-                        ]
-                      : []),
-                    ...(activeComplexes.length > 0
-                      ? [
-                          {
-                            key: "active",
-                            label: "거래 많은 단지",
-                            href: null,
-                            /* [1081 · #27] 거래 많은 단지 — 단지 상세 직행 링크(크롤 경로) · 최근 6개월 */
-                            content: <HomeHubLinks regions={regions} complexes={activeComplexes} bare />,
-                          },
-                        ]
-                      : []),
-                  ]}
+              {/* 지역 동향 — [1114] 표 · [1204] 값이 없거나 조회가 실패하면 홈에서는 칸째 뺀다(빈 카드 없음 · 지도 화면이 그대로 맡는다) */}
+              {tableRegions.length > 0 && (
+              <section className="card flex flex-col gap-2 rounded-2xl p-[var(--pad-card)]">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h2 className="t-section text-ink">지역 동향</h2>
+                  <Link
+                    href="/map"
+                    className="tap-line inline-block py-[5px] t-sub font-bold text-primary no-underline"
+                  >
+                    전체 ›
+                  </Link>
+                </div>
+                  <>
+                    {/* 대표 지역(위 숫자 칸)은 뺀다 */}
+                    <HomeRegionTable regions={tableRegions} fold={2} />
+                    {/* [1002] 스냅샷 실패 → 월 집계 폴백 — 시점이 오래됐다는 사실을 한 줄로 */}
+                    {data.regionsStale && (
+                      <p className="m-0 t-caption text-text-3">
+                        실시간 집계 불러오기 실패 · 마지막 월 집계 표시
+                      </p>
+                    )}
+                    <Fineprint label="기준 · 출처">
+                      가격 = 평균 매매가(한국부동산원) 또는 실거래 평균(국토교통부 신고 월 집계 · 줄 아래 표기) · 전월 대비 = 매매가격지수 전월 대비 · 막대 = 등락 크기
+                    </Fineprint>
+                  </>
+              </section>
+              )}
+            </div>
+            <div className="home-flow-item">
+              {dealsRegion && (
+                <HomeRecentDeals
+                  regionName={dealsRegion.name}
+                  rows={recentDeals}
+                  failed={recentDealsFailed}
+                  mapHref={mapHref}
                 />
               )}
+            </div>
+            <div className="home-flow-item">
+              {/* [1081 · #27] 거래 많은 단지 — 단지 상세 직행 링크(크롤 경로) */}
+              <HomeHubLinks regions={regions} complexes={activeComplexes} />
             </div>
             <div className="home-flow-item">
               {/* ④ 공개 임장노트 — 누가 쓴 노트인지(Lab/이웃)를 숨기지 않는다 */}
@@ -349,18 +324,32 @@ export default async function Home() {
               <section className="card flex flex-col gap-2 rounded-2xl px-4 py-4">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="t-section text-ink">공개 임장노트</h2>
-                  {/* [1213 · 설명은 푸터로] "기록 점수 ⓘ"(머리 둘째 칸)는 푸터 한 줄로 — 계산은 lib/newui/home-data.ts noteScoreOf 그대로 */}
-                  {notes.length > 0 && (
-                    <FooterNote label="기록 점수">
-                      항목 평점(5점 만점) 평균 × 20 · 75점 이상 파란 배지 · 작성자 입력
-                    </FooterNote>
-                  )}
-                  <Link
-                    href="/notes"
-                    className="tap-line inline-block shrink-0 py-[5px] t-sub font-bold text-primary no-underline"
-                  >
-                    전체 ›
-                  </Link>
+                  <span className="flex items-center gap-2">
+                    {/* [1009 · H] 점수 배지의 뜻 — 누르면 열리는 ⓘ 시트로. 배지는 링크 행 안이라 ⓘ 는 머리에 한 번만 둔다
+                        (링크 안 버튼 = 중첩 인터랙티브). 계산은 lib/newui/home-data.ts noteScoreOf ·
+                        lib/inspection/store-db.ts inspectionAverageScore 그대로. */}
+                    {notes.length > 0 && (
+                      <span className="inline-flex items-center t-caption text-text-3">
+                        기록 점수
+                        <Explain
+                          title="기록 점수"
+                          body="작성자가 매긴 항목 평점(5점 만점)을 100점 만점으로 바꾼 숫자예요. 같은 단지라도 쓴 사람·시점마다 달라요."
+                          how={[
+                            "항목 평점: 입지·학군·교통·시설·미래가치 5개 항목(항목마다 5점 만점) 중 점수를 매긴 항목만 평균해요.",
+                            "기록 점수: 항목 평점 × 20 을 반올림해요.",
+                            "75점 이상은 파란 배지로 표시해요.",
+                          ]}
+                          source="공개 임장노트 · 작성자 입력"
+                        />
+                      </span>
+                    )}
+                    <Link
+                      href="/notes"
+                      className="tap-line inline-block shrink-0 py-[5px] t-sub font-bold text-primary no-underline"
+                    >
+                      전체 ›
+                    </Link>
+                  </span>
                 </div>
                 {notes.length === 0 ? (
                   failed.notes ? (
