@@ -2,7 +2,7 @@
 import { MyHomeBrief } from "../MyHomeBrief";
 import Link from "@/app/components/IntentLink";
 import { isPaidPlan } from "@/lib/subscriptions/labels";
-import { ShellBreadcrumb, ShellTitle } from "@/app/components/PageShell";
+import { ShellTitle } from "@/app/components/PageShell";
 import { safeAuth } from "@/lib/safe-auth";
 import { claimGuestPayments } from "@/lib/payments/guest-claim";
 import { loadMeProfile } from "@/lib/me/profile";
@@ -240,7 +240,9 @@ export default async function MyPage() {
   if (!session?.user?.email) {
     return (
       <>
-        <ShellBreadcrumb>마이</ShellBreadcrumb>
+        {/* [1217 · 테마 통일] 비회원도 로그인한 사람과 같은 머리(제목 "마이" · t-title) — 예전엔 작은 경로 글자만 있었다.
+            로그인 안내 카드(GuestGate)가 h1 을 가지므로 제목은 h2 */}
+        <ShellTitle as="h2">마이</ShellTitle>
         <GuestView />
       </>
     );

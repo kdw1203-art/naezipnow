@@ -14,6 +14,9 @@ import {
 } from "react";
 import Link from "@/app/components/IntentLink";
 import { Logo } from "../components/Logo";
+import { HeaderAuth } from "../components/HeaderAuth";
+import { NotificationBell } from "../components/NotificationBell";
+import { MobileMenu } from "../components/MobileMenu";
 import { WelcomeHandoff } from "./WelcomeHandoff";
 import { summarizeMapFilters } from "@/lib/map/filter-summary";
 import {
@@ -4974,7 +4977,8 @@ export function MapClient({
 
       {/* ===== 상단 플로팅 글래스 헤더 (카메라섬 아래로 세이프에어리어 오프셋) ===== */}
       <div
-        className="glass-strong absolute left-1/2 z-40 flex h-[58px] w-[calc(100%-32px)] max-w-[1180px] -translate-x-1/2 items-center gap-4 rounded-3xl px-5"
+        /* [1217 · 테마 통일] 사이트 머리줄(Header)과 같은 높이 · 모서리 · 여백 — 폰 48 · PC 56, rounded-2xl */
+        className="glass-strong absolute left-1/2 z-40 flex h-12 w-[calc(100%-28px)] max-w-[1180px] -translate-x-1/2 items-center gap-2 rounded-2xl px-3.5 md:h-14 md:gap-4 md:px-5"
         style={{ top: "calc(env(safe-area-inset-top, 0px) + 16px)" }}
       >
         <Link href="/" className="shrink-0">
@@ -5008,11 +5012,20 @@ export function MapClient({
                 : "/notes/new"
             }
             data-tour="map-note-cta"
-            className="inline-flex min-h-10 shrink-0 items-center t-sub font-bold text-text-2 underline"
+            /* [1217 · 테마 통일] 사이트 머리줄과 같은 꼴 — PC 는 outline "노트 쓰기"(Header 와 같은 클래스), 폰은 탭바 "기록"이 맡아 숨김 */
+            className="btn-outline btn-cta press hidden shrink-0 whitespace-nowrap px-3 py-[9px] t-body md:block lg:px-4"
           >
             노트 쓰기
           </Link>
         )}
+        {/* [1217 · 테마 통일] 소유자 "홈에서부터 내정보까지 화면 테마가 맞도록" — 지도만 머리줄 오른쪽이 달랐다("노트 쓰기" 밑줄 글자 하나).
+            다른 탭 화면(Header)과 같은 부품: 로그인 · 알림 · 전체 메뉴 */}
+        <HeaderAuth />
+        <NotificationBell variant="desktop" />
+        <div className="-mr-[8px] flex shrink-0 items-center gap-0 text-text-1 md:hidden">
+          <NotificationBell variant="mobile" />
+          <MobileMenu />
+        </div>
       </div>
 
       {/* ===== 모바일 검색 (md 미만) — 패널 열려 있으면 숨김 ===== */}
