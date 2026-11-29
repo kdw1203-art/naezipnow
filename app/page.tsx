@@ -108,7 +108,7 @@ export default async function Home() {
             )
           ) : (
             <ul className="m-0 grid list-none grid-cols-2 gap-2.5 p-0 md:grid-cols-3 md:gap-3">
-              {notes.slice(0, 9).map((n) => (
+              {notes.slice(0, 6).map((n) => (
                 <li key={n.id} className="min-w-0">
                   <Link href={`/notes/${n.id}`} className="card press flex h-full flex-col overflow-hidden rounded-2xl no-underline">
                     <span className="relative block aspect-[4/3] w-full bg-divider" aria-hidden="true">
