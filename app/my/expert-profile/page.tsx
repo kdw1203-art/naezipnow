@@ -62,8 +62,7 @@ export default async function ExpertProfilePage() {
 전문가 프로필 없음
             </p>
             <p className="mx-auto mt-1.5 max-w-[420px] t-sub text-text-3">
-              면허·사업자 서류를 첨부해 등록을 신청하고 관리자가 승인하면 프로필이 만들어져요. 승인 뒤 이
-              화면에서 소개·전문 분야·상담료·연락처와 홍보 링크를 관리합니다.
+              면허·사업자 서류로 신청 → 관리자 승인 후 프로필 생성 · 이 화면에서 소개·분야·상담료·연락처 관리
             </p>
             {/* [1125 · 유입 경로 — 전문가 등록] 승인되면 프로필이 보이는 곳 세 군데(사실만 · 노출 수 약속 없음) */}
             <ul className="m-0 mx-auto mt-3 grid max-w-[460px] list-none grid-cols-3 gap-1.5 p-0 text-left" aria-label="승인 뒤 프로필이 보이는 곳">

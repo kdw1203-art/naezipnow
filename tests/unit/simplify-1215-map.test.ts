@@ -48,7 +48,9 @@ test("13 · 폰 범례 알약 없음 — 범례는 필터 패널 지도 레이�
   assert.ok(legendAt > 0, "범례는 레이어 칸 안");
   const legend = layer.slice(legendAt - 120, layer.indexOf('<FooterNote label="지도 레이어"'));
   assert.match(legend, /md:hidden" data-testid="map-phone-legend"/, "md+ 는 좌하단 범례 카드");
-  assert.match(legend, /국토교통부 실거래가 평균 · 매물 호가 아님/);
+  /* [1216 · 중복은 하나로] 폰 범례 · md+ 범례가 같은 상수 하나를 쓴다 — 글은 그대로 */
+  assert.match(legend, /\{PRICE_LEGEND_BASIS\}/);
+  assert.match(map, /const PRICE_LEGEND_BASIS = "국토교통부 실거래가 평균 · 매물 호가 아님";/);
   assert.match(legend, /\{zoomCaption\(zoom, level\)\}/);
   assert.match(legend, /redevLegend\.map/);
   assert.doesNotMatch(legend, /aria-expanded=|<details/, "범례 안에 접는 것 없음");

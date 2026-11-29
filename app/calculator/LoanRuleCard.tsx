@@ -139,8 +139,8 @@ export function LoanRuleCard({
           ))}
         </ul>
         <p className="mt-1 leading-relaxed">
-          근거: 금융위원회 가계부채 대책(6·27 · 9·7 · 10·15) · 지방세법 제11조·제13조의2 · 지방세특례제한법
-          제36조의3. 확인일 2026-09-21.
+          근거: 금융위원회 가계부채 대책(6·27 · 9·7 · 10·15) · 지방세법 제11조·제13조의2 · 지특법 제36조의3 ·{" "}
+          <span className="whitespace-nowrap">확인 2026-09-21</span>
         </p>
         {/* [1015 · 규칙 B·J] 예전 "참고 안내" 카드(계산 기준·제외 항목 한 문단)를 이 접힘 안으로 — 같은 사실을 두 카드에 두지 않는다 */}
         <p className="mt-2 leading-relaxed">

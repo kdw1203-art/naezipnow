@@ -126,6 +126,8 @@ const MAP_LIST_PAGE_SIZE = 40;
 /** [1028] 실거래가 없는 칸의 글자 — 회색 알약(마커)과 범례가 같은 말을 쓴다.
     lib/map/price-tiers 의 NO_DATA_LABEL("데이터 없음")은 뜻(실거래 없음)을 범례가 괄호로 풀어야 했다. */
 const NO_PRICE_LABEL = "실거래 없음";
+/** [1216 · 중복은 하나로] 가격 범례의 기준 한 줄 — 폰 범례(필터 패널)와 md+ 좌하단 범례가 같은 말을 쓴다 */
+const PRICE_LEGEND_BASIS = "국토교통부 실거래가 평균 · 매물 호가 아님";
 
 /* [1101 · 첫 화면] A1 첫 방문 안내 카드(가운데 모달)는 걷었다. [1215] 폰 범례 단추 글자("금액 = 실거래 평균")도 걷었다 —
    같은 사실은 필터 패널의 폰 범례("국토교통부 실거래가 평균 · 매물 호가 아님") · md+ 좌하단 범례에 있다. */
@@ -2846,7 +2848,7 @@ export function MapClient({
                   <span key={t.slug} className="h-2 flex-1" style={{ background: t.color }} title={t.label} />
                 ))}
               </div>
-              <span className="t-caption text-text-2">국토교통부 실거래가 평균 · 매물 호가 아님</span>
+              <span className="t-caption text-text-2">{PRICE_LEGEND_BASIS}</span>
             </div>
           )}
           {showRedevelopment && redevLegend.length > 0 && (
@@ -5858,7 +5860,7 @@ export function MapClient({
                   </div>
                 )}
                 <div className="t-caption text-text-3">
-                  국토교통부 실거래가(매매) 기준 · 매물 호가 아님
+                  {PRICE_LEGEND_BASIS}
                   {ymLabel(priceMeta.latestYm) ? ` · ~${ymLabel(priceMeta.latestYm)} 신고분` : ""}
                   {priceMeta.txCount > 0
                     ? ` · 화면 내 ${priceMeta.txCount.toLocaleString("ko-KR")}건`

@@ -91,8 +91,8 @@ export function JeonseSelfCheck({ subject }: { subject?: string | null }) {
   const [type, setType] = useState<HousingType>("아파트");
 
   /* 실거래 평균 조회 — 상단에서 입력한 주소/단지명(subject) 기반 근사 매칭 */
-  const [lookingUp, startLookup] = useTransition();
   const [lookupNote, setLookupNote] = useState<string | null>(null);
+  const [lookingUp, startLookup] = useTransition();
   const runLookup = () => {
     const q = (subject ?? "").trim();
     if (!q || lookingUp) return;

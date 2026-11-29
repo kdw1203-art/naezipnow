@@ -64,7 +64,7 @@ export function ExpertProfileForm({ expert }: { expert: ExpertEditable }) {
   const [extra, setExtra] = useState("");
   const [regions, setRegions] = useState<string[]>(expert.regions);
   const [city, setCity] = useState<string>("서울특별시");
-  const [district, setDistrict] = useState("");
+  const [district, setDistrict] = useState<string>("");
   const [experience, setExperience] = useState(expert.experience);
   const [consultationFee, setConsultationFee] = useState(String(expert.consultationFee || ""));
   const [reportFee, setReportFee] = useState(String(expert.reportFee || ""));

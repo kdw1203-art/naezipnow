@@ -210,10 +210,7 @@ export default function RegulationsGuidePage() {
         <div className="card rounded-2xl border-line p-5 max-md:p-3.5">
           <h2 className="t-body font-bold text-ink">투자 판단 안내</h2>
           <p className="measure mt-2 t-sub leading-[1.7] text-text-2">
-            본 안내는 제도의 개념 이해를 돕기 위한 일반 정보이며, 특정 주택의
-            매수·매도·청약을 권유하거나 투자 수익을 보장하지 않습니다. 규제·세제는
-            개별 상황에 따라 적용이 달라지므로, 투자 판단과 그 결과에 대한 책임은
-            본인에게 있습니다.
+            제도 개념 안내 · 특정 주택 매수·매도·청약 권유나 수익 보장 아님 · 적용은 상황마다 다름 · 판단과 결과 책임은 본인
           </p>
         </div>
 
@@ -235,8 +232,7 @@ export default function RegulationsGuidePage() {
 
         {/* 공통 면책 — [1008 · J] 법률 서비스(법무사) 권고 없음 원칙(계약 가이드와 같은 문장) */}
         <p className="px-1 pb-2 t-sub leading-[1.7] text-text-3">
-          본 안내는 일반 정보이며 법률·세무 자문이 아닙니다. 실제 거래·신고·세금은
-          중개사무소·세무 전문가와 관련 기관 확인이 필요합니다.
+          일반 정보 · 법률·세무 자문 아님 · 실제 거래·신고·세금은 중개사무소·세무 전문가·관련 기관 확인
         </p>
       </div>
     </PageShell>

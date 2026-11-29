@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { OG_STATIC_CACHE_CONTROL } from "@/lib/og/cache";
+import { ogFonts } from "@/lib/og/font";
 import type { NextRequest } from "next/server";
 
 /* [개선 #4, 2026-08-22] 공유 미리보기(OG) 이미지 동적 생성.
@@ -62,7 +63,8 @@ export async function GET(req: NextRequest) {
           justifyContent: "space-between",
           padding: 64,
           background: NAVY,
-          fontFamily: font ? "NotoKR" : "sans-serif",
+          /* [1216] 번들 Pretendard 가 먼저 — 구글 폰트 받기가 실패해도 한글이 □ 로 깨지지 않는다(지역 공유 카드) */
+          fontFamily: '"Pretendard", "NotoKR", sans-serif',
           position: "relative",
           overflow: "hidden",
         }}
@@ -140,9 +142,10 @@ export async function GET(req: NextRequest) {
     {
       width: 1200,
       height: 630,
-      fonts: font
-        ? [{ name: "NotoKR", data: font, style: "normal" as const, weight: 800 as const }]
-        : undefined,
+      fonts: [
+        ...(ogFonts().fonts ?? []),
+        ...(font ? [{ name: "NotoKR", data: font, style: "normal" as const, weight: 800 as const }] : []),
+      ],
       headers: {
               /* [1010] 캐시 키는 **경로 + 쿼리스트링 전체**다(Vercel CDN 기본). 이 라우트의 그림은
          쿼리 값만으로 결정되므로 URL 이 곧 내용이고, 값이 바뀌면 메타데이터가 만드는 URL 도

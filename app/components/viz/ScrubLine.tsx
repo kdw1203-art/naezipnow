@@ -71,6 +71,8 @@ function HeadDelta({ curr, base, format }: { curr: number; base: number; format:
 export type ScrubPending = { label: string; fullLabel?: string; value: number };
 
 const PAD = { padL: 8, padR: 8, padT: 26, padB: 22 };
+/* [1216 · 중복은 하나로] 표본 적은 값의 꼬리표 — 읽기 줄 · 머리 · 비교 칸이 같은 말 하나를 쓴다 */
+const FEW_NOTE = "거래 적음 · 참고용";
 
 export function ScrubLine({
   values,
@@ -306,7 +308,7 @@ export function ScrubLine({
       return parts.join(", ");
     }
     if (c !== undefined && c !== null) parts.push(`${countLabel} ${c.toLocaleString("ko-KR")}${countUnit}`);
-    if (p.few) parts.push("표본 적음 · 참고용");
+    if (p.few) parts.push(FEW_NOTE);
     const ch = canCompare && i !== baseI ? changeParts(p.v, base, format) : null;
     if (ch) parts.push(`${visLabels[baseI]} 대비 ${ch.dir === "flat" ? "보합" : `${DELTA_WORD[ch.dir]} ${ch.text}`}`);
     return parts.join(", ");
@@ -361,7 +363,7 @@ export function ScrubLine({
                 {act !== null ? (visFull[act] ?? visLabels[act]) : title}
                 {act === null && caption ? <span className="ml-1">· {caption}</span> : null}
                 {act === null && idleI !== lastI ? <span className="ml-1">· {visLabels[idleI]} 기준</span> : null}
-                {act !== null && actPending ? <span className="ml-1">· 신고 중 · 집계 전</span> : act !== null && shown.few ? <span className="ml-1">· 거래가 적어 참고용</span> : null}
+                {act !== null && actPending ? <span className="ml-1">· 신고 중 · 집계 전</span> : act !== null && shown.few ? <span className="ml-1">· {FEW_NOTE}</span> : null}
               </div>
               <div className="flex flex-wrap items-baseline gap-x-2">
                 <span className="t-title t-num text-ink">
@@ -370,7 +372,7 @@ export function ScrubLine({
                 {change && shown.v !== null ? <HeadDelta curr={shown.v} base={base} format={format} /> : null}
                 <span className="t-caption text-text-3">
                   {!canCompare
-                    ? "거래가 적어 비교하지 않아요 · 참고용"
+                    ? `비교 생략 · ${FEW_NOTE}`
                     : shownI !== baseI
                       ? `${visLabels[baseI]} 대비`
                       : "기간 시작"}

@@ -16,6 +16,7 @@ import {
 } from "@/lib/finance/brokerage";
 import { nb, wonText } from "@/lib/finance/money";
 import { TweenMoney } from "./TweenMoney";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* [개선 #6, 2026-08-22] 중개보수(중개수수료) 계산기.
  *
@@ -161,8 +162,7 @@ export function BrokerageFeeCalc() {
               {result.capped
                 ? `요율대로면 ${wonText(result.amountWon * result.rate)}, 구간 한도액 적용으로 ${wonText(result.feeWon)}. `
                 : ""}
-              법정 <b>상한</b>이며 확정 보수가 아님. 실제 보수는 이 금액 이내에서 중개사와 협의. 부가가치세 10% 별도. 일반 정보이며
-              법률·세무 자문이 아님.
+              법정 <b>상한</b> · 확정 보수 아님(이 금액 이내 협의) · 부가가치세 10% 별도 · 법률·세무 자문 아님
             </div>
           </div>
         )}
@@ -193,10 +193,11 @@ export function BrokerageFeeCalc() {
           </table>
         </HScroll>
         <p className="t-sub leading-[1.7] text-text-3">
-          오피스텔(전용 85㎡ 이하·주거설비 갖춤): 매매 0.5% · 임대차 0.4%. 토지·상가 등
-          주택 외: 0.9% 이내 협의. 근거: 공인중개사법 시행규칙 제20조(법정 상한요율) ·
-          한국공인중개사협회 게시 요율표 대조(2026-08). 지자체 조례로 일부 다를 수 있음.
+          오피스텔(전용 85㎡ 이하·주거설비): 매매 0.5% · 임대차 0.4% · 토지·상가 등 주택 외 0.9% 이내 협의
         </p>
+        <FooterNote label="중개보수" as="p" className="t-sub leading-[1.7] text-text-3">
+          근거: 공인중개사법 시행규칙 제20조 · 한국공인중개사협회 요율표 대조(2026-08) · 지자체 조례로 일부 다름
+        </FooterNote>
       </div>
     </div>
   );

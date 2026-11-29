@@ -836,8 +836,7 @@ export function CheckoutClient() {
             <p className="t-body font-bold text-ink">계정 없이 바로 결제하기</p>
             {phase.widget === "shown" ? (
               <p className="t-sub text-text-2">
-                위 <span className="font-bold text-ink">결제 방법</span>에서 고른 수단으로 결제합니다(토스페이먼츠
-                결제창). 카드번호·계좌 정보는 결제창에서만 입력하고 내집나우 서버에는 남지 않아요.
+                위 <span className="font-bold text-ink">결제 방법</span>에서 고른 수단으로 결제(토스페이먼츠 결제창) · 카드번호·계좌는 결제창에서만 입력 · 내집나우 서버에 안 남음
               </p>
             ) : (
               <p className="t-sub text-text-2">
@@ -883,8 +882,7 @@ export function CheckoutClient() {
               />
             </label>
             <p className="t-sub text-text-3">
-              이메일을 적으면 영수증이 바로 가고, 같은 이메일로 가입·로그인하면 이용권이 자동으로
-              연결돼요. 비워 두고 결제하면 결제가 끝난 화면에서 받을 주소를 여쭤봐요.
+              이메일 = 영수증 발송 · 같은 이메일로 가입·로그인 시 이용권 자동 연결 · 비우면 결제 후 받을 주소 확인
             </p>
             <Link
               href={phase.loginHref}

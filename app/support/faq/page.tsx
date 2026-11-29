@@ -106,8 +106,7 @@ export default function SupportFaqPage() {
             contactHref="/support#contact"
           />
           <Fineprint inline label="전체 안내">
-            데이터가 어디서 오는지, 노트를 공개하면 무엇이 보이는지, 요금과 해지는
-            어떻게 되는지를 질문별로 답했습니다. 아직 없는 기능은 없다고 적었습니다.
+            데이터 출처 · 노트 공개 범위 · 요금·해지를 질문별로 · 없는 기능은 없다고 표기
           </Fineprint>
         </section>
 

@@ -486,8 +486,10 @@ export default async function MyConsultationsPage() {
 
       {/* 법적 고지 — [1213 간결] 글은 그대로, 자리는 푸터 각주로 */}
       <FooterNote label="상담" as="p" className="rounded-xl bg-bg px-4 py-3 t-sub text-text-3">
-        상담 답변은 전문가 개인의 의견이며, 내집나우는 상담 당사자가 아니에요. 투자·세무 판단의 최종
-        책임은 이용자 본인에게 있습니다. 개인정보(전화번호·계좌)는 남기지 마시고, 플랫폼 밖 결제 유도는 신고해 주세요.
+        답변 = 전문가 개인 의견(내집나우는 당사자 아님) · 투자·세무 판단의 최종 책임은 이용자 본인에게 있습니다
+      </FooterNote>
+      <FooterNote label="상담 안전" as="p" className="mt-2 rounded-xl bg-bg px-4 py-3 t-sub text-text-3">
+        전화번호·계좌는 남기지 않기 · 플랫폼 밖 결제 유도는 신고
       </FooterNote>
     </PageShell>
   );

@@ -2063,8 +2063,6 @@ export function NoteForm({
   const uploadFailed = uploads.filter((u) => u.status === "failed").length;
   const uploadProgressText = uploadProgressLabel(uploadDone + uploadFailed, uploads.length);
   const uploadFailureText = uploading ? null : uploadFailureLabel(uploads.length, uploadFailed);
-  /* 진행 블록의 요약 줄 — NoteUploadProgress(지연 로드)에 문자열로 넘긴다 */
-  const uploadSummary = uploadProgressText ?? uploadFailureText ?? "업로드 완료";
   /* [1026b] 메모 제안은 2·3단계 조각이 메모에서 바로 뽑는다(lib/notes/form-extras memoHintsFor) — blur 를 기다리지 않아
      퀵모드 한 줄·음성 전사로 붙인 글에도 같은 값이 나온다 */
   /* [967 · 8] 본문 자동 높이 효과는 NoteFinishStep(3단계 본문)으로 옮겼다 — textarea 가 거기 있다 */
@@ -2074,6 +2072,8 @@ export function NoteForm({
      전 한 프레임 겹쳐 뜨는 걸 막는다. */
   const ctaRef = useRef<HTMLDivElement>(null);
   const [ctaInView, setCtaInView] = useState(true);
+  /* 진행 블록의 요약 줄 — NoteUploadProgress(지연 로드)에 문자열로 넘긴다 */
+  const uploadSummary = uploadProgressText ?? uploadFailureText ?? "업로드 완료";
   useEffect(() => {
     const el = ctaRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;

@@ -150,8 +150,7 @@ export function MyCriteriaRank({ items }: { items: CriteriaInput[] }) {
         </>
       )}
       <FooterNote as="p" className="t-caption text-text-3">
-        점수는 담은 후보들 사이의 상대 위치(기준마다 가장 앞선 값 100 · 가장 뒤진 값 0)를 중요도로 평균한 값이에요.
-        좋고 나쁨의 판정이 아니고, 중요도는 이 기기에만 저장돼요.
+        점수 = 후보 사이 상대 위치(가장 앞선 값 100 · 가장 뒤진 값 0)의 중요도 평균 · 중요도는 이 기기에만 저장
       </FooterNote>
     </section>
   );

@@ -132,7 +132,7 @@ function SellReportForm({
       <div>
         <div className="t-body font-bold text-ink">유료 리포트 판매 등록</div>
         <div className="mt-[2px] t-sub text-text-3">
-          비공개 노트 한 건을 유료 리포트로 등록 · 구매자는 그 노트를 열람 · 가격 100P~100,000P · 공개 노트는 판매 대상 아님
+          비공개 노트 1건 = 유료 리포트 1건(구매자 열람) · 100P~100,000P · 공개 노트는 판매 불가
         </div>
       </div>
 

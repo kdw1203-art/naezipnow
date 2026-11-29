@@ -69,8 +69,7 @@ export function ComplianceNotice({
       {variant === "billing" && <p className="measure mt-1.5 md:max-w-none">{BILLING_SERVICE_PERIOD_TEXT}</p>}
       {variant === "market" && (
         <p className="measure mt-1.5 md:max-w-none">
-          게시된 매물·물건 정보의 정확성 책임은 등록자에게 있으며, 내집나우는 거래
-          당사자 간 계약·수익·자금 정산을 보장하거나 관여하지 않습니다.
+          매물·물건 정보의 정확성 책임은 등록자 · 내집나우는 당사자 간 계약·수익·자금 정산을 보장·관여하지 않음
         </p>
       )}
     </div>

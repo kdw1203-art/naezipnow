@@ -227,8 +227,7 @@ export default async function GuidePage({
           {/* [961] 광고 공간 — 가이드 본문 끝 */}
           <AdZone placement="article_end" seed={1} plan={null} className="mt-8 max-md:mt-5" />
           <p className="mt-6 t-caption leading-[1.7] text-text-3 max-md:mt-4">
-            일반적인 절차·개념 안내이며 특정 매물·투자 권유가 아닙니다. 계약·세무 등 개별 사안은 중개사무소·세무 전문가와
-            관련 기관에서 확인.
+            일반 절차·개념 안내 · 특정 매물·투자 권유 아님 · 개별 사안은 중개사무소·세무 전문가·관련 기관 확인
           </p>
         </article>
 

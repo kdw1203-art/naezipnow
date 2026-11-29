@@ -8,6 +8,9 @@ import { dealDateLabel, floorLabel } from "@/lib/complex/deal-format";
 import { baseSince, type HubHeadline } from "@/lib/complex/hub-price";
 import { AreaTextLazy as AreaText } from "./AreaTextLazy";
 
+/* [1216 · 중복은 하나로] 두 갈래(한 건 · 평균) ⓘ 가 같은 문장을 쓴다 — 한 곳에 둔다 */
+const CANCELLED_EXCLUDED = "해제 신고된 거래는 제외.";
+
 /* [1009 · C] 허브 첫 화면의 결론 — "대표 가격 한 개 + 비교 기준이 적힌 등락 + 한 줄 문장"(토스증권 종목 화면 머리).
 
    왜(운영 DB 읽기 전용 실측, 2026-09-22): 예전 머리는 "최근 실거래 평균 30.9억 ▲ 1.2% 전월비" — 그 달 거래의
@@ -95,7 +98,7 @@ export function HubPriceHero({
             title="최근 실거래가"
             how={[
               "이 단지는 같은 평형·면적대 거래가 3건이 안 돼 평균을 내지 않고, 가장 최근에 계약된 한 건을 그대로 표시(신고 순서가 아니라 계약일 순서).",
-              "해제 신고된 거래는 제외.",
+              CANCELLED_EXCLUDED,
             ]}
             source={source}
           />
@@ -135,7 +138,8 @@ export function HubPriceHero({
             base
               ? `비교 기준: 같은 ${h.basis === "band" ? "면적대" : "평형"}의 기간 첫 거래 ${base.count}건 평균 ${formatEokMan(base.avgManwon, { unit: "만원" })}(${ymRangeLabel(base.firstYm, base.latestYm)} 계약). 아래 그래프 머리는 달 평균끼리 비교라 숫자가 조금 다를 수 있다.`
               : `비교 기준: 대표가 표본(최근 거래) 말고 같은 ${h.basis === "band" ? "면적대" : "평형"} 거래가 3건이 안 돼 비교하지 않는다. 아래 그래프도 이 ${h.basis === "band" ? "면적대" : "평형"}은 기간 등락을 적지 않는다.`,
-            "AI 분석의 '최근 실거래가'와 같은 규칙(최근 200건 중 가장 많이 거래된 평형, 3건 이상). 해제 신고된 거래는 제외.",
+            "AI 분석의 '최근 실거래가'와 같은 규칙(최근 200건 중 가장 많이 거래된 평형, 3건 이상).",
+            CANCELLED_EXCLUDED,
           ]}
           source={source}
         />

@@ -818,7 +818,7 @@ function Details({
                 {ymLabel(e.asOf) && <span className="text-text-3">{ymLabel(e.asOf)}</span>}
                 {e.confidence !== "ok" && (
                   <span className="t-caption font-bold text-warning">
-                    {e.confidence === "thin" ? "거래 적음 · 참고용" : e.confidence === "stale" ? "오래된 자료" : "자료 부족"}
+                    {CONF_WORD[e.confidence] ?? "자료 부족"}
                   </span>
                 )}
                 {e.href && (

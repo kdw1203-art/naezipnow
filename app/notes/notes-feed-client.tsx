@@ -494,15 +494,15 @@ export function NotesFeedClient({
      그려져 있다(ready) — 타일은 정사각 고정 비율이라 사진이 늦게 와도 높이가 안 변한다([1018] 3:4 → 1:1, 표지가 720 정사각이라 양옆이 잘렸다). */
   useScrollRestore(useScrollRestoreKey(), notes.length > 0);
 
+  /* [1006] 내 노트 뷰 — 정렬·판단·지역·기간(방문일) 필터. 규칙은 lib/notes/mine-filters(순수),
+     칩은 실제로 있는 값만. 공개 피드는 종전 칩(최신·점수순·관심 지역) 그대로 — 남의 노트에
+     판단·AI 상태 필터를 거는 건 다른 화면의 일이다. */
+  const [mineFilters, setMineFilters] = useState<MineFilters>(DEFAULT_MINE_FILTERS);
   /* 구독 지역이 없으면 "내 관심 지역" 은 무엇을 눌러도 0건이라 칩 자체를 숨긴다.
      비활성 상태로 남겨 두면 눌리는데 아무 일도 안 하는 컨트롤이 된다. */
   const filters = FILTERS.filter((f) => f !== "내 관심 지역" || showInterestFilter);
   const activeFilter = filters.includes(filter) ? filter : "최신";
 
-  /* [1006] 내 노트 뷰 — 정렬·판단·지역·기간(방문일) 필터. 규칙은 lib/notes/mine-filters(순수),
-     칩은 실제로 있는 값만. 공개 피드는 종전 칩(최신·점수순·관심 지역) 그대로 — 남의 노트에
-     판단·AI 상태 필터를 거는 건 다른 화면의 일이다. */
-  const [mineFilters, setMineFilters] = useState<MineFilters>(DEFAULT_MINE_FILTERS);
   const mineOptions = useMemo(() => (mine ? mineFilterOptions(allNotes) : null), [mine, allNotes]);
   const mineActive = mine && hasActiveMineFilter(mineFilters);
 

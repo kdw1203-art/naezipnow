@@ -29,6 +29,7 @@ import { getActiveComplexes } from "@/lib/ai/popular-complexes";
 import { WorkbenchClient } from "./WorkbenchClient";
 import { isFrameTool } from "./frame-tools";
 import { PREDICTION_COST_FIELDS } from "./prediction-cost-fields";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* [AI-31·32] 통합 AI 워크벤치 — 12종 도구의 단일 실행 표면.
    [1008 · W] ① 단지 고르기 → (공공데이터 자동 계산 결과가 바로 선다: 결과 요약·숫자 타일·그래프)
@@ -153,11 +154,12 @@ export default async function AiToolPage({
           className="px-4 t-caption text-text-3 max-md:px-3.5"
         >
           {/* [1015 · 규칙 D] 어미만 다듬었다 — "투자 권유"·"책임" 등 면책 낱말은 그대로(check:ai-compliance) */}
-          이 화면의 숫자는 공공데이터(국토교통부 실거래·전월세 신고, 한국부동산원, 청약홈 등)를 정해진
-          방식으로 자동 계산한 참고값입니다. AI 해설은 외부 AI 모델이 쓴 문장이라 [AI 서술]로 따로
-          표시하고, 거래가 적거나 오래된 자료는 그 사실을 함께 적습니다. 투자 권유·수익 보장·법률·세무
-          자문이 아니며, 최종 판단과 책임은 이용자 본인에게 있습니다.
+          [AI 서술] = AI 문장 · 투자 권유·수익 보장·법률·세무 자문 아님 · 최종 판단과 책임은 이용자 본인에게 있습니다
         </p>
+        {/* [1216 · 간결] 계산 출처 설명은 푸터 각주로 — 면책 낱말은 위 한 줄에 그대로 */}
+        <FooterNote label="AI 분석" as="p" className="px-4 t-caption text-text-3 max-md:px-3.5">
+          숫자 = 공공데이터(국토교통부 실거래·전월세 신고 · 한국부동산원 · 청약홈) 자동 계산값 · 적거나 오래된 자료는 표기
+        </FooterNote>
       </div>
     </>
   );

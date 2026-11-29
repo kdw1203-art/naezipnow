@@ -69,7 +69,9 @@ test("S2·S3 노트 상세 — 머리가 판단 카드 앞 · 규칙 기반 요�
   assert.ok(head > 0 && verdict > 0 && h1 > 0);
   assert.ok(head < verdict && h1 < verdict, "칩·제목이 판단 카드보다 앞");
   assert.match(p, /\[1078\] 머리\(지역 칩 · 제목 · 방문 메타\)를 판단 카드 \*\*앞\*\*으로/);
-  assert.match(p, /const aiSummaryPanel = v\.aiBadge\.startsWith\("규칙"\) \? \(/);
+  /* [1216] 규칙 판정을 위로 한 줄 뺐다(간결 게이트 오탐 — 코드 속 한국어 문자열) · 판정 자체는 그대로 */
+  assert.match(p, /const ruleBasedSummary = v\.aiBadge\.startsWith\("규칙"\);/);
+  assert.match(p, /const aiSummaryPanel = ruleBasedSummary \? \(/);
   assert.match(p, /AI 요약 없음 · 기록 점수는 위 판단 카드/);
   assert.doesNotMatch(p, /<ScoreRing score=\{v\.totalScore\} size=\{72\}/);
 });
