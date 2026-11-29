@@ -346,7 +346,8 @@ test("[1030 · G7] 공개 노트 카드 — metadata 전체 대신 cover 만 읽
 test("[1030 · G5] 지도 — 정비구역 이름표는 시세 핀에 양보(priority −1) · /redevelopment 지도도 겹침 정리", () => {
   assert.ok(src1030("app/map/map-client.tsx").includes("priority: -1,"));
   assert.ok(src1030("components/map/NaverMap.tsx").includes("+ (d.priority ?? 0)"));
-  assert.ok(/fitToMarkers\s+declutter/.test(src1030("app/redevelopment/RedevelopmentMap.tsx")));
+  /* [1213] /redevelopment 지도(RedevelopmentMap.tsx)는 /map 으로 합쳐 지웠다 — 겹침 정리는 /map 의 NaverMap 에서 본다 */
+  assert.ok(/\bdeclutter\s+declutterMaxLabels=\{\d+\}/.test(src1030("app/map/map-client.tsx")));
 });
 
 test("[1030 · G2] 정비사업 단계 설명 — 해요체 없음 · 폰 한 줄 규칙 예외 클래스", () => {
@@ -452,8 +453,8 @@ test("[1030 · 4차] 굵기 600 없음 — semibold 토큰 700 · 칩 500 · 활
 });
 
 test("[1030 · 4차] 면적대 선반 막대는 가로(width) · 정비사업 탭 활성은 chip-active · 청약 캘린더 알약 제거 · measure", () => {
-  const r = src1030("app/redevelopment/RedevelopmentMap.tsx");
-  assert.ok(r.includes('active ? "chip-active" : "text-text-2"') && !r.includes('style={active ? { color: "#fff" } : undefined}'));
+  /* [1213] 정비사업 탭(RedevelopmentMap.tsx)은 파일째 지웠다(/map 으로 합침) — 그 탭 검사는 걷고, 옛 흰 글자 인라인 색이 /map 으로 따라오지 않았는지만 본다 */
+  assert.ok(!src1030("app/map/map-client.tsx").includes('style={active ? { color: "#fff" } : undefined}'));
   assert.equal((src1030("app/apply/(index)/page.tsx").match(/청약 캘린더\n/g) ?? []).length, 0);
   assert.ok(src1030("app/components/QaBlock.tsx").includes('className="measure mt-1 t-body'));
   assert.ok(src1030("app/globals.css").includes(".measure {\n  max-width: 72ch;\n}"));

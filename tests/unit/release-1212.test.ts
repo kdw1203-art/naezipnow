@@ -75,3 +75,22 @@ test("[1213] 지역 탭 7 → 4(나머지는 개요의 더보기) · 지도 첫 
   assert.doesNotMatch(bar, /aria-pressed=\{measureMode\}/);
   assert.match(map, /<span className="t-sub font-bold text-text-2">지도 도구<\/span>/);
 });
+
+test("[1213 2차] 설명은 푸터로 · 정비사업 지도 → 통합 지도 · 구역명 검색 · 첫 방문 안내 띠 없음", () => {
+  const fp = read("app/components/Fineprint.tsx");
+  assert.match(fp, /if \(inline \|\| open\) return box;/);
+  assert.match(fp, /<FooterNote label=\{label\} fallback=\{box\}>/);
+  const fn = read("app/components/FooterNote.tsx");
+  assert.match(fn, /export const PAGE_NOTES_BODY_ID = "page-notes-body";/);
+  assert.match(fn, /createPortal\(/);
+  assert.match(read("app/components/Footer.tsx"), /<summary className="t-caption font-bold text-text-2">이 화면의 기준 · 출처<\/summary>/);
+  assert.match(read("app/globals.css"), /\.page-notes:not\(:has\(\.page-note\)\) \{ display: none; \}/);
+  assert.match(read("app/region/[id]/RegionHero.tsx"), /<FooterNote label="출처">/);
+  assert.match(read("app/components/MarketFreshnessLine.tsx"), /<FooterNote label="실거래 반영" fallback=\{line\}>/);
+  const map = read("app/map/map-client.tsx");
+  assert.match(map, /const \[redevQuery, setRedevQuery\] = useState\(""\);/);
+  assert.match(map, /aria-label="정비구역 이름 · 주소 검색"/);
+  const fpStart = map.indexOf("const filterPanel = filtersExpanded");
+  assert.ok(map.indexOf('<span className="t-caption font-bold text-text-2">정비사업</span>') > fpStart, "정비사업 칸은 필터 패널 안");
+  assert.match(read("app/redevelopment/(index)/page.tsx"), /href="\/map\?filter=redev"/);
+});

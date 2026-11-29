@@ -201,7 +201,7 @@ export default async function RedevelopmentPage() {
                   <b className="t-num font-bold text-ink">{projects.length.toLocaleString("ko-KR")}</b>곳 · 사업종류 · 진행단계 필터
                 </span>
               </span>
-              <span className="btn-primary inline-flex min-h-[44px] shrink-0 items-center rounded-xl px-4 t-body font-bold">지도에서 보기 ›</span>
+              <span className="inline-flex min-h-[44px] shrink-0 items-center t-body font-bold text-primary">지도에서 보기 ›</span>
             </Link>
           )}
         </section>

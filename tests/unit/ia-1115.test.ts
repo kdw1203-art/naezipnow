@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 /* [1115 · 다른 화면 검토] 소유자 2026-11-09 "다른 페이지들도 검토" — 같은 사실 한 번 · 5개 넘으면 필터 · 표에 그래프 */
 const read = (p: string) => readFileSync(p, "utf8");
@@ -276,10 +276,9 @@ test("[1125] 화면 — 로그인 사실 세 칸 · 지도 첫 안내 · 홈 표
   for (const k of ["저장 · 사진 · 점수", "10곳 · 새 실거래 알림", "누적 3회 무료"]) {
     assert.ok(login.includes(k) && signup.includes(k), `로그인 · 가입이 같은 사실: ${k}`);
   }
-  const coach = read("app/map/MapFirstCoach.tsx");
-  assert.match(coach, /readAuthedHint\(\)/);
-  assert.match(coach, /localStorage\.setItem\(KEY/);
-  assert.match(read("app/map/page.tsx"), /<MapFirstCoach \/>/);
+  /* [1213] 지도 첫 방문 안내 띠(MapFirstCoach.tsx)는 소유자 요청으로 걷었다("서술형은 지양") — 파일 · 호출부가 없어야 한다 */
+  assert.ok(!existsSync("app/map/MapFirstCoach.tsx"));
+  assert.doesNotMatch(read("app/map/page.tsx"), /<MapFirstCoach \/>/);
   const tb = read("app/components/home/HomeRegionTableBody.tsx");
   assert.match(tb, /aria-pressed=\{sort === o\.key\}/);
   assert.match(read("app/components/nav/StartSteps.tsx"), /href="\/town\/experts\/apply"/);
