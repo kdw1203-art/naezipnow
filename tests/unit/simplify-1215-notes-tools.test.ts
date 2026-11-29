@@ -58,8 +58,13 @@ test("18 · 노트 카드 사진 — 대표 한 장 · 좌우 단추 · 쪽수 �
   assert.match(media, /const src = n\.coverUrl \?\? \(n\.photos \?\? \[\]\)\.find\(Boolean\) \?\? null;/);
   assert.equal((media.match(/<CoverImage\b/g) ?? []).length, 1);
   assert.doesNotMatch(media, /이전 쪽|다음 쪽|grid-cols-2|useState/);
+  /* [1217 · 썸네일 목록] 4:3 큰 사진 → 왼쪽 정사각 썸네일(홈과 같은 object-cover) · 장수 배지는 썸네일 위 작게 */
+  assert.match(media, /aspect-square w-24/);
+  assert.match(media, /object-cover/);
   assert.match(media, /\{n\.lab \? "자료" : "사진"\} \{n\.photoCount\}/);
-  assert.match(media, /object-contain/);
+  const card = f.slice(f.indexOf("function PostCard("), f.indexOf("function RoundGroupCard("));
+  assert.ok(card.indexOf("<PostMedia") < card.indexOf("line-clamp-2"), "썸네일 왼쪽 · 제목 오른쪽");
+  assert.doesNotMatch(card, /shadow-\[/, "테두리 하나");
 });
 
 test("40 · 노트 찾기 — 검색은 단지 · 지역 · 내 노트 필터는 정렬(최신 · 점수순) · 지역만", () => {
