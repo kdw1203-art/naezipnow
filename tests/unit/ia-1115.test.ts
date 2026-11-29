@@ -695,7 +695,8 @@ test("[1144] 홍보 상태 — 100일 무료 · 프로 구독 중이면 계속 �
 test("[1144] 홍보 자리 다섯 곳 · 본인만 저장 · 승인된 전문가만 · 요금제 바뀌면 캐시 비움 · 가격은 그대로", () => {
   assert.match(read("app/complex/[id]/page.tsx"), /<RegionExpertPromo sigungu=\{v\.dong\} city=\{v\.city\} \/>/);
   assert.match(read("app/town/experts/page.tsx"), /<RotatingExpertPromo slot=\{0\} count=\{2\}/);
-  assert.match(read("app/page.tsx"), /<RotatingExpertPromo slot=\{1\} compact \/>/);
+  /* [1216] 소유자 "임장노트 작성 위주의 홈" — 홈의 홍보 자리(slot 1)는 걷혔다 · 남은 자리 넷(단지 · 전문가 · 동네 · 임장노트) */
+  assert.doesNotMatch(read("app/page.tsx"), /<RotatingExpertPromo/);
   assert.match(read("app/town/page.tsx"), /<RotatingExpertPromo slot=\{2\} compact/);
   assert.match(read("app/notes/(index)/page.tsx"), /promo=\{<RotatingExpertPromo slot=\{3\} compact \/>\}/);
   assert.match(read("app/notes/notes-feed-client.tsx"), /promo && !mine && i === PROMO_AFTER_INDEX/, "목록 사이 · 내 노트 보기에는 없다");
@@ -1682,7 +1683,9 @@ test("[1196] 통합 검색 — 단지 좌표 붙이기 · 결과 지도 · 두 �
 test("[1197] 홈 가운데 빈자리 — 오른쪽 열 세 줄 · 왼쪽 아래로 공개 임장노트 · 거래 많은 단지", () => {
   const p = readFileSync("app/page.tsx", "utf8");
   /* [1204] 둘째 줄은 한 흐름 — CSS 다단이 열 높이를 맞춰 채운다(열마다 따로 쌓여 짧은 열 아래가 비던 것) · 빈 칸은 자리 없음 */
-  assert.match(p, /className="home-flow mt-3 md:mt-4"/);
+  /* [1216] 소유자 "임장노트 작성 위주의 홈" — 홈의 흐름(.home-flow)은 걷혔다 · 공개 임장노트는 한 격자(폰 2열 · md 3열). CSS 규칙은 그대로 */
+  assert.doesNotMatch(p, /home-flow/);
+  assert.match(p, /grid-cols-2 gap-2\.5 p-0 md:grid-cols-3/);
   const css = readFileSync("app/globals.css", "utf8");
   assert.match(css, /\.home-flow-item:empty \{\s*display: none;/);
   assert.match(css, /column-count: 3;/);
@@ -1711,9 +1714,10 @@ test("[1198] 홈 시안 A — 지도 첫 화면 · 말풍선은 스냅샷 값만
   assert.equal(homeMapPeriod(snaps), "202610");
   assert.equal(homeMapPeriod(null), null);
   const page = readFileSync("app/page.tsx", "utf8");
-  assert.match(page, /<HomeRegionMap markers=\{mapMarkers\} sido=\{mapSido\} mapHref=\{mapHref\}/);
-  assert.ok(page.indexOf("<HomeRegionMap") < page.indexOf("<HomeMarketBoard"), "지도가 첫 판");
-  assert.match(page, /<HomeTalkSection \/>/, "실시간 토론 유지");
+  /* [1216] 소유자 "지도 · 매매지수 · 지역 동향 · 6개월 거래 단지 등 다 없애고 임장노트 작성 위주의 홈" — 지도 · 시세판 · 토론은 홈에서 걷혔다.
+     첫 판은 노트 쓰기(NoteStartSearch). 지도 조각(HomeRegionMap) · 말풍선 규칙은 그대로 잠근다(지도 화면이 맡음) */
+  assert.doesNotMatch(page, /<HomeRegionMap|<HomeMarketBoard|<HomeTalkSection/);
+  assert.match(page, /<NoteStartSearch \/>/, "첫 판 = 노트 쓰기");
   const map = readFileSync("app/components/home/HomeRegionMap.tsx", "utf8");
   assert.match(map, /from "@\/components\/map\/NaverMapLazy"/, "지도 SDK 지연 로드");
   assert.match(map, /className="absolute inset-0 z-\[5\] md:hidden"/, "폰 = 덮개 링크");
@@ -1724,9 +1728,9 @@ test("[1199] 홈 접기 — 처음 순서 · 지역 동향 · 거래 많은 단�
   const page = readFileSync("app/page.tsx", "utf8");
   /* [1202] 홈의 "처음이라면 이 순서로" 카드는 걷었다 — 검색 판 "처음이라면 ⓘ" 가 맡는다. 접기 부품 자체는 그대로(노트 · 뉴스 상세) */
   assert.doesNotMatch(page, /<StartSteps from="home"/);
-  assert.match(page, /title="처음 오신 분께"/);
-  assert.match(page, /<HomeRegionTable regions=\{tableRegions\} fold=\{2\} \/>/);
-  assert.match(page, /chunkPages\(notes, 2\)/);
+  /* [1216] 소유자 "임장노트 작성 위주의 홈" — "처음 오신 분께" 설명 · 지역 동향 표는 홈에서 걷혔다 · 공개 임장노트는 펼침 없이 9편까지 */
+  assert.doesNotMatch(page, /title="처음 오신 분께"|<HomeRegionTable|chunkPages\(notes/);
+  assert.match(page, /notes\.slice\(0, 9\)/);
   const steps = readFileSync("app/components/nav/StartSteps.tsx", "utf8");
   assert.match(steps, /fold && !open \? START_STEPS\.slice\(0, 2\) : START_STEPS/);
   assert.match(steps, /aria-expanded=\{open\}/);

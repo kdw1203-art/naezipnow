@@ -99,7 +99,8 @@ test("14 · 신고 중인 달 = 문장 대신 옅은 범례 한 줄(거래량 ·
 test("[1213] 홈 아래 — 소유자 \"변경 전이 좋아\" · 탭 카드(HomeTabCard)를 걷고 예전 카드 셋 · 서울 표 전체로", () => {
   const home = strip(read("app/page.tsx"));
   assert.doesNotMatch(home, /HomeTabCard/);
-  assert.match(home, /<HomeHubLinks regions=\{regions\} complexes=\{activeComplexes\} \/>/);
+  /* [1216] 소유자 "임장노트 작성 위주의 홈" — 예전 카드 셋(지역 동향 · 실거래 · 거래 많은 단지)도 홈에서 걷혔다 */
+  assert.doesNotMatch(home, /<HomeHubLinks|<HomeRegionTable|<HomeRecentDeals/);
   assert.doesNotMatch(strip(read("app/components/home/HomeRegionMap.tsx")), /const LIST_FOLD = 6;/);
 });
 

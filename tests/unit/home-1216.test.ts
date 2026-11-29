@@ -1,0 +1,69 @@
+/* [1216 · 노트 중심 홈] 소유자 2026-11-29 — ① 하단 탭 넷째 "동네" → "임장노트"(/notes)
+   ② "지도 · 매매지수 · 지역 동향 · 6개월 거래 단지 등 다 없애고 임장노트 작성 위주의 홈".
+   홈 = 노트 쓰기 판(NoteStartSearch · 다녀온 단지 찾기 → /notes/new?apt=) + 공개 임장노트. 시세 조각 파일은 다른 화면이 쓸 수 있어 남긴다. */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+
+const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+const strip = (s: string) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/[^\n]*$/gm, "");
+
+test("[1216] 하단 탭 — 넷째 탭은 임장노트(/notes · 노트 쓰기 화면에서는 안 켜짐) · 동네 탭 없음 · 쉬는 시간 프리페치 /notes", () => {
+  const tab = strip(read("app/components/TabBar.tsx"));
+  assert.match(tab, /\{ label: "임장노트", icon: "notebook-pen", href: "\/notes", except: \["\/notes\/new"\] \}/);
+  assert.doesNotMatch(tab, /label: "동네"/);
+  assert.doesNotMatch(tab, /href: "\/town"/);
+  assert.doesNotMatch(tab, /TOWN_TAB_/);
+  assert.match(tab, /const TAB_IDLE_PREFETCH = \["\/", "\/map", "\/notes\/new", "\/notes"\] as const;/);
+  /* 탭 다섯 그대로(홈 · 지도 · 기록 · 임장노트 · 마이) */
+  assert.equal((tab.match(/\{ label: "/g) ?? []).length, 5);
+});
+
+test("[1216] 홈 — 노트 쓰기 판(NoteStartSearch) + 공개 임장노트 · 시세 조각 없음", () => {
+  const home = strip(read("app/page.tsx"));
+  assert.match(home, /import \{ NoteStartSearch \} from "\.\/components\/home\/NoteStartSearch";/);
+  assert.match(home, /<NoteStartSearch \/>/);
+  assert.match(home, />공개 임장노트<\/h2>/);
+  assert.ok(home.indexOf("<NoteStartSearch />") < home.indexOf(">공개 임장노트</h2>"), "노트 쓰기가 첫 판");
+  assert.match(home, /<h1 className="sr-only">\{HOME_PAGE_H1\}<\/h1>/, "h1 하나");
+  for (const k of [
+    "HomeRegionMap",
+    "HomeMarketBoard",
+    "HomeAltBoard",
+    "HomeTodayLine",
+    "HomeRegionTable",
+    "HomeRecentDeals",
+    "HomeHubLinks",
+    "HomeTalkSection",
+    "HomeTownBlock",
+    "HomeHeroSearch",
+    "TopBanner",
+    "RotatingExpertPromo",
+  ]) {
+    assert.ok(!home.includes(`<${k}`), `홈에 없음: <${k}`);
+    assert.ok(!new RegExp(`import \\{[^}]*\\b${k}\\b`).test(home), `import 없음: ${k}`);
+  }
+  /* 걷은 조각 파일은 남는다(다른 화면 · 시험이 쓴다) */
+  for (const f of ["HomeRegionMap", "HomeMarketBoard", "HomeRegionTable", "HomeRecentDeals", "HomeHubLinks", "HomeTalkSection", "HomeTownBlock"]) {
+    assert.ok(existsSync(new URL(`../../app/components/home/${f}.tsx`, import.meta.url)), f);
+  }
+});
+
+test("[1216] NoteStartSearch — 단지 고르면 /notes/new?apt=&region=&complexId= · 이름만이면 ?apt= · 빈 칸이면 /notes/new", () => {
+  const src = read("app/components/home/NoteStartSearch.tsx");
+  assert.match(src, /^"use client";/);
+  assert.match(src, /export function noteNewHref\(/);
+  assert.match(src, /sp\.set\("apt", c\.name\);/);
+  assert.match(src, /if \(c\.region\) sp\.set\("region", c\.region\);/);
+  assert.match(src, /if \(c\.id\) sp\.set\("complexId", c\.id\);/);
+  assert.match(src, /return `\/notes\/new\?\$\{sp\.toString\(\)\}`;/);
+  assert.match(src, /router\.push\(name \? noteNewHref\(\{ name \}\) : "\/notes\/new"\)/);
+  assert.match(src, /href=\{noteNewHref\(c\)\}/);
+  assert.match(src, /fetch\(`\/api\/search\/unified\?q=\$\{encodeURIComponent\(query\)\}`/);
+  assert.match(src, />\s*임장노트 쓰기\s*</);
+  for (const href of ["/notes?tab=mine", "/notes/templates", "/imjang"]) assert.ok(src.includes(`href="${href}"`), href);
+  /* 목적지 화면이 실재한다 */
+  for (const f of ["app/notes/new/page.tsx", "app/notes/templates/page.tsx", "app/imjang/(index)/page.tsx", "app/api/search/unified/route.ts"]) {
+    assert.ok(existsSync(new URL(`../../${f}`, import.meta.url)), f);
+  }
+});

@@ -471,7 +471,8 @@ test("홈 입구 — 문 넷은 ⓘ 로 접혔고, 목적지 넷은 실재 화�
   }
   const page = read("app/page.tsx");
   assert.doesNotMatch(page, /<HomeStartDoors \/>|<HomeBudgetChips /);
-  assert.match(page, /title="처음 오신 분께"/);
+  /* [1216] 소유자 "임장노트 작성 위주의 홈" — "처음 오신 분께" ⓘ 도 홈에서 걷혔다 · 목적지 넷은 주 메뉴에 남는다(실재는 위에서 잠금) */
+  assert.doesNotMatch(page, /title="처음 오신 분께"/);
 });
 
 /* [1011] "내 집 마련"을 임장노트 하위로 내렸다(소유자 지시). 대분류는 다시 5개.

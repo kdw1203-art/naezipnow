@@ -52,10 +52,10 @@ test("[1036] 결과 요약 — VerdictCard fold(출처 줄 + 근거 + 반례 →
 
 test("[1036] 홈·분석·푸터 — 범례는 섹션 아래 한 번 · 브리핑 기준은 ⓘ · 한도 캡션·푸터 설명 문단은 접힘 · 면책은 그대로", () => {
   const home = read("app/page.tsx");
-  assert.match(home, /<Fineprint label="기준 · 출처">\s*가격 = 평균 매매가/); /* [1114] 표 범례 · [1213] 소유자 "변경 전이 좋아" — 홈 아래는 예전 꼴로 */
-  /* [1108] AI 입구 판은 걷혔다 — 브리핑은 "오늘의 시장" 슬라이드 하나(HomeTodayLine briefing) */
-  assert.match(home, /briefing=\{data\.briefing \? \{ text: data\.briefing\.text, asOfLabel: data\.briefing\.asOfLabel \} : null\}/);
-  assert.match(home, /<Fineprint label="표시 기준">\{LAB_NOTES_CAPTION\}<\/Fineprint>/);
+  /* [1216] 소유자 "임장노트 작성 위주의 홈" — 지역 동향 표(범례)와 오늘의 시장 브리핑은 홈에서 걷혔다 ·
+     공개 임장노트 표시 기준은 푸터 한 칸으로(FooterNote · [1213] 설명은 푸터로) */
+  assert.doesNotMatch(home, /가격 = 평균 매매가|briefing=\{data\.briefing/);
+  assert.match(home, /<FooterNote label="공개 임장노트">\{LAB_NOTES_CAPTION\}<\/FooterNote>/);
   assert.doesNotMatch(read("app/components/home/RegionPulseCards.tsx"), /주 시세 지수`/);
   assert.match(read("app/analysis/hub-hero.tsx"), /<Fineprint className="px-1" label="단지 분석 한도">/);
   const footer = read("app/components/Footer.tsx");

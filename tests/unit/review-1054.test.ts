@@ -246,8 +246,8 @@ test("D7 홈 데이터 — 지수 대체값에 주 표기 · 지수 출처 reb �
   assert.match(brief, /deltaDir\(d\) === "down"/);
   assert.match(brief, /deltaDir\(d\) === "up"/);
   const page = read("app/page.tsx");
-  assert.match(page, /baseRateAsOf/);
-  assert.match(page, /loanRateAsOf/);
+  /* [1216] 소유자 "임장노트 작성 위주의 홈" — 기준금리 · 대출금리 칸(baseRate 로드)은 홈에서 걷혔다 */
+  assert.doesNotMatch(page, /baseRateAsOf|loanRateAsOf/);
 });
 
 /* ---------- D8 문구 ---------- */
