@@ -171,7 +171,8 @@ test("배치 — KPI 칸 수만큼 열 · 아래 광고 본문 열 안 · 단지
     assert.doesNotMatch(read(p), /mx-auto grid w-full max-w-\[1080px\]/, p);
   }
   assert.match(strip(read("app/auctions/AuctionsClient.tsx")), /export function nameHasRegion\(name: string, region: string\): boolean \{/);
-  assert.equal((read("app/auctions/AuctionsClient.tsx").match(/c\.region && !nameHasRegion\(c\.name, c\.region\)/g) ?? []).length, 2);
+  /* [1213 간결] 폰 한 줄 행(공매 카드 한 줄)도 같은 규칙을 쓴다 — 2곳 → 3곳 */
+  assert.equal((read("app/auctions/AuctionsClient.tsx").match(/c\.region && !nameHasRegion\(c\.name, c\.region\)/g) ?? []).length, 3);
 });
 
 test("폰(390px) — 넘치는 표·칩 줄 흐림 · 단계 줄 안 넘침 · 탭 높이 40px · textarea·select 16px(iOS 확대 방지)", () => {
