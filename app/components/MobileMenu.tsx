@@ -94,16 +94,36 @@ export function MobileMenu() {
      방금 나타난 딤 배경에 떨어져 "열리자마자 닫히는" 문제(로컬 재현 확인).
      열림 직후 350ms 동안은 배경 닫기를 무시한다(✕ 버튼·ESC 는 가드 없음). */
   const openedAtRef = useRef(0);
+  /* [1217 · 메뉴가 안 닫혀] 소유자 캡처(설치 앱): ✕ 를 눌러도 메뉴가 다시 열렸다(운영 재현).
+     ✕ 는 머리줄 ☰ 와 같은 자리(오른쪽 위)에 있고, ✕ 가 pointerdown 에서 닫으면 시트가 즉시 inert 가 되어
+     손을 떼는 순간의 click 이 아래 ☰ 로 떨어져 openMenu 가 다시 불렸다. 닫은 뒤 400ms 동안은 열기를 무시한다. */
+  const closedAtRef = useRef(0);
   const pathname = usePathname();
 
   const openMenu = () => {
+    if (Date.now() - closedAtRef.current < 400) return;
     openedAtRef.current = Date.now();
     setOpen(true);
     setEverOpened(true);
   };
-  const closeFromBackdrop = () => {
-    if (Date.now() - openedAtRef.current < 350) return;
+  /* 닫은 직후 손을 떼며 나오는 click 한 번을 삼킨다 — 시트가 inert 가 되면 그 click 이 아래 페이지(링크 · ☰)로 떨어졌다
+     (운영 재현: 딤을 눌러 닫았더니 그 밑의 /about 링크로 이동). 400ms 안의 첫 click 만 · 그 뒤 자동 해제 */
+  const swallowNextClick = () => {
+    const swallow = (e: MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    document.addEventListener("click", swallow, { capture: true, once: true });
+    window.setTimeout(() => document.removeEventListener("click", swallow, { capture: true }), 400);
+  };
+  const closeMenu = (e?: { type?: string }) => {
+    closedAtRef.current = Date.now();
+    if (e?.type === "pointerdown") swallowNextClick();
     setOpen(false);
+  };
+  const closeFromBackdrop = (e?: { type?: string }) => {
+    if (Date.now() - openedAtRef.current < 350) return;
+    closeMenu(e);
   };
 
   useEffect(() => {
@@ -164,6 +184,7 @@ export function MobileMenu() {
       }
       if (dx >= SWIPE_CLOSE_PX) {
         swipe.current = null;
+        closedAtRef.current = Date.now();
         setOpen(false);
       }
     };
@@ -280,6 +301,8 @@ export function MobileMenu() {
           className={`fixed inset-0 z-[60] md:hidden ${
             open ? "visible" : "invisible [transition:visibility_0s_linear_220ms]"
           }`}
+          /* [1217] 설치 앱(iOS)에서 딤 · 시트가 화면 아래 끝까지 안 닿았다(소유자 캡처 아래 회색 띠) — 큰 뷰포트 높이 이상 */
+          style={{ minHeight: "100lvh" }}
         >
           {/* 배경 딤 — blur 없는 순수 딤(2026-08-04 결정 유지) + pointerdown 즉시 닫기 */}
           <button
@@ -323,8 +346,8 @@ export function MobileMenu() {
               <button
                 type="button"
                 aria-label="메뉴 닫기"
-                onPointerDown={() => setOpen(false)}
-                onClick={() => setOpen(false)}
+                onPointerDown={closeMenu}
+                onClick={closeMenu}
                 className="relative -mr-[8px] flex h-10 w-10 items-center justify-center rounded-xl text-text-2 transition-colors active:bg-[rgba(27, 75, 145,.08)]"
               >
                 <Icon name="x" size={18} />

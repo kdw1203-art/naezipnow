@@ -35,3 +35,12 @@ test("[1217] 노트 목록 — 폰에서도 [전체 · 분석]은 제목 줄 · 
   assert.match(f, /field-focus relative flex h-10 min-w-\[120px\] flex-1 items-center rounded-full/);
   assert.doesNotMatch(f, /basis-full items-center rounded-full border border-line bg-surface/);
 });
+
+test("[1217] 메뉴가 안 닫혀 — ✕ · 딤으로 닫은 직후 click 은 삼키고(아래 ☰ · 링크로 안 떨어짐) · 닫은 뒤 400ms 는 다시 안 열림", () => {
+  const m = strip(read("app/components/MobileMenu.tsx"));
+  assert.match(m, /if \(Date\.now\(\) - closedAtRef\.current < 400\) return;/);
+  assert.match(m, /document\.addEventListener\("click", swallow, \{ capture: true, once: true \}\);/);
+  assert.match(m, /if \(e\?\.type === "pointerdown"\) swallowNextClick\(\);/);
+  assert.match(m, /onPointerDown=\{closeMenu\}\s*onClick=\{closeMenu\}/);
+  assert.match(m, /style=\{\{ minHeight: "100lvh" \}\}/);
+});
