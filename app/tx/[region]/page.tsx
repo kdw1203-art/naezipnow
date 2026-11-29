@@ -22,6 +22,7 @@ import { CitationBlock } from "@/app/components/CitationBlock";
 import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
 import { loadDongSiblings } from "@/lib/dong/landing";
 import { dongIndexable, dongPath } from "@/lib/dong/format";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
    지역 실거래 구간 허브 — /tx/[region]
@@ -290,9 +291,9 @@ export default async function TxRegionPage({
         />
       )}
 
-      <p className="mb-2 t-caption text-text-3">
+      <FooterNote as="p" className="mb-2 t-caption text-text-3">
         거래 10건 미만 구간은 페이지를 만들지 않음 · 전용면적 기준 · 최근 달 건수는 신고 시차로 더 늘 수 있음
-      </p>
+      </FooterNote>
       {/* [961] 광고 공간 — 페이지 끝 */}
       <AdZone placement="page_bottom" seed={1} plan={null} className="mt-6 max-md:mt-4" />
       </div>
@@ -329,10 +330,10 @@ export default async function TxRegionPage({
             다른 지역 <span aria-hidden="true" className="text-text-3">›</span>
           </Link>
         </nav>
-        <p className="px-1 t-caption leading-[1.6] text-text-3">
+        <FooterNote as="p" className="px-1 t-caption leading-[1.6] text-text-3">
           출처 · 국토교통부 실거래가 공개시스템 신고분(해제 신고분 제외){range ? ` · ${range}` : ""}
           {region.lastDataAt ? ` · 갱신 ${formatKstDate(region.lastDataAt).replace(/\./g, "-")}` : ""}
-        </p>
+        </FooterNote>
         <AdZone placement="sidebar" seed={2} plan={null} className="hidden lg:block" />
       </aside>
       </div>

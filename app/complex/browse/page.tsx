@@ -12,6 +12,7 @@ import {
 import { ComplexSummaryTable } from "../../components/ComplexSummaryTable";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { logger } from "@/lib/log";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
    서울 단지 브라우즈 — /complex/browse?district=서울+강남구
@@ -111,7 +112,7 @@ export default async function ComplexBrowsePage({
     <PageShell breadcrumb="홈 › 단지 실거래 › 서울 단지 목록" title="서울 단지별 실거래 현황">
       <HubBreadcrumbLd trail={[{ name: "단지별 실거래 현황", path: "/complex/browse" }]} />
       {/* [1015 · 규칙 B·D] 사용법 문장("구를 선택해 … 확인하세요")은 걷고 출처 한 줄만 */}
-      <p className="rise-in mb-4 t-caption text-text-3 max-md:mb-2">국토교통부 실거래가 기준 · 매물 호가 아님</p>
+      <FooterNote as="p" className="rise-in mb-4 t-caption text-text-3 max-md:mb-2">국토교통부 실거래가 기준 · 매물 호가 아님</FooterNote>
 
       {/* A5 — 면적대·가격대 랜딩 진입점 */}
       <p className="rise-in mb-4 -mt-2 t-body">

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "@/app/components/IntentLink";
 import type { NoteDraft } from "@/lib/ai/note-draft-core";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* [944 · AI 대개편] 단지 상세 "AI 예습 브리핑" — 방문 전에 데이터 예습을 한 장으로.
  * 같은 초안 엔진(/api/ai/note-draft)을 쓰므로 한도도 같은 카운터(무료 월 10회)다.
@@ -188,9 +189,9 @@ export function AiBriefingCard({
         </p>
       )}
 
-      <p className="t-caption text-text-3">
+      <FooterNote as="p" className="t-caption text-text-3">
         공개 데이터 기반 참고용이며, 투자 판단의 책임은 이용자 본인에게 있습니다.
-      </p>
+      </FooterNote>
     </section>
   );
 }

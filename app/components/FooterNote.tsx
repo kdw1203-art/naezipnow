@@ -7,13 +7,26 @@ import { createPortal } from "react-dom";
 
 export const PAGE_NOTES_BODY_ID = "page-notes-body";
 
-export function FooterNote({ label, children, fallback }: { label?: string; children: ReactNode; fallback?: ReactNode }) {
+export function FooterNote({
+  label,
+  children,
+  fallback,
+  as: Tag = "p",
+  className,
+}: {
+  label?: string;
+  children: ReactNode;
+  /** 푸터가 없을 때 제자리에 그릴 것 — 없으면 as · className 으로 원래 꼴을 그린다 */
+  fallback?: ReactNode;
+  as?: "p" | "span" | "div";
+  className?: string;
+}) {
   const [target, setTarget] = useState<HTMLElement | null | undefined>(undefined);
   useEffect(() => {
     setTarget(document.getElementById(PAGE_NOTES_BODY_ID));
   }, []);
   if (target === undefined) return null;
-  if (target === null) return <>{fallback ?? null}</>;
+  if (target === null) return <>{fallback ?? (className !== undefined ? <Tag className={className}>{children}</Tag> : null)}</>;
   return createPortal(
     <div className="page-note">
       {label ? <span className="font-bold text-text-2">{label} </span> : null}

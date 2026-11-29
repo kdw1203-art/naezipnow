@@ -1,5 +1,6 @@
 import Link from "@/app/components/IntentLink";
 import type { HeatCell, HeatYear } from "@/lib/reports/year-heat";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* [1118 · 월간 리포트 달력] 연도별 30줄 목록 → 해마다 1~12월 칸(GitHub 기여 달력 · 아실 월별 거래량 · 증권 앱 히트맵 꼴).
    칸 = 그 달 리포트 링크 · 큰 글자 = 거래 건수(만 단위) · 작은 글자 = 집계 지역 수. 색 진하기 = 그 해 안 상대 크기(lib/reports/year-heat).
@@ -65,10 +66,10 @@ export function ReportsYearHeatmap({ years }: { years: HeatYear[] }) {
         </section>
         );
       })}
-      <p className="m-0 px-1 t-caption text-text-3">
+      <FooterNote as="p" className="m-0 px-1 t-caption text-text-3">
         칸 = 그 달 리포트 · 큰 글자 = 아파트 매매 신고 건수 · 작은 글자 = 집계 지역 수 · 색 진하기 = 그 해 안에서 견준 크기(해마다 집계 범위가 달라 해끼리는 견주지 않는다)
         · 점선 = 신고 기한(계약 후 30일) 전 달
-      </p>
+      </FooterNote>
     </div>
   );
 }

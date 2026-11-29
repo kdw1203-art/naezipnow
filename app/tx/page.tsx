@@ -15,6 +15,7 @@ import { TxRegionGroups, type TxRegionWire, type TxSidoGroupWire } from "./TxReg
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { logger } from "@/lib/log";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
    실거래 구간 인덱스 — /tx
@@ -266,9 +267,9 @@ export default async function TxIndexPage() {
             </Link>
           ))}
         </nav>
-        <p className="px-1 t-caption leading-[1.6] text-text-3">
+        <FooterNote as="p" className="px-1 t-caption leading-[1.6] text-text-3">
           출처 · 국토교통부 실거래가 공개시스템 신고분(해제 신고분 제외){range ? ` · ${range}` : ""} · 구간당 {MIN_BAND_TX}건 이상만
-        </p>
+        </FooterNote>
         <AdZone placement="sidebar" seed={1} plan={null} className="hidden lg:block" />
       </aside>
       </div>

@@ -22,6 +22,7 @@ import { commonRegionCompare, reportSummary, type CommonCompare } from "./report
 import { ShareLinkButton } from "@/app/components/ShareLinkButton";
 import { KakaoShareButton } from "@/app/components/KakaoShareButton";
 import { findCatalogRegionStrict } from "@/lib/region/catalog";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
    S11/G7/G8/G14 — 월간 실거래 리포트 상세.
@@ -484,10 +485,10 @@ export default async function MonthlyReportPage({
             지역별 실거래 상세 <span aria-hidden="true" className="text-text-3">›</span>
           </Link>
         </nav>
-        <p className="px-1 t-caption leading-[1.6] text-text-3">
+        <FooterNote as="p" className="px-1 t-caption leading-[1.6] text-text-3">
           출처 · 국토교통부 실거래가 공개시스템 신고분(해제 신고분 제외) · {label} 집계
           {report.updatedAt ? ` · 갱신 ${report.updatedAt.slice(0, 10)}` : ""}
-        </p>
+        </FooterNote>
         <AdZone placement="sidebar" seed={1} plan={null} />
       </aside>
       </div>

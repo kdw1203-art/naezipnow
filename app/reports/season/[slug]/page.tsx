@@ -20,6 +20,7 @@ import { absPctText } from "@/lib/format/delta";
 import { Delta } from "@/app/components/num/Delta";
 import { Explain } from "@/app/components/explain/Explain";
 import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
    N12 — 계절(이사철) 리포트.
@@ -356,11 +357,11 @@ export default async function SeasonReportPage({
             </p>
           )}
           {report.pending.length > 0 && (
-            <p className="mt-2 t-caption leading-[1.6] text-text-3">
+            <FooterNote as="p" className="mt-2 t-caption leading-[1.6] text-text-3">
               아직 세지 않은 해:{" "}
               {report.pending.map((p) => `${p.year}년(${p.reason})`).join(" · ")}. 계절의 일부
               달만 있거나 신고가 진행 중인 해는 계절 합계에 넣지 않습니다.
-            </p>
+            </FooterNote>
           )}
         </section>
 
@@ -488,9 +489,9 @@ export default async function SeasonReportPage({
             지역별 실거래 상세 <span aria-hidden="true" className="text-text-3">›</span>
           </Link>
         </nav>
-        <p className="px-1 t-caption leading-[1.6] text-text-3">
+        <FooterNote as="p" className="px-1 t-caption leading-[1.6] text-text-3">
           출처 · 국토교통부 실거래가 공개시스템 신고분(해제 신고분 제외) · {latest.year}년 {def.monthsLabel} 집계
-        </p>
+        </FooterNote>
         <AdZone placement="sidebar" seed={1} plan={null} />
       </aside>
       </div>

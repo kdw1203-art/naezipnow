@@ -40,6 +40,7 @@ import { breadcrumbJsonLd, datasetJsonLd, jsonLdScript } from "@/lib/seo/jsonld"
 import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
 import { logger } from "@/lib/log";
 import { map3dPath, map3dSupported } from "@/lib/map3d/geo";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* 7일 ISR — 원천(국토부 실거래)은 하루 1회 적재. /tx·/region 과 같은 눈금. 빈 배열 = 요청이 오면 그때 만들어 캐시(ISR 분류) */
 export const revalidate = 604_800;
@@ -412,9 +413,9 @@ export default async function DongLandingPage({ params }: { params: Promise<Para
               다른 동 <span aria-hidden="true" className="text-text-3">›</span>
             </Link>
           </nav>
-          <p className="px-1 t-caption leading-[1.6] text-text-3">
+          <FooterNote as="p" className="px-1 t-caption leading-[1.6] text-text-3">
             출처 · 국토교통부 실거래가 공개시스템 신고분(해제 신고분 제외){firstYm && lastYm ? ` · ${ymDot(firstYm)}~${ymDot(lastYm)}` : ""}
-          </p>
+          </FooterNote>
           <AdZone placement="sidebar" seed={4} plan={null} className="hidden lg:block" />
         </aside>
       </div>

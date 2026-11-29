@@ -32,6 +32,7 @@ import { krwPerPyeongToManwon } from "@/lib/map/price-tiers";
 import { logger } from "@/lib/log";
 import { ProjectDetailPanel } from "../ProjectDetailPanel";
 import { ZoneDecisionHistory } from "../ZoneDecisionHistory";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
    [1027] 정비사업 구역 상세 — /redevelopment/[id]
@@ -297,9 +298,9 @@ export default async function RedevelopmentZonePage({
                 </table>
               </div>
             )}
-            <p className="mt-2 t-caption text-text-3">
+            <FooterNote as="p" className="mt-2 t-caption text-text-3">
               구역 좌표는 대표점 근사값 · 구역 경계와 일치하지 않음 · 매물 호가 아님 · 해제 신고분 제외
-            </p>
+            </FooterNote>
           </section>
         </div>
 

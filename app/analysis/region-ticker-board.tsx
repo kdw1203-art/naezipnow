@@ -3,6 +3,7 @@ import { Delta } from "@/app/components/num/Delta";
 import { RollingPanel } from "@/app/components/home/RollingPanel";
 import { formatKrwShort } from "@/lib/market/format";
 import type { TickerCard, TickerPage } from "@/lib/region/region-ticker";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* [1115 · 지역 시세 시세판] 소유자 2026-11-09 "서울 주요 구, 인기 구 식으로 그래프를 4x4 형식(주식처럼) · 자동으로 넘어가는 액션".
    서버 조각 — 칸(이름 · 지수 · 전월 대비 · 13개월 선)은 서버 HTML, 쪽 넘김만 RollingPanel(홈 회전판과 같은 멈춤 · 동작 줄이기 규칙).
@@ -74,9 +75,9 @@ export function RegionTickerBoard({ pages, failed }: { pages: TickerPage[]; fail
           </div>
         ))}
       />
-      <p className="m-0 mt-1 t-caption text-text-3">
+      <FooterNote as="p" className="m-0 mt-1 t-caption text-text-3">
         큰 숫자 = 한국부동산원 월간 아파트 매매가격지수{ym ? `(${ym})` : ""} · 등락 = 전월 대비 · 선 = 최근 13개월 · 평균 = 평균 매매가
-      </p>
+      </FooterNote>
     </section>
   );
 }

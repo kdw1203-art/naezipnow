@@ -13,6 +13,7 @@ import { DigestThumb } from "../DigestThumb";
 import { newsThumbPath } from "@/lib/news/thumb";
 import { SectionTabs } from "@/app/components/nav/SectionTabs";
 import { REPORT_TABS } from "@/lib/nav/section-tabs";
+import { FooterNote } from "@/app/components/FooterNote";
 
 export const metadata = buildPageMetadata({
   title: "주간 다이제스트",
@@ -296,10 +297,10 @@ export default async function DigestPage() {
           </Link>
         </p>
 
-        <p className="rise-in-5 px-1 t-caption text-text-3">
+        <FooterNote as="p" className="rise-in-5 px-1 t-caption text-text-3">
           데이터 기준 시각 {asOfLabel(digest.generatedAt)}
           {digest.marketAsOf ? ` · 실거래 기준 ${digest.marketAsOf} (국토교통부)` : ""}
-        </p>
+        </FooterNote>
       </aside>
       </div>
 

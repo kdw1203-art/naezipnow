@@ -12,6 +12,7 @@ import { buildYearHeat } from "@/lib/reports/year-heat";
 import { ReportsYearHeatmap } from "./ReportsYearHeatmap";
 import { SectionTabs } from "@/app/components/nav/SectionTabs";
 import { REPORT_TABS } from "@/lib/nav/section-tabs";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* [1010] 1h → 1일. 목록(데이터가 있는 달 + 관측된 계절)은 월 경계에서만 늘어난다.
    적재 직후 SOURCE_MAP.molit 이 "/reports" 를 이미 비우므로 TTL 은 안전망이다. */
@@ -182,7 +183,7 @@ export default async function ReportsIndexPage() {
                     </Link>
                   ))}
                 </div>
-                <p className="mt-1.5 t-caption text-text-3">같은 해 같은 지역끼리 비교 · 신고 진행 중인 잠정 월 제외</p>
+                <FooterNote as="p" className="mt-1.5 t-caption text-text-3">같은 해 같은 지역끼리 비교 · 신고 진행 중인 잠정 월 제외</FooterNote>
               </section>
             )}
           </div>
@@ -212,9 +213,9 @@ export default async function ReportsIndexPage() {
                 공개 집계 API <span aria-hidden="true" className="text-text-3">›</span>
               </Link>
             </nav>
-            <p className="px-1 t-caption leading-[1.6] text-text-3">
+            <FooterNote as="p" className="px-1 t-caption leading-[1.6] text-text-3">
               출처 · 국토교통부 실거래가 공개시스템 신고분(해제 신고분 제외). 신고 기한(계약 후 30일) 전인 달은 잠정치.
-            </p>
+            </FooterNote>
             <AdZone placement="sidebar" seed={1} plan={null} className="hidden lg:block" />
           </aside>
         </div>

@@ -94,3 +94,17 @@ test("[1213 2차] 설명은 푸터로 · 정비사업 지도 → 통합 지도 �
   assert.ok(map.indexOf('<span className="t-caption font-bold text-text-2">정비사업</span>') > fpStart, "정비사업 칸은 필터 패널 안");
   assert.match(read("app/redevelopment/(index)/page.tsx"), /href="\/map\?filter=redev"/);
 });
+
+test("[1213 3차] 주석 · 참조 · 기타는 푸터로(FooterNote as · className 제자리 꼴) · 지역 숫자 칸은 이름 · 숫자 · 등락만", () => {
+  const fn = read("app/components/FooterNote.tsx");
+  assert.match(fn, /as: Tag = "p",/);
+  assert.match(fn, /<Tag className=\{className\}>\{children\}<\/Tag>/);
+  const hero = read("app/region/[id]/RegionHero.tsx");
+  assert.match(hero, /<FooterNote label=\{label\}>/);
+  assert.doesNotMatch(hero.slice(hero.indexOf("function Tile"), hero.indexOf("export function regionHeroTiles")), /\{basis \? <span/);
+  assert.match(hero, /<span className="font-medium text-text-3"> · 등락 전월 대비<\/span>/);
+  for (const f of ["app/tx/page.tsx", "app/reports/(index)/page.tsx", "app/dong/[region]/[dong]/page.tsx", "app/complex/[id]/ComplexRentSection.tsx", "app/analysis/gap/page.tsx"]) {
+    assert.match(read(f), /<FooterNote as="p"/, f);
+  }
+  assert.match(read("app/components/viz/ScrubLine.tsx"), /\{footnote && <FooterNote as="p" className="scrub-foot/);
+});

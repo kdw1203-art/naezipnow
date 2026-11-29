@@ -28,6 +28,7 @@ import { MiniBar } from "@/app/components/compact/MiniBar";
 import { PopupSheet } from "@/app/components/PopupSheet";
 import type { AuctionApiItem } from "@/app/api/auctions/route";
 import { sigunguDistribution } from "@/lib/onbid/region-summary";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ── lib/onbid/store 는 server-only(supabase) 를 끌고 와 값 import 불가.
       아래 둘은 원본(lib/onbid/store.ts)에서 복제 — 의미 변경 금지. ── */
@@ -629,7 +630,7 @@ export function AuctionsClient({
                     더보기 ({Math.min(rowCap, cards.length).toLocaleString()} / {cards.length.toLocaleString()}건)
                   </button>
                 )}
-                <p className="mt-2 t-caption text-text-3">마감 임박순 · 출처 · 한국자산관리공사 온비드(공공데이터포털) · 매일 자동 갱신</p>
+                <FooterNote as="p" className="mt-2 t-caption text-text-3">마감 임박순 · 출처 · 한국자산관리공사 온비드(공공데이터포털) · 매일 자동 갱신</FooterNote>
               </section>
               <div data-tone="sand" className="max-md:hidden"><HScroll className="rise-in-4 lq-panel py-1">
                 <div className="min-w-[560px]">
@@ -684,10 +685,10 @@ export function AuctionsClient({
                       {cards.length.toLocaleString()}건)
                     </button>
                   )}
-                  <div className="pb-2 pt-1 t-caption text-text-3">
+                  <FooterNote as="div" className="pb-2 pt-1 t-caption text-text-3">
                     마감 임박순 · 출처 · 한국자산관리공사 온비드(공공데이터포털) · 매일 자동
                     갱신
-                  </div>
+                  </FooterNote>
                 </div>
               </HScroll></div>
               </>
@@ -772,9 +773,9 @@ export function AuctionsClient({
                         <span className="text-center font-bold text-text-1">{c.dateValue}</span>
                       </div>
                     ))}
-                    <div className="pb-1 pt-1 t-caption text-text-3">
+                    <FooterNote as="div" className="pb-1 pt-1 t-caption text-text-3">
                       입찰 마감 공고 · 결과·재공고 여부는 온비드 원문 기준
-                    </div>
+                    </FooterNote>
                   </div>
                 </HScroll>
               </details>

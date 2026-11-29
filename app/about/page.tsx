@@ -6,6 +6,7 @@ import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
 import { loadCoverage } from "@/lib/stats/coverage";
 import { FactTable } from "@/app/components/compact/FactTable";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* 고도화 50 — 실적 숫자는 llms.txt 와 같은 로더에서 온다(1시간 재검증).
    손으로 적은 숫자는 낡는다 — 로더가 실패하면 숫자 문장을 통째로 생략한다. */
@@ -78,7 +79,7 @@ export default async function AboutPage() {
                 </dd>
               </div>
             </dl>
-            <p className="mt-2 t-caption text-text-3">국토교통부 신고 기준</p>
+            <FooterNote as="p" className="mt-2 t-caption text-text-3">국토교통부 신고 기준</FooterNote>
           </div>
         )}
 

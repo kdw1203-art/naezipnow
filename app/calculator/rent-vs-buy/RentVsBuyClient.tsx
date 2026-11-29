@@ -44,6 +44,7 @@ import {
 } from "@/lib/calc/rent-vs-buy";
 import { layoutBreakEven, layoutStackedBars, type StackedBarsLayout } from "@/lib/calc/rent-vs-buy-chart";
 import { BreakEvenSvg, STACK_FILL, StackedBarsSvg } from "./RentVsBuyCharts";
+import { FooterNote } from "@/app/components/FooterNote";
 
 export type RateDefault = {
   /** 공시에서 만든 대표 금리(연 %) — 없으면 null */
@@ -753,7 +754,7 @@ export function RentVsBuyClient({ rateDefault }: { rateDefault: RateDefault }) {
         </section>
       </div>
 
-      <p className="m-0 mt-4 t-caption text-text-3">본 분석은 참고용이며 투자 판단의 책임은 이용자에게 있습니다 · 금융·세무 자문 아님</p>
+      <FooterNote as="p" className="m-0 mt-4 t-caption text-text-3">본 분석은 참고용이며 투자 판단의 책임은 이용자에게 있습니다 · 금융·세무 자문 아님</FooterNote>
     </>
   );
 }

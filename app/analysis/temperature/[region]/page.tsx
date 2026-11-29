@@ -26,6 +26,7 @@ import { TEMPERATURE_EXPLAIN } from "../../temperature-explain";
 import { weekSlots } from "../week-slots";
 import { ScoreDiff } from "../score-diff";
 import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
    N11 — 지역별 시장 온도 주간 기록 · /analysis/temperature/[region]
@@ -414,9 +415,9 @@ export default async function TemperatureRegionPage({
             </tbody>
           </table>
         </HScroll>
-        <p className="mt-2 t-caption text-text-3">
+        <FooterNote as="p" className="mt-2 t-caption text-text-3">
           &ldquo;미반영&rdquo; = 완결월 거래량이 4개월치에 못 미쳐 지수 모멘텀만으로 계산 · 없는 값을 0으로 채우지 않음
-        </p>
+        </FooterNote>
       </section>
 
       <CitationBlock

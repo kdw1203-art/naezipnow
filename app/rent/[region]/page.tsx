@@ -30,6 +30,7 @@ import { getRentCountsCached, getRentSnapshotCached } from "@/lib/rent/region-co
 import { RentDongChips, RentTypeAreaFilters } from "./RentFilters";
 import { RentScatter } from "./RentScatter";
 import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
    왜 searchParams 를 읽는가(형제 /region·/tx 는 안 읽는다): 유형·동·면적대는 **서버 조회 조건**이라
@@ -303,10 +304,10 @@ export default async function RentRegionPage({
             </section>
           )}
 
-          <p className="mt-4 t-caption text-text-3">
+          <FooterNote as="p" className="mt-4 t-caption text-text-3">
             매물이 아니라 국토교통부에 신고된 실거래 · 계약 후 30일 안 신고 · 최근 1~2개월은 늘 수 있음
             {snapshot?.sampleTruncated ? " · 표본 3,000건 상한" : ""}
-          </p>
+          </FooterNote>
         </div>
 
         {/* 데스크톱 레일 — 유형별 건수 · 동네이야기 */}

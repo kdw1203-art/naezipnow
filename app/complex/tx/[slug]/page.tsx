@@ -20,6 +20,7 @@ import { getPublicRecordsForComplex } from "@/lib/market/public-records";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { formatKrwShort } from "@/lib/market/format";
 import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
    단지 실거래 상세 — /complex/tx/[slug]
@@ -225,9 +226,9 @@ export default async function ComplexTxPage({
           ))}
         </div>
         {aptMatch && (
-          <p className="mt-1.5 px-1 t-caption text-text-3">
+          <FooterNote as="p" className="mt-1.5 px-1 t-caption text-text-3">
             단지 정보 출처 · 공동주택 단지 데이터({aptMatch.name})
-          </p>
+          </FooterNote>
         )}
       </section>
 

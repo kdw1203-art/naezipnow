@@ -1,5 +1,6 @@
 /* [1012 · 규칙 8] font-bold(800) → font-bold(700) — 굵기 3단(400·500·700). 이 파일의 모든 자리에 적용. */
 import { getNearbyPoi, type NearbyPoi } from "@/lib/poi/store";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* [#96] 도보권 학교·역 — 단지 좌표 기준 직선거리(도보 환산 80m/분).
    데이터가 아직 적재되지 않았으면(오너 패킷 ⑧ 대기) 섹션 자체를 그리지 않는다 —
@@ -59,9 +60,9 @@ export async function ComplexNearbyPoi({
           poi.stations.map((s) => ({ key: `${s.name}-${s.line}-${s.distanceM}`, name: s.name, sub: s.line, m: s.distanceM })),
         )}
       </div>
-      <p className="t-caption mt-1.5 px-1 text-text-3">
+      <FooterNote as="p" className="t-caption mt-1.5 px-1 text-text-3">
         출처 공공데이터포털 전국초중등학교위치·도시철도역사정보(공공누리 1유형) · {name} 좌표 기준 직선거리 · 도보 80m/분 환산 · 학교 1.2km · 역 1.5km 이내 · 배정 학군은 교육청 기준이 따로 있음
-      </p>
+      </FooterNote>
     </div>
   );
 }

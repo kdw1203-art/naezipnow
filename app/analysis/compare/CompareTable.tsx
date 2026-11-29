@@ -14,6 +14,7 @@ import { Explain } from "@/app/components/explain/Explain";
 import { formatKrwManwon } from "@/lib/format/krw";
 import { compareWinners } from "@/lib/market/compare-conclusion";
 import { fmtDeal, fmtEok, fmtPyeong, fmtYm, type CompareItem } from "./compare-format";
+import { FooterNote } from "@/app/components/FooterNote";
 
 function WinBadge({ label }: { label: string }) {
   return <span className="t-caption ml-1 rounded bg-success-soft px-1 py-px font-bold text-success">{label}</span>;
@@ -266,10 +267,10 @@ export function CompareTable({
           <p className="m-0 t-caption text-text-3 md:hidden">
             6개월 = {windowText(win?.from6m, 6)} · 12개월 = {windowText(win?.from12m, 12)}
           </p>
-          <p className="m-0 t-caption text-text-3">
+          <FooterNote as="p" className="m-0 t-caption text-text-3">
             국토교통부 실거래 기준(해제 신고분 제외) · 면적·타입 구분 없는 단순 평균이므로 같은 단지라도 평형 구성에 따라 체감과 다를 수 있어요.
             &ldquo;최저·최다&rdquo; 배지는 담긴 단지들 사이의 비교일 뿐 좋고 나쁨의 판정이 아닙니다.
-          </p>
+          </FooterNote>
         </>
       ) : (
         <p className="m-0 t-sub text-text-3">집계 실패 · 잠시 후 다시</p>

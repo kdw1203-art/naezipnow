@@ -24,6 +24,7 @@ import { AdZone } from "@/app/components/ads/AdZone";
 import { noteCoverUrl } from "@/lib/notes/cover/resolve";
 import { seedGradient } from "@/lib/town/shared";
 import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
    지역 임장 가이드 — /imjang/[slug] (전략 정본 §4-2 프로그래매틱 임장 랜딩)
@@ -323,10 +324,10 @@ export default async function ImjangRegionPage({
         </Link>
         {/* [992 · A1] 노트 템플릿(/notes/templates)·모임(/town/groups) 칩 제거 — 둘 다 보관(비노출) */}
       </section>
-      <p className="t-caption leading-[1.6] text-text-3">
+      <FooterNote as="p" className="t-caption leading-[1.6] text-text-3">
         실거래 수치는 국토교통부 신고 기준(해제분 제외)이며 매물 호가가 아님. 면적대 구간에 정리된 건수라 지역 전체 신고분과
         다를 수 있음.
-      </p>
+      </FooterNote>
       {/* [1015 · 규칙 G] 페이지 끝 광고 1 */}
       <AdZone placement="page_bottom" seed={7} plan={null} className="mt-6 max-md:mt-4" />
       </div>
@@ -343,9 +344,9 @@ export default async function ImjangRegionPage({
             임장 체크리스트 가이드 <span aria-hidden="true" className="text-text-3">›</span>
           </Link>
         </nav>
-        <p className="px-1 t-caption leading-[1.6] text-text-3">
+        <FooterNote as="p" className="px-1 t-caption leading-[1.6] text-text-3">
           출처 · 국토교통부 실거래가 공개시스템 신고분(해제 신고분 제외){range ? ` · ${range}` : ""} · 공개 임장노트는 작성자 기록
-        </p>
+        </FooterNote>
         <AdZone placement="sidebar" seed={2} plan={null} className="hidden lg:block" />
       </aside>
       </div>

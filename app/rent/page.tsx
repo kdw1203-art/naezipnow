@@ -12,6 +12,7 @@ import { logger } from "@/lib/log";
 import { isSudogwonRegion } from "@/lib/rent/params";
 import { getSudogwonRentCounts, type RentRegionCount } from "@/lib/rent/region-counts";
 import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
+import { FooterNote } from "@/app/components/FooterNote";
 
 export const revalidate = 21_600;
 
@@ -106,7 +107,7 @@ export default async function RentIndexPage() {
         ))}
       </div>
       )}
-      <p className="mt-4 t-caption text-text-3">매물이 아니라 국토교통부에 신고된 실거래 · 계약 후 30일 안 신고 · 최근 1~2개월은 늘 수 있음</p>
+      <FooterNote as="p" className="mt-4 t-caption text-text-3">매물이 아니라 국토교통부에 신고된 실거래 · 계약 후 30일 안 신고 · 최근 1~2개월은 늘 수 있음</FooterNote>
     </PageShell>
   );
 }

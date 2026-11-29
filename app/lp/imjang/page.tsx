@@ -5,6 +5,7 @@ import { IMJANG_CHECKPOINTS } from "@/lib/imjang/checkpoints";
 import { CHECKLIST_GROUPS } from "@/lib/inspection/checklist";
 import { loadCoverage } from "@/lib/stats/coverage";
 import { LpCta } from "./LpCta";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
    [1006 · E] 유료 광고 랜딩 — /lp/imjang
@@ -102,7 +103,7 @@ export default async function ImjangLandingPage() {
           <p className="mt-1.5 t-sub text-text-2">
             모든 수치에 기준 시점과 출처. 없는 데이터는 없다고, 조회 실패는 실패라고 표시.
           </p>
-          <p className="mt-2 t-caption text-text-3">집계 방법론: /methodology</p>
+          <FooterNote as="p" className="mt-2 t-caption text-text-3">집계 방법론: /methodology</FooterNote>
         </div>
       </section>
 
@@ -124,9 +125,9 @@ export default async function ImjangLandingPage() {
         <div className="mt-6 flex justify-center max-md:mt-4">
           <LpCta label={CTA_LABEL} />
         </div>
-        <p className="mt-4 text-center t-caption text-text-3">
+        <FooterNote as="p" className="mt-4 text-center t-caption text-text-3">
           실거래 수치는 국토교통부 신고 기반의 참고 자료이며 투자 권유가 아닙니다. 판단과 책임은 이용자에게 있습니다.
-        </p>
+        </FooterNote>
       </section>
     </PageShell>
   );
