@@ -2859,7 +2859,8 @@ export function NoteForm({
             "저장할 때만 로그인" 한 줄이 같은 사실을 말한다. 담아 둔 사진 안내(queuedPhotos)는 그대로. */}
 
         {/* [970 · B-12] 로그인 안내도 상단에 — 저장 바(B-11)에서 401 을 받은 사람은 폼 중간에 있다 */}
-        {needLogin && (
+        {/* [1217] 기기 저장 패널이 같은 사실을 말한다 — 두 번 말하지 않는다 */}
+        {needLogin && !deviceSaved && (
           <div className="card rounded-lg px-4 py-3 text-center t-body text-primary">
             저장 · 로그인 필요 · 작성 내용 유지{" "}
             <Link href={loginHref} className="inline-block py-[5px] font-bold underline underline-offset-2">
@@ -2883,9 +2884,10 @@ export function NoteForm({
               {starsFromSatisfaction(satisfaction) > 0 ? ` · ${"★".repeat(starsFromSatisfaction(satisfaction))}` : ""}
               {memo.trim() || tapSummary(checks) ? ` · ${memo.trim() || tapSummary(checks)}` : ""}
             </p>
-            <button type="button" onClick={openSaveSignup} className="btn-cta rounded-2xl p-[15px] text-center t-section">
+            {/* 채움은 ActionButton(btn-primary)이 준다 — 맨 btn-cta 는 색이 없다(1217 실측) */}
+            <ActionButton state="idle" onClick={openSaveSignup} className="btn-cta rounded-2xl p-[15px] text-center t-section">
               가입하고 내 노트로 올리기
-            </button>
+            </ActionButton>
             <div className="flex items-center justify-between">
               <span className="t-caption text-text-3">가입하면 공개 · AI 정리 · 지도 비교</span>
               <button
