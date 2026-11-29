@@ -5,6 +5,9 @@ import Link from "@/app/components/IntentLink";
 import type { ReactNode } from "react";
 import { listBanners, type Banner, type BannerPlacement } from "@/lib/admin/banners";
 import { pickHouseAd, type HouseAd } from "@/lib/ads/house-ads";
+
+/** [1213] 집 안내 카드(배너 없는 자리 채움) — 꺼 둠 */
+const HOUSE_ADS_ENABLED = false;
 import type { AdPlacement } from "@/lib/ads/adsense-policy";
 import { isAdFreePlan } from "@/lib/ads/ad-free";
 import { AdSlotTracker } from "./AdSlotTracker";
@@ -142,6 +145,9 @@ export async function AdSlot({
       </div>
     );
   } else {
+    /* [1213] 소유자 "서술형은 지양 · 간결하게" — 등록된 배너가 없을 때 채우던 집 안내 카드("내집나우 안내 · 지도 / 실거래가 지도 …")를 그리지 않는다.
+       같은 목적지가 메뉴 · 탭바 · 화면 안 링크에 이미 있다. 배너를 등록하면 그 자리에 배너가 선다 */
+    if (!HOUSE_ADS_ENABLED) return null;
     const house = pickHouseAd(placement, seed, { signedIn });
     if (!house) return null;
     content = (

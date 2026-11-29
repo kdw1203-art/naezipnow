@@ -13,7 +13,12 @@ import { readFileSync } from "node:fs";
 
 const read = (p: string) => readFileSync(p, "utf8");
 const css = read("app/globals.css");
-const block = css.slice(css.indexOf("[1073 · 전 페이지 공통 틀"));
+/* [1213] 1073 블록은 다음 큰 절([1074 …] 이후 덧붙임) 전까지 — 뒤에 덧붙은 [1213 · 시안 F] 글자 단계는 이 블록이 아니다 */
+const block = (() => {
+  const s = css.slice(css.indexOf("[1073 · 전 페이지 공통 틀"));
+  const end = s.indexOf("[1213 · 시안 F");
+  return end > 0 ? s.slice(0, end) : s;
+})();
 
 test("C1·C2 PC·태블릿 토큰 — 글자 단계 · 4px 눈금 · px 글자 매핑 · 폰은 건드리지 않는다", () => {
   assert.ok(block.length > 0, "1073 블록이 없다");

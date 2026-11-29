@@ -46,3 +46,14 @@ test("2차 — 판정 근거 한 줄 · 지도 같은 동 비교 · 없는 자�
   assert.match(read("app/map/map-client.tsx"), /\/api\/redevelopment\/projects\?limit=2000&view=map\$\{bbox\}/);
   assert.match(read("lib/metrics/page-count.ts"), /if \(r\.device\.startsWith\("m"\) \|\| r\.ref_host \|\| r\.utm_source\) human7 \+= n;/);
 });
+
+test("[1213] 시안 F — 글자 단계(폰 22·19·17·15·13·12 · PC 30·22·18·15·13·12) · 홈 남색 대표 카드 · 설명 한 줄 숨김", () => {
+  const css = read("app/globals.css");
+  const f = css.slice(css.indexOf("[1213 · 시안 F"));
+  assert.match(f, /html\[data-mscale\] \{\s*--fs-display: 22px;\s*--fs-title: 19px;\s*--fs-section: 17px;\s*--fs-body: 15px;\s*--fs-sub: 13px;\s*--fs-caption: 12px;/);
+  assert.match(f, /@media \(min-width: 768px\) \{\s*:root \{\s*--fs-display: 30px;\s*--fs-title: 22px;\s*--fs-section: 18px;\s*--fs-body: 15px;/);
+  const home = read("app/components/home/HomeMarketBoard.tsx");
+  assert.match(home, /if \(compact && overview\.index\) \{/);
+  assert.match(home, /rounded-\[20px\] bg-brand-navy p-5 text-on-dark/);
+  assert.match(read("app/components/PageHead.tsx"), /subOnPhone \? "" : " hidden"/);
+});
