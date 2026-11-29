@@ -52,8 +52,8 @@ export function CreateGroupCta({
   const { promptSignup } = useSoftSignup();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
-  const [meetType, setMeetType] = useState<(typeof TYPES)[number]>("임장 모임");
-  const [city, setCity] = useState<(typeof CITIES)[number]>("서울");
+  const [meetType, setMeetType] = useState<(typeof TYPES)[number]>(TYPES[0]);
+  const [city, setCity] = useState<(typeof CITIES)[number]>(CITIES[0]);
   const [district, setDistrict] = useState("");
   const [nextAt, setNextAt] = useState("");
   const [maxMembers, setMaxMembers] = useState("8");

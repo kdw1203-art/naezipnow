@@ -2041,7 +2041,7 @@ export function MapClient({
       ) : (
         <div className="flex items-center justify-between gap-2 border-b border-line pb-3" data-testid="map-listing-conditions">
           <span className="t-body font-bold text-ink">매물 조건</span>
-          <button type="button" aria-pressed={false} onClick={() => setShowListings(true)} className="map-chip">
+          <button type="button" onClick={() => setShowListings(true)} className="map-chip">
             매물 켜기
           </button>
         </div>

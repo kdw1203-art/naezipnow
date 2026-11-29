@@ -40,8 +40,10 @@ test("지도 칩 줄 — 요약은 필터 단추 뒤 · PC 머리줄엔 없음 �
   for (const g of ["◎", "↔", "⌕", "≤"]) assert.ok(!m.includes(g), `기호 ${g}`);
   assert.match(m, /aria-label="필터 닫기"[\s\S]{0,200}<Icon name="x" size=\{18\} \/>/);
   assert.match(m, /<div className="hidden w-\[280px\] min-w-\[160px\] md:block">/, "PC 검색 칸 하한");
-  /* [1103] 폰 줌 탭은 검색 칸과 같은 줄(82) — 검색 칸 초점 동안 비킨다 */
-  assert.match(m, /className=\{`glass absolute right-4 z-30 -mt-\[10px\] flex items-center gap-0\.5 rounded-full p-1 md:right-5 md:mt-0 md:translate-y-9 xl:hidden \$\{phoneSearchFocus \? "max-md:pointer-events-none max-md:opacity-0" : ""\}/);
+  /* [1103] 폰 줌 탭은 검색 칸과 같은 줄(82) — 검색 칸 초점 동안 비킨다.
+     [1213 간결] 줌 탭 판 자체를 걷었다(단계 = 축척) — 판도 탭 단추도 없다 */
+  assert.doesNotMatch(m, /function ZoomTabButtons|<ZoomTabButtons/);
+  assert.doesNotMatch(m, /md:translate-y-9 xl:hidden/);
   /* 해요체 */
   for (const s of ["옮겨요", "찍혀요", "기준이에요", "옮겨져요", "모아 보여요", "불러와요", "않을 수 있어요"]) assert.ok(!m.includes(s), s);
 });
@@ -49,8 +51,10 @@ test("지도 칩 줄 — 요약은 필터 단추 뒤 · PC 머리줄엔 없음 �
 test("지도 패널 — 단지 조건 0곳 접기 · 등록 매물 조건 묶음 · 마커 표시는 레이어 절 · 고른 칩 옅은 채움 · 닫는 단추 문구", () => {
   const m = strip(read("app/map/map-client.tsx"));
   assert.match(m, /\{\(cxc\.total > 0 \|\| cxOn\) && \(/);
-  assert.match(m, /<details\s+className="group border-t border-line pt-1"\s+open=\{showListings \|\| listingDetailFilterActive\}/);
-  assert.match(m, /<span className="t-body font-bold text-ink">등록 매물 조건<\/span>/);
+  /* [1213 간결] 매물 조건은 접는 묶음(<details>) 없이 — 매물이 켜져 있으면 칩을 패널 맨 위에 바로, 꺼져 있으면 한 줄 "매물 켜기" */
+  assert.match(m, /\{showListings \|\| listingDetailFilterActive \? \(\s*<div className="flex flex-col gap-3 border-b border-line pb-3" data-testid="map-listing-conditions">/);
+  assert.match(m, /<span className="t-body font-bold text-ink">매물 조건<\/span>/);
+  assert.doesNotMatch(m, /등록 매물 조건<\/span>/);
   assert.match(m, /label="건물 유형"/);
   const layer = m.indexOf('id="map-layer-section"');
   assert.ok(m.indexOf('label="마커에 표시"') > layer, "마커 표시는 레이어 절");

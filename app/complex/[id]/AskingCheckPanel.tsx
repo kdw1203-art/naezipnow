@@ -1,6 +1,7 @@
 "use client";
 /* [1012 · 규칙 8] font-bold(800) → font-bold(700) — 굵기 3단(400·500·700). 이 파일의 모든 자리에 적용. */
 
+import { FooterNote } from "@/app/components/FooterNote";
 import { useEffect, useMemo, useState } from "react";
 import { formatEokMan } from "@/lib/format/eok-man";
 import { TweenNumber } from "@/app/components/motion/TweenNumber";
@@ -205,10 +206,10 @@ export function AskingCheckPanel({ apiId }: { apiId: string }) {
 
       {win && !enough ? (
         <div className="rounded-xl bg-bg px-3 py-3">
-          <p className="t-body font-bold text-ink">거래가 적어 비교하기 어려워요</p>
+          {/* [1213 간결] 설명 문장 → 낱말 한 줄 */}
+          <p className="t-body font-bold text-ink">비교할 거래 부족</p>
           <p className="mt-0.5 t-sub text-text-3">
-            최근 {win.months}개월 이 면적대 실거래 {win.trades.length}건이에요. {ASKING_MIN_TRADES}건은 있어야 위치를 말할 수
-            있어요.
+            최근 {win.months}개월 {win.trades.length}건 · {ASKING_MIN_TRADES}건 이상 필요
           </p>
           {win.trades.length > 0 && (
             <ul className="mt-1.5 flex flex-col gap-0.5">
@@ -236,7 +237,7 @@ export function AskingCheckPanel({ apiId }: { apiId: string }) {
             </p>
           ) : (
             <p className="t-body font-bold text-ink">
-              최근 {win.months}개월 이 면적대 실거래 {stats.n}건 · 호가를 넣으면 이 사이 어디쯤인지 보여 드려요
+              최근 {win.months}개월 이 면적대 실거래 {stats.n}건
             </p>
           )}
           <DistributionBar prices={prices} asking={pos ? asking : null} />
@@ -274,11 +275,11 @@ export function AskingCheckPanel({ apiId }: { apiId: string }) {
               </ul>
             </div>
           )}
-          <p className="mt-2 t-caption leading-relaxed text-text-3">
-            {ymDot(win.trades[win.trades.length - 1].ym)}~{ymDot(win.trades[0].ym)} 계약 {win.trades.length}건 · 국토교통부
-            실거래(해제 신고 제외) · 지난 거래 사이에서의 위치예요(적정가·목표가 아님). 층·향·수리 상태는 반영되지
-            않아요.
+          {/* [1213 간결] 표본 한 줄은 제자리 · 기준 · 고지는 푸터로 */}
+          <p className="mt-2 t-caption text-text-3 tabular-nums">
+            {ymDot(win.trades[win.trades.length - 1].ym)}~{ymDot(win.trades[0].ym)} 계약 {win.trades.length}건
           </p>
+          <FooterNote label="호가 점검">국토교통부 실거래(해제 신고 제외) · 지난 거래 사이 위치 · 적정가·목표가 아님 · 층·향·수리 미반영</FooterNote>
         </div>
       ) : null}
     </div>

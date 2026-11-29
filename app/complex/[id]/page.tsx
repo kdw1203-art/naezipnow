@@ -165,6 +165,9 @@ import {
   type PublicListing,
 } from "@/lib/listings/store-db";
 
+/* [1213 간결] 요약 글 끝의 기준 · 고지 한 줄 — 두 갈래(대표가 · 월평균 폴백)가 같은 글을 쓴다(한 곳에서만 적는다) */
+const SUMMARY_BASIS = "국토교통부 실거래·공공데이터 기준 · 투자 권유 아님 · 현장 확인 후 판단";
+
 /* [1055] 한국 연도(준공 연차 셈) */
 function kstYear(): number {
   return kstParts(Date.now())?.year ?? new Date().getUTCFullYear();
@@ -836,11 +839,11 @@ function toView(
             row.households ? `총 ${row.households.toLocaleString("ko-KR")}세대` : null,
             row.build_year ? `${row.build_year}년 준공` : null,
             row.builder_name ? `시공사 ${row.builder_name}` : null,
-            "국토교통부 실거래·공공데이터 기준. 투자 권유가 아니며 현장 확인 후 판단.",
+            SUMMARY_BASIS,
           ]
             .filter(Boolean)
             .join(" · ")
-        : "아직 신고된 매매 실거래 없음. 신고가 들어오면 요약이 생긴다.",
+        : "아직 신고된 매매 실거래 없음",
     listingsLabel: listingsFailed
       ? "매물 정보 불러오기 실패 · 잠시 후 다시"
       : hubListings.length > 0
@@ -1372,7 +1375,7 @@ export default async function ComplexHubPage({
   const summaryBody =
     facts.summaryLine || headlineLine
       ? [headlineLine, facts.summaryLine].filter(Boolean).join(" · ") +
-        " · 국토교통부 실거래·공공데이터 기준 · 투자 권유 아님 · 현장 확인 후 판단"
+        ` · ${SUMMARY_BASIS}`
       : v.aiBody;
   /* 계산기 프리필 — 첫 화면 대표가와 같은 숫자(없으면 최근 달 평균) */
   const calcManwon =
@@ -1790,11 +1793,12 @@ export default async function ComplexHubPage({
                     호가 점검
                     <Explain
                       term="hoga"
-                      body="매물 호가를 넣으면 같은 면적대 최근 실거래(최저·중앙값·최고) 사이 어디쯤인지 보여 준다."
+                      body="호가가 같은 면적대 최근 실거래 사이 어디쯤인지"
                       how={[
-                        "같은 면적대의 최근 12개월 매매 실거래(3건이 안 되면 24개월)에서 최저·중앙값·최고를 구하고, 넣은 호가의 위치를 표시.",
-                        "적정가·목표가를 계산하지 않는다. 지난 거래 사이에서의 위치이며 층·향·수리 상태는 반영되지 않는다.",
-                        "해제 신고된 거래는 제외. 거래가 3건이 안 되면 위치를 말하지 않는다.",
+                        /* [1213 간결] 설명 줄은 낱말 꼴 한 줄씩 */
+                        "같은 면적대 최근 12개월 매매(3건 미만이면 24개월) 최저·중앙값·최고 사이 위치",
+                        "적정가·목표가 아님 · 층·향·수리 상태 미반영",
+                        "해제된 거래 제외 · 3건 미만이면 위치 표시 안 함",
                       ]}
                       source="국토교통부 실거래가"
                     />

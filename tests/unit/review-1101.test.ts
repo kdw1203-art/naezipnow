@@ -45,7 +45,8 @@ test("지역 탭 — 여섯 화면 · 있는 화면만 · 실거래 구간 이�
 test("지역 탭 — 여섯 화면이 같은 부품 · 같은 자리(머리 아래) · 지금 화면 표시 · 지역 분석 머리의 칩 셋은 탭으로 갔다", () => {
   const tabs = strip(read("app/components/region/RegionTabs.tsx"));
   /* [1122] 바깥 여백은 감싼 div 가 받고(다른 지역 찾기 단추가 탭 줄 아래 한 묶음) nav 는 탭 꼴만 */
-  assert.match(tabs, /<nav aria-label=\{`\$\{info\.name\} 지역 화면`\} className="region-tabs news-tabs">/);
+  /* [1213 간결] 탭 줄 오른쪽에 "바꾸기" 단추(RegionSwitcher 가 탭 줄을 children 으로 감싼다) — nav 는 남는 폭을 채운다 */
+  assert.match(tabs, /<nav aria-label=\{`\$\{info\.name\} 지역 화면`\} className="region-tabs news-tabs min-w-0 flex-1">/);
   assert.match(tabs, /aria-current="page"/);
   assert.match(tabs, /if \(tabs\.length < 2\) return null;/);
   assert.match(tabs, /hasTemperature: Boolean\(findTemperatureRegion\(info\.id\)\),/);

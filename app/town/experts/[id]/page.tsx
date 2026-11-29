@@ -4,6 +4,7 @@ import Link from "@/app/components/IntentLink";
 import { notFound } from "next/navigation";
 import { ShellBreadcrumb, ShellNarrow } from "@/app/components/PageShell";
 import { JsonLd } from "@/app/components/JsonLd";
+import { FooterNote } from "@/app/components/FooterNote";
 import { Icon } from "@/app/components/Icon";
 import { getExpert, listExpertsAll } from "@/lib/experts/store-db";
 import { listPublicReviews } from "@/lib/experts/reviews-store";
@@ -358,14 +359,14 @@ export default async function ExpertDetailPage({
                 </div>
               )}
             </div>
-            <p className="t-caption text-text-3">전문가가 직접 공개한 값입니다. 플랫폼 밖 선결제 유도는 신고 대상입니다.</p>
+            <p className="t-caption text-text-3">전문가 직접 공개 값 · 플랫폼 밖 선결제 유도는 신고 대상</p>
           </Section>
         )}
 
         {/* ---------- 후기 ---------- */}
         <Section title={e.reviews > 0 ? `후기 ${e.reviews}건` : "후기"} delay={2}>
           {reviews.length === 0 ? (
-            <p className="t-sub text-text-3">후기 없음 · 답변이 완료된 상담의 의뢰자만 남길 수 있어요.</p>
+            <p className="t-sub text-text-3">후기 없음 · 답변 완료 상담의 의뢰자만 작성</p>
           ) : (
             <div className="flex flex-col divide-y divide-line" data-tone="hanji">
               {reviews.map((r) => (
@@ -398,7 +399,7 @@ export default async function ExpertDetailPage({
                 <div className="t-section t-num text-ink">{feeLabel(e.reportFee)}</div>
               </div>
             </div>
-            <p className="t-caption text-text-3">전문가가 적은 안내 금액입니다. 결제·정산은 별도 안내 전까지 플랫폼에서 처리하지 않습니다.</p>
+            <p className="t-caption text-text-3">안내 금액 · 플랫폼 결제 · 정산 없음(별도 안내 전까지)</p>
           </Section>
         )}
 
@@ -457,9 +458,10 @@ export default async function ExpertDetailPage({
         </aside>
         </div>
 
-        <p className="mt-4 text-center t-caption text-text-3">
-          상담 답변은 전문가 개인의 의견이며 내집나우는 상담 당사자가 아닙니다. 전화번호·계좌는 남기지 마세요.
-        </p>
+        {/* [1213 간결] 면책 줄은 푸터로 · 명사 한 줄 */}
+        <FooterNote label="상담" as="p" className="mt-4 text-center t-caption text-text-3">
+          답변 = 전문가 개인 의견 · 내집나우는 상담 당사자 아님 · 전화번호·계좌 기재 금지
+        </FooterNote>
       </div>
     </ShellNarrow>
   );

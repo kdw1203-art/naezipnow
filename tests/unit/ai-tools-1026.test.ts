@@ -167,12 +167,13 @@ test("[1026] 세부 — 실거래가 흐름은 진단·예측·타이밍 데스�
   const fold = branchOf(resultView, "function FoldCard(", "function PriceFlowCard(");
   assert.doesNotMatch(fold, /Explain/);
   const ev = branchOf(resultView, "function EvidenceCard(", "export function ResultView(");
-  /* [1072] 근거·출처 + 자세히 보기는 카드 하나 안의 접힘 두 줄 — details 는 카드 면을 벗고 바깥 카드(cxw-more)가 감싼다 */
-  assert.match(ev, /<details className="group px-4 max-md:px-3\.5" aria-label="근거 · 출처">/);
-  assert.match(resultView, /<div className="card rounded-2xl" data-testid="cxw-more">\s*<div className="flex flex-col divide-y divide-line" data-tone="plain">[\s\S]{0,160}<EvidenceCard/);
-  assert.doesNotMatch(ev, /<details[^>]*\sopen/);
-  /* 순서 — 히어로(그림) → KPI → 폰 내 조건 → 해마다 → AI 해설 → 실거래 흐름 → 근거 → 자세히 */
-  const order = ["<DiagnosisSignature", "<VerdictTiles", "{phoneCondition &&", "<ScenarioTables", "{narrative}", "<PriceFlowCard", "<EvidenceCard", "<Details"];
+  /* [1072] 근거·출처 + 자세히 보기는 카드 하나 안의 접힘 두 줄 — details 는 카드 면을 벗고 바깥 카드(cxw-more)가 감싼다
+     [1213 간결] 접힘 두 줄 → 하나 — 근거는 제 <details> 를 벗고 "자세히 보기" 접힘 안 맨 위 목록(section). 카드(cxw-more)는 그대로 */
+  assert.match(ev, /<section aria-label="근거 · 출처">/);
+  assert.doesNotMatch(ev, /<details/);
+  assert.match(resultView, /<div className="card rounded-2xl" data-testid="cxw-more">\s*<div className="flex flex-col divide-y divide-line" data-tone="plain">[\s\S]{0,260}<Details[\s\S]{0,400}<EvidenceCard/);
+  /* 순서 — 히어로(그림) → KPI → 폰 내 조건 → 해마다 → AI 해설 → 실거래 흐름 → 자세히(안에 근거) */
+  const order = ["<DiagnosisSignature", "<VerdictTiles", "{phoneCondition &&", "<ScenarioTables", "{narrative}", "<PriceFlowCard", "<Details", "<EvidenceCard"];
   const at = order.map((k) => complexBranch.indexOf(k));
   for (let i = 0; i < at.length; i++) assert.ok(at[i] > 0, order[i]);
   for (let i = 1; i < at.length; i++) assert.ok(at[i] > at[i - 1], `${order[i - 1]} → ${order[i]}`);

@@ -310,7 +310,8 @@ export default async function TownGroupDetailPage({
                 그리던 것이라, 정원이 0명일 때도 원이 하나 떠서 "누군가 있다"고 보였다.
                 실제로 아는 사실은 인원수뿐이므로 인원수만 남긴다. */}
             <p className="t-sub leading-[1.5] text-text-3">
-              참여 확정 시 채팅방에서 멤버들과 일정·체크리스트를 나눌 수 있어요 · 연락처는 공개되지 않아요
+              {/* [1213 간결] 명사 한 줄 */}
+              참여 확정 시 채팅방 · 일정 · 체크리스트 공유 · 연락처 비공개
             </p>
           </div>
           {clubOn && (notices.length > 0 || upcoming.length > 0) && (

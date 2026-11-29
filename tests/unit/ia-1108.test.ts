@@ -162,7 +162,8 @@ test("④ 홈 — 네이비 검색 띠 · 최근 실거래 순위 · AI 입구 �
   assert.match(home, /<HomeRecentDeals\s+regionName=\{dealsRegion\.name\}\s+rows=\{recentDeals\}\s+failed=\{recentDealsFailed\}/);
   /* [1204] 둘째 줄은 한 흐름(.home-flow) — 지역 동향이 첫 칸, 광고는 흐름 끝 */
   const col1 = home.slice(home.indexOf("</aside>"), home.indexOf("<HomeRecentDeals"));
-  assert.match(col1, /지역 동향/);
+  /* [1213 간결] 지역 동향 · 금액 순위 · 거래 많은 단지 → "지역" 탭 카드 하나 — 지역 동향(탭 "동향")이 첫 탭 */
+  assert.match(col1, /<HomeTabCard\s+title="지역"[\s\S]*key: "trend",\s*label: "동향",[\s\S]*<HomeRegionTable/);
   assert.doesNotMatch(home, /<HomeSeoulMoves/, "[1113] 중복 제거");
   const flow = home.slice(home.indexOf('className="home-flow'), home.indexOf("<HomeTalkSection"));
   assert.match(flow, /<AdSenseUnit \/>/);

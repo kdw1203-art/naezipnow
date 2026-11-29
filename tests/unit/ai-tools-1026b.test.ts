@@ -240,7 +240,8 @@ test("[1026b] 세부 — 실거래 흐름은 데스크톱 펼침·폰 닫힘(체
   assert.match(resultView, /hasComplex && tool !== "my-checklist" && \(\s*<PriceFlowCard/);
   assert.match(resultView, /fold=\{tool === "ai-inspection" \? "closed" : "wide"\}/);
   const body = resultView.slice(resultView.indexOf("export function ResultView("));
-  const order = ["<ToolSignature", "<VerdictTiles", "{phoneCondition &&", "<RouteList", "{narrative}", "<PriceFlowCard", "<EvidenceCard", "<Details"];
+  /* [1213 간결] 근거 목록은 "자세히 보기" 접힘 안(맨 위)으로 — <Details> 다음에 <EvidenceCard> */
+  const order = ["<ToolSignature", "<VerdictTiles", "{phoneCondition &&", "<RouteList", "{narrative}", "<PriceFlowCard", "<Details", "<EvidenceCard"];
   const at = order.map((k) => body.indexOf(k));
   for (let i = 0; i < at.length; i++) assert.ok(at[i] > 0, order[i]);
   for (let i = 1; i < at.length; i++) assert.ok(at[i] > at[i - 1], `${order[i - 1]} → ${order[i]}`);

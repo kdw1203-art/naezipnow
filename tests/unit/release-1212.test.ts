@@ -36,7 +36,9 @@ test("2차 — 판정 근거 한 줄 · 지도 같은 동 비교 · 없는 자�
     assert.match(read(f), /\{r\.reason && <span className="block truncate t-caption text-text-3">\{r\.reason\}<\/span>\}/, f);
   }
   assert.match(read("app/map/ComplexInfoPanel.tsx"), /onClick=\{\(\) => onComparePair\(p\.slug\)\}/);
-  assert.match(read("app/map/map-client.tsx"), /onComparePair=\{setPairSlug\}/);
+  /* [1213 간결] 비교를 누르면 단지 시트를 닫고 팝업 하나만(팝업 위 팝업 없음) — 닫으면 시트로 돌아간다 */
+  assert.match(read("app/map/map-client.tsx"), /onComparePair=\{openPairFromPanel\}/);
+  assert.match(read("app/map/map-client.tsx"), /pairReturnRef\.current = infoComplex;\s*setInfoComplex\(null\);\s*setPairSlug\(slug\);/);
   assert.match(read("app/api/map/complex-pairs/route.ts"), /\.filter\(\(p\) => p\.region === decoded\.region && \(p\.a === decoded\.name \|\| p\.b === decoded\.name\)\)/);
   /* [1213 간결 · 6] 접힘 안 접힘을 없앴다 — "비어 있는 자료"는 푸터(FooterNote)로 · 접힘은 한 단만 */
   assert.match(read("app/complex/[id]/ComplexFactsCard.tsx"), /<FooterNote label=\{`비어 있는 자료 \$\{have\.length\}\/\$\{have\.length \+ missing\.length\}`\} as="div">/);
@@ -56,7 +58,10 @@ test("[1213] 시안 F — 글자 단계(폰 22·19·17·15·13·12 · PC 30·22�
   assert.match(f, /@media \(min-width: 768px\) \{\s*:root \{\s*--fs-display: 30px;\s*--fs-title: 22px;\s*--fs-section: 18px;\s*--fs-body: 15px;/);
   const home = read("app/components/home/HomeMarketBoard.tsx");
   assert.match(home, /if \(compact && overview\.index\) \{/);
-  assert.match(home, /rounded-3xl bg-brand-navy p-5 text-on-dark/);
+  /* [1213 간결] 남색 카드는 공용 조각(MarketFigures) — 홈 시세판 · 지역 화면 머리가 같은 꼴 */
+  assert.match(home, /<MarketFigures\s/);
+  assert.match(read("app/components/home/MarketFigures.tsx"), /rounded-3xl bg-brand-navy p-5 text-on-dark/);
+  assert.match(read("app/region/[id]/RegionHero.tsx"), /<MarketFigures\s/);
   assert.match(read("app/components/PageHead.tsx"), /subOnPhone \? "" : " hidden"/);
 });
 
@@ -70,7 +75,11 @@ test("[1213] 지역 탭 7 → 4(나머지는 개요의 더보기) · 지도 첫 
   assert.deepEqual(r.primary.map((t) => t.key), ["overview", "tx", "rent", "town", "report"]);
   const tabs = read("app/components/region/RegionTabs.tsx");
   assert.match(tabs, /primary\.map\(\(t\) =>/);
-  assert.match(tabs, /current === "overview" && more\.length > 0/);
+  /* [1213 간결] 개요의 "더보기" 줄 → 머리 카드 안 칩(한 번에) — 같은 세 칸(overviewMoreTabs) */
+  assert.doesNotMatch(tabs, /current === "overview" && more\.length > 0/);
+  const { overviewMoreTabs } = await import("../../lib/region/region-tabs");
+  assert.deepEqual(overviewMoreTabs({ id: "gangnam", txSlug: "서울 강남구", hasTemperature: true }).map((t) => t.key), ["temperature", "report", "imjang"]);
+  assert.match(read("app/region/[id]/page.tsx"), /links=\{heroLinks\}/);
   const map = read("app/map/map-client.tsx");
   const bar = map.slice(map.indexOf("const filterBar = ("), map.indexOf("const cxMatchCount"));
   assert.doesNotMatch(bar, /aria-pressed=\{radiusMode\}/);
@@ -104,7 +113,9 @@ test("[1213 3차] 주석 · 참조 · 기타는 푸터로(FooterNote as · class
   const hero = read("app/region/[id]/RegionHero.tsx");
   assert.match(hero, /<FooterNote label=\{label\}>/);
   assert.doesNotMatch(hero.slice(hero.indexOf("function Tile"), hero.indexOf("export function regionHeroTiles")), /\{basis \? <span/);
-  assert.match(hero, /<span className="font-medium text-text-3"> · 등락 전월 대비<\/span>/);
+  /* [1213 간결] 머리(지역 · 긴 날짜 · 원천 · 등락 기준 넷 — 폰에서 잘림) → "강남구 · 26.10" + "전월 대비" 꼬리표 */
+  assert.match(hero, />전월 대비<\/span>/);
+  assert.doesNotMatch(hero, / · 등락 전월 대비/);
   for (const f of ["app/tx/page.tsx", "app/reports/(index)/page.tsx", "app/dong/[region]/[dong]/page.tsx", "app/complex/[id]/ComplexRentSection.tsx", "app/analysis/gap/page.tsx"]) {
     assert.match(read(f), /<FooterNote as="p"/, f);
   }

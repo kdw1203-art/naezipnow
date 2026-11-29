@@ -1427,7 +1427,7 @@ export default async function RegionHubPage({
           kind="region"
           id={id}
           heading={`${name} 시세 카드 퍼가기`}
-          desc={`iframe 한 줄 · 평균 매매가·전세가율·지수 변동 · 갱신되면 붙여 둔 카드도 함께 바뀝니다`}
+          desc="iframe 한 줄 · 평균가 · 전세가율 · 지수 · 자동 갱신"
           className="rise-in-3 mb-4"
         />
       )}

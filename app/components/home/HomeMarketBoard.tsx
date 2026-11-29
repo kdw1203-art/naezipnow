@@ -10,7 +10,7 @@ import { RegionSearchBox } from "@/app/analysis/region-search-box";
 import { REGION_ALIASES, REGION_CATALOG } from "@/lib/region/catalog";
 import { listRegionSiseRegions } from "@/lib/region/region-sise";
 import type { RegionMarketSnapshot } from "@/lib/market/types";
-import { MarketFigures, marketFigureParts } from "@/app/components/region/MarketFigures";
+import { MarketFigures, marketFigureParts } from "@/app/components/home/MarketFigures";
 
 /* [1114 · 홈 = 지역 화면 형식] 소유자 2026-11-09(지역 종합 캡처 두 장): "이런 형식은 그대로 두고 이런 그래프 · 표를 적극 사용해주고
    홈 화면은 잘 어우러지도록". 지역 화면 머리의 숫자 칸(regionHeroTiles)과 시세 흐름 카드(RegionTrendCard · 지표 탭 + 훑는 선)를

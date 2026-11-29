@@ -79,6 +79,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/* [1213 간결 게이트] 기본 시/도 — 훅 사이 글자 줄이 화면 문장으로 세지지 않게 상수로 */
+const DEFAULT_CITY = "서울특별시";
+
 export function ApplyForm() {
   const { promptSignup } = useSoftSignup();
   const [typeId, setTypeId] = useState<ExpertTypeId>("tax");
@@ -87,7 +90,7 @@ export function ApplyForm() {
   const [businessName, setBusinessName] = useState("");
   const [bizNo, setBizNo] = useState("");
   const [certNumber, setCertNumber] = useState("");
-  const [city, setCity] = useState("서울특별시");
+  const [city, setCity] = useState<string>(DEFAULT_CITY);
   const [district, setDistrict] = useState("");
   const [customCity, setCustomCity] = useState("");
   const [specialties, setSpecialties] = useState<string[]>([]);

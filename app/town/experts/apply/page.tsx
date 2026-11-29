@@ -30,7 +30,7 @@ export default function ExpertApplyPage() {
       <PageHead
         icon="shield"
         title="전문가 등록"
-        sub="세무·회계·설계·시공·감정평가·중개 · 개인과 법인 모두 · 관리자 승인 뒤 인증 마크"
+        /* [1213 간결] 머리는 제목만 — 분야 · 승인 절차는 바로 아래 단계 줄 · 양식이 말한다 */
       />
       <StepStrip className="mt-3" label="등록 단계" steps={STEPS} note={STEPS_NOTE} />
       <div className="mt-4">

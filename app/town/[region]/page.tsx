@@ -201,7 +201,8 @@ export default async function TownRegionHomePage({
             <Link href="/town" className="inline-flex min-h-[24px] items-center text-text-2 no-underline hover:underline">
               동네이야기
             </Link>
-            {" › 동네 홈 · 이웃 글 · 시세 · 공개 임장노트"}
+            {" › 동네 홈"}
+            {/* [1213 간결] 구성 나열("이웃 글 · 시세 · 공개 임장노트")은 걷었다 — 바로 아래 탭 줄이 말한다 */}
             {/* [1101] 원룸·오피스텔 월세 링크는 아래 지역 탭 줄의 "전월세" 가 맡는다(수도권만 · 같은 판정 isSudogwonRegion) */}
           </>
         }

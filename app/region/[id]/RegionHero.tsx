@@ -4,7 +4,7 @@ import { Delta } from "@/app/components/num/Delta";
 import { Explain } from "@/app/components/explain/Explain";
 import { formatByKey } from "@/lib/format/by-key";
 import { formatKrwShort } from "@/lib/market/format";
-import { MarketFigures, marketFigureParts } from "@/app/components/region/MarketFigures";
+import { MarketFigures, marketFigureParts } from "@/app/components/home/MarketFigures";
 import { ymLong, ymMonth, type RegionOverview } from "./region-overview";
 
 /* [1009 · H] 지역 화면 머리 — 토스식 "한 화면 한 메시지": 결론 한 줄 → 큰 숫자 넷 → 출처 → 다음 행동.
@@ -245,7 +245,7 @@ export function RegionHero({
 
   if (!showHeadline && big) {
     /* [1213 · 시안 F] 소유자 2026-11-29 — 2×2 칸 → 홈 시세판과 같은 큰 숫자(지수) + 세 칸(평균가 · 전세가율 · 거래량).
-       머리 "강남구 · 2026년 10월 · 한국부동산원 매매가격지수 · 등락 전월 대비"(폰에서 잘림) → "강남구 · 26.10" + "전월 대비" 꼬리표 */
+       머리(지역 · 긴 날짜 · 원천 · 등락 기준 넷 — 폰에서 잘림) → "강남구 · 26.10" + "전월 대비" 꼬리표 */
     return (
       <>
         <MarketFigures

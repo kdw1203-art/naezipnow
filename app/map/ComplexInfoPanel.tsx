@@ -445,7 +445,7 @@ function WatchlistToggle({
       disabled={busy}
       aria-pressed={watching === true}
       aria-busy={busy}
-      aria-label={compact ? (watching ? "관심 단지 담김 · 알림 받는 중" : "관심 단지 담고 실거래 알림 받기") : undefined}
+      aria-label={compact && !busy ? (watching ? "관심 단지 담김 · 알림 받는 중" : "관심 단지 담고 실거래 알림 받기") : undefined}
       className={`press flex items-center justify-center gap-1.5 border t-sub font-bold transition-colors disabled:opacity-60 ${
         compact ? "min-h-10 rounded-full px-3" : "min-h-11 w-full rounded-xl p-[11px]"
       } ${
@@ -872,23 +872,23 @@ export function ComplexInfoPanel({
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-3.5 sm:px-5">
           {/* [1213 간결] 첫 줄 — 관심 단지 · 같은 동 비교(누르면 이 시트를 닫고 비교 팝업 하나만). 마커 → 패널 → 비교 = 2번 */}
           <div className="flex flex-wrap items-center gap-1.5" data-testid="map-panel-first-row">
-              <WatchlistToggle complexId={complexId} complexName={name} compact />
-              {pairs.length > 0 && onComparePair && (
-                <>
-                  <span className="t-caption font-bold text-text-3">같은 동 비교</span>
-                  {pairs.map((p) => (
-                    <button
-                      key={p.slug}
-                      type="button"
-                      onClick={() => onComparePair(p.slug)}
-                      aria-label={`같은 동 비교 · ${p.dong} · vs ${p.other}`}
-                      className="press inline-flex min-h-10 items-center rounded-full border border-line bg-surface px-3 t-sub font-bold text-ink"
-                    >
-                      vs {p.other}
-                    </button>
-                  ))}
-                </>
-              )}
+            <WatchlistToggle complexId={complexId} complexName={name} compact />
+            {pairs.length > 0 && onComparePair && (
+              <>
+                <span className="t-caption font-bold text-text-3">같은 동 비교</span>
+                {pairs.map((p) => (
+                  <button
+                    key={p.slug}
+                    type="button"
+                    onClick={() => onComparePair(p.slug)}
+                    aria-label={`같은 동 비교 · ${p.dong} · vs ${p.other}`}
+                    className="press inline-flex min-h-10 items-center rounded-full border border-line bg-surface px-3 t-sub font-bold text-ink"
+                  >
+                    vs {p.other}
+                  </button>
+                ))}
+              </>
+            )}
           </div>
 
           {failed && (
@@ -907,10 +907,10 @@ export function ComplexInfoPanel({
             /* [1213 간결] 카드(제목 · 설명 · 단추 둘) → 한 줄 */
             <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/25 bg-primary-soft/60 px-3.5 py-2">
               <span className="t-sub font-bold text-ink">임장노트에서 이어보기</span>
-              <Link href={focusNoteHref} className="t-sub font-bold text-primary underline">
+              <Link href={focusNoteHref} className="inline-flex min-h-10 items-center t-sub font-bold text-primary underline">
                 노트 보기
               </Link>
-              <Link href={analysisHref} className="t-sub font-bold text-primary underline">
+              <Link href={analysisHref} className="inline-flex min-h-10 items-center t-sub font-bold text-primary underline">
                 AI 정리 보기
               </Link>
             </div>

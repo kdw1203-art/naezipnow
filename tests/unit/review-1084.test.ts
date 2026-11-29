@@ -142,7 +142,9 @@ test("배치 — KPI 칸 수만큼 열 · 아래 광고 본문 열 안 · 단지
   const cxPage = strip(read("app/complex/[id]/page.tsx"));
   assert.doesNotMatch(cxPage, /이 단지 AI 분석 받기/);
   assert.doesNotMatch(strip(read("app/complex/[id]/ComplexRecordsSection.tsx")), /AI 분석 받기/);
-  assert.equal((read("app/complex/[id]/ComplexInsightView.tsx").match(/이 단지 AI 종합 진단 받기/g) ?? []).length, 1);
+  /* [1213 간결 · 34] 결과 요약 머리의 "이 단지 AI 종합 진단 받기 ›"는 걷었다 — 판정 · AI 입구는 "AI 한 줄 판정" 칸 하나(종합 진단 줄 포함) */
+  assert.equal((strip(read("app/complex/[id]/ComplexInsightView.tsx")).match(/이 단지 AI 종합 진단 받기/g) ?? []).length, 0);
+  assert.equal((strip(read("app/complex/[id]/page.tsx")).match(/<ComplexAiVerdictsLazy /g) ?? []).length, 1);
   assert.match(read("app/components/ComplexSummaryTable.tsx"), /md:grid-cols-\[32px_minmax\(0,1fr\)_120px_150px\]/); /* [1118] 순위 목록 — 단지 열이 늘어도 숫자 두 열은 고정 폭 */
   assert.match(strip(read("app/components/compact/MiniBar.tsx")), /\{r\.value > 0 && \(/);
   const gs = strip(read("app/analysis/gap/GapScreener.tsx"));

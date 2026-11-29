@@ -203,7 +203,10 @@ test("[1122] 다른 지역 찾기 — 탭 그대로 이동 · 지도 말풍선 �
 test("[1123] 다른 지역 찾기 = 늘 보이는 검색칸 + 지도 단추 · 지도 폴백은 내용 높이 격자 · 홈 시장 한눈에 검색", () => {
   const sw = strip(read("app/components/region/RegionSwitcher.tsx"));
   assert.match(sw, /<RegionSearchBox regions=\{regions\} pickIds=\{\[\]\} \/>/);
-  assert.match(sw, /\{open \? "지도 닫기" : "지도로 찾기"\}/);
+  /* [1213 간결] 소유자 2026-11-29 — 늘 보이던 검색칸 + "지도로 찾기" 한 줄 → 탭 줄 오른쪽 "바꾸기" 단추 하나 · 누르면 검색 + 지도가 한 번에(한 겹) */
+  assert.match(sw, /\{open \? "닫기" : "바꾸기"\}/);
+  const panel = sw.slice(sw.indexOf("{open && ("));
+  assert.ok(panel.indexOf("<RegionSearchBox") > 0 && panel.indexOf("<RegionMapPicker") > panel.indexOf("<RegionSearchBox"), "검색 · 지도는 같은 펼침 안(두 번 누를 일 없음)");
   const pk = strip(read("app/components/region/RegionMapPicker.tsx"));
   assert.match(pk, /grid list-none grid-cols-2 gap-1 p-1 sm:grid-cols-3 lg:grid-cols-5/);
   assert.doesNotMatch(pk, /bg-surface p-2 \$\{heightClass\}/, "폴백이 지도 높이를 잡지 않는다");

@@ -22,9 +22,9 @@ test("지도 속도 — 네이버 SDK 를 지연 로더 마운트 때 같이 띄
 
 test("지도 폰 크롬 — 검색 칸과 줌 탭 한 줄 · 칩 줄 136 · 패널 178 · 월세 기준 고지 · 슬라이더 자리", () => {
   const m = strip(read("app/map/map-client.tsx"));
-  assert.match(m, /const \[phoneSearchFocus, setPhoneSearchFocus\] = useState\(false\);/);
-  assert.match(m, /\$\{phoneSearchFocus \? "right-4" : "right-\[178px\]"\}/);
-  assert.match(m, /onFocusCapture=\{\(\) => setPhoneSearchFocus\(true\)\}/);
+  /* [1213 간결] 줌 탭을 걷어 폰 검색 칸은 늘 줄 전체(right-4) — 초점 때 넓히던 phoneSearchFocus 는 없다 */
+  assert.match(m, /className=\{`absolute left-4 right-4 z-40 md:hidden \$\{chromeFoldClass\}`\}/);
+  assert.doesNotMatch(m, /phoneSearchFocus|right-\[178px\]/);
   assert.match(m, /top-\[calc\(env\(safe-area-inset-top,0px\)\+136px\)\] z-30/);
   assert.match(m, /top-\[calc\(env\(safe-area-inset-top,0px\)\+178px\)\] z-\[41\]/);
   assert.doesNotMatch(m, /\+176px\)\] z-30|\+218px\)\] z-\[41\]/);
