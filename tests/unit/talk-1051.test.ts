@@ -130,8 +130,8 @@ test("API — 읽기 누구나 · 쓰기 로그인 · 금칙어 · 도배 · 단
 
 test("홈 — 맨 아래 실시간 토론(전폭) · 판은 화면 가까이 오면 받는 청크 · 서버 HTML 에 사용자 글 없음", () => {
   const page = code("app/page.tsx");
-  assert.ok(page.indexOf("<HomeTalkSection />") > page.indexOf("<HomeTownBlock"), "동네이야기 다음");
-  assert.ok(page.indexOf("<HomeTalkSection />") < page.indexOf("</main>"));
+  /* [1216] 소유자 "임장노트 작성 위주의 홈" — 홈의 실시간 토론 · 동네이야기는 걷혔다(토론은 /talk · 머리 메뉴) · 판 청크 계약은 아래에서 그대로 */
+  assert.doesNotMatch(page, /<HomeTalkSection|<HomeTownBlock/);
   const lazy = read("app/components/talk/TalkPanelLazy.tsx");
   assert.match(lazy, /nextDynamic\(\(\) => import\("\.\/TalkPanel"\)/);
   assert.match(lazy, /ssr: false/);

@@ -150,24 +150,12 @@ test("③ 단지 상세 — 기록 한 자리 · 인근 단지+비교 한 목록
 test("④ 홈 — 네이비 검색 띠 · 최근 실거래 순위 · AI 입구 판 없음 · 지역 동향은 사이드바 · 폰 순서(본문 → 사이드바)", () => {
   const home = strip(read("app/page.tsx"));
   assert.doesNotMatch(home, /AIPanel|HomeAiGateway\(|HOME_AI_GATEWAY_TITLE/);
-  /* [1198 · 시안 A] 네이비 검색 띠 → 흰 검색 판 · 오늘의 시장은 지도 옆 오른쪽 열의 네이비 판(HomeTodayLine 제 카드) */
-  assert.match(home, /<section className="card flex flex-col gap-2 rounded-2xl[^"]*" aria-label="검색">/);
-  const band = home.slice(home.indexOf('aria-label="검색"'), home.indexOf("<TopBanner"));
-  assert.match(band, /<HomeHeroSearch\s+regionChips=/);
-  assert.doesNotMatch(band, /onDark|<HomeTodayLine/);
-  const asideToday = home.slice(home.indexOf("<aside"), home.indexOf("</aside>"));
-  assert.match(asideToday, /<HomeTodayLine\s+region=\{null\}/);
-  assert.match(asideToday, /briefing=\{data\.briefing \? \{ text: data\.briefing\.text, asOfLabel: data\.briefing\.asOfLabel \} : null\}/);
-  assert.equal((home.match(/brand-navy-card/g) ?? []).length, 0, "네이비 판은 오늘의 시장 하나(제 카드)");
-  /* [1114 · 벤토] 최근 신고 20건 → 금액 순위 배너 · 배치는 ia-1114 가 잠근다 */
-  assert.match(home, /listRegionTransactions\(dealsRegion\.id, dealsRegion\.name, 20\)/);
-  assert.match(home, /<HomeRecentDeals\s+regionName=\{dealsRegion\.name\}\s+rows=\{recentDeals\}\s+failed=\{recentDealsFailed\}/);
-  /* [1204] 둘째 줄은 한 흐름(.home-flow) — 지역 동향이 첫 칸, 광고는 흐름 끝 */
-  const col1 = home.slice(home.indexOf("</aside>"), home.indexOf("<HomeRecentDeals"));
-  assert.match(col1, /지역 동향/); /* [1213] 소유자 "변경 전이 좋아" — 홈 아래 카드는 예전대로 */
-  assert.doesNotMatch(home, /<HomeSeoulMoves/, "[1113] 중복 제거");
-  const flow = home.slice(home.indexOf('className="home-flow'), home.indexOf("<HomeTalkSection"));
-  assert.match(flow, /<AdSenseUnit \/>/);
+  /* [1216] 소유자 "임장노트 작성 위주의 홈" — 검색 판(HomeHeroSearch) · 오늘의 시장 · 금액 순위(HomeRecentDeals) · 지역 동향 · 흐름(.home-flow)은
+     홈에서 걷혔다. 검색은 노트 쓰기 판의 단지 찾기(NoteStartSearch) 하나 · 광고는 본문 끝. 아래 조각 파일 계약은 그대로 잠근다. */
+  assert.doesNotMatch(home, /<HomeHeroSearch|<HomeTodayLine|<HomeRecentDeals|listRegionTransactions|지역 동향|home-flow|<HomeSeoulMoves/);
+  assert.match(home, /<NoteStartSearch \/>/);
+  assert.equal((home.match(/brand-navy-card/g) ?? []).length, 0, "네이비 판 없음");
+  assert.match(home, /<AdSenseUnit \/>/);
   /* 오늘의 시장 — embedded 는 제 카드 · 워터마크 없음 · 브리핑 슬라이드 */
   const line = strip(read("app/components/home/HomeTodayLine.tsx"));
   assert.match(line, /embedded\s*\?\s*"relative mt-1 border-t border-on-dark-panel pt-3"/);

@@ -100,7 +100,10 @@ test("탭바 — 뉴스 화면에서는 동네 탭이 켜지지 않는다(탭 �
   /* 제외 목록은 내비의 뉴스 href 와 같다 — 주소가 바뀌면 여기서 걸린다 */
   const news = NAV.find((g) => g.label === "뉴스");
   assert.deepEqual([...TOWN_TAB_EXCEPT_PREFIXES], [news?.href]);
-  assert.match(code("app/components/TabBar.tsx"), /except: TOWN_TAB_EXCEPT_PREFIXES/);
+  /* [1216] 소유자 "동네 → 임장노트" — 하단 탭에 동네 탭이 없다(뉴스 화면에서 켜질 동네 탭 자체가 없음) · 판정 규칙(shell-gates)은 그대로 */
+  const tabBar = code("app/components/TabBar.tsx");
+  assert.doesNotMatch(tabBar, /href: "\/town"|TOWN_TAB_EXCEPT_PREFIXES/);
+  assert.match(tabBar, /\{ label: "임장노트", icon: "notebook-pen", href: "\/notes", except: \["\/notes\/new"\] \}/);
   /* 넷째 인자를 주지 않으면 예전과 같다(다른 탭의 호출부는 그대로) */
   assert.equal(tabBarActive("/town", "/town/news", TOWN_TAB_EXTRA_PREFIXES), true);
   assert.equal(tabBarActive("/my", "/my/settings"), true);

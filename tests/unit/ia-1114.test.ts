@@ -20,14 +20,14 @@ test("① rankHomeDeals — 금액 높은 순 · 같은 금액은 최근 신고 
 
 test("② 홈 — 12칸 격자 · 왼쪽 8 = 시장 한눈에(지역 화면 숫자 칸 · 시세 흐름 카드 그대로) · 오른쪽 4 = 순위 배너 + 지역 동향 표", () => {
   const home = strip(read("app/page.tsx"));
-  /* [1198 · 시안 A] 첫 줄 12칸(지도 8 | 숫자 칸 4) · 둘째 줄 3칸 */
-  assert.match(home, /className="mt-3 grid grid-cols-1 gap-3 md:mt-4 lg:grid-cols-12 lg:gap-4"/);
-  /* [1204] 둘째 줄 = 한 흐름(폰 1열 · 태블릿 2열 · PC 3열 다단 — globals.css .home-flow) */
-  assert.match(home, /className="home-flow mt-3 md:mt-4"/);
-  /* [1137] 시세판은 번갈아 보이는 판(HomeAltBoard)의 market 자리 — [1198] 숫자 칸만(compact) */
-  assert.match(home, /<HomeAltBoard market=\{dealsRegion \? <HomeMarketBoard id=\{dealsRegion\.id\} name=\{dealsRegion\.name\} compact \/> : null\} \/>/);
+  /* [1216] 소유자 "임장노트 작성 위주의 홈" — 12칸 격자 · 흐름(.home-flow) · 시세판 · 지도 · 표 · 순위 · 동네 · 토론은 홈에서 걷혔다.
+     홈 순서 = 노트 쓰기 판(NoteStartSearch) → 공개 임장노트 → 광고. 아래 조각 파일(HomeMarketBoard · RegionHero) 계약은 그대로. */
+  assert.doesNotMatch(home, /lg:grid-cols-12|home-flow|<HomeAltBoard|<HomeMarketBoard/);
+  for (const k of ["<HomeRegionMap", "<HomeTodayLine", "<HomeRegionTable", "<HomeRecentDeals", "<HomeHubLinks", "<HomeTownBlock", "<HomeTalkSection"]) {
+    assert.ok(!home.includes(k), `홈에 없음: ${k}`);
+  }
   let last = -1;
-  for (const k of ["<HomeRegionMap", "<HomeMarketBoard", "<HomeTodayLine", "<HomeRegionTable", "<HomeRecentDeals", "<HomeHubLinks", ">공개 임장노트</h2>", "<HomeTownBlock", "<HomeTalkSection"]) {
+  for (const k of ["<NoteStartSearch", ">공개 임장노트</h2>", '<AdZone placement="home_feed"']) {
     const i = home.indexOf(k);
     assert.ok(i > last, `순서: ${k}`);
     last = i;
@@ -44,10 +44,8 @@ test("② 홈 — 12칸 격자 · 왼쪽 8 = 시장 한눈에(지역 화면 숫�
 
 test("③ 같은 숫자 한 곳 — 오늘의 시장 띠의 대표 지역 슬라이드 없음 · 표에서 대표 지역 제외", () => {
   const home = strip(read("app/page.tsx"));
-  assert.match(home, /<HomeTodayLine\s+region=\{null\}/);
-  assert.doesNotMatch(home, /kpiRegion/);
-  assert.match(home, /const tableRegions = dealsRegion \? regions\.filter\(\(r\) => r\.id !== dealsRegion\.id\) : regions;/);
-  assert.match(home, /<HomeRegionTable regions=\{tableRegions\} fold=\{2\} \/>/);
+  /* [1216] 소유자 "임장노트 작성 위주의 홈" — 오늘의 시장 띠 · 지역 동향 표가 홈에 없다(같은 숫자가 두 곳에 설 자리 자체가 없음) */
+  assert.doesNotMatch(home, /<HomeTodayLine|<HomeRegionTable|kpiRegion|tableRegions/);
 });
 
 test("④ 순위 배너 · 표 — 한 줄씩 아래→위 · 멈춤 · 동작 줄이기 · 전체 순위는 닫힌 목록 · 표는 막대 + 숫자 열", () => {

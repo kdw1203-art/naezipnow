@@ -248,14 +248,17 @@ test("내부 링크 — 임장 가이드 → 지역(#15) · 리포트 지역 링
   assert.match(temp, /\/region\/\$\{[^}]+\}\/report`/);
   assert.match(temp, /\/town\/\$\{/);
   const home = strip(read("app/page.tsx"));
-  assert.match(home, /regions\.slice\(0, 8\)/);
-  assert.match(home, /getActiveComplexes\(12\)/);
-  assert.match(home, /<HomeHubLinks regions=\{regions\} complexes=\{activeComplexes\} \/>/);
+  /* [1216] 소유자 "임장노트 작성 위주의 홈" — 지역 칩 · 거래 많은 단지(HomeHubLinks) · 지역 바로 보기는 홈에서 걷혔다.
+     홈의 내부 링크는 노트 쓰기 · 내 노트 · 템플릿 · 임장 가이드 · 공개 임장노트. 조각 파일 계약은 아래에서 그대로 */
+  assert.doesNotMatch(home, /<HomeHubLinks|getActiveComplexes|regions\.slice\(0, 8\)/);
+  assert.match(home, /href=\{`\/notes\/\$\{n\.id\}`\}/);
   const hub = read("app/components/home/HomeHubLinks.tsx");
   assert.doesNotMatch(hub, /"use client"/, "서버 조각(클라이언트 JS 0)");
   assert.match(hub, /complexCanonicalPathFromNames\(/);
   /* [1113] 지역 링크(/region)는 검색 띠의 바로 보기 칩이 맡는다(같은 이름 두 줄 → 한 줄) */
-  assert.match(home, /href: `\/region\/\$\{encodeURIComponent\(r\.id\)\}`/);
+  /* [1216] 검색 띠째 홈에서 걷혔다 — 지역 링크는 지도 · 머리 메뉴가 맡는다 */
+  assert.doesNotMatch(home, /href: `\/region\/\$\{encodeURIComponent\(r\.id\)\}`/);
+  assert.match(read("app/components/home/NoteStartSearch.tsx"), /href="\/imjang"/);
 });
 
 test("카카오톡 공유(#23) — 키 이름 둘 다 · 키 없으면 안 그림 · 단지·리포트에 꽂힘 · CSP", () => {

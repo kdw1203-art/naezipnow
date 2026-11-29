@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Icon } from "./Icon";
 import { useTabBarCompact } from "@/lib/client/use-scroll-state";
-import { tabBarActive, TOWN_TAB_EXCEPT_PREFIXES, TOWN_TAB_EXTRA_PREFIXES } from "@/lib/client/shell-gates";
+import { tabBarActive } from "@/lib/client/shell-gates";
 
 /** 균형 5슬롯(2-＋-2) — ＋가 정중앙에 오도록 재배치(2026-07-21 리디자인).
  *  홈·지도·기록(＋)·동네·마이. 통일 라인 아이콘 사용.
@@ -38,7 +38,9 @@ const TABS: Array<{
      (/apply·/auctions·/supply·/redevelopment — lib/town/category-links). 거기서도
      같은 탭이 켜져야 길을 잃지 않는다.
      [1044] 뉴스(/town/news)는 동네에서 떨어져 나온 대분류라 이 탭을 켜지 않는다(except) — 탭 다섯에 뉴스 자리는 없다. */
-  { label: "동네", icon: "messages-square", href: "/town", extra: TOWN_TAB_EXTRA_PREFIXES, except: TOWN_TAB_EXCEPT_PREFIXES },
+  /* [1216] 소유자 2026-11-29 "여기에는 동네 말고 임장노트를 넣어줘" — 넷째 칸 = 임장노트 목록(/notes).
+     쓰기 화면(/notes/new)은 가운데 "기록" 칸이 켠다. 동네이야기는 머리 메뉴 · 동네 묶음에서 그대로 간다. */
+  { label: "임장노트", icon: "notebook-pen", href: "/notes", except: ["/notes/new"] },
   { label: "마이", icon: "user", href: "/my" },
 ];
 
@@ -53,7 +55,7 @@ const TABS: Array<{
    TBT 1,860 → 1,550ms · 전송 −66KB. 규칙: ① 손가락·마우스가 탭에 닿는 순간(touchstart·pointerenter·focus) 그 탭을 받는다
    (마이 포함 — 누르기 직전 1회) ② 정적 탭(홈·지도·기록·동네)은 첫 스크롤·터치 뒤 또는 15초 뒤 쉬는 시간에 미리 받는다
    (이동 속도는 예전과 같다) — 마이는 ①만. */
-const TAB_IDLE_PREFETCH = ["/", "/map", "/notes/new", "/town"] as const;
+const TAB_IDLE_PREFETCH = ["/", "/map", "/notes/new", "/notes"] as const;
 const TAB_PREFETCH_WAKE = ["scroll", "pointerdown", "touchstart", "keydown"] as const;
 const TAB_PREFETCH_FALLBACK_MS = 15_000;
 

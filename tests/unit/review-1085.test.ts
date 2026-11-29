@@ -113,7 +113,8 @@ test("탭바 — 기본 프리페치 끔 · 손이 닿을 때 받음 · 정적 �
   const src = strip(read("app/components/TabBar.tsx"));
   assert.equal((src.match(/prefetch=\{false\}/g) ?? []).length, 2, "가운데 기록 + 나머지 네 탭");
   assert.equal((src.match(/onTouchStart=\{intent\(tab\.href\)\}/g) ?? []).length, 2);
-  assert.match(src, /const TAB_IDLE_PREFETCH = \["\/", "\/map", "\/notes\/new", "\/town"\] as const;/);
+  /* [1216] 소유자 "동네 → 임장노트" — 넷째 탭이 /notes(정적 · revalidate 1일)라 쉬는 시간 프리페치도 /town → /notes */
+  assert.match(src, /const TAB_IDLE_PREFETCH = \["\/", "\/map", "\/notes\/new", "\/notes"\] as const;/);
   assert.doesNotMatch(src.slice(src.indexOf("TAB_IDLE_PREFETCH"), src.indexOf("TAB_PREFETCH_WAKE")), /\/my/);
   assert.match(src, /const TAB_PREFETCH_FALLBACK_MS = 15_000;/);
   assert.match(src, /window\.matchMedia\("\(max-width: 767px\)"\)\.matches\) return;/);

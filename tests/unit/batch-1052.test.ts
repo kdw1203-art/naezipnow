@@ -127,8 +127,8 @@ test("홈 — 거래 원천을 한쪽으로 단정하지 않는다 · 오늘의 
   const home = code("app/page.tsx");
   assert.doesNotMatch(home, /거래 = 그 달 신고 건수\(국토교통부\)/);
   /* [1114] 지역 동향은 표 — 범례는 가격 원천 두 갈래를 적는다(한쪽 단정 없음) */
-  /* [1216] 범례 한 줄로 — 두 갈래(한국부동산원 · 국토교통부 실거래 월 평균)는 그대로 */
-  assert.match(home, /가격 = 평균 매매가\(한국부동산원\) 또는 국토교통부 실거래 월 평균/);
+  /* [1216] 소유자 "임장노트 작성 위주의 홈" — 지역 동향 표와 그 범례는 홈에서 걷혔다(한쪽 단정 문구도 없음) */
+  assert.doesNotMatch(home, /<HomeRegionTable|가격 = 평균 매매가/);
   assert.doesNotMatch(home, /오늘 브리핑을 아직 만들지 못했어요/);
   assert.doesNotMatch(home, /text-\[12px\]/);
   const today = code("app/components/home/HomeTodayLine.tsx");

@@ -171,9 +171,11 @@ test("23 · 검색 0건 — 이름이 비슷한 단지 셋", () => {
 test("[1215] 홈 아래 구조는 그대로 — 지역 동향 · 실거래 · 거래 많은 단지 카드 셋(소유자가 되돌린 재구성 없음)", () => {
   const home = strip(read("app/page.tsx"));
   assert.doesNotMatch(home, /HomeTabCard/);
-  assert.match(home, /<h2 className="t-section text-ink">지역 동향<\/h2>/);
-  assert.match(home, /<HomeRecentDeals/);
-  assert.match(home, /<HomeHubLinks regions=\{regions\} complexes=\{activeComplexes\} \/>/);
+  /* [1216] 소유자 "지도 · 매매지수 · 지역 동향 · 6개월 거래 단지 등 다 없애고 임장노트 작성 위주의 홈" — 카드 셋은 홈에서 걷혔다 ·
+     홈 = 노트 쓰기 판 + 공개 임장노트 */
+  assert.doesNotMatch(home, /지역 동향|<HomeRecentDeals|<HomeHubLinks/);
+  assert.match(home, /<NoteStartSearch \/>/);
+  assert.match(home, /<h2 id="home-notes-h" className="m-0 t-section text-ink">공개 임장노트<\/h2>/);
   /* 지역 머리(네이비 큰 숫자 카드 · 칩 셋 · 바꾸기)는 그대로 */
   const hero = strip(read("app/region/[id]/RegionHero.tsx"));
   assert.match(hero, /<MarketFigures\s/);

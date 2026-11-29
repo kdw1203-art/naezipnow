@@ -113,7 +113,8 @@ test("홈 — HomeTownBlock 이 .story-card 재질 + 흰 뉴스 카드(원문 �
   assert.match(block, /이웃 글 불러오기 실패/);
   assert.match(block, /이웃이 쓴 이야기 없음/);
   const page = read("app/page.tsx");
-  assert.match(page, /<HomeTownBlock stories=\{data\.stories\} news=\{data\.news\} failed=\{failed\.town\}/);
+  /* [1216] 소유자 "임장노트 작성 위주의 홈" — 동네 · 뉴스 블록은 홈에서 걷혔다(머리 메뉴가 맡음) · 블록 파일 계약은 위에서 그대로 */
+  assert.doesNotMatch(page, /<HomeTownBlock/);
   const data = read("lib/newui/home-data.ts");
   assert.match(data, /isStoryPost\(p\) && p\.visibility !== "link_only"/);
   assert.match(data, /storyCandidates\.length > 0\s*\? await listHiddenPostIds/);

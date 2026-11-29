@@ -54,8 +54,11 @@ test("상단 띠 배너 자리 — 이미지 배너만 · 높이 예약(64/90) �
   assert.doesNotMatch(tail, /gradient|#[0-9a-fA-F]{6}\b|font-weight:\s*8|font-size:\s*\d/, "1022 뒤 append 규칙");
   const slot = strip(read("app/components/ads/AdSlot.tsx"));
   assert.match(slot, /if \(isStripBanner\(b\)\) return false;/);
+  /* [1216] 소유자 "임장노트 작성 위주의 홈" — 홈의 띠 배너 자리는 걷혔다(홈 광고는 본문 끝 카드 자리 AdZone home_feed 하나) · 띠 배너는 뉴스 · 동네 두 곳 */
+  const home = strip(read("app/page.tsx"));
+  assert.doesNotMatch(home, /<TopBanner /);
+  assert.equal((home.match(/<AdZone placement="home_feed"/g) ?? []).length, 1, "홈 카드 광고 자리 하나");
   const pages: [string, string][] = [
-    ["app/page.tsx", 'placement="home_feed"'],
     ["app/town/news/(index)/page.tsx", 'placement="page_bottom"'],
     ["app/town/page.tsx", 'placement="community_feed"'],
   ];
@@ -64,7 +67,7 @@ test("상단 띠 배너 자리 — 이미지 배너만 · 높이 예약(64/90) �
     assert.match(s, new RegExp(`<TopBanner ${pl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} plan=\\{null\\}`), p);
     assert.equal((s.match(/<TopBanner /g) ?? []).length, 1, `${p}: 띠 배너 자리는 한 곳`);
   }
-  /* [1125] 도구 화면(분석 허브 · 실거래 구간 · 동별 실거래 · 단지 비교)의 띠 배너는 걷었다 — 홈 · 뉴스 · 동네만 */
+  /* [1125] 도구 화면(분석 허브 · 실거래 구간 · 동별 실거래 · 단지 비교)의 띠 배너는 걷었다 — 홈 · 뉴스 · 동네만([1216] 홈도 걷혀 뉴스 · 동네) */
   for (const p of ["app/dong/page.tsx", "app/tx/page.tsx", "app/analysis/page.tsx"]) {
     assert.doesNotMatch(read(p), /TopBanner/, p);
   }

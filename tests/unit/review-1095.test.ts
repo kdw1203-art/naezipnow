@@ -65,6 +65,8 @@ test("동 화면 '단지 비교' · 단지 화면 '○○ 비교' 칩(폰 블록
 
 test("홈 — 지역 동향 상태 줄은 사실 낱말", () => {
   const home = strip(read("app/page.tsx"));
-  assert.match(home, /실시간 집계 불러오기 실패 · 마지막 월 집계 표시/);
+  /* [1216] 소유자 "임장노트 작성 위주의 홈" — 지역 동향(과 그 상태 줄)은 홈에서 걷혔다 · 남은 실패 줄도 사실 낱말 */
+  assert.doesNotMatch(home, /지역 동향|마지막 월 집계/);
   assert.doesNotMatch(home, /불러오지 못해 마지막 월 집계를 표시해요/);
+  assert.match(home, /공개 임장노트 불러오기 실패 · 잠시 후 다시/);
 });
