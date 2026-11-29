@@ -97,7 +97,8 @@ function toDanjiItem(
     price: latest ? formatManwon(latest.avg_manwon) : "실거래 없음",
     delta,
     deltaTone: tone,
-    size: "면적 통합",
+    /* [1217 · 개선 7] 카드마다 똑같이 "면적 통합"이 찍혔다(정보 없음) — 평균 전용면적이 있으면 그 값, 없으면 비움(검색 결과 카드와 같은 꼴) */
+    size: facts.avgAreaM2 != null ? `${Math.round(facts.avgAreaM2)}㎡` : "",
     lat: coord.lat,
     lng: coord.lng,
     avgPriceWon: latest ? latest.avg_manwon * 10_000 : null,

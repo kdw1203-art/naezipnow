@@ -44,3 +44,22 @@ test("[1217] 메뉴가 안 닫혀 — ✕ · 딤으로 닫은 직후 click 은 �
   assert.match(m, /onPointerDown=\{closeMenu\}\s*onClick=\{closeMenu\}/);
   assert.match(m, /style=\{\{ minHeight: "100lvh" \}\}/);
 });
+
+test("[1217 · 개선 10가지] 단지 빈 칸 · 겹친 단추 · 비회원 벨 · 노트 쓰기 문구 · 지도 면적 · 설치 줄 · 노트 상세 요약 · 칩", () => {
+  assert.match(read("app/complex/[id]/JeonseGapCards.tsx"), /if \(!jeonse && gap == null\) return null;/);
+  assert.match(read("app/complex/[id]/ComplexRelatedNews.tsx"), /if \(news\.length === 0\) return null;/);
+  assert.match(read("app/complex/[id]/ComplexRecordsSection.tsx"), /text-center t-sub font-bold max-md:hidden">\s*이 단지 임장노트 쓰기/);
+  const layout = read("app/layout.tsx");
+  assert.match(layout, /<script dangerouslySetInnerHTML=\{\{ __html: AUTHED_SCRIPT \}\} \/>/);
+  assert.match(read("app/components/NotificationBell.tsx"), /"nz-authed-only press relative -my-\[2px\] flex h-10 w-10/);
+  assert.match(read("app/globals.css"), /html:not\(\[data-authed="1"\]\) \.nz-authed-only \{\s*display: none;/);
+  assert.match(read("app/notes/new/NoteForm.tsx"), /"30초 노트 · 단지 · 별점 · 한 줄"/);
+  assert.match(read("app/notes/new/AiDraftPanel.tsx"), /공개 데이터 참고용 · 투자 판단은 본인 책임/);
+  assert.doesNotMatch(read("app/map/page.tsx"), /size: "면적 통합"/);
+  const inst = read("app/components/home/HomeInstall.tsx");
+  assert.match(inst, /const DISMISS_KEY = "nz_home_install_dismissed_at";/);
+  assert.match(inst, /aria-label="홈 화면에 추가 안내 닫기"/);
+  const note = strip(read("app/notes/[id]/(index)/page.tsx"));
+  assert.doesNotMatch(note, /방문 기록 기준 항목 평점/);
+  assert.match(note, /const chips = \[n\.region\]\.filter\(Boolean\);/);
+});

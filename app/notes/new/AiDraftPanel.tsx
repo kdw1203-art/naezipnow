@@ -177,7 +177,8 @@ export function AiDraftPanel({
       )}
 
       <p className="mt-2 t-caption text-text-3">
-        AI 초안은 공개 데이터 기반 참고용이며, 투자 판단의 책임은 이용자 본인에게 있습니다.
+        {/* [1217 · 개선 6] 두 줄 안내 → 한 줄(뜻은 같다: 공개 데이터 참고용 · 판단은 본인) */}
+        공개 데이터 참고용 · 투자 판단은 본인 책임
         {usage && usage.limit != null && state !== "quota"
           ? ` · 이번 달 ${usage.used}/${usage.limit}회`
           : ""}

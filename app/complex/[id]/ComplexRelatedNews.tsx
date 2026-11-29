@@ -7,6 +7,8 @@ import { loadRelatedNews, withSectionBudget, type HubNewsRow } from "./section-l
 
 export async function ComplexRelatedNews({ name, region }: { name: string; region: string }) {
   const news = await withSectionBudget(loadRelatedNews(name, region)).catch((): HubNewsRow[] => []);
+  /* [1217 · 개선 2] 기사 0건이면 칸째 그리지 않는다 — "관련 기사 없음" 빈 카드 한 장(지역 뉴스 링크는 메뉴 · 지역 화면에 있다) */
+  if (news.length === 0) return null;
 
   return (
     <section className="cv-auto rise-in-5 mt-6 max-md:mt-3" aria-labelledby="complex-news-title">

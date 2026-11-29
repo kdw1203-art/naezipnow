@@ -15,6 +15,8 @@ export function JeonseGapCards({ jeonse, reason }: { jeonse: ComplexFacts["jeons
   const deposit = jeonse ? krwToMan(jeonse.jeonseMedianKrw) : null;
   const gap = gapManwon(trade, deposit);
   const window = jeonse ? `최근 ${jeonse.windowMonths}개월 · ${shortYm(jeonse.fromYm)}~${shortYm(jeonse.toYm)} · 전 타입` : null;
+  /* [1217 · 개선 1] 전세 · 매매가 모자라 두 칸이 다 "—"면 카드째 그리지 않는다(빈 카드 + 이유 한 줄이 첫 화면 한 칸을 먹었다) */
+  if (!jeonse && gap == null) return null;
   return (
     <section aria-label="전세가율 · 갭" className="card rise-in-1 mt-3 flex flex-col gap-2 rounded-2xl px-4 py-3.5 max-md:px-3.5 max-md:py-3">
       <div className="grid grid-cols-2">
