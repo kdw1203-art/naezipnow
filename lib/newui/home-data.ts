@@ -844,23 +844,7 @@ async function loadNewHomeDataInternal(): Promise<NewHomeData> {
   // ── 공개 임장노트 (inspection_notes) ──
   /* [950] 사람(이웃) 노트를 Lab 데이터 노트보다 앞에 둔다 — 최신순은 유지하되
      종류로 먼저 가른다. 10건 중 사람 노트가 하나라도 있으면 홈 3칸에 반드시 들어간다. */
-  const notes: HomeNoteItem[] = publicNotes
-    .map((n) => {
-      const score = noteScoreOf(n);
-      return {
-        id: n.id,
-        /* [1015 · 규칙 D] 단지명은 메타 줄(region)에 — 제목에 "단지 — 제목" 으로 잇지 않는다 */
-        title: n.title,
-        score: `${score}점`,
-        hot: score >= NOTE_SCORE_HIGH,
-        kind: (isLabNoteLabel(n.authorLabel) ? "lab" : "user") as HomeNoteItem["kind"],
-        cover: n.cover,
-        region: [n.region, n.aptName && !n.title.includes(n.aptName) ? n.aptName : null].filter(Boolean).join(" · "),
-      };
-    })
-    .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "user" ? -1 : 1))
-    /* [1216] 노트 중심 홈의 공개 임장노트 격자 — 3 → 6(폰 2열 × 3줄 · PC 3열 × 2줄, 빈 칸 없이) */
-    .slice(0, 6);
+  const notes: HomeNoteItem[] = toHomeNotes(publicNotes);
   /* [950] 브리핑은 지역 카드와 같은 스냅샷에서 센다 — 한 화면 한 기준.
      [1009 · H] 스냅샷이 비어 못 세면 같은 부동산원 지수의 월간 시계열로(위 카드 곁값 캐시 · briefingFromCardSeries) */
   const briefing = briefingFromSnapshots(snapshots) ?? briefingFromCardSeries(cardSeries);
@@ -970,6 +954,42 @@ async function loadNewHomeDataInternal(): Promise<NewHomeData> {
 }
 
 /** 홈 RSC 가 어떤 오류에도 죽지 않도록 하는 안전 로더 */
+/** [1216] 공개 노트 카드 → 홈 노트 줄(사람 노트 먼저 · 최대 6) — loadNewHomeData · loadHomeNotes 가 같이 쓴다 */
+function toHomeNotes(publicNotes: PublicNoteCard[]): HomeNoteItem[] {
+  return publicNotes
+    .map((n) => {
+      const score = noteScoreOf(n);
+      return {
+        id: n.id,
+        /* [1015 · 규칙 D] 단지명은 메타 줄(region)에 — 제목에 "단지 — 제목" 으로 잇지 않는다 */
+        title: n.title,
+        score: `${score}점`,
+        hot: score >= NOTE_SCORE_HIGH,
+        kind: (isLabNoteLabel(n.authorLabel) ? "lab" : "user") as HomeNoteItem["kind"],
+        cover: n.cover,
+        region: [n.region, n.aptName && !n.title.includes(n.aptName) ? n.aptName : null].filter(Boolean).join(" · "),
+      };
+    })
+    .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "user" ? -1 : 1))
+    /* [1216] 노트 중심 홈의 공개 임장노트 격자 — 3 → 6(폰 2열 × 3줄 · PC 3열 × 2줄, 빈 칸 없이) */
+    .slice(0, 6);
+}
+
+/** [1216 · 노트 중심 홈] 홈은 공개 노트 · 총 편수만 쓴다 — 시세 · 뉴스 · 브리핑까지 받는 loadNewHomeData 대신 이것만.
+ *  실패는 failed 로(빈 목록과 "못 불러옴"은 다른 사실) */
+export async function loadHomeNotes(): Promise<{ notes: HomeNoteItem[]; publicNotesTotal: number | null; failed: boolean }> {
+  let failed = false;
+  const [cards, total] = await Promise.all([
+    listPublicNoteCards(10).catch((err): PublicNoteCard[] => {
+      logger.error("[loadHomeNotes] 공개 임장노트 조회 실패", err);
+      failed = true;
+      return [];
+    }),
+    countPublicNotesTotal().catch((): number | null => null),
+  ]);
+  return { notes: toHomeNotes(cards), publicNotesTotal: total, failed };
+}
+
 export async function loadNewHomeData(): Promise<NewHomeData> {
   try {
     return await loadNewHomeDataInternal();
