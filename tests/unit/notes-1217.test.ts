@@ -49,3 +49,17 @@ test("[1217] 노트 쓰기 — 저장 요약 · 퀵 화면 별점 · 항목 탭 
   assert.match(seg, /\} else openSaveSignup\(\);/);
   assert.match(read("app/admin/traffic/page.tsx"), /note_save_device: "/);
 });
+
+test("[1217 · C] AI 초안 — 30초 노트 화면에서 단지를 고르면 바로(도우미 탭 겹 없이) · 가입 안내 하나", () => {
+  const f = strip(read("app/notes/new/NoteForm.tsx"));
+  const s = f.indexOf("{quickMode && !isEdit && !deviceSaved && (");
+  const quick = f.slice(s, f.indexOf("{!quickMode && (", s));
+  assert.match(quick, /\{loc\.region\.trim\(\) \? \(\s*<AiDraftPanel[\s\S]*?onLoginNeeded=\{openAiSignup\}[\s\S]*?onApply=\{applyAiDraft\}/);
+  assert.ok(quick.indexOf("renderPhotoStrip()") < quick.indexOf("<AiDraftPanel") && quick.indexOf("<AiDraftPanel") < quick.indexOf("CHECK_KEYS.map"));
+  assert.equal((f.match(/action: "note_ai_draft"/g) ?? []).length, 1, "가입 안내 인자는 한 곳(openAiSignup)");
+});
+
+test("[1217] 원룸 · 오피스텔 전월세(/rent) — 자료 0행이라 관련 링크에서 뺀다(주소는 유지)", () => {
+  for (const p of ["lib/calculator/explainers.ts", "lib/seo/glossary-related.ts", "lib/guides/related-links.ts", "lib/guides/catalog.ts"])
+    assert.doesNotMatch(read(p), /href: "\/rent"/, p);
+});

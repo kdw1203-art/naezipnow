@@ -24,7 +24,6 @@ const BY_CATEGORY: Record<GlossaryCategory, GlossaryLink[]> = {
   임대차: [
     { label: "전월세 전환 계산기", href: "/calculator/jeonse-monthly" },
     { label: "갭·전세가율 계산기", href: "/calculator/gap" },
-    { label: "원룸·오피스텔 전월세", href: "/rent" },
     { label: "가이드 — 전세 안전 점검", href: "/guides/jeonse-safety" },
     { label: "가이드 — 전세가율이 높을 때", href: "/guides/jeonse-ratio" },
   ],
