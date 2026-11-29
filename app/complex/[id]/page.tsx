@@ -1824,7 +1824,7 @@ export default async function ComplexHubPage({
             regionName={axisRegionName(v.city, v.dong)}
             series={trend ? { yms: trend.yms, counts: trend.all.counts, mainValues: trend.types[0]?.values } : null}
           />
-          {/* [1108] 이 단지 AI 입구는 위 결과 요약 머리의 "이 단지 AI 종합 진단 받기 ›"(ComplexInsightView) 하나 — 예전엔 아래 임장노트 카드 안
+          {/* [1108 → 1213 간결] 이 단지 AI 입구는 위 "AI 한 줄 판정" 칸 하나(줄마다 그 도구 화면) — 예전엔 아래 임장노트 카드 안
               "AI 분석" 소제목 + 단추가 하나 더 섰다(AI 진입 12 → 3 · 화면당 입구 하나). 폰 하단 바의 AI 칸(analysisHref)은 그대로. */}
 
           {/* 요약·이야기·매물·실거래·내 기록 탭 — [1024] 그래프·최근 실거래 목록은 위 본문이 맡는다(priceChart null · summaryDeals false).

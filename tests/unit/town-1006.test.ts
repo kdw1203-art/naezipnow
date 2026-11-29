@@ -246,7 +246,7 @@ test("[1006 → 1044] 뉴스룸은 동네 카테고리의 한 칸이 아니다 �
   assert.deepEqual(
     children.map((c) => c.href),
     /* [1202] 토론 · 모임은 메뉴 밖 — 동네이야기 · 청약 · 정비사업 · 전문가 */
-    ["/town", "/apply", "/redevelopment", "/town/experts"],
+    ["/town", "/apply", "/map?filter=redev", "/town/experts"] /* [1213 · 2번 안에] 정비사업 = 지도 정비 필터 바로 */,
   );
   assert.equal(children[0].label, "동네이야기");
   const news = NAV.find((g) => g.label === "뉴스");

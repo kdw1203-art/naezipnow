@@ -286,7 +286,7 @@ export function RegionHero({
       {links.length > 0 && (
         <nav aria-label={`${name} 더보기`} className="mt-2.5 flex flex-wrap gap-1.5">
           {links.map((l) => (
-            <Link key={l.key} href={l.href} prefetch={false} className="chip inline-flex min-h-9 items-center px-3 t-sub font-bold text-text-2 no-underline">
+            <Link key={l.key} href={l.href} prefetch={false} className="press inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-3 t-sub font-bold text-text-2 no-underline">
               {l.label}
             </Link>
           ))}

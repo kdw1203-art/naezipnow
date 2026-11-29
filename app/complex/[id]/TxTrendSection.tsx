@@ -149,7 +149,7 @@ export function TxTrendSection({ data, complexName }: { data: TxTrendData; compl
             aria-label="기간"
             value={chip.key}
             onChange={(e) => setPeriod(e.target.value)}
-            className="min-h-8 shrink-0 rounded-full border border-line bg-surface px-2.5 t-sub font-bold text-text-1"
+            className="min-h-10 shrink-0 rounded-full border border-line bg-surface px-2.5 t-sub font-bold text-text-1 md:min-h-8"
           >
             {data.chips.map((c) => (
               <option key={c.key} value={c.key} disabled={!c.enabled}>
