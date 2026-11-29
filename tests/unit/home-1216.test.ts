@@ -91,3 +91,11 @@ test("[1216 · 디자인] 홈 머리 = 남색 판(지역 머리와 같은 꼴) �
   assert.match(page, /aria-label="쓰는 순서"/);
   assert.match(readFileSync("app/components/home/NoteStartSearch.tsx", "utf8"), /const dark = tone === "dark";/);
 });
+
+test("[1216] 메인 임장노트 = 정사각 썸네일(자르지 않음) · 폰 3열 · PC 6칸", () => {
+  const page = readFileSync("app/page.tsx", "utf8");
+  assert.match(page, /grid list-none grid-cols-3 gap-2 p-0 md:grid-cols-6/);
+  assert.match(page, /relative block aspect-square w-full overflow-hidden rounded-xl/);
+  assert.match(page, /alt=\{`\$\{n\.title\} 노트 커버`\}/);
+  assert.doesNotMatch(page, /aspect-\[4\/3\]/);
+});

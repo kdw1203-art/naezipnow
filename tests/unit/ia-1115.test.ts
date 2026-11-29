@@ -1685,7 +1685,7 @@ test("[1197] 홈 가운데 빈자리 — 오른쪽 열 세 줄 · 왼쪽 아래�
   /* [1204] 둘째 줄은 한 흐름 — CSS 다단이 열 높이를 맞춰 채운다(열마다 따로 쌓여 짧은 열 아래가 비던 것) · 빈 칸은 자리 없음 */
   /* [1216] 소유자 "임장노트 작성 위주의 홈" — 홈의 흐름(.home-flow)은 걷혔다 · 공개 임장노트는 한 격자(폰 2열 · md 3열). CSS 규칙은 그대로 */
   assert.doesNotMatch(p, /home-flow/);
-  assert.match(p, /grid-cols-2 gap-2\.5 p-0 md:grid-cols-3/);
+  assert.match(p, /grid-cols-3 gap-2 p-0 md:grid-cols-6/); /* [1216] 소유자 "메인 임장노트는 썸네일로" — 정사각 썸네일 폰 3열 · PC 6칸 */
   const css = readFileSync("app/globals.css", "utf8");
   assert.match(css, /\.home-flow-item:empty \{\s*display: none;/);
   assert.match(css, /column-count: 3;/);
