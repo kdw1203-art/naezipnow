@@ -138,25 +138,23 @@ export default async function Home() {
               <EmptyState icon="notebook-pen" title="공개된 임장노트 없음" action={{ label: "첫 노트 쓰기", href: "/notes/new" }} />
             )
           ) : (
-            <ul className="m-0 grid list-none grid-cols-2 gap-2.5 p-0 md:grid-cols-3 md:gap-3">
+            /* [1216] 소유자 "메인 임장노트는 썸네일로" — 노트가 고른 썸네일(정사각 · resolveNoteCover)을 자르지 않고 정사각 그대로.
+               폰 3열 × 2줄 · PC 6칸 한 줄. 썸네일 안에 제목이 그려져 있어(템플릿) 아래는 지역 · 점수 한 줄만 */
+            <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 md:grid-cols-6 md:gap-3">
               {notes.slice(0, 6).map((n) => (
                 <li key={n.id} className="min-w-0">
-                  <Link href={`/notes/${n.id}`} className="card press flex h-full flex-col overflow-hidden rounded-2xl no-underline">
-                    <span className="relative block aspect-[4/3] w-full bg-divider" aria-hidden="true">
-                      {n.cover && (
-                        <CoverImage src={n.cover} alt={`${n.title} 노트 커버`} sizes="(min-width: 768px) 300px, 50vw" imgClassName="absolute inset-0 h-full w-full object-cover" />
+                  <Link href={`/notes/${n.id}`} aria-label={`${n.title} · ${n.region} · 기록 점수 ${n.score}`} className="press flex flex-col gap-1 no-underline">
+                    <span className="relative block aspect-square w-full overflow-hidden rounded-xl bg-divider" aria-hidden="true">
+                      {n.cover ? (
+                        <CoverImage src={n.cover} alt={`${n.title} 노트 커버`} sizes="(min-width: 768px) 150px, 33vw" imgClassName="absolute inset-0 h-full w-full object-cover" />
+                      ) : (
+                        <span className="absolute inset-0 flex items-center justify-center p-2 text-center t-caption font-bold text-text-2">{n.title}</span>
                       )}
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-1 p-2.5">
-                      <span className="line-clamp-2 t-sub font-bold text-text-1">{n.title}</span>
-                      <span className="mt-auto flex items-center justify-between gap-2">
-                        <span className="truncate t-caption text-text-3">{n.region}</span>
-                        <span className={`shrink-0 rounded-md px-1.5 py-0.5 t-caption font-bold tabular-nums ${n.hot ? "bg-primary-soft text-primary" : "bg-bg text-text-3"}`}>
-                          <span className="sr-only">기록 점수 </span>
-                          {n.score}
-                        </span>
+                      <span className={`absolute bottom-1 right-1 rounded-md px-1.5 py-0.5 t-caption font-bold tabular-nums ${n.hot ? "bg-primary text-on-dark" : "bg-surface text-text-2"}`}>
+                        {n.score}
                       </span>
                     </span>
+                    <span className="truncate px-0.5 t-caption text-text-3">{n.region}</span>
                   </Link>
                 </li>
               ))}
