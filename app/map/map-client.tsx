@@ -1955,54 +1955,7 @@ export function MapClient({
         </button>
       )}
 
-      <span className="map-zone-sep" aria-hidden="true" />
-
-      {/* ③ 도구 — 지도 위에 그리는 것(반경·거리). 서로 배타적이라 하나만 켜진다. */}
-      <button
-        type="button"
-        aria-pressed={radiusMode}
-        onClick={() =>
-          setRadiusMode((v) => {
-            const next = !v;
-            // 켤 때는 거리 재기를 끈다 — 클릭 한 번이 두 뜻을 가질 수 없다.
-            if (next) {
-              setMeasureMode(false);
-              setMeasurePoints([]);
-              setSelectedMeasureIdx(null);
-              setMeasureRelocate(false);
-            } else setRadiusCenter(null);
-            return next;
-          })
-        }
-        className="map-chip"
-      >
-        반경
-      </button>
-      {/* [1102] 반경 크기(300m~3km) · 중심 해제는 반경 카드 안으로 — 칩 줄에 다섯 칸이 더 붙어 폰 줄이 950px 까지 늘고
-          PC 머리줄에서는 줌 탭 · "이 지역 노트 쓰기"가 밖으로 밀렸다(운영 재현). 카드에 직접 입력 · 중심 삭제가 이미 있다. */}
-      {/* 거리 재기 — 지점을 찍어 직선거리를 잰다 */}
-      <button
-        type="button"
-        aria-pressed={measureMode}
-        onClick={() =>
-          setMeasureMode((v) => {
-            const next = !v;
-            if (next) {
-              setRadiusMode(false);
-              setRadiusCenter(null);
-            } else {
-              setMeasurePoints([]);
-              setSelectedMeasureIdx(null);
-              setMeasureRelocate(false);
-              setRouteResult(null);
-            }
-            return next;
-          })
-        }
-        className="map-chip"
-      >
-        거리
-      </button>
+      {/* [1213 · 지도 첫 화면 단추 줄이기] 반경 · 거리(도구)는 필터 패널 안 "지도 도구" 줄로 — 첫 화면 칩은 거래유형 · 매물 · 필터만 */}
     </>
   );
 
@@ -2034,6 +1987,45 @@ export function MapClient({
           className="-mr-2 inline-flex h-[40px] w-[40px] items-center justify-center rounded-full text-text-3 transition-colors hover:text-primary"
         >
           <Icon name="x" size={18} />
+        </button>
+      </div>
+      {/* [1213] 지도 도구 — 예전 칩 줄의 반경 · 거리. 켜면 패널을 닫아 지도를 바로 찍을 수 있게 한다(끝내기는 도구 카드에). */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="t-sub font-bold text-text-2">지도 도구</span>
+        <button
+          type="button"
+          aria-pressed={radiusMode}
+          onClick={() => {
+            setMeasureMode(false);
+            setMeasurePoints([]);
+            setSelectedMeasureIdx(null);
+            setMeasureRelocate(false);
+            if (radiusMode) setRadiusCenter(null);
+            setRadiusMode(!radiusMode);
+            if (!radiusMode) setFiltersExpanded(false);
+          }}
+          className="map-chip"
+        >
+          반경
+        </button>
+        <button
+          type="button"
+          aria-pressed={measureMode}
+          onClick={() => {
+            setRadiusMode(false);
+            setRadiusCenter(null);
+            if (measureMode) {
+              setMeasurePoints([]);
+              setSelectedMeasureIdx(null);
+              setMeasureRelocate(false);
+              setRouteResult(null);
+            }
+            setMeasureMode(!measureMode);
+            if (!measureMode) setFiltersExpanded(false);
+          }}
+          className="map-chip"
+        >
+          거리
         </button>
       </div>
       {/* ── 범위 슬라이더 (막대그래프) ──────────────────────────────────

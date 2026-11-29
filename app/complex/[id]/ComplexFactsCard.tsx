@@ -124,8 +124,7 @@ export function ComplexFactsCard({
               비어 있는 자료{" "}
               <span className="font-medium text-text-3 tabular-nums">
                 {have.length}/{have.length + missing.length}
-              </span>{" "}
-              <span aria-hidden="true" className="inline-block t-caption text-text-3 transition-transform group-open:rotate-180">▾</span>
+              </span>
             </summary>
             <ul className="mt-1 flex list-none flex-col gap-0.5 p-0">
               {gaps.map((g) => (

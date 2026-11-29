@@ -73,7 +73,7 @@ export async function HomeMarketBoard({ id, name, compact = false }: { id: strin
     if (jeonse) cells.push({ label: "전세가율", value: `${jeonse.value.toFixed(1)}%`, delta: pct(jeonse.ppChange, "%p"), deltaV: jeonse.ppChange });
     if (volume) cells.push({ label: "거래량", value: `${volume.count.toLocaleString("ko-KR")}건`, delta: pct(volume.momPct), deltaV: volume.momPct });
     return (
-      <section aria-labelledby="home-market-h" className="flex flex-col gap-3.5 rounded-[20px] bg-brand-navy p-5 text-on-dark">
+      <section aria-labelledby="home-market-h" className="flex flex-col gap-3.5 rounded-3xl bg-brand-navy p-5 text-on-dark">
         <div className="flex items-baseline justify-between gap-2">
           <h2 id="home-market-h" className="m-0 t-sub font-bold text-on-dark-muted">{name} 매매가격지수</h2>
           <Link href={regionHref} className="tap-line inline-block shrink-0 py-[5px] t-sub font-bold text-on-dark no-underline">
@@ -89,7 +89,7 @@ export async function HomeMarketBoard({ id, name, compact = false }: { id: strin
             {cells.map((c, i) => (
               <div key={c.label} className={`min-w-0 ${i > 0 ? "border-l border-[rgba(246,241,231,0.18)] pl-2.5" : ""} ${i < cells.length - 1 ? "pr-2.5" : ""}`}>
                 <p className="m-0 t-caption font-bold text-on-dark-muted">{c.label}</p>
-                <p className="m-0 mt-1 t-num text-[20px] font-bold leading-tight md:text-[22px]">{c.value}</p>
+                <p className="m-0 mt-1 t-num t-title font-bold leading-tight">{c.value}</p>
                 {c.delta && <p className={`m-0 t-caption font-bold ${tone(c.deltaV)}`}>{c.delta}</p>}
               </div>
             ))}

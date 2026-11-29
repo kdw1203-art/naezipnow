@@ -54,6 +54,24 @@ test("[1213] 시안 F — 글자 단계(폰 22·19·17·15·13·12 · PC 30·22�
   assert.match(f, /@media \(min-width: 768px\) \{\s*:root \{\s*--fs-display: 30px;\s*--fs-title: 22px;\s*--fs-section: 18px;\s*--fs-body: 15px;/);
   const home = read("app/components/home/HomeMarketBoard.tsx");
   assert.match(home, /if \(compact && overview\.index\) \{/);
-  assert.match(home, /rounded-\[20px\] bg-brand-navy p-5 text-on-dark/);
+  assert.match(home, /rounded-3xl bg-brand-navy p-5 text-on-dark/);
   assert.match(read("app/components/PageHead.tsx"), /subOnPhone \? "" : " hidden"/);
+});
+
+test("[1213] 지역 탭 7 → 4(나머지는 개요의 더보기) · 지도 첫 화면 칩에서 반경 · 거리를 필터 패널로", async () => {
+  const { regionTabs, splitRegionTabs } = await import("../../lib/region/region-tabs");
+  const all = regionTabs({ id: "gangnam", txSlug: "서울 강남구", hasRent: true, hasTemperature: true });
+  const o = splitRegionTabs(all, "overview");
+  assert.deepEqual(o.primary.map((t) => t.key), ["overview", "tx", "rent", "town"]);
+  assert.deepEqual(o.more.map((t) => t.key), ["temperature", "report", "imjang"]);
+  const r = splitRegionTabs(all, "report");
+  assert.deepEqual(r.primary.map((t) => t.key), ["overview", "tx", "rent", "town", "report"]);
+  const tabs = read("app/components/region/RegionTabs.tsx");
+  assert.match(tabs, /primary\.map\(\(t\) =>/);
+  assert.match(tabs, /current === "overview" && more\.length > 0/);
+  const map = read("app/map/map-client.tsx");
+  const bar = map.slice(map.indexOf("const filterBar = ("), map.indexOf("const cxMatchCount"));
+  assert.doesNotMatch(bar, /aria-pressed=\{radiusMode\}/);
+  assert.doesNotMatch(bar, /aria-pressed=\{measureMode\}/);
+  assert.match(map, /<span className="t-sub font-bold text-text-2">지도 도구<\/span>/);
 });
