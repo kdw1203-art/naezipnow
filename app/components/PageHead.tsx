@@ -73,7 +73,8 @@ export function PageHead({
               {title}
             </Heading>
             {sub && (
-              <p className={`m-0 mt-0.5 t-sub text-text-2${subOnPhone ? "" : " max-md:hidden"}`}>
+              /* [1213] 소유자 "서술형은 지양 · 간결하게" — 설명 한 줄은 PC 에서도 숨긴다. 꼭 보여야 하는 사실 줄(subOnPhone)만 남는다 */
+              <p className={`m-0 mt-0.5 t-sub text-text-2${subOnPhone ? "" : " hidden"}`}>
                 {sub}
               </p>
             )}

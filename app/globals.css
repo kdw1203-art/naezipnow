@@ -9000,3 +9000,41 @@ main .pro-lay details > summary > .t-section::before,
     margin-bottom: 0;
   }
 }
+
+/* ============================================================
+   [1213 · 시안 F — 숫자 카드] 소유자 2026-11-29 "F 로 · 전체적으로 다 수정" · "서술형은 지양 · 간결하게".
+   글자 단계를 한 단계씩 키운다(숫자 · 이름이 먼저 읽히게). 굵기 400/700 · 기기 기본 고딕 그대로 · 명조는 슬로건 · 로고만.
+   PC  : 제목 30 · 화면 제목 22 · 카드 제목 18 · 본문 15 · 보조 13 · 캡션 12
+   폰  : 제목 22 · 화면 제목 19 · 카드 제목 17 · 본문 15 · 보조 13 · 캡션 12 (html[data-mscale] · 배율 1)
+   ============================================================ */
+:root {
+  --fs-display: 22px;
+  --fs-title: 19px;
+  --fs-section: 17px;
+  --fs-body: 15px;
+  --fs-sub: 13px;
+  --fs-caption: 12px;
+}
+@media (min-width: 768px) {
+  :root {
+    --fs-display: 30px;
+    --fs-title: 22px;
+    --fs-section: 18px;
+    --fs-body: 15px;
+    --fs-sub: 13px;
+    --fs-caption: 12px;
+  }
+}
+html[data-mscale] {
+  --fs-display: 22px;
+  --fs-title: 19px;
+  --fs-section: 17px;
+  --fs-body: 15px;
+  --fs-sub: 13px;
+  --fs-caption: 12px;
+}
+/* 큰 숫자는 고정폭 · 살짝 좁힌 자간(F) */
+.t-num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}

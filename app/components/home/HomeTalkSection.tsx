@@ -12,7 +12,6 @@ export function HomeTalkSection() {
           <h2 id="home-talk-title" className="t-section text-ink">
             실시간 토론
           </h2>
-          <span className="t-caption text-text-3">수도권 지역 · 단지 한 줄 · 새 글 30초마다</span>
         </div>
         <Link href="/talk" className="tap-line t-sub font-bold text-primary no-underline">
           전체 토론 보기 ›
