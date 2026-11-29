@@ -96,6 +96,16 @@ export function isIosSafariUa(ua: string, maxTouchPoints = 0): boolean {
   return /Safari/.test(ua);
 }
 
+/** [1216] 인앱 브라우저(카카오톡 · 네이버 · 인스타 등) — "홈 화면에 추가" 메뉴가 없다. 순수 판정 */
+export function isInAppBrowserUa(ua: string): boolean {
+  return IN_APP.test(ua);
+}
+
+export function isInAppBrowser(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return isInAppBrowserUa(navigator.userAgent);
+}
+
 export function isIosSafari(): boolean {
   if (typeof navigator === "undefined") return false;
   return isIosSafariUa(navigator.userAgent, navigator.maxTouchPoints);
