@@ -93,9 +93,7 @@ test("S5 폰 탭 — 손수 만든 알약 40px · 텍스트 단추 .tap-line · 
   assert.match(read("app/apply/(index)/page.tsx"), /className="glass press inline-flex min-h-10 items-center rounded-full px-3\.5 py-2 t-sub font-bold text-primary no-underline md:min-h-8"/);
   const d = read("app/dev-deals/DevDealsListClient.tsx");
   assert.equal((d.match(/glass inline-flex min-h-10 items-center rounded-full px-3\.5 py-2 t-sub font-bold text-(text-1|primary) no-underline press md:min-h-8/g) ?? []).length, 2);
-  const r = read("app/redevelopment/RedevelopmentMap.tsx");
-  assert.match(r, /press inline-flex min-h-10 items-center gap-1\.5 rounded-full border px-3\.5 py-2 t-body font-bold md:min-h-9/);
-  assert.match(r, /press ml-auto inline-flex min-h-10 items-center gap-1 rounded-full border border-line bg-surface px-3 py-2 t-sub font-semibold text-text-2 md:min-h-9/);
+  /* [1213] 정비사업 지도(RedevelopmentMap.tsx)의 손수 만든 알약 둘은 파일째 지웠다(/map 으로 합침 · 거기 칩은 공용 .chip) — 그 두 줄 검사는 걷는다 */
   assert.match(read("app/notes/new/NoteMapPick.tsx"), /className="tap-line shrink-0 py-\[5px\] t-sub font-bold text-primary"/);
   assert.match(read("app/notes/new/NoteForm.tsx"), /className="tap-line shrink-0 py-1 t-sub font-bold text-primary"\s*>\s*지금 시간대/);
   /* [1108] 홈 AI 입구 판("정리된 공개 노트 보기")은 걷혔다 — 그 줄의 tap-line 검사는 뺀다 */

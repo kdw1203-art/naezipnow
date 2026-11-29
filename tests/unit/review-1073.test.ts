@@ -106,7 +106,9 @@ test("C5 푸터 — 묶음 4개 · 링크·목적지 그대로 · 사업자 고�
   assert.match(f, /g\.id === "policy" && <CookieSettingsLink \/>/);
   /* 사업자 고지 · 수익 보장 미기재 문구 · 출처 접기는 그대로 */
   for (const t of ["상호: {biz.legalName}", "사업자등록번호:", "통신판매업 신고번호", "대표전화: ", "{NO_PROFIT_GUARANTEE_TEXT}"]) assert.ok(f.includes(t), t);
-  assert.match(f, /<Fineprint className="pe-\[68px\] md:pe-0" label="출처 · 운영 주체">/);
+  /* [1213] 설명은 푸터로 — 푸터 자신의 출처 접기는 제자리(inline) · 화면별 기준 · 출처는 "이 화면의 기준 · 출처" 칸(#page-notes-body)으로 모인다 */
+  assert.match(f, /<Fineprint inline className="pe-\[68px\] md:pe-0" label="출처 · 운영 주체">/);
+  assert.match(f, /<div id="page-notes-body"/);
   /* 탭바 여유(pb-[76px])는 그대로 */
   assert.match(f, /px-5 pb-\[76px\] pt-4 max-md:pt-3 md:pb-6 md:pt-6/); /* [1209] 폰 60% · [1210] PC 여백 40 → 24 */
 });
