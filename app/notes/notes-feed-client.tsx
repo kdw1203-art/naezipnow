@@ -98,33 +98,36 @@ function Chevron({ dir }: { dir: "left" | "right" }) {
 }
 
 /* [1215 · 18] 대표 사진 한 장 — [1017] 두 장 나란히(펼친 책) + 좌우 버튼 + "1–2 / 8" 쪽수를 걷었다(소유자 "중복은 하나로").
-   대표 = 표지(없으면 첫 실사진). 칸은 4:3 · 잘라 채우지 않고(contain) 가운데 — [1017] "사이즈가 네모칸에 맞게" 그대로.
-   장수는 오른쪽 위 작은 배지 한 개("사진 N" · 자료 조사 노트는 "자료 N") — 나머지 사진은 상세에서 넘긴다. */
+   [1217 · 썸네일 목록] 소유자 "메인 임장노트는 썸네일로" — 목록도 같은 꼴: 4:3 큰 사진(카드 하나가 화면 절반) → 왼쪽 정사각 썸네일.
+   한 화면에 노트 1.5편 → 6편 이상. 대표 = 표지(없으면 첫 실사진) · 잘라 채움(홈 썸네일과 같은 object-cover). 장수 배지("자료 N" · "사진 N")는 썸네일 왼쪽 아래 작게. */
 function PostMedia({ n, priority, href }: { n: FeedNote; priority: boolean; href: string }) {
   const src = n.coverUrl ?? (n.photos ?? []).find(Boolean) ?? null;
   return (
-    <Link href={href} aria-label={`${n.title} 노트 보기`} className="press relative block aspect-[4/3] bg-bg">
+    <Link
+      href={href}
+      aria-label={`${n.title} 노트 보기`}
+      tabIndex={-1}
+      className="press relative block aspect-square w-24 shrink-0 overflow-hidden rounded-xl bg-divider md:w-28"
+    >
       <CoverImage
         src={src}
         alt={`${n.title} ${n.lab ? "커버 자료" : "커버 사진"}`}
         priority={priority}
-        sizes="(max-width: 768px) 100vw, 640px"
-        imgClassName="absolute inset-0 h-full w-full object-contain object-center"
+        sizes="112px"
+        imgClassName="absolute inset-0 h-full w-full object-cover object-top"
         fallback={
-          /* [1015] 단색 면(한지·연파랑·연회색) 위 잉크색 글자. 점수는 머리줄에 이미 있다 */
+          /* [1015] 단색 면(한지·연파랑·연회색) 위 잉크색 글자 */
           <div
-            className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-5 text-center text-ink"
+            className="absolute inset-0 flex items-center justify-center p-2 text-center text-ink"
             style={{ background: seedGradient(n.id) }}
           >
-            <span className="t-sub font-bold text-text-2">임장노트</span>
-            <span className="line-clamp-2 t-section">{n.title}</span>
+            <span className="line-clamp-3 t-caption font-bold">{n.title}</span>
           </div>
         }
       />
-      {/* [1015 · 규칙 M 직방] 사진이 여러 장이면 장수 — photoCount 는 실제 photos.length(lib/notes/feed-note)
-          [1054] 자료 조사 노트(lab)의 그림은 현장 사진이 아니라 카드·차트 — "자료 N" */}
+      {/* [1054 · D8] 자료 조사 노트(lab)의 그림은 현장 사진이 아니라 카드 · 차트 — "자료 N"(썸네일 아래 작은 배지로 남긴다) */}
       {!n.isExample && (n.photoCount ?? 0) >= 2 && (
-        <span className="absolute right-2 top-2 rounded-md bg-brand-navy/80 chip-pad-tight t-caption font-bold tabular-nums text-on-dark">
+        <span className="absolute bottom-1 left-1 rounded-md bg-brand-navy/80 px-1.5 py-0.5 t-caption font-bold tabular-nums text-on-dark">
           {n.lab ? "자료" : "사진"} {n.photoCount}
         </span>
       )}
@@ -136,35 +139,36 @@ function PostMedia({ n, priority, href }: { n: FeedNote; priority: boolean; href
 function PostCard({ n, priority = false }: { n: FeedNote; priority?: boolean }) {
   const detailHref = noteHref(n);
   return (
-    <article className="mx-auto w-full max-w-[468px] overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_1px_2px_rgba(16,28,54,.04),0_10px_26px_rgba(16,28,54,.05)] md:max-w-none">
-      {/* [1189 · 단순하게] 소유자(2026-11-16): "임장노트 화면을 더 단순하게". 카드 = 제목 + 점수 · 한 줄(작성자 · 시각 · 지역 · 단지 보기) · 발췌 두 줄 · 사진.
-          걷은 것: 아바타 원 · #태그 줄 · 사실 줄(방문 · 체크 · 장수 — 장수는 사진 위 쪽수가 말한다) · 아래 단추 줄(제목과 사진이 노트로 간다). 
-          [1213 간결 · 44] 카드 = 사진 · 제목 · 점수만 — 발췌 두 줄 · 판단/회차/AI 배지 줄도 걷었다(상세에 같은 것이 있다). 작성자 · 시각 한 줄과 단지 링크는 남긴다. */}
-      <div className="px-3.5 pb-2.5 pt-3 md:px-4">
-        <div className="flex items-start justify-between gap-2">
-          <Link href={detailHref} className="block min-w-0 t-section font-bold text-ink no-underline">
-            <span className="line-clamp-2">{n.title}</span>
-          </Link>
-          {n.score > 0 && (
-            <span className="shrink-0 rounded-full bg-brand-hanji px-2.5 py-1 t-sub font-bold text-brand-hanji-ink">{n.score}점</span>
-          )}
-        </div>
-        <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 t-caption text-text-3">
+    <article className="mx-auto flex w-full max-w-[468px] gap-3 rounded-2xl border border-line bg-surface p-2.5 md:max-w-none">
+      {/* [1189 · 단순하게] 카드 = 제목 + 점수 · 한 줄(작성자 · 시각 · 지역 · 단지 보기) · 사진.
+          [1213 간결 · 44] 카드 = 사진 · 제목 · 점수만 — 발췌 · 배지 줄은 상세에. 작성자 · 시각 한 줄과 단지 링크는 남긴다.
+          [1217 · 썸네일 목록] 사진은 왼쪽 썸네일(PostMedia) · 오른쪽에 제목 두 줄 · 한 줄 · 점수. 그림자는 걷었다(테두리 하나) */}
+      <PostMedia n={n} priority={priority} href={detailHref} />
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-1 py-0.5">
+        <Link href={detailHref} className="block min-w-0 t-body font-bold text-ink no-underline">
+          <span className="line-clamp-2">{n.title}</span>
+        </Link>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 t-caption text-text-3">
           <span className="truncate">
             {n.author}
             {n.meta ? ` · ${n.meta}` : ""}
           </span>
           <ExpertBadge badge={n.authorBadge} />
           {n.isExample && <ExampleBadge />}
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          {n.score > 0 ? (
+            <span className="rounded-full bg-brand-hanji px-2 py-0.5 t-caption font-bold tabular-nums text-brand-hanji-ink">{n.score}점</span>
+          ) : (
+            <span />
+          )}
           {n.complexHref && (
-            <Link href={n.complexHref} className="tap-line font-bold text-primary no-underline">
+            <Link href={n.complexHref} className="tap-line t-caption font-bold text-text-2 no-underline">
               단지 보기 ›
             </Link>
           )}
         </div>
       </div>
-      {/* ③ 사진 — [1215 · 18] 대표 한 장 */}
-      <PostMedia n={n} priority={priority} href={detailHref} />
     </article>
   );
 }
@@ -849,7 +853,7 @@ export function NotesFeedClient({
         ) : (
           <>
             {/* [1215 · 17] 보기는 피드 하나 — 격자 · 목록(표)과 그 펼침(첫 누름 = 카드)은 걷었다. 첫 카드만 priority(LCP 후보) */}
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2.5">
               {mineGroups
                 ? /* [1023 · 임장노트 ①] 내 노트 — 같은 단지 2건 이상은 묶음 카드(접힘), 나머지는 낱장 */
                   mineGroups.map((g, i) =>

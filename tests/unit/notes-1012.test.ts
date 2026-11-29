@@ -54,7 +54,8 @@ test("[1012] 노트 상세 — 이모지 배지·축 아이콘이 선 아이콘 
   /* [v4 · 규칙 2] 점수 도넛(conic-gradient)·축 막대 → 판단 덩어리의 큰 숫자(t-display) + 축 점수 한 줄 */
   const actions = stripComments(read("app/notes/[id]/note-actions.tsx"));
   /* [v4] 글자 버튼 한 줄에 다섯 개가 들어가게 — "이 노트로 카드 만들기" → "카드 만들기"(동사 + 대상) */
-  assert.ok(actions.includes('"카드 만들기"') && !actions.includes("🎨"));
+  /* [1217] 보는 사람의 "카드 보기"는 뺐다 — 작성자 "카드 만들기"만(글자 그대로) */
+  assert.ok(actions.includes("카드 만들기") && !actions.includes("🎨") && !actions.includes("카드 보기"));
   const comments = stripComments(read("app/notes/[id]/NoteComments.tsx"));
   assert.ok(comments.includes("rounded-full bg-divider") && !comments.includes("bg-gradient-to-br"), "아바타 자리표시자 단색");
 });

@@ -117,13 +117,15 @@ export function NoteDetailActions({
       {/* 나만의 카드 — AI가 기록으로 자동 구성한 카드를 색상·장 선택으로 꾸민다.
           [970 · B-15] 이름을 화면 이름("나만의 카드")으로 고정하고 보조 버튼으로 — 옆의
           "카드 덱"(/deck)과 헷갈렸고, 상단 줄에 primary 가 둘("지도에서 비교"와)이었다. */}
-      <Link
-        href={`/notes/${noteId}/card`}
-        className="btn-soft inline-flex h-10 items-center px-3.5 t-sub font-bold no-underline"
-      >
-        {/* [1012 · 규칙 4] UI 이모지 없음 — "나만의 카드" 글자만 */}
-        {isOwner ? "카드 만들기" : "카드 보기"}
-      </Link>
+      {/* [1217 · 상세 머리] 보는 사람의 "카드 보기"는 뺐다 — 카드 장은 본문 사진 칸에서 바로 넘겨 본다. 작성자만 "카드 만들기" */}
+      {isOwner && (
+        <Link
+          href={`/notes/${noteId}/card`}
+          className="btn-soft inline-flex h-10 items-center px-3.5 t-sub font-bold no-underline"
+        >
+          카드 만들기
+        </Link>
+      )}
       {/* [1059] 남의 공개 노트 저장 — 프로필 설정 jsonb 에 담긴다(마이 › 관심 › 저장) */}
       {!isOwner && isPublic && <NoteSaveButton noteId={noteId} label={noteTitle ?? ""} />}
       {isOwner && (

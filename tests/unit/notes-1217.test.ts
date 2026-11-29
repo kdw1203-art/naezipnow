@@ -63,3 +63,17 @@ test("[1217] 원룸 · 오피스텔 전월세(/rent) — 자료 0행이라 관�
   for (const p of ["lib/calculator/explainers.ts", "lib/seo/glossary-related.ts", "lib/guides/related-links.ts", "lib/guides/catalog.ts"])
     assert.doesNotMatch(read(p), /href: "\/rent"/, p);
 });
+
+test("[1217] 노트 목록 썸네일 행 · 노트 상세 머리 단추 줄이기 · 이 단지 노트 쓰기", () => {
+  const feed = strip(read("app/notes/notes-feed-client.tsx"));
+  const card = feed.slice(feed.indexOf("function PostCard("), feed.indexOf("function RoundGroupCard("));
+  assert.match(card, /<PostMedia n=\{n\} priority=\{priority\} href=\{detailHref\} \/>/);
+  assert.match(feed, /aspect-square w-24 shrink-0/);
+  const page = strip(read("app/notes/[id]/(index)/page.tsx"));
+  const top = page.slice(page.indexOf("<NoteDetailActions"), page.indexOf("lg:grid-cols-[minmax(0,1fr)_340px]"));
+  assert.doesNotMatch(top, /지도에서 비교/, "위 단추 줄에서 뺐다(아래 다음 행동에 있다)");
+  assert.match(page, /label: "이 단지 노트 쓰기", href: `\/notes\/new\?\$\{new URLSearchParams\(/);
+  assert.match(page, /!isOwner && aptForTools/);
+  const actions = strip(read("app/notes/[id]/note-actions.tsx"));
+  assert.doesNotMatch(actions, /카드 보기/);
+});

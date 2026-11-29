@@ -1028,11 +1028,7 @@ export default async function NoteDetailPage({
             노트 AI 분석
           </Link>
         )}
-        {/* 지역 컨텍스트를 넘겨 지도 비교 루프가 끊기지 않게 한다.
-            [1015 · 규칙 J] 채움 파랑은 판단 카드의 다음 행동 하나만 — 상단 줄은 outline */}
-        <Link href={mapCompareHref} className="btn-outline inline-flex h-10 items-center px-3.5 t-sub font-bold no-underline">
-          지도에서 비교
-        </Link>
+        {/* [1217 · 상세 머리] "지도에서 비교"는 아래 다음 행동(NextActions)에 같은 링크가 있다 — 위 단추 줄에서 뺐다(두 번 말하지 않는다) */}
       </div>
 
       {/* `1fr` 은 `minmax(auto, 1fr)` 이라 왼쪽 트랙이 min-content 아래로 안 줄었다.
@@ -1740,6 +1736,10 @@ export default async function NoteDetailPage({
                 ]),
             ...(complexHref
               ? [{ label: "단지 보기", href: complexHref }]
+              : []),
+            /* [1217] 남의 노트를 본 사람 → 같은 단지 노트 쓰기(30초 노트 · 단지 미리 채움). 홈 NoteStartSearch 의 noteNewHref 와 같은 주소 꼴 */
+            ...(!isOwner && aptForTools
+              ? [{ label: "이 단지 노트 쓰기", href: `/notes/new?${new URLSearchParams({ apt: aptForTools, region: realNote.region, ...(complexIdFromHref ? { complexId: complexIdFromHref } : {}) }).toString()}` }]
               : []),
             /* [993] "이 단지 Q&A"(/qna) 제거 — Q&A 는 보관(비노출, 992) */
           ]}
