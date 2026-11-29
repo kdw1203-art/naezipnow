@@ -2,6 +2,7 @@
 import { loadUpcomingSupply, withSectionBudget } from "./section-loaders";
 import { currentYm } from "@/lib/format/ym";
 import { supplyPlaceLabel } from "@/lib/supply/place-label";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* [948→949] 지역 키 6시간 데이터 캐시 + 요청 내 프리페치 dedupe — 둘 다
    section-loaders.ts 에 있다(실패는 던져서 캐시에 남지 않는다; 아래 .catch 가
@@ -83,7 +84,7 @@ export async function UpcomingSupply({
         </table>
       </div>
       {/* [1015 · 규칙 B·D] 설명 문장("영향을 줄 수 있어요")은 걷고 출처·주의만 */}
-      <p className="mt-1.5 px-1 t-caption text-text-3">공공 공급 데이터 기준 · 일정은 변동될 수 있음</p>
+      <FooterNote label="입주 예정">공공 공급 데이터 기준 · 일정은 변동될 수 있음</FooterNote>
     </section>
   );
 }

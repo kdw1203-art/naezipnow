@@ -231,7 +231,7 @@ export default function DevelopersPage() {
                 <pre tabIndex={0} className="mt-2 overflow-x-auto rounded-lg bg-bg p-3 t-sub leading-[1.6] text-text-1">
                   <code>{e.example}</code>
                 </pre>
-                <Fineprint label={e.params ? "설명 · 파라미터" : "설명"}>
+                <Fineprint inline label={e.params ? "설명 · 파라미터" : "설명"}>
                   <p className="m-0 leading-[1.7]">{e.desc}</p>
                   {e.params ? (
                     <FactTable
@@ -276,7 +276,7 @@ export default function DevelopersPage() {
             ○월 기준
           </div>
           {/* [1062] 설명 문장 두 묶음(license 필드 동행 · 단순 평균·신고 지연 한계)은 지우지 않고 접는다 */}
-          <Fineprint className="mt-3" label="license 필드 · 집계 방식의 한계">
+          <Fineprint inline className="mt-3" label="license 필드 · 집계 방식의 한계">
             <p className="m-0 leading-[1.7]">
               같은 내용이 모든 응답의 <code>license</code> 필드에도 실려 있어, 문서를 보지 않고
               API 만 쓴 경우에도 출처가 함께 이동합니다.

@@ -1,3 +1,4 @@
+import { FooterNote } from "@/app/components/FooterNote";
 import Link from "@/app/components/IntentLink";
 import { getRegionMonthlyVolume, getRegionSeries, getRegionSnapshot } from "@/lib/market/store";
 import { buildRegionOverview } from "@/app/region/[id]/region-overview";
@@ -95,9 +96,9 @@ export async function HomeMarketBoard({ id, name, compact = false }: { id: strin
             ))}
           </div>
         )}
-        <p className="m-0 truncate t-caption text-on-dark-muted">
+        <FooterNote label="홈 지수 카드">
           {ymLabel} · {overview.hasReb ? "부동산원 · 국토부 실거래" : "국토부 실거래"} · 호가 아님
-        </p>
+        </FooterNote>
       </section>
     );
   }

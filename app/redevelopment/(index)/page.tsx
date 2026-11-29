@@ -11,11 +11,9 @@ import type { Post } from "@/lib/types/post";
 import { postHref } from "@/lib/town/post-href";
 import { listProjects, countBySigunguFrom } from "@/lib/redevelopment/store";
 import type { RedevelopmentProject } from "@/lib/redevelopment/types";
-import { SEED_SOURCES } from "@/lib/redevelopment/seed";
 import { logger } from "@/lib/log";
 import { TownCategoryNav } from "@/app/town/TownCategoryNav";
 import { TownHero } from "@/app/town/TownHero";
-import { RedevelopmentMap } from "../RedevelopmentMap";
 import { SeoulPlanSection } from "../SeoulPlanSection";
 import { STAGE_GUIDES, REDEV_GLOSSARY } from "@/lib/redevelopment/stage-guide";
 
@@ -190,11 +188,21 @@ export default async function RedevelopmentPage() {
               className="rounded-2xl"
             />
           ) : (
-            <RedevelopmentMap
-              initialProjects={projects}
-              sigunguCounts={sigunguCounts}
-              sources={SEED_SOURCES}
-            />
+            /* [1213 · 지도 합치기] 소유자 2026-11-29 "정비지도랑 지도랑 합쳐줘" — 이 화면의 지도(RedevelopmentMap)를 걷고
+               공용 지도(/map)의 정비구역 레이어 + 필터 패널 정비사업 칸으로 보낸다. 구역 상세(/redevelopment/[id])는 그대로 */
+            <Link
+              href="/map?filter=redev"
+              prefetch={false}
+              className="card flex min-h-[64px] items-center justify-between gap-3 rounded-2xl px-5 py-3 no-underline max-md:px-4"
+            >
+              <span className="flex min-w-0 flex-col">
+                <span className="t-section font-bold text-ink">정비구역 지도</span>
+                <span className="t-sub text-text-3">
+                  <b className="t-num font-bold text-ink">{projects.length.toLocaleString("ko-KR")}</b>곳 · 사업종류 · 진행단계 필터
+                </span>
+              </span>
+              <span className="btn-primary inline-flex min-h-[44px] shrink-0 items-center rounded-xl px-4 t-body font-bold">지도에서 보기 ›</span>
+            </Link>
           )}
         </section>
 

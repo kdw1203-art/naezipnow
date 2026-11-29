@@ -188,7 +188,7 @@ export default async function GuidePage({
                   <>
                     <KeywordChips className="mt-2" items={section.keys} />
                     {/* [1084 · D-063] 첫 절은 펼친 채로 — 세 절이 다 접혀 가이드가 칩 몇 개뿐인 빈 화면으로 읽혔다. 라벨 "자세히" → "본문"(접힌 것이 본문이다) */}
-                    <Fineprint className="mt-1.5" label="본문" open={i === 0}>
+                    <Fineprint inline className="mt-1.5" label="본문" open={i === 0}>
                       {body}
                     </Fineprint>
                   </>

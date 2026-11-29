@@ -105,7 +105,7 @@ export default function SupportFaqPage() {
             placeholder="질문이나 키워드로 찾기 (예: 환불, EXIF, 평균가)"
             contactHref="/support#contact"
           />
-          <Fineprint label="전체 안내">
+          <Fineprint inline label="전체 안내">
             데이터가 어디서 오는지, 노트를 공개하면 무엇이 보이는지, 요금과 해지는
             어떻게 되는지를 질문별로 답했습니다. 아직 없는 기능은 없다고 적었습니다.
           </Fineprint>

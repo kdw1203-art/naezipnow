@@ -1,4 +1,5 @@
 /* [1012 · 규칙 8] font-bold(800) → font-bold(700) — 굵기 3단(400·500·700). 이 파일의 모든 자리에 적용. */
+import { FooterNote } from "@/app/components/FooterNote";
 import { RegionExpertPromo } from "@/app/components/experts/ExpertPromo";
 import type { Metadata } from "next";
 import { HScroll } from "@/app/components/HScroll";
@@ -933,11 +934,9 @@ export default async function RegionHubPage({
       <section id="complexes" className="rise-in-2 card mb-6 scroll-mt-[72px] p-[var(--pad-card)]">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="t-section text-ink">
-            단지별 현황{" "}
-            <span className="t-sub font-medium text-text-3">
-              국토부 실거래가 기반 · 매물 호가 아님
-            </span>
+            단지별 현황
           </h2>
+          <FooterNote label="단지별 현황">국토부 실거래가 기반 · 매물 호가 아님</FooterNote>
         </div>
         {complexSummaries.length > 0 && complexR.ok && (
           <p className="m-0 mt-1 t-caption text-text-3">최근 거래순 · 오른쪽 가격은 가장 최근 신고 1건</p>

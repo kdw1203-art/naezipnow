@@ -37,10 +37,12 @@ test("서울 지정 이력 구역 — 짝 없는 도형만 · 화면 안만", ()
 test("바탕 지도 넷 — 일반 · 위성 · 겹쳐보기 · 지형 (정비사업 지도 · 통합 지도) · 정비사업 지도 지적도 기본 끔", () => {
   const nm = readFileSync("components/map/NaverMap.tsx", "utf8");
   assert.match(nm, /export type NaverBaseMap = "normal" \| "satellite" \| "satelliteOnly" \| "terrain";/);
-  for (const f of ["app/redevelopment/RedevelopmentMap.tsx", "app/map/map-client.tsx"]) {
+  /* [1213] 정비사업 지도(RedevelopmentMap.tsx)는 /map 으로 합쳐 지웠다 — 바탕 지도 넷 · 신도시 도형은 map-client 하나에서 본다 */
+  for (const f of ["app/map/map-client.tsx"]) {
     const s = readFileSync(f, "utf8");
     for (const l of ['["normal", "일반"]', '["satelliteOnly", "위성"]', '["satellite", "겹쳐보기"]', '["terrain", "지형"]']) assert.ok(s.includes(l), `${f}: ${l}`);
     assert.match(s, /NEWTOWN_SHAPES_URL/);
   }
-  assert.match(readFileSync("app/redevelopment/RedevelopmentMap.tsx", "utf8"), /const \[cadastral, setCadastral\] = useState\(false\);/);
+  /* [1213] 지적도 기본 끔 — 이제 /map 의 지적편집도 토글(처음엔 끔 · 정비구역을 켤 때 함께 켠다) */
+  assert.match(readFileSync("app/map/map-client.tsx", "utf8"), /const \[showCadastral, setShowCadastral\] = useState\(false\);/);
 });

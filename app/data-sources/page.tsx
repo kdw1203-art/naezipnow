@@ -207,7 +207,7 @@ export default async function DataSourcesPage() {
         <div className="rise-in-1 card mt-5 flex flex-col gap-4 p-5">
           <div>
             <h2 className="t-section font-bold text-ink">보유 데이터</h2>
-            <Fineprint className="mt-1" label="세는 방법">
+            <Fineprint inline className="mt-1" label="세는 방법">
               아래 수치는 이 페이지를 열 때 데이터베이스에서 직접 센 값입니다.
               소개용으로 적어 둔 숫자가 아닙니다.
             </Fineprint>
@@ -268,7 +268,7 @@ export default async function DataSourcesPage() {
                   );
                 })}
               </ul>
-              <Fineprint label="세는 방법 · 밀림 기준">
+              <Fineprint inline label="세는 방법 · 밀림 기준">
                 성공한 갱신만 셉니다. 실패한 시도를 &ldquo;갱신됨&rdquo;으로 적지 않습니다.
                 48시간이 넘으면 밀렸다고 표시합니다.
               </Fineprint>
@@ -296,7 +296,7 @@ export default async function DataSourcesPage() {
                   <h3 className="m-0 t-body font-bold text-ink">{s.name}</h3>
                   <span className="t-caption font-bold text-primary">{s.cadence}</span>
                 </div>
-                <Fineprint label="원천 · 쓰이는 곳 · 한계">
+                <Fineprint inline label="원천 · 쓰이는 곳 · 한계">
                   <FactTable
                     dense
                     rows={[
@@ -348,7 +348,7 @@ export default async function DataSourcesPage() {
         <p className="mt-8 measure t-body leading-[1.7] text-text-2">
           내집나우는 AI가 만든 것과 사람이 쓴 것, 실측과 추정을 화면에서 구분합니다.
         </p>
-        <Fineprint className="mt-1" label="강제 방법">
+        <Fineprint inline className="mt-1" label="강제 방법">
           이 정책은 코드 게이트로 강제됩니다. 라벨 없는 AI 수치는 배포 단계에서 막힙니다.
         </Fineprint>
         <FaqCompact
@@ -359,7 +359,7 @@ export default async function DataSourcesPage() {
         />
 
         <div className="mt-8">
-          <Fineprint label="갱신 주기 기준">
+          <Fineprint inline label="갱신 주기 기준">
             갱신 주기는 수집 파이프라인 기준이며, 원천 기관의 발표 일정에 따라 실제 최신
             시점은 다를 수 있습니다. 파이프라인이 멈추면 내부 신선도 감시가 경보를
             울리고, 각 화면은 마지막 갱신 시점을 함께 표기합니다.

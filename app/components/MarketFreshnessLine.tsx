@@ -1,3 +1,4 @@
+import { FooterNote } from "@/app/components/FooterNote";
 import { marketFreshnessCaption } from "@/lib/newui/freshness-caption";
 
 /**
@@ -14,9 +15,15 @@ export function MarketFreshnessLine({
 }) {
   const caption = marketFreshnessCaption(label);
   if (!caption) return null;
-  return (
+  /* [1213] 반영일 줄은 푸터 "이 화면의 기준 · 출처"로(푸터 없는 화면이면 제자리) */
+  const line = (
     <p className={`m-0 t-caption text-text-3 ${className}`} data-market-freshness="">
       {caption} · 국토교통부
     </p>
+  );
+  return (
+    <FooterNote label="실거래 반영" fallback={line}>
+      <span data-market-freshness="">{caption} · 국토교통부</span>
+    </FooterNote>
   );
 }

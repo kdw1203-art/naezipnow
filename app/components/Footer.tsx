@@ -80,6 +80,11 @@ export function Footer() {
         {/* [962] 0행: 브랜드 잠금 + 슬로건 — 모든 페이지의 마지막 줄이 브랜드로 끝난다 */}
         {/* [1210 · 정리정돈] 소유자 "빈공간 여백 메워주고 정리정돈" — PC 는 브랜드(왼쪽 한 칸) + 링크 4묶음을 **한 줄 격자**로.
             예전엔 브랜드 줄 · 슬로건이 위아래로 따로 서고, 링크 2개뿐인 묶음 아래가 크게 비었다(위아래 여백 40px · 묶음 간격 28px) */}
+        {/* [1213 · 설명은 푸터로] 화면 곳곳의 기준 · 출처 · 반영일(FooterNote · Fineprint)이 여기 한 칸으로 모인다. 비면 숨김(.page-notes CSS) */}
+        <details className="page-notes fineprint border-b border-divider pb-2">
+          <summary className="t-caption font-bold text-text-2">이 화면의 기준 · 출처</summary>
+          <div id="page-notes-body" className="fineprint-body flex flex-col gap-1.5 t-caption text-text-3" />
+        </details>
         <div className="md:grid md:grid-cols-[200px_minmax(0,1fr)] md:gap-x-10 md:border-b md:border-divider md:pb-5">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-3 border-b border-divider pb-3 max-md:hidden md:mb-0 md:flex-col md:items-start md:justify-start md:gap-2 md:border-b-0 md:pb-0">
           {/* [970 · A-19] 푸터 18개 링크는 뷰포트 프리페치를 끈다 — 페이지마다 RSC 프리페치
@@ -199,7 +204,7 @@ export function Footer() {
             FAB 는 fixed 라 스크롤로 피할 수 없으므로, 마지막 문단만 그 폭을 비워 둔다.
             md+ 는 FAB 가 본문 밖에 있어 원래 폭. */}
         {/* [1036 · 밀도] 설명 문단은 접는다(글은 그대로) — 사업자 고지·수익 보장 미기재 문구는 법·심사 요건이라 그대로 보인다 */}
-        <Fineprint className="pe-[68px] md:pe-0" label="출처 · 운영 주체">
+        <Fineprint inline className="pe-[68px] md:pe-0" label="출처 · 운영 주체">
           실거래가는 국토교통부 공개 데이터 기준입니다. 내집나우는 {biz.legalName}(사업자)가
           운영하는 서비스 이름이고, {biz.domain} 은 현재 주소입니다.
         </Fineprint>

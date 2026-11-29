@@ -156,7 +156,7 @@ export default function SafetyPage() {
             jsonLd={false}
             items={CHECK_ITEMS.map((c) => ({ q: c.label, a: c.how, keys: c.keys }))}
           />
-          <Fineprint className="px-1" label="열람처 · 기준">
+          <Fineprint inline className="px-1" label="열람처 · 기준">
             등기부등본: 인터넷등기소(iros.go.kr) · 건축물대장: 정부24(gov.kr). 임차(전세·월세) 계약 기준, 매매 계약 위험 진단은
             준비 중.
           </Fineprint>

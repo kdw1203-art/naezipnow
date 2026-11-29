@@ -232,7 +232,7 @@ export default function MethodologyPage() {
               {SECTION_POINTS[s.id] ? <KeyPoints className="mt-2" points={SECTION_POINTS[s.id]} /> : null}
               {/* [1052 · 1062] 요인 이름 칩 — 접힌 요인별 칸을 대신 보여 준다(이름은 엔진 표 SIGNAL_FACTOR_META 그대로) */}
               {s.items ? <KeywordChips className="mt-2" label="요인" items={s.items.map((it) => it.label)} /> : null}
-              <Fineprint className="mt-2" label="자세히">
+              <Fineprint inline className="mt-2" label="자세히">
                 {s.a.map((p, j) => (
                   <p key={j} className={`${j > 0 ? "mt-2" : ""} m-0 t-sub leading-[1.7] text-text-2`}>
                     {p}
@@ -242,7 +242,7 @@ export default function MethodologyPage() {
               {/* [1052] 요인별 칸 — 다요인 분석 판의 요인 이름 링크(#signal-<key>)가 닿는 자리.
                   [1062] 접기 안에 둔다 — 조각 링크로 들어오면 브라우저가 감싼 details 를 펼친다(id 는 details 안쪽 div). */}
               {s.items ? (
-                <Fineprint className="mt-1" label={`요인별 계산 방법 · ${s.items.length}`}>
+                <Fineprint inline className="mt-1" label={`요인별 계산 방법 · ${s.items.length}`}>
                   <dl className="m-0 flex flex-col divide-y divide-line" data-tone="plain">
                     {s.items.map((it) => (
                       <div key={it.id} id={it.id} className="scroll-mt-24 py-2.5">
@@ -280,7 +280,7 @@ export default function MethodologyPage() {
               { k: "현황", v: "이 페이지 공개(2026년 7월) 이후 기록된 정정은 아직 없음 · 오류 제보는 고객센터로" },
             ]}
           />
-          <Fineprint className="mt-2" label="자세히">
+          <Fineprint inline className="mt-2" label="자세히">
             공개된 수치·집계에서 오류를 발견해 정정하면 날짜와 내용을 이 목록에
             남깁니다. 이 페이지 공개(2026년 7월) 이후 기록된 정정은 아직 없습니다.
             오류 제보는 고객센터로 부탁드립니다.
@@ -288,7 +288,7 @@ export default function MethodologyPage() {
         </section>
 
         {/* [1062] 하단 고지 문단 → 접기(글·링크 그대로) */}
-        <Fineprint className="mt-6 max-md:mt-4" label="고지 · 문의">
+        <Fineprint inline className="mt-6 max-md:mt-4" label="고지 · 문의">
           본 문서의 방식은 서비스 개선에 따라 바뀔 수 있으며, 바뀌면 이 페이지를
           갱신합니다. 집계·분석 결과는 참고용 정보이며 투자 판단의 책임은 이용자
           본인에게 있습니다. 문의:{" "}
