@@ -51,7 +51,8 @@ test("① 메뉴 — 상단 넷 + 더보기 둘 · 지도·분석 한 칸 · 실
   assert.ok(!hub.includes('id="tier-record"'));
   /* [1213] 노트 분석·비교는 메뉴에서 빠지고 내 노트 화면 머리 링크가 입구 */
   assert.ok(!(NAV[0].children ?? []).some((c) => c.href === "/notes/analysis"));
-  assert.match(read("app/notes/notes-feed-client.tsx"), /\{mine && \(\s*<Link href="\/notes\/analysis"/);
+  /* [1213 간결] 입구는 머리 탭 한 줄 [전체 · 내 노트 · 분석]의 "분석"(내 노트일 때만이던 링크 → 늘 보이는 탭 · 2탭) */
+  assert.match(read("app/notes/notes-feed-client.tsx"), /aria-label="노트 범위"[\s\S]{0,900}<Link\s+href="\/notes\/analysis"/);
   const town = NAV.find((g) => g.label === "동네");
   assert.deepEqual(town?.also, ["/talk"]);
   assert.ok(!(town?.children ?? []).some((c) => c.href === "/talk" || c.href === "/town/groups"), "토론 · 모임은 메뉴 밖");
