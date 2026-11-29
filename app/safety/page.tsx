@@ -143,7 +143,7 @@ export default function SafetyPage() {
           ) : (
             /* [1015 · 규칙 B·J] h1 과 같은 제목을 되풀이하던 카드 → 사실 한 줄 */
             <p className="rise-in-1 t-sub text-text-3">
-              주소 입력 뒤 “안전 진단” → 아래 자가진단에 연결, 지역 실거래 평균으로 매매가 칸 채움 가능 · 등기부 자동 분석은 준비 중
+              주소 입력 → “안전 진단” → 아래 자가진단 · 실거래 평균으로 매매가 채움 · 등기부 자동 분석 준비 중
             </p>
           )}
 
@@ -157,8 +157,7 @@ export default function SafetyPage() {
             items={CHECK_ITEMS.map((c) => ({ q: c.label, a: c.how, keys: c.keys }))}
           />
           <Fineprint inline className="px-1" label="열람처 · 기준">
-            등기부등본: 인터넷등기소(iros.go.kr) · 건축물대장: 정부24(gov.kr). 임차(전세·월세) 계약 기준, 매매 계약 위험 진단은
-            준비 중.
+            등기부등본: 인터넷등기소(iros.go.kr) · 건축물대장: 정부24(gov.kr) · 임차 계약 기준(매매 진단 준비 중)
           </Fineprint>
         </div>
 

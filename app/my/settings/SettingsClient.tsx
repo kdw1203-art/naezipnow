@@ -836,8 +836,7 @@ function AccountTab({ guest, onGoPrivacy }: { guest: boolean; onGoPrivacy: () =>
         {/* [1213 간결] 포함 항목 목록은 푸터 각주로(글은 그대로) */}
         <p className="t-sub text-text-2">JSON 파일 하나 · 결제 비밀값 제외</p>
         <FooterNote label="내보내기 항목">
-          프로필 · 임장노트(제목·지역·단지·판단) · 관심 단지·저장 목록 · 알림 구독 · 포인트 내역(최근 500건) · 결제 내역 · 알림 설정 ·
-          표시·기록 설정 · 내 집 마련 여정(계약·잔금 일정 포함) · 사진·본문 원문은 각 노트에서 따로 저장
+          프로필 · 노트 요약 · 관심·저장·알림 · 포인트(최근 500건) · 결제·설정 · 내 집 마련 여정 · 사진·본문 제외
         </FooterNote>
         <a
           href="/api/me/export"

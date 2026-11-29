@@ -252,9 +252,8 @@ export function BillingPanel() {
             <Link href="/my/subscription#manage" className="inline-block py-[5px] font-bold text-primary underline underline-offset-2">
               구독 관리
             </Link>
-            에서 즉시 처리돼요 — 다음 결제일에 청구되지 않고, 이미 결제한 기간은 만료일까지
-            이용할 수 있어요. 결제 후 7일 이내 청약철회(환불)는 결제 내역의 <b>환불·문의</b>로
-            접수해 주세요. 처리 기준은{" "}
+            에서 즉시 · 다음 결제일 청구 없음 · 결제한 기간은 만료일까지 이용 · 7일 이내 청약철회(환불)는 결제 내역{" "}
+            <b>환불·문의</b> · 처리 기준은{" "}
             <Link href="/legal/terms#refund" className="inline-block py-[5px] font-bold text-primary underline underline-offset-2">
               약관 제8조
             </Link>

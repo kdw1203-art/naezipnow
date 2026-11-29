@@ -254,7 +254,8 @@ test("[1026b] 도구 색 걷기 — 12종 모두 .tool-scope·personaVars 없음
   assert.doesNotMatch(board, /tool-soft-bg|--tool-accent/);
   assert.match(page, /\{!complexHeader && \(\s*<PageHead/);
   assert.equal((page.match(/data-ai-compliance="notice"/g) ?? []).length, 1);
-  assert.match(page, /투자 권유·수익 보장·법률·세무\s+자문이 아니며/);
+  /* [1216] 면책 한 줄로 — 낱말(투자 권유·수익 보장·법률·세무 자문)은 그대로, 어미만 "아님" */
+  assert.match(page, /투자 권유·수익 보장·법률·세무 자문 아님/);
 });
 
 test("[1026b] 계약 점검 — 법률 서비스처럼 읽히는 말을 더하지 않았다 · 일반 정보 표기 그대로 · '② 에' → '내 조건에'", () => {

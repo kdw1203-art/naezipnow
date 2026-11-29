@@ -65,9 +65,7 @@ export default function WidgetPage() {
       <div className="mx-auto max-w-[820px]">
         <h1 className="rise-in t-title text-ink">실거래 시세 위젯</h1>
         <p className="rise-in-1 mt-2 text-[13px] leading-[1.7] text-text-2">
-          단지의 최근 실거래 시세를 블로그·카페 글에 한 줄로 붙여넣을 수 있습니다.
-          국토교통부 실거래 신고 자료를 그대로 보여 주고, 시세가 갱신되면 이미 붙여넣은
-          위젯도 같이 갱신됩니다.
+          단지 최근 실거래 시세를 블로그·카페 글에 한 줄로 · 국토교통부 신고 자료 · 갱신 시 위젯도 자동 갱신
         </p>
 
         <div className="rise-in-1 mt-4">
@@ -77,9 +75,7 @@ export default function WidgetPage() {
         <section className="rise-in-2 mt-6">
           <h2 className="text-[15px] font-bold text-ink">단지 주소 찾기</h2>
           <p className="mt-2 text-[13px] leading-[1.8] text-text-1">
-            단지 목록에서 구를 고르면 단지가 나옵니다. 원하는 단지를 눌러
-            단지 페이지로 들어간 뒤, 브라우저 주소창의 주소를 그대로 복사해 위에
-            붙여넣으면 됩니다.
+            구 선택 → 단지 페이지 → 주소창 주소를 복사해 위에 붙여넣기
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Link
@@ -101,9 +97,7 @@ export default function WidgetPage() {
         <section className="rise-in-2 mt-6">
           <h2 className="text-[15px] font-bold text-ink">공인중개사 사무소 문의</h2>
           <p className="mt-2 text-[13px] leading-[1.8] text-text-1">
-            사무소 홈페이지·블로그에 담당 단지 시세를 상시 노출하고 싶다면 문의를
-            남겨 주세요. 활용 방법을 직접 안내드리고, 사무소에서 필요한 위젯 구성이
-            있으면 만들 때 참고합니다.
+            사무소 홈페이지·블로그에 담당 단지 시세 상시 노출 · 활용 안내 · 필요한 위젯 구성 반영
           </p>
           <div className="mt-3">
             <OfficeLeadForm />

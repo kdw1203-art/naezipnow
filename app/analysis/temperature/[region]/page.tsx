@@ -416,7 +416,7 @@ export default async function TemperatureRegionPage({
           </table>
         </HScroll>
         <FooterNote as="p" className="mt-2 t-caption text-text-3">
-          &ldquo;미반영&rdquo; = 완결월 거래량이 4개월치에 못 미쳐 지수 모멘텀만으로 계산 · 없는 값을 0으로 채우지 않음
+          &ldquo;미반영&rdquo; = 완결월 거래량 4개월 미만 → 지수 모멘텀만으로 계산 · 없는 값은 0으로 안 채움
         </FooterNote>
       </section>
 

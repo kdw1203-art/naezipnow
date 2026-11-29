@@ -775,6 +775,7 @@ export default async function NoteDetailPage({
     ? null
     : ((await loadExpertBadges([realNote.authorEmail])).get(realNote.authorEmail.trim().toLowerCase()) ?? null);
   const hasLlmAi = v.aiBadge === "AI 생성";
+  const ruleBasedSummary = v.aiBadge.startsWith("규칙");
   /* [967 · 11] 미니맵 좌표 — metadata.lat/lng (NoteForm 이 저장, OG 이미지도 같은 값을 쓴다) */
   const noteCoords = noteCoordsFromMetadata(
     (realNote.metadata ?? null) as Record<string, unknown> | null,
@@ -934,7 +935,7 @@ export default async function NoteDetailPage({
      뒤의 폴백이 된다(규칙 기반 요약 + 재시도). 결과가 오면 폴링 카드가 ?ai=ok 로 다시 렌더한다. */
   /* [1078] 규칙 기반 "요약" 남색 판은 맨 위 판단 카드(기록 점수 링 · 레이더 · 약한 축)와 같은 수를 한 번 더 그렸다(운영 실측) →
      규칙 기반이면 그리지 않는다(소유자에게는 다시 요청 단추 한 줄만). AI 모델이 쓴 요약일 때만 남색 "AI 요약" 판. */
-  const aiSummaryPanel = v.aiBadge.startsWith("규칙") ? (
+  const aiSummaryPanel = ruleBasedSummary ? (
     isOwner && !hasLlmAi ? (
       <div className="card flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3">
         <span className="t-sub text-text-3">AI 요약 없음 · 기록 점수는 위 판단 카드</span>

@@ -67,14 +67,14 @@ function Inspection() {
 
 function Timing() {
   /* 신호 셋 — 가격 흐름 · 거래 열기 · 입주 물량, 줄마다 세기 막대(켜짐 빨강 · 보통 회색 · 약함 파랑) */
-  const rows: Array<[string, number, string]> = [
-    ["가격", 0.78, "fill-up"],
-    ["거래", 0.5, "fill-text-3"],
-    ["입주", 0.28, "fill-down"],
+  const rows: Array<{ label: string; v: number; cls: string }> = [
+    { label: "가격", v: 0.78, cls: "fill-up" },
+    { label: "거래", v: 0.5, cls: "fill-text-3" },
+    { label: "입주", v: 0.28, cls: "fill-down" },
   ];
   return (
     <svg viewBox="0 0 180 56" className="h-14 w-full" aria-hidden="true">
-      {rows.map(([label, v, cls], i) => (
+      {rows.map(({ label, v, cls }, i) => (
         <g key={label}>
           <text x="4" y={14 + i * 17} fontSize="10" fontWeight="700" className="fill-text-2">
             {label}

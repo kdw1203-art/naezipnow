@@ -102,9 +102,7 @@ export function WidgetBuilder() {
           1. 단지 또는 지역 주소 붙여넣기
         </label>
         <p className="mt-1 text-[12px] leading-[1.7] text-text-2">
-          내집나우에서 단지 페이지(/complex/…) 또는 지역 페이지(/region/…)를 열고
-          주소창의 주소를 그대로 붙여넣으세요. 지역 주소를 넣으면 중개사무소
-          블로그용 지역 시세 요약 위젯이 만들어집니다.
+          단지(/complex/…) 또는 지역(/region/…) 페이지 주소 그대로 · 지역 주소는 지역 시세 요약 위젯
         </p>
         <input
           id="widget-complex-input"
@@ -162,8 +160,7 @@ export function WidgetBuilder() {
           <code>{code || "위에 단지 주소를 넣으면 코드가 만들어집니다."}</code>
         </pre>
         <p className="mt-2 text-[12px] leading-[1.7] text-text-3">
-          네이버 블로그·티스토리처럼 HTML 삽입을 지원하는 편집기라면 그대로 붙여넣으면
-          됩니다. iframe 을 막는 서비스에서는 표시되지 않습니다.
+          HTML 삽입 편집기(네이버 블로그·티스토리 등)에 그대로 붙여넣기 · iframe 차단 서비스에선 안 보임
         </p>
       </div>
 

@@ -25,7 +25,7 @@ import { getSessionLite } from "@/lib/client/session-lite";
 
 export function SupportContactForm({ supportEmail }: { supportEmail: string }) {
   const [category, setCategory] = useState<TicketCategory>("일반 문의");
-  const [subject, setSubject] = useState("");
+  const [subject, setSubject] = useState<string>("");
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
   /** 로그인 이메일 — 있으면 이메일 칸을 채우고 잠근다(서버가 어차피 세션 값을 우선한다) */

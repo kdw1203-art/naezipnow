@@ -236,8 +236,7 @@ export default function ContractGuidePage() {
         <section className="rise-in-1 card rounded-2xl p-5 max-md:p-3.5 md:p-6">
           <h2 className="t-section font-bold text-ink">표준계약서 핵심 조항</h2>
           <p className="measure mt-2 t-sub leading-[1.7] text-text-2">
-            국토교통부 표준임대차·표준매매 계약서 기준. 당사자 인적사항과 목적물 표시(등기부와 일치)를 먼저 확인한 뒤 아래
-            핵심 조항 점검.
+            국토교통부 표준임대차·표준매매 계약서 기준 · 당사자·목적물 표시(등기부 일치) 먼저 확인
           </p>
           <div className="mt-4 grid gap-5 max-md:mt-3 max-md:gap-4 sm:grid-cols-2">
             <div>
@@ -323,8 +322,7 @@ export default function ContractGuidePage() {
 
         {/* 공통 면책 */}
         <p className="px-1 pb-2 t-sub leading-[1.7] text-text-3">
-          본 안내는 일반 정보이며 법률·세무 자문이 아닙니다. 실제 거래·신고·세금은
-          중개사무소·세무 전문가와 관련 기관 확인이 필요합니다.
+          일반 정보 · 법률·세무 자문 아님 · 실제 거래·신고·세금은 중개사무소·세무 전문가·관련 기관 확인
         </p>
       </div>
     </PageShell>
