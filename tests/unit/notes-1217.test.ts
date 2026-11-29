@@ -1,0 +1,50 @@
+/* [1217 · 30초 노트 + 탭 노트] 소유자 2026-11-29 "응 해줘"(A 먼저, 그다음 B).
+   깔때기 7일: 열림 102 → 첫 입력 98 → 저장 누름 2. 퀵 화면 = 단지 → 별점 · 한 줄 → 사진(선택) → 항목 탭(선택) → 저장.
+   비회원 저장은 이 기기에 보관(초안) → "가입하고 내 노트로 올리기". 한 줄이 비면 탭이 요약이 된다. */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { noteSummaryForSave, satisfactionFromStars, starsFromSatisfaction, tapSummary } from "../../lib/notes/tap-summary";
+
+const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+const strip = (s: string) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/[^\n]*$/gm, "");
+
+test("[1217] 별점 ↔ 만족도 — 별 n = n×2 · 같은 별 다시 누르면 지움 · 미입력 0", () => {
+  assert.equal(starsFromSatisfaction(null), 0);
+  assert.equal(starsFromSatisfaction(0), 0);
+  assert.equal(starsFromSatisfaction(7.5), 4);
+  assert.equal(starsFromSatisfaction(10), 5);
+  assert.equal(starsFromSatisfaction(0.4), 1);
+  assert.equal(satisfactionFromStars(4, null), 8);
+  assert.equal(satisfactionFromStars(4, 8), null);
+  assert.equal(satisfactionFromStars(2, 8), 4);
+});
+
+test("[1217] 탭 요약 — 고른 것만 · 화면 순서 · 등급마다 한 번 · 한 줄이 먼저", () => {
+  assert.equal(tapSummary({}), "");
+  assert.equal(tapSummary({ 주차: "아쉬움", 교통: "좋음", 채광: "좋음" }), "채광 · 교통 좋음 / 주차 아쉬움");
+  assert.equal(tapSummary({ 소음: "보통", 이상: "좋음" }), "소음 보통");
+  assert.equal(noteSummaryForSave("  남향 좋음 ", { 채광: "좋음" }), "남향 좋음");
+  assert.equal(noteSummaryForSave("", { 채광: "좋음" }), "채광 좋음");
+  assert.equal(noteSummaryForSave(" ", {}), null);
+});
+
+test("[1217] 노트 쓰기 — 저장 요약 · 퀵 화면 별점 · 항목 탭 · 비회원 기기 저장 패널", () => {
+  const f = strip(read("app/notes/new/NoteForm.tsx"));
+  assert.match(f, /summary: noteSummaryForSave\(memo, checks\),/);
+  const s = f.indexOf("{quickMode && !isEdit && !deviceSaved && (");
+  const quick = f.slice(s, f.indexOf("{!quickMode && (", s));
+  assert.match(quick, /onClick=\{\(\) => setSatisfaction\(satisfactionFromStars\(n, satisfaction\)\)\}/);
+  assert.match(quick, /CHECK_KEYS\.map\(\(item\)/);
+  assert.match(quick, /로그인 없이 저장 · 나머지는 나중에/);
+  assert.doesNotMatch(quick, /renderUnitPick\(\)/, "타입 카드는 자세히 적기로");
+  const p = f.slice(f.indexOf("{quickMode && !isEdit && deviceSaved && ("), s);
+  assert.match(p, /이 기기에 저장됨/);
+  assert.match(p, /onClick=\{openSaveSignup\}/);
+  assert.match(p, /onClick=\{\(\) => setDeviceSaved\(false\)\}/);
+  const i = f.indexOf("if (res.status === 401) {");
+  const seg = f.slice(i, i + 700);
+  assert.match(seg, /if \(quickMode\) \{\s*setDeviceSaved\(true\);\s*noteFunnel\("note_save_device"\);/);
+  assert.match(seg, /\} else openSaveSignup\(\);/);
+  assert.match(read("app/admin/traffic/page.tsx"), /note_save_device: "/);
+});

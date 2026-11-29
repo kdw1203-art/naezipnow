@@ -87,8 +87,11 @@ test("A1 노트 작성 — 401 이면 초안을 바로 적고 돌아올 주소�
   const f = strip(read("app/notes/new/NoteForm.tsx"));
   const i = f.indexOf("if (res.status === 401) {");
   const seg = f.slice(i, i + 700);
-  assert.ok(seg.indexOf("writeDraft();") > 0 && seg.indexOf("writeDraft();") < seg.indexOf("promptSignup("), "초안 먼저");
-  assert.match(seg, /callbackUrl: withResume\([\s\S]*?"note_save",\s*\)/);
+  /* [1217 · 30초 노트] 퀵 화면은 가입 창 대신 "이 기기에 저장됨" 패널 · 3단계는 예전처럼 가입 창(openSaveSignup) */
+  assert.ok(seg.indexOf("writeDraft();") > 0 && seg.indexOf("writeDraft();") < seg.indexOf("setDeviceSaved(true);"), "초안 먼저");
+  assert.ok(seg.indexOf("writeDraft();") < seg.indexOf("openSaveSignup();"), "초안 먼저");
+  const os = f.slice(f.indexOf("const openSaveSignup = () =>"), f.indexOf("const handleSaveRef"));
+  assert.match(os, /promptSignup\(\{[\s\S]*?callbackUrl: withResume\([\s\S]*?"note_save",\s*\)/);
   assert.match(f, /const resume = readResume\(window\.location\.search\);/);
   assert.match(f, /window\.history\.replaceState\(window\.history\.state, "", withoutResume\(/, "표식은 읽자마자 지운다");
   assert.match(f, /if \(action === "note_save"\) setResumeSave\(true\);/);
