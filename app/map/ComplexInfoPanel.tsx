@@ -9,6 +9,7 @@ import { ScrubLineLazy } from "@/app/components/viz/ScrubLineLazy";
 import { Delta } from "@/app/components/num/Delta";
 import { Explain } from "@/app/components/explain/Explain";
 import { Icon } from "@/app/components/Icon";
+import { FooterNote } from "@/app/components/FooterNote";
 import { formatEokMan } from "@/lib/format/eok-man";
 import Link from "@/app/components/IntentLink";
 import { useToast } from "@/app/components/toast/use-toast";
@@ -636,6 +637,11 @@ export function ComplexInfoPanel({
     () => monthDeltasLatestFirst([...tx].reverse().slice(0, 15).map((t) => ({ ym: t.yyyymm, avg: t.avg_manwon }))),
     [tx],
   );
+  /* [1213 간결] 첫 화면 = 이름 · 최근 시세 · 등락 · 단추 둘. 나머지(핵심 4칸 · 추이 · 표 · 스펙 · 노트 …)는 "자세히" 한 번 아래 */
+  const [moreOpen, setMoreOpen] = useState(false);
+  useEffect(() => setMoreOpen(false), [complexId]);
+  const latestBasis = latest ? recentDeltas.get(latest.yyyymm) : undefined;
+  const latestView = latest ? monthDeltaView(latest.yyyymm, latestBasis) : null;
   const cityDistrict = [complex?.city, complex?.district].filter(Boolean).join(" ");
   const address =
     complex?.road_address ??
@@ -842,23 +848,98 @@ export function ComplexInfoPanel({
             </button>
           </div>
 
-          {/* [1006] 요약 한 줄 — 서버가 있는 숫자만 이어 만든 문장(facts.summaryLine).
-              없는 항목은 문장에서 빠지므로 빈 괄호가 생기지 않는다. */}
-          {summaryLine ? (
-            <p className="mt-2 break-words t-sub font-semibold leading-snug text-ink">
-              {summaryLine}
-            </p>
-          ) : data && facts && !loading ? (
-            <p className="mt-2 t-sub text-text-3">
-              요약할 숫자 아직 없음(최근 12개월 실거래·세대수·준공 중 하나라도 있으면 표시)
-            </p>
-          ) : null}
+          {/* [1213 간결] 최근 시세 · 등락 한 줄 — 거래 있던 마지막 달 평균(면적 혼합)과 앞 거래 달 대비.
+              요약 문장(summaryLine)은 아래 "자세히" 첫 줄로 옮겼다(4칸과 같은 숫자). */}
+          <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5" data-testid="map-panel-price">
+            {latest ? (
+              <>
+                <span className="t-title font-bold text-ink tabular-nums">{manwonLabel(latest.avg_manwon) ?? "—"}</span>
+                {latestBasis && latestView?.basis ? (
+                  <span className="inline-flex items-baseline gap-1">
+                    <Delta
+                      pct={latestBasis.pct}
+                      className="t-sub font-bold"
+                      srContext={latestView.adjacent ? "전월보다" : `${latestView.basis.replace(/ 대비$/, "")}보다`}
+                    />
+                    <span className="t-caption text-text-3">{latestView.basis}</span>
+                  </span>
+                ) : null}
+                <span className="t-caption text-text-3 tabular-nums">{ymLabel(latest.yyyymm)} 평균 · 실거래</span>
+              </>
+            ) : loading ? (
+              <span className="t-sub text-text-3">시세 불러오는 중</span>
+            ) : (
+              <span className="t-sub font-bold text-text-2">최근 실거래 없음</span>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-3.5 sm:px-5">
-          {/* [1006] 핵심 숫자 4칸 — 머리글이 아니라 스크롤 본문 맨 위에 둔다. 390px 에서 머리글이
-              300px 을 넘으면 본문이 한 화면의 절반도 못 쓴다(하네스 실측). 값이 없으면 "—" 대신 이유.
-              대표행이 없거나(not_found) 못 읽었으면 칸 자체를 그리지 않는다 — "—" 네 개는 정보가 아니다. */}
+          {/* [1213 간결] 첫 줄 — 관심 단지 · 같은 동 비교(누르면 이 시트를 닫고 비교 팝업 하나만). 마커 → 패널 → 비교 = 2번 */}
+          <div className="flex flex-wrap items-center gap-1.5" data-testid="map-panel-first-row">
+              <WatchlistToggle complexId={complexId} complexName={name} compact />
+              {pairs.length > 0 && onComparePair && (
+                <>
+                  <span className="t-caption font-bold text-text-3">같은 동 비교</span>
+                  {pairs.map((p) => (
+                    <button
+                      key={p.slug}
+                      type="button"
+                      onClick={() => onComparePair(p.slug)}
+                      aria-label={`같은 동 비교 · ${p.dong} · vs ${p.other}`}
+                      className="press inline-flex min-h-10 items-center rounded-full border border-line bg-surface px-3 t-sub font-bold text-ink"
+                    >
+                      vs {p.other}
+                    </button>
+                  ))}
+                </>
+              )}
+          </div>
+
+          {failed && (
+            <div className="rounded-lg border border-line bg-surface px-3.5 py-2.5 t-sub text-text-2">
+단지 상세 불러오기 실패 · 잠시 후 다시
+            </div>
+          )}
+
+          {data?.mode === "not_found" && !failed && (
+            <div className="rounded-xl bg-bg px-3.5 py-2.5 t-sub text-text-2">
+              단지 기본정보가 아직 없음 · 아래는 실거래·이야기
+            </div>
+          )}
+
+          {focusNoteHref && (
+            /* [1213 간결] 카드(제목 · 설명 · 단추 둘) → 한 줄 */
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/25 bg-primary-soft/60 px-3.5 py-2">
+              <span className="t-sub font-bold text-ink">임장노트에서 이어보기</span>
+              <Link href={focusNoteHref} className="t-sub font-bold text-primary underline">
+                노트 보기
+              </Link>
+              <Link href={analysisHref} className="t-sub font-bold text-primary underline">
+                AI 정리 보기
+              </Link>
+            </div>
+          )}
+
+          <button
+            type="button"
+            aria-expanded={moreOpen}
+            aria-controls="map-panel-more"
+            onClick={() => setMoreOpen((v) => !v)}
+            className="press inline-flex min-h-10 items-center justify-center rounded-xl border border-line bg-surface px-3 t-sub font-bold text-text-2"
+          >
+            {moreOpen ? "자세히 접기" : "시세 · 단지 정보 자세히"}
+          </button>
+
+          {moreOpen && (
+          <div id="map-panel-more" className="flex flex-col gap-3">
+          {/* [1006] 요약 한 줄 — 서버가 있는 숫자만 이어 만든 문장(facts.summaryLine). 없는 항목은 문장에서 빠진다. */}
+          {summaryLine ? (
+            <p className="break-words t-sub font-semibold leading-snug text-ink">{summaryLine}</p>
+          ) : data && facts && !loading ? (
+            <p className="t-sub text-text-3">요약할 숫자 없음</p>
+          ) : null}
+          {/* [1006] 핵심 숫자 4칸 — 값이 없으면 "—" 대신 이유. 대표행이 없거나(not_found) 못 읽었으면 칸 자체를 그리지 않는다. */}
           {(loading || facts) && (
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
               <KpiCell
@@ -911,41 +992,6 @@ export function ComplexInfoPanel({
                   {c}
                 </span>
               ))}
-            </div>
-          )}
-
-          {failed && (
-            <div className="rounded-lg border border-line bg-surface px-3.5 py-2.5 t-sub text-text-2">
-단지 상세 불러오기 실패 · 잠시 후 다시
-            </div>
-          )}
-
-          {data?.mode === "not_found" && !failed && (
-            <div className="rounded-xl bg-bg px-3.5 py-2.5 t-sub text-text-2">
-              단지 기본정보가 아직 없음 · 아래는 실거래·이야기
-            </div>
-          )}
-
-          {focusNoteHref && (
-            <div className="rounded-2xl border border-primary/25 bg-primary-soft/60 px-3.5 py-3">
-              <div className="t-sub font-bold text-ink">임장노트에서 이어보기</div>
-              <p className="mt-0.5 t-sub text-text-2">
-                이 단지를 노트·AI와 함께 지도에서 비교하고 있어요.
-              </p>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <Link
-                  href={focusNoteHref}
-                  className="rounded-xl bg-surface px-2.5 py-2 text-center t-sub font-bold text-primary shadow-sm"
-                >
-                  노트 보기
-                </Link>
-                <Link
-                  href={analysisHref}
-                  className="rounded-xl bg-primary px-2.5 py-2 text-center t-sub font-bold text-white"
-                >
-                  AI 정리 보기
-                </Link>
-              </div>
             </div>
           )}
 
@@ -1181,14 +1227,6 @@ export function ComplexInfoPanel({
                       ? `공개 ${notes.count.toLocaleString("ko-KR")}건`
                       : "아직 없음"
                 }
-                right={
-                  <Link
-                    href={noteHref}
-                    className="inline-flex min-h-[40px] shrink-0 items-center rounded-xl bg-primary px-3 t-sub font-bold text-white"
-                  >
-                    이 단지 임장노트 쓰기
-                  </Link>
-                }
               />
               {notesFailed ? (
                 <p className="rounded-lg border border-line bg-surface px-3 py-2 t-sub text-text-2">
@@ -1379,57 +1417,35 @@ export function ComplexInfoPanel({
             </div>
           )}
 
-          <WatchlistToggle complexId={complexId} complexName={name} />
-
-          {/* [1212] 같은 동 비교 — 누르면 지도 위 비교 팝업(예전 단지 비교 화면 대신) */}
-          {pairs.length > 0 && onComparePair && (
-            <div className="flex flex-col gap-1.5">
-              <span className="t-caption font-bold text-text-3">같은 동 비교 · {pairs[0].dong}</span>
-              <div className="flex flex-wrap gap-1.5">
-                {pairs.map((p) => (
-                  <button
-                    key={p.slug}
-                    type="button"
-                    onClick={() => onComparePair(p.slug)}
-                    className="press inline-flex min-h-10 items-center rounded-full border border-line bg-surface px-3 t-sub font-bold text-ink"
-                  >
-                    vs {p.other}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-2">
-            <Link href={noteHref} className="btn-secondary rounded-xl p-[11px] text-center t-sub">
-              임장노트 쓰기
-            </Link>
-            <Link
-              href={analysisHref}
-              className="btn-secondary rounded-xl p-[11px] text-center t-sub"
-            >
+          {/* [1213 간결] 보조 이동 한 줄 — AI 분석 · 3D · 지역 시장(쓰기 단추는 아래 고정 바 하나로 합쳤다) */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Link href={analysisHref} className="inline-flex min-h-10 items-center t-sub font-bold text-primary underline">
               AI 분석
             </Link>
+            {/* [1121 · 기능 통폐합] 3D 지도(동 단위 · 서울)는 지도의 다른 보기. 동을 못 찾으면 링크 없음 */}
+            {map3dHref && (
+              <Link href={map3dHref} className="inline-flex min-h-10 items-center t-sub font-bold text-primary underline">
+                3D로 보기
+              </Link>
+            )}
+            {/* [3차] 지도 → 지역 허브 — cityDistrict 가 카탈로그와 맞을 때만(없는 링크를 만들지 않는다) */}
+            {(() => {
+              const rid = cityDistrict ? regionIdForName(cityDistrict) : null;
+              if (!rid) return null;
+              return (
+                <Link href={`/region/${rid}`} className="inline-flex min-h-10 items-center t-sub font-bold text-primary underline">
+                  {cityDistrict} 시장 전체
+                </Link>
+              );
+            })()}
           </div>
 
-          {/* [3차] 지도 → 지역 허브 연결 — 단지에서 그 동네 시장 전체(지수·거래량·
-              입주·시장 흐름 읽기)로 이어지는 유일한 다리. cityDistrict 가 카탈로그와
-              매칭될 때만 그린다(없는 링크를 만들지 않는다). */}
-          {(() => {
-            const rid = cityDistrict ? regionIdForName(cityDistrict) : null;
-            if (!rid) return null;
-            return (
-              <Link
-                href={`/region/${rid}`}
-                className="btn-secondary block rounded-xl p-[11px] text-center t-sub"
-              >
-                {cityDistrict} 시장 전체 보기 · 지수·거래량·입주
-              </Link>
-            );
-          })()}
-
           {fetchedLabel && (
-            <p className="text-center t-caption text-text-3">{fetchedLabel} · 실거래·공공데이터</p>
+            <FooterNote label="단지 정보" as="p" className="text-center t-caption text-text-3">
+              {fetchedLabel} · 실거래·공공데이터
+            </FooterNote>
+          )}
+          </div>
           )}
         </div>
 
@@ -1446,12 +1462,10 @@ export function ComplexInfoPanel({
             >
               단지 홈 보기 ›
             </Link>
-            {/* [1121 · 기능 통폐합] 지도 [2D | 3D] — 3D 지도(동 단위 · 서울)는 메뉴 따로가 아니라 지도의 다른 보기. 동을 못 찾으면 단추 없음 */}
-            {map3dHref && (
-              <Link href={map3dHref} className="btn-outline flex shrink-0 items-center rounded-xl px-4 t-body font-bold no-underline">
-                3D로 보기
-              </Link>
-            )}
+            {/* [1213 간결] 단추 둘 — 단지 홈 · 노트 쓰기(본문의 쓰기 단추 둘을 여기 하나로) */}
+            <Link href={noteHref} className="btn-outline flex shrink-0 items-center rounded-xl px-4 t-body font-bold no-underline">
+              임장노트 쓰기
+            </Link>
           </div>
         </div>
       </aside>
