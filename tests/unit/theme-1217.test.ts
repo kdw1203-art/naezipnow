@@ -28,3 +28,10 @@ test("[1217] 테마 — 홈은 흰 카드 · 비회원 마이 제목 · 지도 �
   assert.match(map, /import \{ HeaderAuth \} from "\.\.\/components\/HeaderAuth";/);
   assert.match(map, /h-12 w-\[calc\(100%-28px\)\] max-w-\[1180px\] -translate-x-1\/2 items-center gap-2 rounded-2xl/);
 });
+
+test("[1217] 노트 목록 — 폰에서도 [전체 · 분석]은 제목 줄 · 검색 · 정렬은 한 줄(첫 노트 위 네 줄 → 두 줄)", () => {
+  const f = strip(read("app/notes/notes-feed-client.tsx"));
+  assert.match(f, /className="px-1"\s*inlineActions/);
+  assert.match(f, /field-focus relative flex h-10 min-w-\[120px\] flex-1 items-center rounded-full/);
+  assert.doesNotMatch(f, /basis-full items-center rounded-full border border-line bg-surface/);
+});
