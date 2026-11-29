@@ -3,6 +3,7 @@ import Link from "@/app/components/IntentLink";
 import type { listProjects } from "@/lib/redevelopment/store";
 import { loadRedevelopment, logSectionFailure, withSectionBudget } from "./section-loaders";
 import { PROJECT_TYPES, stageLabel } from "@/lib/redevelopment/types";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* D3 — 인근 정비사업 섹션. 단지 소재 시군구의 정비사업을 보여준다.
    예전에는 listDbProjects(시드 폴백 없음)를 써서 DB가 비어 있는 동안 항상 숨겨졌다.
@@ -76,9 +77,9 @@ export async function NearbyRedevelopment({
         ))}
       </div>
       {hasSeed && (
-        <p className="mt-1.5 px-1 t-caption text-text-3">
+        <FooterNote label="주변 정비사업">
           {seedAsOf ? `${seedAsOf} ` : ""}공개자료(정비사업 정보몽땅·지자체 고시 등) 취합 기준 · 최신 단계와 다를 수 있음
-        </p>
+        </FooterNote>
       )}
       <Link
         href="/redevelopment"

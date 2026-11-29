@@ -1,5 +1,4 @@
 import { unstable_cache } from "next/cache";
-import { MapFirstCoach } from "./MapFirstCoach";
 import { MapClientLazy as MapClient } from "./MapClientLazy";
 import type { DanjiItem, TradeItem } from "./map-client";
 import {
@@ -497,8 +496,7 @@ export default async function MapPage() {
         danjiLoadFailed={!dbLoaded.ok}
         regionMarkersLoadFailed={!markersLoaded.ok}
       />
-      {/* [1125] 처음 온 비회원에게 한 번만 — 단지를 누르면 열리는 것 · 임장노트로 가는 길 */}
-      <MapFirstCoach />
+      {/* [1213] 첫 방문 안내 띠(MapFirstCoach)는 걷었다 — 소유자 "서술형은 지양" · 지도 위 조작을 가리는 글 한 줄 */}
     </>
   );
 }

@@ -167,7 +167,8 @@ test("안내창 — 글자는 이스케이프, 출처는 http(s) 만, 구역 상
 });
 
 const mapClient = readFileSync("app/map/map-client.tsx", "utf8");
-const redevMap = readFileSync("app/redevelopment/RedevelopmentMap.tsx", "utf8");
+/* [1213] app/redevelopment/RedevelopmentMap.tsx 는 /map 으로 합쳐 지웠다 — /redevelopment 화면은 /map?filter=redev 링크 카드 */
+const redevPage = readFileSync("app/redevelopment/(index)/page.tsx", "utf8");
 
 test("map-client — 첫 화면은 홈 화면(목록 좌표 평균을 쓰지 않는다) · 줌 캡션은 탭이 켜는 내용만(축척 숫자 없음)", () => {
   assert.ok(mapClient.includes('if (initialLevel == null) return hasEntryFocus ? "danji" : MAP_HOME_VIEW.tab;'));
@@ -233,11 +234,15 @@ test("map-client — [1193] 우하단 범례 열은 좌하단 범례 한 장으�
   assert.ok(mapClient.includes("aria-expanded={deskLegendOpen}"));
 });
 
-test("/redevelopment 지도도 같은 안내창을 쓴다(자기 사본 없음) · 펼친 패널에서 구역 상세로", () => {
-  assert.match(redevMap, /import \{[^}]*buildRedevInfoHtml, redevDetailHref[^}]*\} from "@\/lib\/redevelopment\/map-layer";/);
-  assert.ok(redevMap.includes("infoHtml: buildRedevInfoHtml(p),"));
-  assert.ok(!redevMap.includes("function buildInfoHtml("));
-  assert.ok(redevMap.includes("detailHref={redevDetailHref(selectedProject.id)}"));
+/* [1213] 정비사업 지도는 /map 하나 — /redevelopment 는 자기 지도(사본) 없이 /map?filter=redev 로 보낸다.
+   안내창은 /map 이 공용 빌더로 그리고(자기 사본 없음), 구역 상세 링크는 그 안내창이 싣는다(buildRedevInfoHtml · 위 시험) */
+test("/redevelopment 는 /map?filter=redev 로 · 안내창은 /map 의 공용 빌더 하나(자기 사본 없음)", () => {
+  assert.ok(!redevPage.includes("<RedevelopmentMap"), "/redevelopment 에 지도 사본 없음");
+  assert.ok(redevPage.includes('href="/map?filter=redev"'));
+  assert.match(mapClient, /import \{[^}]*buildRedevInfoHtml[^}]*\} from "@\/lib\/redevelopment\/map-layer";/);
+  assert.ok(mapClient.includes("infoHtml: buildRedevInfoHtml(p),"));
+  assert.ok(!mapClient.includes("function buildInfoHtml("));
+  assert.ok(mapClient.includes('sp.get("filter") === "redev"'), "filter=redev 가 정비사업 걸러 보기를 연다");
 });
 
 test("NaverMap — 인증 실패 뒤에는 SDK 객체를 부르지 않고 놓는다 · 정리 중 예외로 화면이 오류 화면이 되지 않는다", () => {

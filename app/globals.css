@@ -9038,3 +9038,7 @@ html[data-mscale] {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
+
+/* [1213 · 설명은 푸터로] 푸터 "이 화면의 기준 · 출처" — 모인 줄이 없으면 칸째 숨김 */
+.page-notes:not(:has(.page-note)) { display: none; }
+.page-note { line-height: 1.5; }

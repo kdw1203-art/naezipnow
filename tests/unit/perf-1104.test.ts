@@ -221,8 +221,8 @@ test("E NaverMap — tailwind-merge(cn) 없이 잇기만 · 호출부 className 
       for (const tok of (cls[1] ?? cls[2] ?? "").split(/\s+/).filter(Boolean)) assert.ok(ALLOWED.has(tok), `${f}: ${tok}`);
     }
   }
-  const redev = strip(read("app/redevelopment/RedevelopmentMap.tsx"));
-  assert.match(redev, /<div className="h-\[440px\] md:h-\[560px\]">\s*<NaverMap[\s\S]*?className="h-full w-full"[\s\S]*?\/>\s*<\/div>/, "정비사업 지도 높이(440/560)는 감싸는 상자");
+  /* [1213] 정비사업 지도(RedevelopmentMap.tsx · 높이 440/560 감싸는 상자)는 /map 으로 합쳐 지웠다 — 그 호출부 시험은 걷는다.
+     남은 호출부의 "높이는 감싸는 상자에" 규칙은 위 ALLOWED 루프가 그대로 본다 */
   /* tailwind-merge 는 이제 서버 컴포넌트(AutoStack)만 쓴다 — 클라이언트 번들에 다시 들어오지 않게 */
   const utilsUsers = SOURCES.filter((f) => /from "@\/lib\/utils"/.test(read(f))).map((f) => f.replace(/\\/g, "/"));
   for (const f of utilsUsers) assert.ok(!/^\s*["']use client["']/.test(read(f)), `${f} 는 클라이언트 모듈 — cn(tailwind-merge) 을 다시 싣는다`);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 /* [1115 · 다른 화면 검토] 소유자 2026-11-09 "다른 페이지들도 검토" — 같은 사실 한 번 · 5개 넘으면 필터 · 표에 그래프 */
 const read = (p: string) => readFileSync(p, "utf8");
@@ -276,10 +276,9 @@ test("[1125] 화면 — 로그인 사실 세 칸 · 지도 첫 안내 · 홈 표
   for (const k of ["저장 · 사진 · 점수", "10곳 · 새 실거래 알림", "누적 3회 무료"]) {
     assert.ok(login.includes(k) && signup.includes(k), `로그인 · 가입이 같은 사실: ${k}`);
   }
-  const coach = read("app/map/MapFirstCoach.tsx");
-  assert.match(coach, /readAuthedHint\(\)/);
-  assert.match(coach, /localStorage\.setItem\(KEY/);
-  assert.match(read("app/map/page.tsx"), /<MapFirstCoach \/>/);
+  /* [1213] 지도 첫 방문 안내 띠(MapFirstCoach.tsx)는 소유자 요청으로 걷었다("서술형은 지양") — 파일 · 호출부가 없어야 한다 */
+  assert.ok(!existsSync("app/map/MapFirstCoach.tsx"));
+  assert.doesNotMatch(read("app/map/page.tsx"), /<MapFirstCoach \/>/);
   const tb = read("app/components/home/HomeRegionTableBody.tsx");
   assert.match(tb, /aria-pressed=\{sort === o\.key\}/);
   assert.match(read("app/components/nav/StartSteps.tsx"), /href="\/town\/experts\/apply"/);
@@ -811,7 +810,8 @@ test("[1148] 정비구역 이름표 — 구역명 + 단계 두 줄이 기본 · 
   const nm = read("components/map/NaverMap.tsx");
   assert.match(nm, /if \(data\.subLabel\) \{\s*return \{ content: buildStackedMarkerHtml\(data\.label, data\.subLabel, color\)/);
   assert.match(nm, /\$\{escapeHtml\(sub\.trim\(\)\)\}/, "아래 줄도 이스케이프");
-  assert.match(read("app/redevelopment/RedevelopmentMap.tsx"), /subLabel: stageLabel\(p\.stageKey\) \|\| undefined,/);
+  /* [1213] 정비사업 지도(RedevelopmentMap.tsx)는 /map 으로 합쳐 지웠다 — 아래 줄은 /map 마커에서 본다(이름표 보기를 따른다) */
+  assert.match(read("app/map/map-client.tsx"), /subLabel: redevMarkerSubLabel\(p, redevLabelMode\),/);
 });
 
 /* ── [1149] 전국 정비구역 목록(국토교통부 공표 · 좌표 없음) ── */
@@ -928,10 +928,12 @@ test("[1154] 전국 정비구역 목록 — 단계 걸러 보기 · 세대수 �
 
 test("[1155 → 1204] 정비사업 지도 지적도 — /map 은 켤 때 함께 · /redevelopment 는 기본 끔(구역 도형이 생겨 · 일반 지도가 먼저)", () => {
   assert.match(read("app/map/map-client.tsx"), /if \(!showRedevelopment\) setShowCadastral\(true\);/);
-  const r = read("app/redevelopment/RedevelopmentMap.tsx");
-  assert.match(r, /const \[cadastral, setCadastral\] = useState\(false\);/);
-  assert.match(r, /nativeLayers=\{nativeLayers\}/);
-  assert.match(r, /점은 대표 지번 위치 · 구역 경계 아님/);
+  /* [1213] /redevelopment 의 지도(RedevelopmentMap.tsx)는 지웠다 — 그 화면은 이제 /map?filter=redev 로 가는 링크 카드.
+     지적도는 /map 하나에서: 기본 끔 · 바탕 지도 위 네이티브 레이어로 넘긴다 */
+  const m = read("app/map/map-client.tsx");
+  assert.match(m, /const \[showCadastral, setShowCadastral\] = useState\(false\);/);
+  assert.match(m, /useMemo\(\(\) => \(\{ cadastral: showCadastral \}\), \[showCadastral\]\)/);
+  assert.match(read("app/redevelopment/(index)/page.tsx"), /href="\/map\?filter=redev"/);
 });
 
 test("[1161] 정비구역 경계 — 도형 자료 · 점이 도형 안이거나 이름이 같고 가까울 때만 짝 · 지도 두 곳에 그린다", async () => {
@@ -952,7 +954,7 @@ test("[1161] 정비구역 경계 — 도형 자료 · 점이 도형 안이거나
   const han = file.zones.find((z) => z.n.includes("한남3"));
   assert.ok(han && Math.abs(han.c[0] - 127.0015) < 0.01 && Math.abs(han.c[1] - 37.53) < 0.01, "좌표 변환 — 한남3구역이 한남동에");
   assert.match(read("app/map/map-client.tsx"), /polygons=\{redevPolygons\}/);
-  assert.match(read("app/redevelopment/RedevelopmentMap.tsx"), /polygons=\{polygons\}/);
+  /* [1213] 지도 두 곳 → 한 곳(/map) — RedevelopmentMap.tsx 는 /map 으로 합쳐 지웠다 */
   assert.match(read("components/map/NaverMap.tsx"), /clickable: false/);
 });
 
@@ -980,9 +982,10 @@ test("[1157] 정비구역 마커 색 — 사업종류 · 진행단계 · 위치 
 });
 
 test("[1158] 정비사업 화면 지도 — 색 기준(사업종류 · 진행단계)과 범례", () => {
-  const r = read("app/redevelopment/RedevelopmentMap.tsx");
-  assert.match(r, /pinColor: redevMarkerColor\(p, colorMode\)/);
-  assert.match(r, /redevLegendEntry\(p, colorMode\)/);
+  /* [1213] 정비사업 지도는 /map 으로 합쳤다 — 색 기준 · 범례는 map-client.tsx 에서 본다 */
+  const r = read("app/map/map-client.tsx");
+  assert.match(r, /pinColor: redevMarkerColor\(p, redevColorMode\)/);
+  assert.match(r, /redevLegendEntry\(p, redevColorMode\)/);
   assert.match(r, /REDEV_COLOR_MODES\.map/);
 });
 
@@ -1008,7 +1011,8 @@ test("[1160] 사용법을 풀어 쓴 문구를 걷었다 — '~하면 자동으�
     ["app/invite/[code]/page.tsx", /자동으로 적립돼요/],
     ["app/analysis/compare/MyCriteriaRank.tsx", /바로 다시 매겨요/],
     ["app/my/watchlist/SavedSearchClient.tsx", /모아 볼 수 있어요/],
-    ["app/redevelopment/RedevelopmentMap.tsx", /걸러서 볼 수 있어요/],
+    /* [1213] RedevelopmentMap.tsx 는 지웠다 — 같은 걸러 보기 판이 옮겨 간 /map 에서 본다 */
+    ["app/map/map-client.tsx", /걸러서 볼 수 있어요/],
   ];
   for (const [f, re] of gone) assert.doesNotMatch(read(f), re, f);
 });
@@ -1083,7 +1087,8 @@ test("[1166] 구역 경계 켜고 끄기 · 경계 있는 구역만 · 지번 �
   const map = read("app/map/map-client.tsx");
   assert.match(map, /구역 경계\n/);
   assert.match(map, /경계 있는 구역만/);
-  assert.match(read("app/redevelopment/RedevelopmentMap.tsx"), /aria-pressed=\{showShapes\}/);
+  /* [1213] RedevelopmentMap.tsx 는 /map 으로 합쳐 지웠다 — 경계 켜고 끄기는 /map 의 단추 */
+  assert.match(map, /aria-pressed=\{showZoneShapes\}/);
 });
 
 test("[1166] 전문가 직군 — 정비업체 · PM사 · 신탁사 · 증권사 · 자산운용사 추가(사업자로만) · 법률 유형은 계속 없음", async () => {
@@ -1437,9 +1442,9 @@ test("[1182] 피드 기본 · 한 줄 목록 · 지도 서랍 · 추천 기능 �
   assert.doesNotMatch(redev, /MiniBar|단계별 상세 · 확인 사항/);
   assert.equal((redev.match(/id="stage-guide"/g) ?? []).length, 1);
   assert.match(redev, /<PopupSheet/);
-  const map = readFileSync("app/redevelopment/RedevelopmentMap.tsx", "utf8");
-  assert.doesNotMatch(map, /label: "목록"/);
-  assert.match(map, /setDrill\(\{ kind: "type"/);
+  /* [1213] /redevelopment 지도(RedevelopmentMap.tsx · 목록 탭 · 사업종류 드릴)는 /map 으로 합쳐 지웠다 — 화면은 링크 카드 하나 */
+  assert.doesNotMatch(redev, /<RedevelopmentMap/);
+  assert.match(redev, /href="\/map\?filter=redev"/);
   const plan = readFileSync("app/redevelopment/SeoulPlanBrowser.tsx", "utf8");
   assert.match(plan, /state\.items\.slice\(0, 5\)/);
   const links = readFileSync("lib/town/category-links.ts", "utf8");

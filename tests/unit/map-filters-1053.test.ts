@@ -203,7 +203,9 @@ test("F6 화면 연결", () => {
   assert.match(mc, /if \(cxOn && !passesCx\(p, cx, \{ price: txType !== "rent" \}\)\) continue;/);
   assert.match(mc, /\(rangeActive \|\| cxOn\) && txType !== "rent"/);
   assert.match(mc, /setCx\(EMPTY_CX\);\n\s+\/\* \[1027\] 정비사업 걸러 보기도 같이 푼다/);
-  assert.match(mc, /\}\)\.concat\(cxSummary\(cx\)\)/);
+  /* [1213] 정비사업 조건 줄이 뒤에 붙으며 줄이 갈렸다 — 단지 조건은 그대로 요약에 · 정비사업 조건도 같은 요약(배지 · 초기화)에 센다 */
+  assert.match(mc, /\}\)\s*\.concat\(cxSummary\(cx\)\)/);
+  assert.match(mc, /\.concat\(showRedevelopment && redevFilterActive \? \["정비사업 조건"\] : \[\]\)/);
   /* 선언 순서 — 목록 memo 가 읽는 값은 그보다 위에 있어야 한다(렌더 중 TDZ) */
   const at = (re: RegExp) => mc.search(re);
   const fd = at(/const filteredDanji = useMemo/);

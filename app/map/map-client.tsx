@@ -1291,6 +1291,11 @@ export function MapClient({
     try {
       const sp = new URLSearchParams(window.location.search);
       const layersRaw = sp.get("layers");
+      /* [1213 · 지도 합치기] /redevelopment 의 "지도에서 보기" — 정비구역을 켜고 필터 패널(정비사업 칸)을 연다 */
+      if (sp.get("filter") === "redev") {
+        setShowRedevelopment(true);
+        setFiltersExpanded(true);
+      }
       if (layersRaw != null) {
         const on = new Set(layersRaw.split(",").map((s) => s.trim()).filter(Boolean));
         setShowPriceOverlay(on.has("price"));
@@ -1434,12 +1439,18 @@ export function MapClient({
   /* [1027] 한 번이라도 받아 왔는가 — 받기 전의 "0곳"은 없다는 뜻이 아니라 아직 모른다는 뜻이다 */
   const [redevLoaded, setRedevLoaded] = useState(false);
   /* [1027] 걸러 본 결과·칩 숫자 — 마커·범례·패널이 전부 이 값 하나를 본다(화면 안에서 숫자가 어긋나지 않게) */
-  const redevFilterActive = redevGroups.size > 0 || redevStages.size > 0;
+  /* [1213 · 지도 합치기] 구역명 · 주소 검색 — 예전 정비사업 지도의 검색 칸(공백 무시 부분일치 · 화면 안 구역에서) */
+  const [redevQuery, setRedevQuery] = useState("");
+  const redevFilterActive = redevGroups.size > 0 || redevStages.size > 0 || redevQuery.trim() !== "";
   const redevShown = useMemo(() => {
-    const base = filterRedevProjects(redevItems, redevGroups, redevStages);
+    const needle = redevQuery.trim().toLowerCase().replace(/\s+/g, "");
+    const typed = filterRedevProjects(redevItems, redevGroups, redevStages);
+    const base = needle
+      ? typed.filter((p) => `${p.name}${p.address ?? ""}`.toLowerCase().replace(/\s+/g, "").includes(needle))
+      : typed;
     /* [1166] 경계 있는 구역만 — 도형이 짝지어진 구역으로 좁힌다 */
     return onlyWithShape && zoneShapes ? base.filter((p) => matchZoneShape(p, zoneShapes) !== null) : base;
-  }, [redevItems, redevGroups, redevStages, onlyWithShape, zoneShapes],
+  }, [redevItems, redevGroups, redevStages, onlyWithShape, zoneShapes, redevQuery],
   );
   /* 칩의 수·비활성은 다 받아 온 뒤에만 — 그 전에는 전부 0 이라 고를 수 없는 것처럼 보인다 */
   const redevCountsReady = redevLoaded && !redevFailed;
@@ -1516,8 +1527,11 @@ export function MapClient({
         parkingKey,
         commuteKey,
         ranges,
-      }).concat(cxSummary(cx)),
-    [propertyKindKey, roomsKey, bathroomsKey, parkingKey, commuteKey, ranges, cx],
+      })
+        .concat(cxSummary(cx))
+        /* [1213 · 지도 합치기] 정비사업 조건도 필터 패널에 있으니 단추 배지 · 요약 · 초기화에 같이 센다 */
+        .concat(showRedevelopment && redevFilterActive ? ["정비사업 조건"] : []),
+    [propertyKindKey, roomsKey, bathroomsKey, parkingKey, commuteKey, ranges, cx, showRedevelopment, redevFilterActive],
   );
   const activeCount = filterSummary.length;
   const filterActive = activeCount > 0;
@@ -1534,6 +1548,7 @@ export function MapClient({
     /* [1027] 정비사업 걸러 보기도 같이 푼다 — "전체 초기화" 뒤에 마커가 여전히 안 보이면 없는 줄 안다 */
     setRedevGroups(new Set());
     setRedevStages(new Set());
+    setRedevQuery("");
   }, []);
 
   /* 범위 슬라이더를 적용한 단지 (출퇴근 추정 요청·비교의 기준 집합).
@@ -2028,6 +2043,178 @@ export function MapClient({
           거리
         </button>
       </div>
+      {/* [1213 · 지도 합치기] 정비사업 — 예전 정비사업 지도(/redevelopment)의 사업종류 · 진행단계 필터가 여기 한 곳 */}
+      {!showRedevelopment && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="t-sub font-bold text-text-2">정비사업</span>
+          <button type="button" aria-pressed={false} onClick={() => setShowRedevelopment(true)} className="map-chip">
+            정비구역 보기
+          </button>
+        </div>
+      )}
+        {/* [1027] 정비사업 걸러 보기 — 레이어가 켜져 있을 때만. 칩의 수는 "눌렀을 때 보이는 수"
+            (다른 축 조건을 건 뒤 센다 — lib/redevelopment/map-layer). 0곳인 칩은 고를 게 없어 비활성. */}
+        {showRedevelopment && (
+          /* [1104] 하위 판 바탕 = 잉크 5% — 남색 4% 고정값은 다크에서 판과 그 안 칩 알약이 통째로 사라졌다(잉크는 다크에서 밝은 색이라 판이 살짝 떠오른다) */
+          <div className="flex flex-col gap-1.5 rounded-xl bg-[color-mix(in_srgb,var(--ink)_5%,transparent)] px-2.5 py-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="t-caption font-bold text-text-2">정비사업</span>
+              {/* 받아 오기 전·실패는 숫자로 말하지 않는다 — "0곳"은 다 받은 뒤에만 사실이다 */}
+              <span className="t-caption tabular-nums text-text-3" role="status">
+                {redevFailed
+                  ? "불러오기 실패"
+                  : !redevLoaded
+                    ? "불러오는 중"
+                    : redevFilterActive
+                      ? `화면 안 ${redevItems.length.toLocaleString("ko-KR")}곳 중 ${redevShown.length.toLocaleString("ko-KR")}곳`
+                      : `화면 안 ${redevItems.length.toLocaleString("ko-KR")}곳`}
+              </span>
+            </div>
+            <input
+              type="search"
+              value={redevQuery}
+              onChange={(e) => setRedevQuery(e.target.value)}
+              placeholder="구역명 · 주소"
+              aria-label="정비구역 이름 · 주소 검색"
+              className="min-h-[40px] w-full rounded-xl border border-line bg-surface px-3 t-sub text-ink placeholder:text-text-3 md:min-h-9"
+            />
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="사업종류">
+              <span className="basis-full t-caption font-bold text-text-2">사업종류</span>
+              <button
+                type="button"
+                aria-pressed={redevGroups.size === 0}
+                onClick={() => setRedevGroups(new Set())}
+                className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${
+                  redevGroups.size === 0
+                    ? "border border-primary bg-primary-soft font-bold text-primary"
+                    : "border border-line bg-surface text-text-2"
+                }`}
+              >
+                전체
+              </button>
+              {PROJECT_GROUPS.map((g) => {
+                const on = redevGroups.has(g.key);
+                const n = redevGroupCount[g.key];
+                return (
+                  <button
+                    key={g.key}
+                    type="button"
+                    aria-pressed={on}
+                    disabled={redevCountsReady && n === 0 && !on}
+                    onClick={() => toggleRedevGroup(g.key)}
+                    className={`chip whitespace-nowrap px-2 py-1 t-caption tabular-nums transition-colors disabled:opacity-40 ${
+                      on ? "border border-primary bg-primary-soft font-bold text-primary" : "border border-line bg-surface text-text-2"
+                    }`}
+                  >
+                    {g.label}
+                    {redevCountsReady ? ` ${n.toLocaleString("ko-KR")}` : ""}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="진행단계">
+              <span className="basis-full t-caption font-bold text-text-2">진행단계</span>
+              <button
+                type="button"
+                aria-pressed={redevStages.size === 0}
+                onClick={() => setRedevStages(new Set())}
+                className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${
+                  redevStages.size === 0
+                    ? "border border-primary bg-primary-soft font-bold text-primary"
+                    : "border border-line bg-surface text-text-2"
+                }`}
+              >
+                전체
+              </button>
+              {STAGES.map((st) => {
+                const on = redevStages.has(st.key);
+                const n = redevStageCount[st.key];
+                return (
+                  <button
+                    key={st.key}
+                    type="button"
+                    aria-pressed={on}
+                    disabled={redevCountsReady && n === 0 && !on}
+                    onClick={() => toggleRedevStage(st.key)}
+                    className={`chip whitespace-nowrap px-2 py-1 t-caption tabular-nums transition-colors disabled:opacity-40 ${
+                      on ? "border border-primary bg-primary-soft font-bold text-primary" : "border border-line bg-surface text-text-2"
+                    }`}
+                  >
+                    {st.label}
+                    {redevCountsReady ? ` ${n.toLocaleString("ko-KR")}` : ""}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="이름표">
+              <span className="basis-full t-caption font-bold text-text-2">이름표</span>
+              {REDEV_LABEL_MODES.map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  aria-pressed={redevLabelMode === m.key}
+                  onClick={() => setRedevLabelMode(m.key)}
+                  className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${
+                    redevLabelMode === m.key
+                      ? "border border-primary bg-primary-soft font-bold text-primary"
+                      : "border border-line bg-surface text-text-2"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="구역 경계">
+              <span className="basis-full t-caption font-bold text-text-2">경계</span>
+              <button
+                type="button"
+                aria-pressed={showZoneShapes}
+                onClick={() => setShowZoneShapes((v) => !v)}
+                className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${showZoneShapes ? "border border-primary bg-primary-soft font-bold text-primary" : "border border-line bg-surface text-text-2"}`}
+              >
+                구역 경계
+              </button>
+              <button
+                type="button"
+                aria-pressed={onlyWithShape}
+                disabled={!zoneShapes}
+                onClick={() => setOnlyWithShape((v) => !v)}
+                className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors disabled:opacity-40 ${onlyWithShape ? "border border-primary bg-primary-soft font-bold text-primary" : "border border-line bg-surface text-text-2"}`}
+              >
+                경계 있는 구역만
+              </button>
+            </div>
+            {zoneShapes && showZoneShapes && (
+              <>
+                {/* [1203] 옅은 점선 = 서울시 지정 이력 구역(진행 목록과 짝 없음) — 구 단위로 확대하면 보인다 */}
+                <p className="m-0 flex items-center gap-1.5 t-caption text-text-3">
+                  <span aria-hidden="true" className="inline-block h-2.5 w-4 rounded-sm border border-dashed" style={{ borderColor: ZONE_HISTORY_COLOR }} />
+                  {ZONE_HISTORY_LABEL} · 구 단위로 확대하면 표시
+                </p>
+                <p className="m-0 t-caption text-text-3">{ZONE_SHAPES_CREDIT}</p>
+                <p className="m-0 t-caption text-text-3">{NEWTOWN_SHAPES_NOTE}</p>
+              </>
+            )}
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="마커 색">
+              <span className="basis-full t-caption font-bold text-text-2">색</span>
+              {REDEV_COLOR_MODES.map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  aria-pressed={redevColorMode === m.key}
+                  onClick={() => setRedevColorMode(m.key)}
+                  className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${
+                    redevColorMode === m.key
+                      ? "border border-primary bg-primary-soft font-bold text-primary"
+                      : "border border-line bg-surface text-text-2"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       {/* ── 범위 슬라이더 (막대그래프) ──────────────────────────────────
           고정 칩("5억 이하 / 5~10억")을 걷어냈다. 남의 기준이라 "이 동네에서
           6~9억"을 고를 수 없었고, 무엇보다 그 구간에 몇 개가 있는지 모른 채
@@ -2483,161 +2670,7 @@ export function MapClient({
             <Icon name="train" size={14} className="inline align-middle" /> 지하철
           </button>
         </div>
-        {/* [1027] 정비사업 걸러 보기 — 레이어가 켜져 있을 때만. 칩의 수는 "눌렀을 때 보이는 수"
-            (다른 축 조건을 건 뒤 센다 — lib/redevelopment/map-layer). 0곳인 칩은 고를 게 없어 비활성. */}
-        {showRedevelopment && (
-          /* [1104] 하위 판 바탕 = 잉크 5% — 남색 4% 고정값은 다크에서 판과 그 안 칩 알약이 통째로 사라졌다(잉크는 다크에서 밝은 색이라 판이 살짝 떠오른다) */
-          <div className="flex flex-col gap-1.5 rounded-xl bg-[color-mix(in_srgb,var(--ink)_5%,transparent)] px-2.5 py-2">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="t-caption font-bold text-text-2">정비사업</span>
-              {/* 받아 오기 전·실패는 숫자로 말하지 않는다 — "0곳"은 다 받은 뒤에만 사실이다 */}
-              <span className="t-caption tabular-nums text-text-3" role="status">
-                {redevFailed
-                  ? "불러오기 실패"
-                  : !redevLoaded
-                    ? "불러오는 중"
-                    : redevFilterActive
-                      ? `화면 안 ${redevItems.length.toLocaleString("ko-KR")}곳 중 ${redevShown.length.toLocaleString("ko-KR")}곳`
-                      : `화면 안 ${redevItems.length.toLocaleString("ko-KR")}곳`}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="사업종류">
-              <span className="basis-full t-caption font-bold text-text-2">사업종류</span>
-              <button
-                type="button"
-                aria-pressed={redevGroups.size === 0}
-                onClick={() => setRedevGroups(new Set())}
-                className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${
-                  redevGroups.size === 0
-                    ? "border border-primary bg-primary-soft font-bold text-primary"
-                    : "border border-line bg-surface text-text-2"
-                }`}
-              >
-                전체
-              </button>
-              {PROJECT_GROUPS.map((g) => {
-                const on = redevGroups.has(g.key);
-                const n = redevGroupCount[g.key];
-                return (
-                  <button
-                    key={g.key}
-                    type="button"
-                    aria-pressed={on}
-                    disabled={redevCountsReady && n === 0 && !on}
-                    onClick={() => toggleRedevGroup(g.key)}
-                    className={`chip whitespace-nowrap px-2 py-1 t-caption tabular-nums transition-colors disabled:opacity-40 ${
-                      on ? "border border-primary bg-primary-soft font-bold text-primary" : "border border-line bg-surface text-text-2"
-                    }`}
-                  >
-                    {g.label}
-                    {redevCountsReady ? ` ${n.toLocaleString("ko-KR")}` : ""}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="진행단계">
-              <span className="basis-full t-caption font-bold text-text-2">진행단계</span>
-              <button
-                type="button"
-                aria-pressed={redevStages.size === 0}
-                onClick={() => setRedevStages(new Set())}
-                className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${
-                  redevStages.size === 0
-                    ? "border border-primary bg-primary-soft font-bold text-primary"
-                    : "border border-line bg-surface text-text-2"
-                }`}
-              >
-                전체
-              </button>
-              {STAGES.map((st) => {
-                const on = redevStages.has(st.key);
-                const n = redevStageCount[st.key];
-                return (
-                  <button
-                    key={st.key}
-                    type="button"
-                    aria-pressed={on}
-                    disabled={redevCountsReady && n === 0 && !on}
-                    onClick={() => toggleRedevStage(st.key)}
-                    className={`chip whitespace-nowrap px-2 py-1 t-caption tabular-nums transition-colors disabled:opacity-40 ${
-                      on ? "border border-primary bg-primary-soft font-bold text-primary" : "border border-line bg-surface text-text-2"
-                    }`}
-                  >
-                    {st.label}
-                    {redevCountsReady ? ` ${n.toLocaleString("ko-KR")}` : ""}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="이름표">
-              <span className="basis-full t-caption font-bold text-text-2">이름표</span>
-              {REDEV_LABEL_MODES.map((m) => (
-                <button
-                  key={m.key}
-                  type="button"
-                  aria-pressed={redevLabelMode === m.key}
-                  onClick={() => setRedevLabelMode(m.key)}
-                  className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${
-                    redevLabelMode === m.key
-                      ? "border border-primary bg-primary-soft font-bold text-primary"
-                      : "border border-line bg-surface text-text-2"
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="구역 경계">
-              <span className="basis-full t-caption font-bold text-text-2">경계</span>
-              <button
-                type="button"
-                aria-pressed={showZoneShapes}
-                onClick={() => setShowZoneShapes((v) => !v)}
-                className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${showZoneShapes ? "border border-primary bg-primary-soft font-bold text-primary" : "border border-line bg-surface text-text-2"}`}
-              >
-                구역 경계
-              </button>
-              <button
-                type="button"
-                aria-pressed={onlyWithShape}
-                disabled={!zoneShapes}
-                onClick={() => setOnlyWithShape((v) => !v)}
-                className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors disabled:opacity-40 ${onlyWithShape ? "border border-primary bg-primary-soft font-bold text-primary" : "border border-line bg-surface text-text-2"}`}
-              >
-                경계 있는 구역만
-              </button>
-            </div>
-            {zoneShapes && showZoneShapes && (
-              <>
-                {/* [1203] 옅은 점선 = 서울시 지정 이력 구역(진행 목록과 짝 없음) — 구 단위로 확대하면 보인다 */}
-                <p className="m-0 flex items-center gap-1.5 t-caption text-text-3">
-                  <span aria-hidden="true" className="inline-block h-2.5 w-4 rounded-sm border border-dashed" style={{ borderColor: ZONE_HISTORY_COLOR }} />
-                  {ZONE_HISTORY_LABEL} · 구 단위로 확대하면 표시
-                </p>
-                <p className="m-0 t-caption text-text-3">{ZONE_SHAPES_CREDIT}</p>
-                <p className="m-0 t-caption text-text-3">{NEWTOWN_SHAPES_NOTE}</p>
-              </>
-            )}
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="마커 색">
-              <span className="basis-full t-caption font-bold text-text-2">색</span>
-              {REDEV_COLOR_MODES.map((m) => (
-                <button
-                  key={m.key}
-                  type="button"
-                  aria-pressed={redevColorMode === m.key}
-                  onClick={() => setRedevColorMode(m.key)}
-                  className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${
-                    redevColorMode === m.key
-                      ? "border border-primary bg-primary-soft font-bold text-primary"
-                      : "border border-line bg-surface text-text-2"
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        {/* [1213 · 지도 합치기] 정비사업 걸러 보기는 필터 패널로 옮겼다(정비사업 지도 /redevelopment 의 지도도 여기로 합침) */}
         {/* [940] 구 버블 지표 전환 — 넓은 줌의 구 단위 버블에 어떤 숫자를 띄울지.
             단지 줌·전세 모드에서는 구 버블 자체가 숨으므로 비활성으로 보여 준다. */}
         <div className="flex flex-wrap items-center gap-1.5">
@@ -4442,6 +4475,7 @@ export function MapClient({
       retry: () => {
         setRedevGroups(new Set());
         setRedevStages(new Set());
+        setRedevQuery("");
       },
       retryLabel: "조건 풀기",
     });

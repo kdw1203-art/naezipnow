@@ -152,7 +152,8 @@ test("배치 — KPI 칸 수만큼 열 · 아래 광고 본문 열 안 · 단지
   const rank = strip(read("app/analysis/gap/RankTable.tsx"));
   assert.match(rank, /if \(n === null \|\| n <= 2\) return null;/);
   assert.doesNotMatch(rank, /return "최신"/);
-  assert.match(strip(read("app/guides/[slug]/page.tsx")), /<Fineprint className="mt-1\.5" label="본문" open=\{i === 0\}>/);
+  /* [1213] 가이드 본문은 이 글이 곧 본문 — 푸터로 보내지 않고 제자리(inline) · 첫 절 펼침은 그대로 */
+  assert.match(strip(read("app/guides/[slug]/page.tsx")), /<Fineprint inline className="mt-1\.5" label="본문" open=\{i === 0\}>/);
   const listings = strip(read("app/listings/page.tsx"));
   assert.match(listings, /items !== null && items\.length > 0 \? " · 서울 구 단위 필터" : ""/);
   assert.match(listings, /\{items !== null && items\.length > 0 && \(\s*<Link href="\/listings\/new" className="btn-outline btn-md">/);
@@ -173,7 +174,8 @@ test("배치 — KPI 칸 수만큼 열 · 아래 광고 본문 열 안 · 단지
 
 test("폰(390px) — 넘치는 표·칩 줄 흐림 · 단계 줄 안 넘침 · 탭 높이 40px · textarea·select 16px(iOS 확대 방지)", () => {
   assert.match(read("app/analysis/temperature/[region]/page.tsx"), /<HScroll className="relative mt-3">\s*<table className="w-full min-w-\[460px\]/);
-  assert.match(read("app/redevelopment/RedevelopmentMap.tsx"), /<HScroll hint=\{null\} className="-mx-1 px-1 pb-1">/);
+  /* [1213] 정비사업 지도(RedevelopmentMap.tsx · 칩 줄 HScroll)는 /map 으로 합쳐 지웠다 — hint={null} 쓰임은 계산기 탭 줄에서 본다 */
+  assert.match(read("app/calculator/CalculatorNav.tsx"), /<HScroll hint=\{null\} className="mb-4">/);
   const hs = read("app/components/HScroll.tsx");
   assert.match(hs, /hint\?: string \| null;/);
   assert.match(hs, /\{overflowing && hint !== null && \(/);

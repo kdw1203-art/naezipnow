@@ -58,7 +58,8 @@ test("[1036] 홈·분석·푸터 — 범례는 섹션 아래 한 번 · 브리�
   assert.doesNotMatch(read("app/components/home/RegionPulseCards.tsx"), /주 시세 지수`/);
   assert.match(read("app/analysis/hub-hero.tsx"), /<Fineprint className="px-1" label="단지 분석 한도">/);
   const footer = read("app/components/Footer.tsx");
-  assert.match(footer, /<Fineprint className="pe-\[68px\] md:pe-0" label="출처 · 운영 주체">/);
+  /* [1213] 설명은 푸터로 — 푸터 자신의 접기는 제자리(inline)여야 한다(아니면 자기 #page-notes-body 로 들어간다) */
+  assert.match(footer, /<Fineprint inline className="pe-\[68px\] md:pe-0" label="출처 · 운영 주체">/);
   assert.match(footer, /\{NO_PROFIT_GUARANTEE_TEXT\}/);
   assert.match(read("app/components/AIPanel.tsx"), /본 분석은 참고용이며 투자 판단의 책임은 이용자에게 있습니다/);
 });

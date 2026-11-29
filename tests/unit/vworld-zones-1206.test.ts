@@ -51,7 +51,8 @@ test("지물 → 도형 — 서울(11…)과 정비 아닌 이름은 뺀다 · �
 test("매월 크론 · 지도 두 곳 연결 · 서울 자료 유지", () => {
   const crons = (JSON.parse(readFileSync("vercel.json", "utf8")) as { crons: { path: string; schedule: string }[] }).crons;
   assert.equal(crons.find((c) => c.path === "/api/cron/redev-zone-shapes-refresh")?.schedule, "17 18 1 * *");
-  for (const f of ["app/map/map-client.tsx", "app/redevelopment/RedevelopmentMap.tsx"]) {
+  /* [1213] 지도 두 곳 → 한 곳 — RedevelopmentMap.tsx 는 /map 으로 합쳐 지웠다 */
+  for (const f of ["app/map/map-client.tsx"]) {
     const s = readFileSync(f, "utf8");
     assert.match(s, /getZones\(VWORLD_ZONE_SHAPES_URL\)/, f);
     assert.match(s, /getZones\(ZONE_SHAPES_URL\)/, f);

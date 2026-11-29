@@ -141,7 +141,7 @@ export default async function ProPage() {
             <CardHead id="pro-brief" icon="file-text" title="브리핑 리포트" />
             <ResultLine text={PRO_RESULT_LINES.brief} />
             {/* [1062 · 글 줄이기] 설명 두 줄은 "자세히" 뒤로 — 늘 보이는 것은 이름과 결과 값뿐이다(문구 그대로) */}
-            <Fineprint className="mt-1.5" label="자세히">
+            <Fineprint inline className="mt-1.5" label="자세히">
               <p className="m-0">단지 개요 · 타입별 최근 실거래 · 전세가율 · 주의 사항을 A4 1장으로 인쇄</p>
               <p className="m-0 mt-1">로그인 없이 · 사무소명·연락처는 이 기기에만 저장</p>
             </Fineprint>
@@ -152,7 +152,7 @@ export default async function ProPage() {
           <section aria-labelledby="pro-widget" className={CARD}>
             <CardHead id="pro-widget" icon="grid-3x3" title="위젯 퍼가기" />
             <ResultLine text={PRO_RESULT_LINES.widget} />
-            <Fineprint className="mt-1.5" label="자세히">
+            <Fineprint inline className="mt-1.5" label="자세히">
               <p className="m-0">단지 화면 맨 끝 &quot;데이터 출처&quot;의 퍼가기 카드에서 코드 복사 · 사무소 홈페이지에 실거래 표 삽입</p>
               <p className="m-0 mt-1">실거래 갱신 시 반영 · 출처 표기 포함</p>
             </Fineprint>
@@ -163,7 +163,7 @@ export default async function ProPage() {
           <section aria-labelledby="pro-watch" className={CARD}>
             <CardHead id="pro-watch" icon="bell" title="관심 단지 알림" />
             <ResultLine text={PRO_RESULT_LINES.watch} />
-            <Fineprint className="mt-1.5" label="자세히">
+            <Fineprint inline className="mt-1.5" label="자세히">
               <p className="m-0">담당 단지 관심 등록 → 새 실거래·가격 변동 수신함 알림</p>
               <p className="m-0 mt-1">로그인 필요 · 무료</p>
             </Fineprint>

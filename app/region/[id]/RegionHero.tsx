@@ -1,4 +1,5 @@
 import Link from "@/app/components/IntentLink";
+import { FooterNote } from "@/app/components/FooterNote";
 import { Delta } from "@/app/components/num/Delta";
 import { Explain } from "@/app/components/explain/Explain";
 import { formatByKey } from "@/lib/format/by-key";
@@ -211,13 +212,14 @@ export function RegionHero({
         <div className="mt-2.5 grid grid-cols-2 gap-2 md:grid-cols-4">{tiles}</div>
       )}
       {/* [1075] 제목 아래 설명 두 줄("…통계 아직 없음 · 아래 숫자는 …" + "출처 · …")을 출처 한 줄로 — 사실은 그대로 */}
-      <p className="m-0 mt-2.5 t-caption text-text-3 break-words">
-        출처 ·{" "}
+      {/* [1213] 출처 줄은 푸터 "이 화면의 기준 · 출처"로 */}
+      <FooterNote label="출처">
+        {" "}
         {[overview.hasReb ? "한국부동산원(R-ONE) 월간 통계" : "국토교통부 실거래 신고(한국부동산원 지역 통계 없음 · 공표되면 반영)", overview.hasReb ? "국토교통부 실거래 신고" : null]
           .filter(Boolean)
           .join(" · ")}{" "}
         · 매물 호가 아님
-      </p>
+      </FooterNote>
       {freshnessLine}
       {/* [1101] 월간 리포트 · 동네 홈 칩은 머리 위 지역 탭 줄(RegionTabs)로 갔다 — 지도는 지역 화면이 아니라 여기 한 줄로 남는다 */}
       <Link

@@ -21,6 +21,7 @@ import { useAreaUnit } from "./AreaText";
 import { areaBandLabelByUnit } from "@/lib/complex/area-band-label";
 import { areaBandOf } from "@/lib/market/bands";
 import type { DealTuple } from "@/lib/complex/hub-price";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* [1009 · C] 실거래 목록(한 건 단위) — 면적대 칩·정렬을 월별 표와 같이 따른다. 처음엔 10건, "더 보기"로 받은 전부(최대 60). */
 const DEALS_FIRST = 10;
@@ -94,7 +95,8 @@ export function PriceTab({
   return (
     <>
       <div className="px-1 text-xs font-bold text-text-3">
-        실거래 <span className="font-medium text-text-3">· 국토교통부 기준 · 해제 신고 제외</span>
+        실거래
+        <FooterNote label="실거래">국토교통부 기준 · 해제 신고 제외</FooterNote>
       </div>
       {/* 실거래 가격 추이 차트 (실데이터 2개월 이상일 때만) */}
       {priceChart}

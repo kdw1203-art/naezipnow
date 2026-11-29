@@ -19,6 +19,7 @@ import { primeWatching, readWatching } from "./watchlist-status";
 import { clearPendingWatch, hasPendingWatch, savePendingWatch, takePendingWatch } from "@/lib/client/pending-watch";
 import { getSessionLite } from "@/lib/client/session-lite";
 import type { DeferredRemover, Removal } from "@/app/my/watchlist/deferred-remove";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* [968 · 4] 기본 탭(요약)이 아닌 탭의 본문은 서버 HTML 에 없고 탭을 열 때만 필요하다.
    정적 import 는 첫 로드 JS 에 그대로 실리므로 next/dynamic 으로 뗀다. ssr:false 인
@@ -557,7 +558,7 @@ export function ComplexHubTabs({
                     </div>
                   ))}
                 </dl>
-                <p className="t-caption text-text-3">국토교통부 실거래 · 공공데이터 기준 · 투자 권유 아님 · 현장 확인 후 판단</p>
+                <FooterNote label="요약">국토교통부 실거래 · 공공데이터 기준 · 투자 권유 아님 · 현장 확인 후 판단</FooterNote>
               </>
             ) : (
               <>
@@ -586,7 +587,7 @@ export function ComplexHubTabs({
                 </button>
               </div>
               <DealList deals={deals.slice(0, 8)} />
-              <p className="px-0.5 t-caption text-text-3">국토교통부 실거래가 · 해제 신고 제외 · 한 건 금액 그대로</p>
+              <FooterNote label="최근 거래">국토교통부 실거래가 · 해제 신고 제외 · 한 건 금액 그대로</FooterNote>
             </div>
           ) : trades.length > 0 ? (
             <div className="card flex flex-col rounded-lg px-3.5 py-2">
