@@ -238,7 +238,9 @@ test("배선 — 단지 화면 · 임장노트 · AI 분석(프롬프트 + 결�
   /* [1089] 결과 요약 · 다요인 분석은 한 자리(ComplexInsightPanels)에서 사람이 볼 때 받는다 — 순서는 그대로(요약 → 다요인) */
   assert.match(page, /<ComplexInsightPanels[\s\S]{0,200}series=\{trend \? \{ yms: trend\.yms, counts: trend\.all\.counts, mainValues: trend\.types\[0\]\?\.values \} : null\}/);
   const view = code("app/complex/[id]/ComplexInsightView.tsx");
-  assert.ok(view.indexOf("<SignalBoard") > view.indexOf('aria-label="이 단지 결과 요약"'), "결과 요약 바로 아래");
+  /* [1213 간결 · 34] 결과 요약 칸은 걷었다 — 다요인 분석만 남고, 판정 한 칸(AI 한 줄 판정)이 그 위에 선다 */
+  assert.ok(view.includes("<SignalBoard"), "다요인 분석은 그대로");
+  assert.ok(page.indexOf("<ComplexAiVerdictsLazy") < page.indexOf("<ComplexInsightPanels"), "판정 한 칸 → 다요인 분석");
   /* 예산은 API 쪽(라이브 컨텍스트 2.5초 · 전체 3.5초) */
   assert.match(code("lib/complex/insight.ts"), /const TOTAL_BUDGET_MS = 3_500;/);
   const note = code("app/notes/[id]/(index)/page.tsx");

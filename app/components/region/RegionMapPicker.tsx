@@ -25,7 +25,10 @@ export function RegionMapPicker({
   defaultSido,
   heightClass = "h-[600px] max-md:h-[420px]",
   searchPlaceholder = "시 · 구 이름",
+  hideSearch = false,
 }: {
+  /** [1213 · 중복은 하나로] 바깥에 검색칸이 따로 있으면(RegionSwitcher) 이 칸의 이름 검색은 그리지 않는다 */
+  hideSearch?: boolean;
   markers: RegionMapMarker[];
   /** 지도의 접근성 이름("동네 고르기 지도") */
   label: string;
@@ -89,6 +92,7 @@ export function RegionMapPicker({
           })}
         </div>
         {/* 검색 — 이름을 치면 8곳까지 */}
+        {!hideSearch && (
         <div className="relative md:w-[260px]">
           <input
             value={q}
@@ -126,6 +130,7 @@ export function RegionMapPicker({
             </div>
           )}
         </div>
+        )}
       </div>
 
       <div className={`relative overflow-hidden rounded-2xl ${fallback ? "" : `border border-line ${heightClass}`}`} aria-label={label} role="region">

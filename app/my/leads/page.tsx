@@ -58,12 +58,9 @@ export default async function MyLeadsPage() {
               <Icon name="✉️" size={26} />
             </div>
             <div className="t-section text-ink">
-              받은 문의는 공인중개사 인증 후 이용할 수 있어요
+              받은 문의 · 공인중개사 인증 필요
             </div>
-            <p className="max-w-[420px] t-body text-text-3">
-              개업공인중개사 자격을 인증하면 내 매물에 남겨진 문의(리드)를 이 화면에서
-              받아 관리할 수 있어요.
-            </p>
+            <p className="max-w-[420px] t-body text-text-3">인증 뒤 내 매물 문의(리드) 관리</p>
             <Link href="/town/experts" className="btn-primary btn-md mt-1 no-underline">
               전문가 인증 신청
             </Link>
@@ -96,7 +93,7 @@ export default async function MyLeadsPage() {
           icon="mail"
           className="rise-in"
           title="받은 문의 없음"
-          desc="노출 중인 매물에 관심 있는 이용자가 문의를 남기면 여기로 도착해요. 매물 정보와 사진을 충실히 채우면 문의가 늘어나요."
+          desc="매물 정보 · 사진을 채우면 문의 증가"
           action={{ label: "내 매물 보기", href: "/my/listings" }}
         />
       ) : (

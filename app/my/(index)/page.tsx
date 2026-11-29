@@ -21,6 +21,7 @@ import { postHref } from "@/lib/town/post-href";
 import { listMyPurchases } from "@/lib/report-purchases/store-db";
 import { getReport } from "@/lib/reports/store-db";
 import { listAlertSubscriptions } from "@/lib/alerts/subscriptions";
+import { listSavedSearches } from "@/lib/saved-search/store";
 import { countWatchlist } from "@/lib/watchlist/store-db";
 import { countRunsTotal } from "@/lib/ai/presets-store";
 import { listRecentComplexes } from "@/lib/recent-complexes/store";
@@ -268,6 +269,7 @@ export default async function MyPage() {
     planExpiresAt,
     milestone,
     myGroup,
+    savedSearchesLoaded,
   ] = await Promise.all([
     loadMeProfile(email, {
       name: session.user.name,
@@ -289,6 +291,8 @@ export default async function MyPage() {
     loadPlanExpiresAt(email),
     loadMilestone(email, session.user.name ?? ""),
     loadMyGroupLine(email).catch(() => null),
+    /* [1213 간결 · 9] 첫 화면 "저장 조건" 칸의 개수 — 설정 → 알림 → 저장 조건(4탭) 대신 허브에서 바로 */
+    toLoaded(listSavedSearches(email), warn("저장 검색")),
   ]);
 
   /* 구독 카드에 결제 사실을 붙인다 — 자동결제면 다음 결제일·금액, 아니면 최근 결제 1건. */
@@ -386,6 +390,7 @@ export default async function MyPage() {
       savedNotesLoaded.ok ? loaded(savedNotesLoaded.value.map((n) => toHubNote(n, false))) : { ok: false },
       3,
     ),
+    savedSearchCount: savedSearchesLoaded.ok ? loaded(savedSearchesLoaded.value.length) : { ok: false },
     alerts: sectionState(
       alertsLoaded.ok
         ? loaded(alertsLoaded.value.map((a) => ({ id: a.id, type: a.type, value: a.value })))

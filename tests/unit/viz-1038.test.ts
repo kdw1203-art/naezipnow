@@ -40,9 +40,10 @@ test("[1038 · 21] 단지 허브 결과 요약 — 투자 점수 링 + 5축 레�
   assert.match(calc, /const radar = diagnosisRadar\(ctx\)/);
   assert.match(calc, /verdict\.metric && verdict\.metric\.label === "투자 점수"/);
   assert.match(calc, /score: showViz \? score : null/);
+  /* [1213 간결 · 34] 단지 화면에서는 결과 요약 칸을 걷었다(판정은 "AI 한 줄 판정" 한 칸) — 점수 링 · 레이더는 종합 진단 화면이 그린다.
+     계산(위)은 API 가 그대로 준다 */
   const src = read("app/complex/[id]/ComplexInsightView.tsx");
-  assert.match(src, /<ScoreRing score=\{summary\.score\} size=\{96\} label="투자 점수" \/>/);
-  assert.match(src, /hideMetric=\{summary\.score != null\}/);
+  assert.doesNotMatch(src, /<ScoreRing |<ScoreRadar /);
   const card = read("app/analysis/ai/[tool]/VerdictCard.tsx");
   assert.match(card, /\{m && !hideMetric && \(/);
   assert.match(card, /공공데이터 자동 계산/);

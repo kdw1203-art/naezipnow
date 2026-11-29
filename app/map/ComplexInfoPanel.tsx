@@ -7,8 +7,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 /* [1009 · C] TrendChart+Bars → 손가락으로 훑는 추세선(ScrubLineLazy — 따로 받는 청크) */
 import { ScrubLineLazy } from "@/app/components/viz/ScrubLineLazy";
 import { Delta } from "@/app/components/num/Delta";
-import { Explain } from "@/app/components/explain/Explain";
 import { Icon } from "@/app/components/Icon";
+import { FooterNote } from "@/app/components/FooterNote";
 import { formatEokMan } from "@/lib/format/eok-man";
 import Link from "@/app/components/IntentLink";
 import { useToast } from "@/app/components/toast/use-toast";
@@ -277,23 +277,13 @@ function PriceTrend({ tx, name }: { tx: TxRow[]; name: string }) {
     <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface px-4 py-3">
       <div className="flex items-center gap-0.5">
         <span className="t-section text-ink">실거래가 추이</span>
-        <Explain
-          term="silgeoraega"
-          title="실거래가 추이"
-          how={[
-            "그 달 신고된 매매 거래의 평균이에요. 평형을 나누지 않은 평균이라 그 달 팔린 평형 구성에 따라 출렁일 수 있어요. 평형별 추이는 단지 홈에 있어요.",
-            "거래가 1~2건인 달은 속 빈 점이에요. 거래가 없는 달은 비워 두고 점선으로 건너뛰어요.",
-            "해제 신고된 거래는 제외해요.",
-          ]}
-          source="국토교통부 실거래가"
-        />
         <span className="ml-auto t-caption text-text-3 tabular-nums">
           {yms.length}개월 · 거래 {dealSum.toLocaleString("ko-KR")}건
         </span>
       </div>
       {lastFew && (
         <p className="rounded-lg bg-bg px-2.5 py-1.5 t-caption text-text-2">
-          최근 달({lastFew.ym.slice(2, 4)}.{lastFew.ym.slice(4, 6)})은 거래 {lastFew.n}건이라 그 값에 크게 흔들려요.
+          최근 달({lastFew.ym.slice(2, 4)}.{lastFew.ym.slice(4, 6)}) 거래 {lastFew.n}건 · 값 흔들림 큼
         </p>
       )}
       <ScrubLineLazy
@@ -327,9 +317,12 @@ function PriceTrend({ tx, name }: { tx: TxRow[]; name: string }) {
 function WatchlistToggle({
   complexId,
   complexName,
+  compact = false,
 }: {
   complexId: string;
   complexName: string;
+  /** [1213 간결] 첫 줄 알약 꼴 — 짧은 낱말("관심 단지" · "관심 단지 담김") */
+  compact?: boolean;
 }) {
   const { showToast } = useToast();
   const { promptSignup } = useSoftSignup();
@@ -452,7 +445,10 @@ function WatchlistToggle({
       disabled={busy}
       aria-pressed={watching === true}
       aria-busy={busy}
-      className={`press flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border p-[11px] t-sub font-bold transition-colors disabled:opacity-60 ${
+      aria-label={compact && !busy ? (watching ? "관심 단지 담김 · 알림 받는 중" : "관심 단지 담고 실거래 알림 받기") : undefined}
+      className={`press flex items-center justify-center gap-1.5 border t-sub font-bold transition-colors disabled:opacity-60 ${
+        compact ? "min-h-10 rounded-full px-3" : "min-h-11 w-full rounded-xl p-[11px]"
+      } ${
         watching
           ? "border-primary bg-primary-soft text-primary"
           : "border-line bg-surface text-text-2"
@@ -462,7 +458,7 @@ function WatchlistToggle({
       <span key={pop} className={`inline-flex ${pop > 0 ? "njn-pop-once" : ""}`} aria-hidden="true">
         <Icon name="heart" size={14} className={watching ? "fill-current" : ""} />
       </span>
-      {busy ? "저장 중…" : watching ? "관심 단지 담김 · 알림 받는 중" : "관심 단지 담고 실거래 알림 받기"}
+      {busy ? "저장 중…" : compact ? (watching ? "관심 단지 담김" : "관심 단지") : watching ? "관심 단지 담김 · 알림 받는 중" : "관심 단지 담고 실거래 알림 받기"}
     </button>
   );
 }
@@ -636,6 +632,11 @@ export function ComplexInfoPanel({
     () => monthDeltasLatestFirst([...tx].reverse().slice(0, 15).map((t) => ({ ym: t.yyyymm, avg: t.avg_manwon }))),
     [tx],
   );
+  /* [1213 간결] 첫 화면 = 이름 · 최근 시세 · 등락 · 단추 둘. 나머지(핵심 4칸 · 추이 · 표 · 스펙 · 노트 …)는 "자세히" 한 번 아래 */
+  const [moreOpen, setMoreOpen] = useState(false);
+  useEffect(() => setMoreOpen(false), [complexId]);
+  const latestBasis = latest ? recentDeltas.get(latest.yyyymm) : undefined;
+  const latestView = latest ? monthDeltaView(latest.yyyymm, latestBasis) : null;
   const cityDistrict = [complex?.city, complex?.district].filter(Boolean).join(" ");
   const address =
     complex?.road_address ??
@@ -842,23 +843,98 @@ export function ComplexInfoPanel({
             </button>
           </div>
 
-          {/* [1006] 요약 한 줄 — 서버가 있는 숫자만 이어 만든 문장(facts.summaryLine).
-              없는 항목은 문장에서 빠지므로 빈 괄호가 생기지 않는다. */}
-          {summaryLine ? (
-            <p className="mt-2 break-words t-sub font-semibold leading-snug text-ink">
-              {summaryLine}
-            </p>
-          ) : data && facts && !loading ? (
-            <p className="mt-2 t-sub text-text-3">
-              요약할 숫자 아직 없음(최근 12개월 실거래·세대수·준공 중 하나라도 있으면 표시)
-            </p>
-          ) : null}
+          {/* [1213 간결] 최근 시세 · 등락 한 줄 — 거래 있던 마지막 달 평균(면적 혼합)과 앞 거래 달 대비.
+              요약 문장(summaryLine)은 아래 "자세히" 첫 줄로 옮겼다(4칸과 같은 숫자). */}
+          <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5" data-testid="map-panel-price">
+            {latest ? (
+              <>
+                <span className="t-title font-bold text-ink tabular-nums">{manwonLabel(latest.avg_manwon) ?? "—"}</span>
+                {latestBasis && latestView?.basis ? (
+                  <span className="inline-flex items-baseline gap-1">
+                    <Delta
+                      pct={latestBasis.pct}
+                      className="t-sub font-bold"
+                      srContext={latestView.adjacent ? "전월보다" : `${latestView.basis.replace(/ 대비$/, "")}보다`}
+                    />
+                    <span className="t-caption text-text-3">{latestView.basis}</span>
+                  </span>
+                ) : null}
+                <span className="t-caption text-text-3 tabular-nums">{ymLabel(latest.yyyymm)} 평균 · 실거래</span>
+              </>
+            ) : loading ? (
+              <span className="t-sub text-text-3">시세 불러오는 중</span>
+            ) : (
+              <span className="t-sub font-bold text-text-2">최근 실거래 없음</span>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-3.5 sm:px-5">
-          {/* [1006] 핵심 숫자 4칸 — 머리글이 아니라 스크롤 본문 맨 위에 둔다. 390px 에서 머리글이
-              300px 을 넘으면 본문이 한 화면의 절반도 못 쓴다(하네스 실측). 값이 없으면 "—" 대신 이유.
-              대표행이 없거나(not_found) 못 읽었으면 칸 자체를 그리지 않는다 — "—" 네 개는 정보가 아니다. */}
+          {/* [1213 간결] 첫 줄 — 관심 단지 · 같은 동 비교(누르면 이 시트를 닫고 비교 팝업 하나만). 마커 → 패널 → 비교 = 2번 */}
+          <div className="flex flex-wrap items-center gap-1.5" data-testid="map-panel-first-row">
+            <WatchlistToggle complexId={complexId} complexName={name} compact />
+            {pairs.length > 0 && onComparePair && (
+              <>
+                <span className="t-caption font-bold text-text-3">같은 동 비교</span>
+                {pairs.map((p) => (
+                  <button
+                    key={p.slug}
+                    type="button"
+                    onClick={() => onComparePair(p.slug)}
+                    aria-label={`같은 동 비교 · ${p.dong} · vs ${p.other}`}
+                    className="press inline-flex min-h-10 items-center rounded-full border border-line bg-surface px-3 t-sub font-bold text-ink"
+                  >
+                    vs {p.other}
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+
+          {failed && (
+            <div className="rounded-lg border border-line bg-surface px-3.5 py-2.5 t-sub text-text-2">
+단지 상세 불러오기 실패 · 잠시 후 다시
+            </div>
+          )}
+
+          {data?.mode === "not_found" && !failed && (
+            <div className="rounded-xl bg-bg px-3.5 py-2.5 t-sub text-text-2">
+              단지 기본정보가 아직 없음 · 아래는 실거래·이야기
+            </div>
+          )}
+
+          {focusNoteHref && (
+            /* [1213 간결] 카드(제목 · 설명 · 단추 둘) → 한 줄 */
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/25 bg-primary-soft/60 px-3.5 py-2">
+              <span className="t-sub font-bold text-ink">임장노트에서 이어보기</span>
+              <Link href={focusNoteHref} className="inline-flex min-h-10 items-center t-sub font-bold text-primary underline">
+                노트 보기
+              </Link>
+              <Link href={analysisHref} className="inline-flex min-h-10 items-center t-sub font-bold text-primary underline">
+                AI 정리 보기
+              </Link>
+            </div>
+          )}
+
+          <button
+            type="button"
+            aria-expanded={moreOpen}
+            aria-controls="map-panel-more"
+            onClick={() => setMoreOpen((v) => !v)}
+            className="press inline-flex min-h-10 items-center justify-center rounded-xl border border-line bg-surface px-3 t-sub font-bold text-text-2"
+          >
+            {moreOpen ? "자세히 접기" : "시세 · 단지 정보 자세히"}
+          </button>
+
+          {moreOpen && (
+          <div id="map-panel-more" className="flex flex-col gap-3">
+          {/* [1006] 요약 한 줄 — 서버가 있는 숫자만 이어 만든 문장(facts.summaryLine). 없는 항목은 문장에서 빠진다. */}
+          {summaryLine ? (
+            <p className="break-words t-sub font-semibold leading-snug text-ink">{summaryLine}</p>
+          ) : data && facts && !loading ? (
+            <p className="t-sub text-text-3">요약할 숫자 없음</p>
+          ) : null}
+          {/* [1006] 핵심 숫자 4칸 — 값이 없으면 "—" 대신 이유. 대표행이 없거나(not_found) 못 읽었으면 칸 자체를 그리지 않는다. */}
           {(loading || facts) && (
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
               <KpiCell
@@ -866,16 +942,6 @@ export function ComplexInfoPanel({
                 value={tradeKpi.value}
                 sub={tradeKpi.sub}
                 muted={tradeKpi.muted}
-                explain={
-                  <Explain
-                    title="매매 중앙값 · 12개월"
-                    how={[
-                      "최근 12개월 매매 실거래 중 거래가 가장 많은 면적대의 가운데 값(중앙값)이에요. 한두 건의 특이 거래에 평균보다 덜 끌려가요.",
-                      "그 면적대가 3건이 안 되면 면적을 섞은 전체 중앙값을, 전체도 3건이 안 되면 건수만 적어요.",
-                    ]}
-                    source="국토교통부 실거래가"
-                  />
-                }
               />
               <KpiCell label="전세 중앙 · 12개월" value={rentKpi.value} sub={rentKpi.sub} muted={rentKpi.muted} />
               <KpiCell
@@ -911,41 +977,6 @@ export function ComplexInfoPanel({
                   {c}
                 </span>
               ))}
-            </div>
-          )}
-
-          {failed && (
-            <div className="rounded-lg border border-line bg-surface px-3.5 py-2.5 t-sub text-text-2">
-단지 상세 불러오기 실패 · 잠시 후 다시
-            </div>
-          )}
-
-          {data?.mode === "not_found" && !failed && (
-            <div className="rounded-xl bg-bg px-3.5 py-2.5 t-sub text-text-2">
-              단지 기본정보가 아직 없음 · 아래는 실거래·이야기
-            </div>
-          )}
-
-          {focusNoteHref && (
-            <div className="rounded-2xl border border-primary/25 bg-primary-soft/60 px-3.5 py-3">
-              <div className="t-sub font-bold text-ink">임장노트에서 이어보기</div>
-              <p className="mt-0.5 t-sub text-text-2">
-                이 단지를 노트·AI와 함께 지도에서 비교하고 있어요.
-              </p>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <Link
-                  href={focusNoteHref}
-                  className="rounded-xl bg-surface px-2.5 py-2 text-center t-sub font-bold text-primary shadow-sm"
-                >
-                  노트 보기
-                </Link>
-                <Link
-                  href={analysisHref}
-                  className="rounded-xl bg-primary px-2.5 py-2 text-center t-sub font-bold text-white"
-                >
-                  AI 정리 보기
-                </Link>
-              </div>
             </div>
           )}
 
@@ -1111,19 +1142,11 @@ export function ComplexInfoPanel({
                     <div className="min-w-0">
                       <div className="flex items-center gap-0.5 t-sub font-bold text-ink">
                         단지 전세가율
-                        <Explain
-                          term="jeonse-garyul"
-                          how={[
-                            "최근 6개월 전세 보증금 중앙값 ÷ 같은 기간 매매 거래가 중앙값 × 100.",
-                            "전세·매매가 각각 3건 이상일 때만 계산해요. 면적 가중은 하지 않아요.",
-                          ]}
-                          source="국토교통부 매매·전월세 실거래 신고"
-                        />
                       </div>
                       <div className="mt-0.5 t-caption text-text-3">
                         {ratio
                           ? `최근 ${ratio.windowMonths}개월 전세 ${ratio.jeonseCount}건 중앙 ${wonLabel(ratio.jeonseMedianKrw)} ÷ 매매 ${ratio.tradeCount}건 중앙 ${wonLabel(ratio.tradeMedianKrw)} · 면적 가중 없음`
-                          : (facts.jeonseRatioReason ?? "계산하지 않았어요")}
+                          : (facts.jeonseRatioReason ?? "계산 안 함")}
                       </div>
                     </div>
                     <div
@@ -1134,7 +1157,7 @@ export function ComplexInfoPanel({
                       {ratio ? `${ratio.pct}%` : "미산출"}
                     </div>
                   </div>
-                  <p className="mt-1.5 t-caption text-text-3">최근 1~2개월 신고 지연(과소 집계 가능) · 갱신·신규 계약 혼합</p>
+                  <FooterNote label="전월세" as="p" className="mt-1.5 t-caption text-text-3">최근 1~2개월 신고 지연 · 갱신·신규 혼합</FooterNote>
                 </>
               ) : null}
             </div>
@@ -1180,14 +1203,6 @@ export function ComplexInfoPanel({
                     : notes && notes.count > 0
                       ? `공개 ${notes.count.toLocaleString("ko-KR")}건`
                       : "아직 없음"
-                }
-                right={
-                  <Link
-                    href={noteHref}
-                    className="inline-flex min-h-[40px] shrink-0 items-center rounded-xl bg-primary px-3 t-sub font-bold text-white"
-                  >
-                    이 단지 임장노트 쓰기
-                  </Link>
                 }
               />
               {notesFailed ? (
@@ -1243,21 +1258,9 @@ export function ComplexInfoPanel({
                 right={
                   <span className="inline-flex items-center gap-0.5">
                     <Delta pct={region.deltaPct} className="t-title" srContext={`${region.district} 평균보다`} flatLabel="비슷" />
-                    <Explain
-                      term="pyeongdanga"
-                      title="이 동네 대비(㎡당)"
-                      how={[
-                        "면적이 다른 집끼리 견주려고 평당가 대신 ㎡당 가격을 써요(㎡당 × 3.3058 = 평당).",
-                        "이 단지: 최근 매매 60건(전용면적이 있는 거래)마다 거래금액 ÷ 전용면적을 구해 평균했어요.",
-                        `${region.district} 평균: 한국부동산원 ${region.period ? ymLabel(region.period) : "최근"} 아파트 ㎡당 평균 매매가격이에요.`,
-                        `차이 = (이 단지 − ${region.district} 평균) ÷ ${region.district} 평균 × 100. 층·향·연식은 반영하지 않아요.`,
-                      ]}
-                      source="국토교통부 실거래가 · 한국부동산원"
-                    />
                   </span>
                 }
               />
-              <p className="-mt-1 mb-2 t-caption text-text-3">{region.district} 평균 대비</p>
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-xl bg-bg px-3 py-2">
                   <div className="t-caption text-text-3">이 단지</div>
@@ -1379,57 +1382,39 @@ export function ComplexInfoPanel({
             </div>
           )}
 
-          <WatchlistToggle complexId={complexId} complexName={name} />
-
-          {/* [1212] 같은 동 비교 — 누르면 지도 위 비교 팝업(예전 단지 비교 화면 대신) */}
-          {pairs.length > 0 && onComparePair && (
-            <div className="flex flex-col gap-1.5">
-              <span className="t-caption font-bold text-text-3">같은 동 비교 · {pairs[0].dong}</span>
-              <div className="flex flex-wrap gap-1.5">
-                {pairs.map((p) => (
-                  <button
-                    key={p.slug}
-                    type="button"
-                    onClick={() => onComparePair(p.slug)}
-                    className="press inline-flex min-h-10 items-center rounded-full border border-line bg-surface px-3 t-sub font-bold text-ink"
-                  >
-                    vs {p.other}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-2">
-            <Link href={noteHref} className="btn-secondary rounded-xl p-[11px] text-center t-sub">
-              임장노트 쓰기
-            </Link>
-            <Link
-              href={analysisHref}
-              className="btn-secondary rounded-xl p-[11px] text-center t-sub"
-            >
+          {/* [1213 간결] 보조 이동 한 줄 — AI 분석 · 3D · 지역 시장(쓰기 단추는 아래 고정 바 하나로 합쳤다) */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Link href={analysisHref} className="inline-flex min-h-10 items-center t-sub font-bold text-primary underline">
               AI 분석
             </Link>
+            {/* [1121 · 기능 통폐합] 3D 지도(동 단위 · 서울)는 지도의 다른 보기. 동을 못 찾으면 링크 없음 */}
+            {map3dHref && (
+              <Link href={map3dHref} className="inline-flex min-h-10 items-center t-sub font-bold text-primary underline">
+                3D로 보기
+              </Link>
+            )}
+            {/* [3차] 지도 → 지역 허브 — cityDistrict 가 카탈로그와 맞을 때만(없는 링크를 만들지 않는다) */}
+            {(() => {
+              const rid = cityDistrict ? regionIdForName(cityDistrict) : null;
+              if (!rid) return null;
+              return (
+                <Link href={`/region/${rid}`} className="inline-flex min-h-10 items-center t-sub font-bold text-primary underline">
+                  {cityDistrict} 시장 전체
+                </Link>
+              );
+            })()}
           </div>
 
-          {/* [3차] 지도 → 지역 허브 연결 — 단지에서 그 동네 시장 전체(지수·거래량·
-              입주·시장 흐름 읽기)로 이어지는 유일한 다리. cityDistrict 가 카탈로그와
-              매칭될 때만 그린다(없는 링크를 만들지 않는다). */}
-          {(() => {
-            const rid = cityDistrict ? regionIdForName(cityDistrict) : null;
-            if (!rid) return null;
-            return (
-              <Link
-                href={`/region/${rid}`}
-                className="btn-secondary block rounded-xl p-[11px] text-center t-sub"
-              >
-                {cityDistrict} 시장 전체 보기 · 지수·거래량·입주
-              </Link>
-            );
-          })()}
-
+          {/* [1213 간결] 시트 위 ⓘ 설명 시트(팝업 위 팝업) 넷을 걷고 계산 기준은 한 줄로 */}
+          <FooterNote label="계산 기준" as="p" className="text-center t-caption text-text-3">
+            매매 중앙 = 많이 팔린 면적대 중앙값 · ㎡당 = 국토부 · 부동산원
+          </FooterNote>
           {fetchedLabel && (
-            <p className="text-center t-caption text-text-3">{fetchedLabel} · 실거래·공공데이터</p>
+            <FooterNote label="단지 정보" as="p" className="text-center t-caption text-text-3">
+              {fetchedLabel} · 실거래·공공데이터
+            </FooterNote>
+          )}
+          </div>
           )}
         </div>
 
@@ -1446,12 +1431,10 @@ export function ComplexInfoPanel({
             >
               단지 홈 보기 ›
             </Link>
-            {/* [1121 · 기능 통폐합] 지도 [2D | 3D] — 3D 지도(동 단위 · 서울)는 메뉴 따로가 아니라 지도의 다른 보기. 동을 못 찾으면 단추 없음 */}
-            {map3dHref && (
-              <Link href={map3dHref} className="btn-outline flex shrink-0 items-center rounded-xl px-4 t-body font-bold no-underline">
-                3D로 보기
-              </Link>
-            )}
+            {/* [1213 간결] 단추 둘 — 단지 홈 · 노트 쓰기(본문의 쓰기 단추 둘을 여기 하나로) */}
+            <Link href={noteHref} className="btn-outline flex shrink-0 items-center rounded-xl px-4 t-body font-bold no-underline">
+              임장노트 쓰기
+            </Link>
           </div>
         </div>
       </aside>

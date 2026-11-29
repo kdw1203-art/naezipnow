@@ -35,32 +35,7 @@ function pushParamUrl(patch: Partial<Record<"region" | "cat", string | null>>) {
   window.history.pushState(null, "", url);
 }
 
-/* [#67] 관련 보도 접힘 목록 — 행 아래 <details>. */
-function RelatedFold({ related }: { related: NewsRow["related"] }) {
-  if (related.length === 0) return null;
-  return (
-    <details className="mt-1">
-      <summary className="inline-flex min-h-[24px] cursor-pointer list-none items-center t-sub font-bold text-primary">
-        관련 보도 {related.length}건 ▾
-      </summary>
-      <ul className="mt-1 flex flex-col gap-1 border-l-2 border-line pl-3">
-        {related.map((r) => (
-          <li key={r.id}>
-            <Link
-              href={`/town/news/${r.id}`}
-              className="inline-flex min-h-[24px] flex-col justify-center gap-px no-underline"
-            >
-              <span className="line-clamp-2 t-sub font-bold text-ink">{r.title}</span>
-              <span className="t-caption text-text-3">
-                {r.source} · {r.timeLabel}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
-}
+/* [#67] 관련 보도 접힘 목록 → [1213 간결] 행 끝 "관련 N" 칩 하나(기사 화면의 관련 보도 목록으로). 행 안 접기를 걷어 행이 한 줄로 선다 */
 
 /* 뉴스 행 — 규칙은 globals.css .news-row. 제목·요약은 상세(/town/news/[id]) 로,
    ↗ 는 원문(새 탭 · nofollow) 으로. 두 링크가 한 행에 있어도 중첩 앵커가 아니다. */
@@ -99,22 +74,32 @@ function NewsRowView({ row, lead = false }: { row: NewsRow; lead?: boolean }) {
           thumbFallback
         )}
       </Link>
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="news-row__meta">
-          {row.category && <span className="news-tag">{row.category}</span>}
-          {row.source && <span className="news-source">{row.source}</span>}
-          <time dateTime={row.publishedAt}>{row.timeLabel}</time>
-          {row.city && <span>· {row.city}</span>}
-        </div>
-        <Link href={`/town/news/${row.id}`} className="news-row__title no-underline">
+      {/* [1213 간결] 소유자 2026-11-29 "1줄 이상은 1줄로" — 메타 줄 · 제목 · 요약 세 줄을 한 줄로: 제목 · 시각 · 지역.
+          요약은 기사 화면에, 분류는 위 탭이, 매체는 PC 한 칩 + 제목 링크 title · 원문 단추 이름(호스트)이 든다 */}
+      <div className="flex min-w-0 items-center gap-2 self-center">
+        <Link
+          href={`/town/news/${row.id}`}
+          className="news-row__title min-w-0 flex-1 no-underline"
+          title={[row.category, row.source].filter(Boolean).join(" · ") || undefined}
+        >
           {/* [1075] 제목은 한 줄(넘치면 말줄임) — 두 줄 제목이 목록의 결을 끊었다. 전문은 기사 화면에.
               [1097] 폰도 한 줄 그대로 — 1012 폰 배율 규칙("최대한 한 줄로" · html[data-mscale] 이 line-clamp-2/3 을 1로)이 소유자 지시라 두 줄로 풀지 않는다 */}
           <span className={lead ? "line-clamp-3" : "line-clamp-1"}>{row.title}</span>
         </Link>
-        {row.summary && (
-          <p className={`news-row__summary ${lead ? "line-clamp-2" : "line-clamp-1"}`}>{row.summary}</p>
-        )}
-        {row.related.length > 0 && <RelatedFold related={row.related} />}
+        <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap t-caption tabular-nums text-text-3">
+          {row.source && <span className="font-bold text-text-2 max-md:hidden">{row.source}</span>}
+          <time dateTime={row.publishedAt}>{row.timeLabel}</time>
+          {row.city && <span>· {row.city}</span>}
+          {row.related.length > 0 && (
+            <Link
+              href={`/town/news/${row.id}#related`}
+              className="news-tag no-underline"
+              aria-label={`관련 보도 ${row.related.length}건`}
+            >
+              관련 {row.related.length}
+            </Link>
+          )}
+        </span>
       </div>
       {row.sourceUrl ? (
         <a
@@ -405,15 +390,15 @@ export function NewsListClient({
             </button>
           ) : (
             <p role="status" className="t-sub text-text-3">
-              {total.toLocaleString("ko-KR")}건을 다 봤어요 · 더 오래된 기사는{" "}
+              {/* [1213 간결] "…다 봤어요 · 더 오래된 기사는 …와 …에서" → 명사 한 줄 */}
+              {total.toLocaleString("ko-KR")}건 끝 · 이전 기사{" "}
               <Link href="/digest" className="inline-flex min-h-[24px] items-center font-bold text-primary">
                 주간 다이제스트
               </Link>
-              와{" "}
+              {" · "}
               <Link href="/search" className="inline-flex min-h-[24px] items-center font-bold text-primary">
                 검색
               </Link>
-              에서
             </p>
           )}
         </div>

@@ -14,8 +14,8 @@ export const NEWS_HEAD = {
   icon: "newspaper",
   tone: "bg-warning-soft text-warning",
   title: "뉴스룸",
-  sub: "매일 아침 모은 부동산 기사 요약과 주간 다이제스트",
 } as const;
+/* [1213 간결] 머리는 제목만 — 설명 한 줄("매일 아침 모은 부동산 기사 요약과 주간 다이제스트")은 걷었다. 다이제스트는 오른쪽 단추가 말한다 */
 
 /* [1066 · h1 하나] as="h2" 는 로딩 스켈레톤용 — 같은 문서에 스켈레톤 머리와 실제 머리가
    함께 담겨 나가므로 둘 다 h1 이면 /town/news 의 h1 이 두 개가 된다(2026-10-13 운영 실측). */
@@ -25,7 +25,6 @@ export function NewsHead({ as = "h1" }: { as?: "h1" | "h2" } = {}) {
       icon={NEWS_HEAD.icon}
       tone={NEWS_HEAD.tone}
       title={NEWS_HEAD.title}
-      sub={NEWS_HEAD.sub}
       as={as}
       className="mb-4"
       actions={

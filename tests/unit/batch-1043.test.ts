@@ -100,7 +100,9 @@ test("동네이야기 피드는 이웃 글만 — 노트를 읽지 않는다 · 
   const page = code("app/town/page.tsx");
   assert.ok(!page.includes("임장노트 쓰기"));
   assert.ok(!page.includes("Lab 노트"));
-  assert.match(page, /sub="이웃 글 · 동네 단위"/);
+  /* [1213 간결] 머리는 제목만 — 설명 한 줄(sub)을 걷었다. 노트를 말하지 않는다는 잠금은 그대로 */
+  assert.doesNotMatch(page, /sub="[^"]*노트/);
+  assert.match(page, /title="동네이야기"/);
   const client = code("app/town/feed-client.tsx");
   assert.ok(!client.includes('aria-label="글 유형"'), "전체·임장노트·이야기 칸 없음");
   assert.ok(client.includes("이웃 글 없음"));

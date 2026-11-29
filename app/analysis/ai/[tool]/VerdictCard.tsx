@@ -249,40 +249,39 @@ export function VerdictCard({
         </FooterNote>
       )}
 
-      {!compact && !bare && !fold && (verdict.evidence.length > 0 || extraChips) && (
-        <details className="rounded-lg bg-bg px-3.5 py-2.5">
-          <summary className="cursor-pointer t-sub font-bold text-text-2">데이터 출처 {verdict.evidence.length}곳</summary>
-          <ul className="mt-2 flex flex-col gap-1.5">
-            {verdict.evidence.map((e) => (
-              <li key={e.label} className="flex flex-wrap items-baseline gap-x-2 t-sub text-text-2">
-                <b className="font-bold text-text-1">{e.label}</b>
-                <span>{e.source}</span>
-                {ymLabel(e.asOf) && <span className="text-text-3">{ymLabel(e.asOf)}</span>}
-                {e.confidence !== "ok" && CONF_TEXT[e.confidence] && (
-                  <span className="t-caption font-bold text-warning">{CONF_TEXT[e.confidence]}</span>
-                )}
-                {e.href && (
-                  <Link href={e.href} className="inline-flex min-h-[24px] items-center font-bold text-primary no-underline">
-                    원본 ›
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-          {extraChips && <div className="mt-2 flex flex-wrap gap-1.5">{extraChips}</div>}
-        </details>
-      )}
-
-      {!compact && !bare && !fold && verdict.counters.length > 0 && (
+      {/* [1213 간결 · 7] "데이터 출처 N곳" · "결과가 달라지는 경우 N가지" 접힘 두 개 → 하나(근거 N곳 · 달라지는 경우 N) */}
+      {!compact && !bare && !fold && (verdict.evidence.length > 0 || extraChips || verdict.counters.length > 0) && (
         <details className="rounded-lg bg-bg px-3.5 py-2.5">
           <summary className="cursor-pointer t-sub font-bold text-text-2">
-            결과가 달라지는 경우 {verdict.counters.length}가지
+            근거 {verdict.evidence.length}곳{verdict.counters.length > 0 ? ` · 달라지는 경우 ${verdict.counters.length}` : ""}
           </summary>
-          <ul className="mt-1.5 flex flex-col gap-1">
-            {verdict.counters.map((c, i) => (
-              <li key={i} className="t-sub text-text-2">· {c}</li>
-            ))}
-          </ul>
+          {verdict.evidence.length > 0 && (
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {verdict.evidence.map((e) => (
+                <li key={e.label} className="flex flex-wrap items-baseline gap-x-2 t-sub text-text-2">
+                  <b className="font-bold text-text-1">{e.label}</b>
+                  <span>{e.source}</span>
+                  {ymLabel(e.asOf) && <span className="text-text-3">{ymLabel(e.asOf)}</span>}
+                  {e.confidence !== "ok" && CONF_TEXT[e.confidence] && (
+                    <span className="t-caption font-bold text-warning">{CONF_TEXT[e.confidence]}</span>
+                  )}
+                  {e.href && (
+                    <Link href={e.href} className="inline-flex min-h-[24px] items-center font-bold text-primary no-underline">
+                      원본 ›
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {extraChips && <div className="mt-2 flex flex-wrap gap-1.5">{extraChips}</div>}
+          {verdict.counters.length > 0 && (
+            <ul className="mt-2 flex flex-col gap-1 border-t border-line pt-2">
+              {verdict.counters.map((c, i) => (
+                <li key={i} className="t-sub text-text-2">· {c}</li>
+              ))}
+            </ul>
+          )}
         </details>
       )}
     </section>

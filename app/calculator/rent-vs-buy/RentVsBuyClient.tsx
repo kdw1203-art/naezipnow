@@ -231,15 +231,6 @@ function breakEvenLine(r: RentVsBuyResult): string | null {
   }
 }
 
-function Row({ k, v }: { k: string; v: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 py-2">
-      <dt className="shrink-0 t-body text-text-1">{k}</dt>
-      <dd className="m-0 text-right t-sub text-text-3">{v}</dd>
-    </div>
-  );
-}
-
 export function RentVsBuyClient({ rateDefault }: { rateDefault: RateDefault }) {
   const [mode, setMode] = useState<Mode>("search");
   const [draft, setDraft] = useState<Draft>({
@@ -345,23 +336,12 @@ export function RentVsBuyClient({ rateDefault }: { rateDefault: RateDefault }) {
   const result = useMemo(() => compareRentVsBuy(input), [input]);
 
   const rateIsDefault = rateDefault.pct !== null && rate === rateDefault.pct;
-  const rateShort = rate === null ? "금리 입력 전" : rateIsDefault ? `금리 ${rate}%(공시)` : `금리 ${rate}%`;
-  const loanShort = loanRatioInput === null ? "대출 없음" : `대출 ${loanRatioInput}%`;
   const rateFact =
     rate === null
       ? "입력 전"
       : rateIsDefault
         ? `${rate}% · ${rateDefault.source}${rateDefault.asOf ? ` ${rateDefault.asOf}` : ""} 공시 변동금리 중간값 평균`
         : `${rate}% · 직접 입력`;
-  const detailSummary = [
-    `보유 ${years}년`,
-    `상승률 ${pctText(growth)}`,
-    loanShort,
-    rateShort,
-    jeonseLoan !== null ? `전세대출 ${manwonText(jeonseLoan)}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
 
   /* 있는 열만 — 매매가·전세·월세 중 둘 이상 있을 때 결과를 그린다 */
   const shown: OptionKey[] = (
@@ -395,12 +375,32 @@ export function RentVsBuyClient({ rateDefault }: { rateDefault: RateDefault }) {
           const need = Array.from(new Set(shown.flatMap((k) => result[k].missing)));
           return need.length > 0 ? `${need.join(" · ")} 입력 뒤 비교` : `${years}년 총비용 비교 · 계산 전`;
         })();
-  const conclusionFacts = [
-    ...shown.map((k) => `${OPTION_LABELS[k]} ${totals[k] === null ? "—" : manwonText(totals[k] as number, "만")}`),
-    `상승률 ${pctText(growth)}`,
-    rateShort,
-    loanShort,
-  ].join(" · ");
+  /* [1213 간결 · 8] 결과 숫자 셋 — 월 부담(유리한 쪽 총비용 ÷ 개월) · 총비용 차이(유리한 쪽 vs 다음) · 손익분기 상승률 */
+  const months = years * 12;
+  const keyNumbers: Array<{ k: string; v: string; s: string | null }> = [
+    {
+      k: "월 부담",
+      v: winner && totals[winner] !== null ? manwonText(Math.round((totals[winner] as number) / months), "만") : "—",
+      s: winner ? `${OPTION_LABELS[winner]} · ${months}개월 평균` : null,
+    },
+    {
+      k: "총비용 차이",
+      v: diff !== null ? manwonText(diff, "만") : "—",
+      s: winner && runnerUp ? `${OPTION_LABELS[winner]} vs ${OPTION_LABELS[runnerUp]}` : null,
+    },
+    {
+      k: "손익분기",
+      v:
+        result.breakEven.kind === "in"
+          ? `연 ${result.breakEven.pct.toFixed(1)}%`
+          : result.breakEven.kind === "below"
+            ? `${BREAK_EVEN_RANGE[0]}% 미만`
+            : result.breakEven.kind === "above"
+              ? `${BREAK_EVEN_RANGE[1]}% 초과`
+              : "—",
+      s: result.breakEvenAgainst ? `매매 vs ${OPTION_LABELS[result.breakEvenAgainst]} · 상승률` : null,
+    },
+  ];
 
   /* 슬라이더 — 범위 밖 값(자세한 조건에서 손으로 넣은 12% 등)은 트랙 끝에 붙이고 글자는 실제 값 */
   const growthOnTrack = Math.min(GROWTH_MAX, Math.max(GROWTH_MIN, growth));
@@ -483,17 +483,9 @@ export function RentVsBuyClient({ rateDefault }: { rateDefault: RateDefault }) {
             </div>
             {fill.filled?.line && <p className="m-0 mt-1.5 t-caption text-text-3">{fill.filled.line}</p>}
 
-            {/* 나머지 조건은 접힌 채 — 요약 줄에 지금 값(기본값 포함)이 보인다 */}
-            <details className="group mt-3 border-t border-divider pt-1">
-              <summary className={DETAILS_SUMMARY}>
-                <span className="min-w-0">
-                  <span className="t-body font-bold text-ink">자세한 조건</span>
-                  <span className="ml-1.5 t-caption text-text-3">{detailSummary}</span>
-                </span>
-                <span className="shrink-0 text-text-3 transition-transform group-open:rotate-45" aria-hidden="true">
-                  +
-                </span>
-              </summary>
+            {/* [1213 간결 · 8] 나머지 조건 — 접힘(자세한 조건)을 벗고 한 조건 칸으로. 요약 줄은 칸 자체가 대신한다 */}
+            <div className="mt-3 border-t border-divider pt-2" role="group" aria-labelledby="rb-cond">
+              <h3 id="rb-cond" className="m-0 mb-1.5 t-body font-bold text-ink">조건</h3>
               <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-2.5 pb-1">
                 <Field id="rb-loan" label="대출 비율" unit="%" value={draft.loanRatio} onChange={set("loanRatio")} inputMode="decimal" hint="비우면 대출 없음" />
                 <Field
@@ -510,7 +502,7 @@ export function RentVsBuyClient({ rateDefault }: { rateDefault: RateDefault }) {
                 <Field id="rb-jloan" label="전세대출 · 선택" unit="만원" value={draft.jeonseLoan} onChange={set("jeonseLoan")} />
                 <Field id="rb-jrate" label="전세대출 금리 · 선택" unit="%" value={draft.jeonseLoanRate} onChange={set("jeonseLoanRate")} inputMode="decimal" hint="비우면 위 금리" />
               </div>
-            </details>
+            </div>
 
             {/* 폰: 결과는 아래 — 채움 파랑 1개(화면당). 데스크톱은 옆 칸이 결과라 숨긴다 */}
             {ready && (
@@ -519,7 +511,7 @@ export function RentVsBuyClient({ rateDefault }: { rateDefault: RateDefault }) {
                 결과
               </a>
             )}
-            <p className="m-0 mt-2 t-caption text-text-3">입력값은 서버에 보내지 않음 · 계산은 이 화면에서</p>
+            <FooterNote label="입력값" as="p" className="m-0 mt-2 t-caption text-text-3">서버에 보내지 않음 · 계산은 이 화면에서</FooterNote>
           </section>
         </div>
 
@@ -538,8 +530,8 @@ export function RentVsBuyClient({ rateDefault }: { rateDefault: RateDefault }) {
 
           {!ready ? (
             <div className={CARD}>
-              <p className="m-0 t-body text-text-1">매매가와 전세 보증금을 넣으면 {years}년 총비용을 비교합니다</p>
-              <p className="m-0 mt-1 t-caption text-text-3">월세까지 넣으면 셋을 나란히 · 단지를 고르면 실거래 12개월 중앙값으로 채움</p>
+              {/* [1213 간결] 두 줄 안내 → 한 줄 */}
+              <p className="m-0 t-body text-text-1">매매가 · 전세 입력 → {years}년 총비용 비교</p>
               {/* [1025c] 회색 견본 — 무엇이 나올지 윤곽으로 보인다 */}
               <div className="mx-auto mt-3 max-w-[320px]">
                 <StackedBarsSvg layout={bars} years={years} empty />
@@ -596,10 +588,9 @@ export function RentVsBuyClient({ rateDefault }: { rateDefault: RateDefault }) {
                   </div>
                   <span className="t-caption t-num text-text-3">{pctText(GROWTH_MAX)}</span>
                 </div>
-                <p className="m-0 mt-1 t-caption text-text-3">
-                  움직이면 막대·결론에 바로 반영
-                  {result.breakEven.kind === "in" && beTickPct !== null && ` · 빨간 눈금은 손익분기 ${result.breakEven.pct.toFixed(1)}%`}
-                </p>
+                {result.breakEven.kind === "in" && beTickPct !== null && (
+                  <p className="m-0 mt-1 t-caption text-text-3">빨간 눈금 · 손익분기 {result.breakEven.pct.toFixed(1)}%</p>
+                )}
               </div>
 
               {/* [1025c] 결론 — 굵은 한 줄 + 유리 칩 + 근거 두 줄 */}
@@ -612,8 +603,17 @@ export function RentVsBuyClient({ rateDefault }: { rateDefault: RateDefault }) {
                     </span>
                   )}
                 </div>
-                <p className="m-0 mt-1 t-sub text-text-2">{conclusionFacts}</p>
-                {beLine && <p className="m-0 mt-0.5 t-sub text-text-2">{beLine}</p>}
+                {/* [1213 간결 · 8] 근거 두 줄(합계 · 조건 / 손익분기 문장) → 숫자 셋(월 부담 · 총비용 차이 · 손익분기).
+                    합계는 막대 위 숫자가, 조건은 입력 칸이 말한다. 손익분기 문장은 aria 설명으로 남긴다 */}
+                <dl className="m-0 mt-3 grid grid-cols-3 gap-2" aria-label={beLine ?? undefined}>
+                  {keyNumbers.map((n) => (
+                    <div key={n.k} className="flex min-w-0 flex-col rounded-lg bg-bg px-3 py-2.5">
+                      <dt className="t-caption font-bold text-text-3">{n.k}</dt>
+                      <dd className="m-0 t-section t-num text-ink">{n.v}</dd>
+                      {n.s && <dd className="m-0 truncate t-caption text-text-3">{n.s}</dd>}
+                    </div>
+                  ))}
+                </dl>
               </div>
 
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -665,9 +665,12 @@ export function RentVsBuyClient({ rateDefault }: { rateDefault: RateDefault }) {
                         <BreakEvenSvg layout={beChart} />
                       </div>
                       <p className="m-0 mt-1 t-caption text-text-3">
-                        파란 선이 초록 선 아래인 구간은 매매 유리 · 상승분 = {price !== null ? manwonText(price) : "매매가"} × ((1+g)^{years} − 1)
-                        {growth < 0 && ` · 지금 ${pctText(growth)}는 그래프 범위(0~8%) 밖`}
+                        파란 선이 초록 선 아래 · 매매 유리
+                        {growth < 0 && ` · ${pctText(growth)}는 범위 밖`}
                       </p>
+                      <FooterNote label="상승분">
+                        {price !== null ? manwonText(price) : "매매가"} × ((1+g)^{years} − 1)
+                      </FooterNote>
                     </>
                   ) : (
                     <p className="m-0 mt-2 t-body text-text-3">
@@ -727,27 +730,19 @@ export function RentVsBuyClient({ rateDefault }: { rateDefault: RateDefault }) {
                   </div>
                 </details>
 
-                <details className="group mt-1 border-t border-divider">
-                  <summary className={DETAILS_SUMMARY}>
-                    <span className="min-w-0">
-                      <span className="t-body font-bold text-ink">계산 가정</span>
-                      <span className="ml-1.5 t-caption text-text-3">취득세 · 중개보수 상한 · 원리금균등 · 기회비용 × 금리</span>
-                    </span>
-                    <span className="shrink-0 text-text-3 transition-transform group-open:rotate-45" aria-hidden="true">
-                      +
-                    </span>
-                  </summary>
-                  <dl className="mt-1 divide-y" data-tone="plain">
-                    {result.assumptions.map((a) => {
-                      const i = a.indexOf(" · ");
-                      return <Row key={a} k={i > 0 ? a.slice(0, i) : a} v={i > 0 ? a.slice(i + 3) : ""} />;
-                    })}
-                    {loanRatioInput === null && <Row k="대출" v="비율 미입력 · 대출 없음(전액 자기자본)" />}
-                    {deposit === 0 && monthly !== null && intOrNull(draft.deposit) === null && <Row k="월세 보증금" v="미입력 · 0" />}
-                    <Row k="가격 출처" v={fill.filled ? "국토교통부 실거래 12개월 중앙값 · 매물 호가 아님" : "직접 입력"} />
-                    <Row k="금리 출처" v={rateFact} />
-                  </dl>
-                </details>
+                {/* [1213 간결 · 8] 계산 가정 접힘 → 푸터 각주(글은 그대로 · 자리만 바꾼다) */}
+                <FooterNote label="계산 가정">
+                  {[
+                    ...result.assumptions,
+                    loanRatioInput === null ? "대출 · 비율 미입력 · 대출 없음(전액 자기자본)" : null,
+                    deposit === 0 && monthly !== null && intOrNull(draft.deposit) === null ? "월세 보증금 · 미입력 · 0" : null,
+                    `가격 출처 · ${fill.filled ? "국토교통부 실거래 12개월 중앙값 · 매물 호가 아님" : "직접 입력"}`,
+                    `금리 출처 · ${rateFact}`,
+                    `월 부담 · ${years}년 총비용 ÷ ${months}개월`,
+                  ]
+                    .filter(Boolean)
+                    .join(" / ")}
+                </FooterNote>
               </div>
             </>
           )}

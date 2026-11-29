@@ -60,10 +60,9 @@ export default async function RentIndexPage() {
       <PageHead
         icon="building"
         title={TITLE}
-        sub="국토교통부 오피스텔·연립다세대·단독다가구 전월세 신고 · 시군구 → 법정동"
+        /* [1213 간결] 머리는 제목만 · "신고된 실거래 · 매물 아님"은 푸터 출처 줄과 같은 말이라 한 번만 */
         facts={
           <>
-            <span>신고된 실거래 · 매물 아님</span>
             <span>{total > 0 ? `최근 12개월 ${total.toLocaleString("ko-KR")}건` : "수도권 오피스텔·연립·단독 전월세 수집 전"}</span>
             <span>아파트 전월세는 단지 화면</span>
           </>
@@ -107,7 +106,7 @@ export default async function RentIndexPage() {
         ))}
       </div>
       )}
-      <FooterNote as="p" className="mt-4 t-caption text-text-3">매물이 아니라 국토교통부에 신고된 실거래 · 계약 후 30일 안 신고 · 최근 1~2개월은 늘 수 있음</FooterNote>
+      <FooterNote as="p" className="mt-4 t-caption text-text-3">국토교통부 전월세 신고(오피스텔·연립·단독) · 매물 아님 · 신고 30일 · 최근 1~2개월은 늘 수 있음</FooterNote>
     </PageShell>
   );
 }

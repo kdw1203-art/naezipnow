@@ -2617,7 +2617,8 @@ export function NoteForm({
               ? "현장 퀵 기록 · 위치 · 사진 · 한 줄"
               : onePage
                 ? "위치 · 체크 · 기록 한 화면"
-                : `${step}단계 · ${STEP_TITLE[step]} · ${step}/${NOTE_STEPS.length}`}
+                : /* [1213 간결 · 45] 단계 번호 + 이름만(예전 "1단계 · 위치와 방문 정보 · 1/3" — 번호가 두 번) */
+                  `${step}/${NOTE_STEPS.length} ${STEP_TITLE[step]}`}
           </div>
         </div>
         {/* [967 · 10] 수정 모드도 임시저장이 도니 버튼을 같이 보인다.
@@ -2730,8 +2731,8 @@ export function NoteForm({
                 돌아오면 자동으로 올라간다. 문구가 낡은 채로 남으면 사용자는
                 할 수 있는 일을 안 한다. */}
             <p className="t-sub leading-[1.6] text-text-2">
-              <b className="text-ink">오프라인.</b> 입력과 사진은 이 기기에 보관 중. 연결이 돌아오면 사진은 자동
-              업로드, 저장은 한 번 더 누르면 돼요.
+              {/* [1213 간결] 두 줄 안내 → 한 줄 */}
+              <b className="text-ink">오프라인</b> · 기기에 보관 · 연결 시 사진 자동 업로드
             </p>
           </div>
         )}
@@ -3354,8 +3355,8 @@ export function NoteForm({
           <div className="t-body font-bold text-ink">
             현장 체크{" "}
             <span className="t-sub font-medium text-text-3">
-              {/* [970 · B-10] 고른 항목만 점수가 된다는 걸 여기서 말한다 */}
-              고른 항목만 점수 반영 · {countCheckedItems(checks)}/{CHECK_KEYS.length}
+              {/* [970 · B-10] 고른 항목만 점수가 된다 · [1213 간결 · 45] 이름 + 개수만(설명 문장은 뺐다) */}
+              {countCheckedItems(checks)}/{CHECK_KEYS.length}
             </span>
           </div>
           {/* [995 · 3] 지난 체크 — 읽기만. 지난 값을 칸에 채워 두면 안 본 것을 본 것처럼

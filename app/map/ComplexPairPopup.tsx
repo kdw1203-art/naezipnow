@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import Link from "@/app/components/IntentLink";
 import { formatKrwShort } from "@/lib/market/format";
+import { FooterNote } from "@/app/components/FooterNote";
 
 type Side = {
   name: string;
@@ -109,7 +110,7 @@ export function ComplexPairPopup({
         </div>
 
         {state.status === "loading" && <div className="mt-3 h-[240px] animate-pulse rounded-xl bg-bg" aria-hidden="true" />}
-        {state.status === "gone" && <p className="mt-3 t-sub text-text-2">이 조합은 지금 비교할 수 없어요(같은 동 · 양쪽 12개월 20건 이상일 때만).</p>}
+        {state.status === "gone" && <p className="mt-3 t-sub text-text-2">비교 불가 · 같은 동 · 양쪽 12개월 20건 이상만</p>}
         {state.status === "error" && <p className="mt-3 t-sub text-text-2">비교 불러오기 실패 · 잠시 후 다시</p>}
         {state.status === "ok" && <PairBody pair={state.pair} />}
       </section>
@@ -189,9 +190,10 @@ function PairBody({ pair }: { pair: Pair }) {
           <span>{ym(months[months.length - 1] ?? "")}</span>
         </div>
       </div>
-      <p className="m-0 t-caption text-text-3">
-        면적 · 타입 구분 없는 단순 평균 — 같은 단지라도 평형 구성에 따라 체감과 다를 수 있어요. 좋고 나쁨의 판정이 아닙니다.
-      </p>
+      {/* [1213 간결] 두 문장 → 한 줄(판정 아님 · 평형 구성 영향은 "단순 평균"이 말한다) */}
+      <FooterNote label="단지 비교" as="p" className="m-0 t-caption text-text-3">
+        면적·타입 구분 없는 단순 평균 · 판정 아님
+      </FooterNote>
     </div>
   );
 }

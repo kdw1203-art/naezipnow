@@ -51,7 +51,8 @@ test("① 메뉴 — 상단 넷 + 더보기 둘 · 지도·분석 한 칸 · 실
   assert.ok(!hub.includes('id="tier-record"'));
   /* [1213] 노트 분석·비교는 메뉴에서 빠지고 내 노트 화면 머리 링크가 입구 */
   assert.ok(!(NAV[0].children ?? []).some((c) => c.href === "/notes/analysis"));
-  assert.match(read("app/notes/notes-feed-client.tsx"), /\{mine && \(\s*<Link href="\/notes\/analysis"/);
+  /* [1213 간결] 입구는 머리 탭 한 줄 [전체 · 내 노트 · 분석]의 "분석"(내 노트일 때만이던 링크 → 늘 보이는 탭 · 2탭) */
+  assert.match(read("app/notes/notes-feed-client.tsx"), /aria-label="노트 범위"[\s\S]{0,900}<Link\s+href="\/notes\/analysis"/);
   const town = NAV.find((g) => g.label === "동네");
   assert.deepEqual(town?.also, ["/talk"]);
   assert.ok(!(town?.children ?? []).some((c) => c.href === "/talk" || c.href === "/town/groups"), "토론 · 모임은 메뉴 밖");
@@ -112,11 +113,13 @@ test("③ 단지 상세 — 기록 한 자리 · 인근 단지+비교 한 목록
   assert.match(page, /<ComplexRecordsSection\s+complexId=\{complexId\}\s+name=\{v\.name\}\s+region=\{v\.dong\}/);
   assert.match(page, /<ComplexRelatedNews name=\{v\.name\} region=\{v\.dong\} \/>/);
   assert.doesNotMatch(page, /이 단지 AI 분석 받기/, "본문 AI 단추 없음 — 입구는 결과 요약 머리 하나");
-  assert.match(read("app/complex/[id]/ComplexInsightView.tsx"), /이 단지 AI 종합 진단 받기 ›/);
+  /* [1213 간결 · 34] AI 입구 = "AI 한 줄 판정" 칸 하나(줄을 누르면 그 도구 화면 · 종합 진단 포함) — 결과 요약 머리의 단추는 걷었다 */
+  assert.doesNotMatch(strip(read("app/complex/[id]/ComplexInsightView.tsx")), /AI 종합 진단 받기/);
+  assert.match(read("app/complex/[id]/ComplexAiVerdicts.tsx"), /href=\{frameTabHref\(r\.id, complexId\)\}/);
   assert.match(page, /historyHref=\{v\.txHref \?\? null\}/);
   assert.doesNotMatch(page, /국토부 실거래 이력 보기/, "본문 중간 카드 없음");
   /* 순서: 실거래(표) → 다요인(Insight) → 탭 → 전월세 → 기록 → 관련 기사 → 인근 단지 → 정비 · 입주 → 전문가 → 읽을거리 → 출처 */
-  const order = ["<RecentDealsTable", "<ComplexInsightPanels", "<ComplexHubTabs", "<ComplexRentSection", "<ComplexRecordsSection", "<ComplexRelatedNews", 'id="nearby-complexes"', "<NearbyRedevelopment", "<UpcomingSupply", "<NearbyExperts", "<ComplexReadMore", "<ComplexFactsCard"];
+  const order = ["<RecentDealsTable", "<ComplexInsightPanels", "<ComplexHubTabs", "<ComplexRentSection", "<ComplexRecordsSection", "<ComplexRelatedNews", 'id="nearby-complexes"', /* [1213 간결 · 36] 정비 · 입주(+ 학교 · 역) = "주변" 한 칸 */ "<ComplexAround", "<NearbyExperts", "<ComplexReadMore", "<ComplexFactsCard"];
   let last = -1;
   for (const k of order) {
     const i = page.indexOf(k);
@@ -160,7 +163,8 @@ test("④ 홈 — 네이비 검색 띠 · 최근 실거래 순위 · AI 입구 �
   assert.match(home, /<HomeRecentDeals\s+regionName=\{dealsRegion\.name\}\s+rows=\{recentDeals\}\s+failed=\{recentDealsFailed\}/);
   /* [1204] 둘째 줄은 한 흐름(.home-flow) — 지역 동향이 첫 칸, 광고는 흐름 끝 */
   const col1 = home.slice(home.indexOf("</aside>"), home.indexOf("<HomeRecentDeals"));
-  assert.match(col1, /지역 동향/);
+  /* [1213 간결] 지역 동향 · 금액 순위 · 거래 많은 단지 → "지역" 탭 카드 하나 — 지역 동향(탭 "동향")이 첫 탭 */
+  assert.match(col1, /<HomeTabCard\s+title="지역"[\s\S]*key: "trend",\s*label: "동향",[\s\S]*<HomeRegionTable/);
   assert.doesNotMatch(home, /<HomeSeoulMoves/, "[1113] 중복 제거");
   const flow = home.slice(home.indexOf('className="home-flow'), home.indexOf("<HomeTalkSection"));
   assert.match(flow, /<AdSenseUnit \/>/);

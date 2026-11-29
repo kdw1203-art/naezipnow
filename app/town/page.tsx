@@ -137,7 +137,6 @@ export default async function TownPage() {
       <PageHead
         icon="messages-square"
         title="동네이야기"
-        sub="이웃 글 · 동네 단위"
         className="mb-3 md:mb-4"
         inlineActions
         actions={
@@ -172,9 +171,13 @@ export default async function TownPage() {
               </span>
               {hottest && (
                 <Link href={`/town/${hottest.id}`} className="no-underline">
-                  가장 활발한 동네 <b className="text-brand-red">{hottest.name} ›</b>
+                  가장 활발한 동네 <b className="text-brand-red">{hottest.name} {hottest.count}건 ›</b>
                 </Link>
               )}
+              {/* [1213 간결] 머리 아래 따로 있던 "최근 글이 가장 많은 동네 … · 지도에서 고르기 ›" 줄을 이 줄로 합쳤다(같은 동네가 두 번) */}
+              <a href="#town-index" className="no-underline">
+                지도에서 고르기 ›
+              </a>
             </>
           ) : undefined
         }
@@ -189,12 +192,6 @@ export default async function TownPage() {
 
       {/* [#64 · B25] "우리 동네 홈" 바로가기 칩 8개(최근 글 기준) → [1111] 지도 고르기(TownIndex · 말풍선에 같은 글 수)로 합쳤다 —
           같은 동네 이름이 두 벌 서지 않게 · 8개는 "5개를 넘으면 필터식" 규칙 밖. 활동이 가장 많은 동네는 아래 캡션 한 줄로 */}
-      {hottest && (
-        <p className="mb-3 px-1 t-caption text-text-3">
-          최근 글이 가장 많은 동네 <Link href={`/town/${hottest.id}`} className="tap-line font-bold text-text-2 no-underline hover:underline">{hottest.name} {hottest.count}건 ›</Link>
-          {" "}· <a href="#town-index" className="tap-line font-bold text-text-2 no-underline hover:underline">지도에서 고르기 ›</a>
-        </p>
-      )}
 
       {/* [992 · A1] 오늘의 글감(TownPromptCard)·전문가 띠(TownExpertBand) 제거 — 글감 스레드와
           전문가는 보관(비노출) 영역이다(사람 글 0건·전문가 0명, lib/seo/archived-routes.ts).

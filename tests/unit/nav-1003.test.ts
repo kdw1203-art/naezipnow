@@ -80,7 +80,8 @@ test("[1003] 동네 대분류에 동네이야기(/town)가 남아 있다", () =>
   /* 996 에서 나란히 둔 넷 중 셋 — 하나라도 빠지면 그 카테고리는 메뉴에서 사라진다.
      [1044] 뉴스룸(/town/news)은 제 대분류 "뉴스"로 옮겨 갔다(아래 news-1044 테스트가 잠근다) */
   assert.ok(!children.some((c) => c.href === "/town/news"), "뉴스룸은 동네 하위가 아니다");
-  for (const href of ["/town", "/apply", "/redevelopment"]) {
+  /* [1213 · 2번 안에] 정비사업은 통합 지도 정비 필터로 바로 간다(/map?filter=redev) */
+  for (const href of ["/town", "/apply", "/map?filter=redev"]) {
     assert.ok(
       children.some((c) => c.href === href),
       `동네 하위에 ${href} 가 없습니다`,

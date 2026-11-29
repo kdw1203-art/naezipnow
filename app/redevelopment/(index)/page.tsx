@@ -270,11 +270,8 @@ export default async function RedevelopmentPage() {
           {/* [1185] 면책은 한 번만 — 단계 창 7개에 같은 문장이 7번 실렸다(1182) */}
           <FooterNote as="p" className="mt-3 flex gap-1.5 border-t border-line pt-2 t-caption text-text-3">
             <Icon name="shield" size={13} className="mt-px shrink-0" />
-            <span>
-              일반 절차 기준의 개념 안내입니다. 실제 사업 단계·조합원 자격·분담금은 구역·조합마다
-              다르므로 조합·구청·전문가 확인이 필요합니다. 구역별 실제 단계·일정은 지자체
-              고시(정비사업 정보몽땅 등 공공 공개자료) 기준입니다.
-            </span>
+            {/* [1213 간결] 세 문장 → 명사 한 줄(사실은 그대로 — 개념 안내 · 구역마다 다름 · 실제 단계는 지자체 고시) */}
+            <span>일반 절차 기준 개념 안내 · 단계 · 자격 · 분담금은 구역마다 다름 · 실제 단계는 지자체 고시(정비사업 정보몽땅)</span>
           </FooterNote>
         </section>
         </div>

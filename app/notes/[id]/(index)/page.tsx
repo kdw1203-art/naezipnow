@@ -941,7 +941,7 @@ export default async function NoteDetailPage({
         <AiRetryButton noteId={id} defaultIntent={retryDefaultIntent(realNote)} />
       </div>
     ) : null
-  ) : (
+  ) : hasLlmAi && !reportVerdict ? null /* [1213 간결 · 46] 판단 카드가 이 글을 이미 한 줄로 든다 */ : (
     <AIPanel title="AI 요약" ai>
       <span className="mb-1.5 inline-flex items-center rounded border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 t-caption font-bold text-emerald-100">
         {v.aiBadge}
@@ -1138,8 +1138,9 @@ export default async function NoteDetailPage({
           </div>
           {/* [993] 판단 카드 — 이 노트가 말하려는 것 한 장. [1078] 머리 다음 · 본문 앞. */}
           <NoteVerdictCard
-            verdict={reportVerdict ?? v.aiSummary}
-            sourceBadge={reportVerdict ? (hasLlmAi ? "AI 생성" : v.aiBadge) : "규칙 기반 요약"}
+            /* [1213 간결 · 46] 결론 문장이 없으면 AI 요약이 판단 줄이 된다 — 아래 "AI 요약" 판과 같은 글을 두 번 그리지 않는다 */
+            verdict={reportVerdict ?? (hasLlmAi ? v.aiInline : v.aiSummary)}
+            sourceBadge={reportVerdict ? (hasLlmAi ? "AI 생성" : v.aiBadge) : hasLlmAi ? "AI 생성" : "규칙 기반 요약"}
             recommendedAction={reportAction}
             totalScore={v.totalScore}
             scoredAxisCount={v.scoredAxisCount}
@@ -1348,7 +1349,7 @@ export default async function NoteDetailPage({
                 defaultIntent={retryDefaultIntent(realNote)}
                 expectedHash={stale ? expectedHash : null}
                 fallback={
-                  stale ? (
+                  stale && aiSummaryPanel ? (
                     /* "나중에 볼게요" 뒤에도 옛 요약이 새 것으로 읽히지 않게 — 무엇의 요약인지 적는다 */
                     <div className="flex flex-col gap-1.5">
                       <p className="t-caption text-text-3">

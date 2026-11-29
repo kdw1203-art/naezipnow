@@ -4,6 +4,7 @@ import Link from "@/app/components/IntentLink";
 import { PageHead } from "@/app/components/PageHead";
 import { CountUp } from "@/app/components/motion/CountUp";
 import { TOWN_CATEGORY_LINKS } from "@/lib/town/category-links";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
    [978] 동네이야기 하위 9칸의 공통 머리 — 홈과 같은 네이비 히어로.
@@ -124,7 +125,8 @@ export function TownHero({
             </span>
           ),
         )}
-        {note && <span>{note}</span>}
+        {/* [1213 간결] 모수 설명(note)은 푸터 "이 화면의 기준 · 출처"로 — 머리는 제목 + 숫자만 */}
+        {note && <FooterNote as="span">{note}</FooterNote>}
       </>
     ) : null;
   return (
@@ -132,7 +134,7 @@ export function TownHero({
       icon={link.icon}
       tone={link.tone}
       title={link.label}
-      sub={link.headSub}
+      /* [1213 간결] 소유자 2026-11-29 "표현은 간결하게" — 머리는 제목만. 설명 한 줄(headSub)은 그리지 않는다(카탈로그 값은 메타 · 로딩용으로 남는다) */
       actions={actionNode}
       facts={facts}
       as={as}

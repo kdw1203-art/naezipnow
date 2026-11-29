@@ -166,6 +166,8 @@ type AuctionCardData = {
   /** [1038 · 19] 최저입찰가 ÷ 감정가(%) — 둘 다 있을 때만 */
   bidRatio: number | null;
   dateValue: string;
+  /** [1213 간결] 폰 한 줄의 마감일 — 올해면 MM.DD, 아니면 YY.MM.DD */
+  dayShort: string;
 };
 
 const ONBID_SEARCH_URL =
@@ -191,6 +193,7 @@ function onbidToCard(a: AuctionApiItem, now: Date): AuctionCardData {
     appraisalValue: fmtKrw(a.appraisalKrw),
     bidRatio: a.minBidKrw && a.appraisalKrw && a.appraisalKrw > 0 ? Math.round((a.minBidKrw / a.appraisalKrw) * 100) : null,
     dateValue: fmtDt(a.bidEnd),
+    dayShort: shortDay(a.bidEnd, now),
   };
 }
 
@@ -198,60 +201,63 @@ function onbidToCard(a: AuctionApiItem, now: Date): AuctionCardData {
 
 /* [1063 · 표·그래프] 물건 한 줄 — 예전에는 묶음마다 테두리 카드가 4~6장 쌓였다(장마다 3줄 + 오른쪽 버튼).
    이제 한 판 안 머리카락 선 줄이고, 줄 전체가 온비드 검색 링크다(폰 탭 면 40px).
-   왼쪽: D-day · 물건 이름(굵게) · 용도 / 보조 줄: 소재지 · 감정가 · 감정가 대비 % · 입찰마감.
-   오른쪽: 최저입찰가 숫자. 카드에 있던 값은 하나도 빼지 않았다 — 자리만 한 줄로 모았다. */
+   [1213 간결] 소유자 2026-11-29 "1줄 이상은 1줄로" — 보조 줄(소재지 · 감정가 · % · 입찰마감)을 걷고 한 줄:
+   D-day · 물건 이름(말줄임) · 마감일(MM.DD) · 지역(이름에 없을 때만 시군구) | 최저 n억 · 감정가 대비 % 칩.
+   감정가는 PC 표 칸 · 줄의 aria-label · title 에 그대로 있다(사실은 지우지 않는다 — 자리만). */
+function shortDay(raw: string | null, now: Date): string {
+  const v = (raw ?? "").replace(/\D/g, "");
+  if (v.length < 8) return "—";
+  return v.slice(0, 4) === String(now.getFullYear()) ? `${v.slice(4, 6)}.${v.slice(6, 8)}` : `${v.slice(2, 4)}.${v.slice(4, 6)}.${v.slice(6, 8)}`;
+}
+function shortRegion(region: string): string {
+  const parts = region.trim().split(/\s+/).filter(Boolean);
+  return parts[1] ?? parts[0] ?? "";
+}
 function AuctionLine({ c }: { c: AuctionCardData }) {
+  const region = c.region && !nameHasRegion(c.name, c.region) ? shortRegion(c.region) : "";
+  const facts = `${c.name} · ${c.usage ?? "용도 미상"} · ${c.region || "소재지 미상"} · 감정가 ${c.appraisalValue} · 최저입찰가 ${c.minBidValue}${
+    c.bidRatio != null ? ` · 감정가 대비 ${c.bidRatio}%` : ""
+  } · 입찰마감 ${c.dateValue}`;
   return (
     <a
       href={c.href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`${c.name} 온비드 검색`}
-      className="flex min-h-[40px] items-center justify-between gap-3 py-2 no-underline"
+      aria-label={`${facts} — 온비드 검색`}
+      title={facts}
+      className="flex min-h-[40px] items-center justify-between gap-2 py-2 no-underline"
     >
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="flex min-w-0 items-center gap-1.5">
-          {c.dday && (
-            /* [970 · B-35] 좁은 카드에서 "D-17"이 두 줄로 꺾였다 — 줄바꿈·수축 금지
-               [1104] 임박 = bg-danger-fill(테마 고정) — bg-danger 는 다크에서 #ff6b6b 로 밝아져 흰 "D-DAY" 가 2.77:1(실측 · 폰 목록 전 줄) */
-            <span
-              className={`shrink-0 whitespace-nowrap rounded-md chip-pad t-caption font-bold text-white ${
-                c.dday.urgent ? "bg-danger-fill" : "bg-primary"
-              }`}
-            >
-              {c.dday.label}
-            </span>
-          )}
-          <span className="truncate t-body font-bold text-ink">{c.name}</span>
-          {c.usage && (
-            <span className="shrink-0 rounded bg-primary-soft px-[7px] py-0.5 t-caption font-bold text-primary">
-              {c.usage}
-            </span>
-          )}
-        </span>
-        {/* 보조 줄은 말줄임하지 않는다 — 390px 에서 두 줄로 접히더라도 감정가·%·마감일이 잘리지 않아야 한다 */}
-        <span className="t-caption text-text-3">
-          {c.region || "—"} · 감정가 {c.appraisalValue}
-          {/* [1038 · 19] 감정가 대비 최저입찰가 % — 낮을수록 유찰이 쌓인 물건(70% 미만 빨강 · 90% 미만 노랑) */}
-          {c.bidRatio != null && (
-            <>
-              {" · 감정가 대비 "}
-              {/* [1104] t-num → tabular-nums — 목록 판(divide-y)의 `.t-num { color: var(--lq-ink) }` 가 빨강·노랑을 덮어 전부 잉크로 그려졌다(실측) */}
-              <b
-                className={`tabular-nums ${
-                  c.bidRatio < 70 ? "text-danger" : c.bidRatio < 90 ? "text-warning" : "text-text-2"
-                }`}
-              >
-                {c.bidRatio}%
-              </b>
-            </>
-          )}
-          {` · 입찰마감 ${c.dateValue}`}
+      <span className="flex min-w-0 items-center gap-1.5">
+        {c.dday && (
+          /* [970 · B-35] 좁은 카드에서 "D-17"이 두 줄로 꺾였다 — 줄바꿈·수축 금지
+             [1104] 임박 = bg-danger-fill(테마 고정) — bg-danger 는 다크에서 #ff6b6b 로 밝아져 흰 "D-DAY" 가 2.77:1(실측 · 폰 목록 전 줄) */
+          <span
+            className={`shrink-0 whitespace-nowrap rounded-md chip-pad t-caption font-bold text-white ${
+              c.dday.urgent ? "bg-danger-fill" : "bg-primary"
+            }`}
+          >
+            {c.dday.label}
+          </span>
+        )}
+        <span className="truncate t-body font-bold text-ink">{c.name}</span>
+        <span className="shrink-0 whitespace-nowrap t-caption tabular-nums text-text-3">
+          {c.dayShort}
+          {region ? ` · ${region}` : ""}
         </span>
       </span>
-      <span className="shrink-0 whitespace-nowrap text-right">
-        <b className="block t-num t-sub text-primary">{c.minBidValue}</b>
-        <span className="block t-caption font-medium text-text-3">최저입찰가 ↗</span>
+      <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
+        <b className="t-num t-sub text-primary">최저 {c.minBidValue}</b>
+        {/* [1038 · 19] 감정가 대비 최저입찰가 % — 낮을수록 유찰이 쌓인 물건(70% 미만 빨강 · 90% 미만 노랑)
+            [1104] t-num → tabular-nums — 목록 판(divide-y)의 `.t-num { color: var(--lq-ink) }` 가 빨강·노랑을 덮어 전부 잉크로 그려졌다(실측) */}
+        {c.bidRatio != null && (
+          <span
+            className={`rounded bg-bg px-1 t-caption font-bold tabular-nums ${
+              c.bidRatio < 70 ? "text-danger" : c.bidRatio < 90 ? "text-warning" : "text-text-2"
+            }`}
+          >
+            {c.bidRatio}%
+          </span>
+        )}
       </span>
     </a>
   );
@@ -581,10 +587,8 @@ export function AuctionsClient({
                   />
                 </span>
                 {/* [1185] 아래에 따로 있던 "출처 · 면책" 접기를 여기로 합쳤다 — 문장은 그대로 */}
-                <span className="mt-1 block">
-                  출처 · 한국자산관리공사 온비드(공공데이터포털) · 참고용 정보이며 권리분석·명도·정확한
-                  입찰조건은 온비드 공고 원문과 전문가 확인이 필요합니다.
-                </span>
+                {/* [1213 간결] 출처는 바로 위 줄 · 푸터에 있다 — 고지만 한 줄로 */}
+                <span className="mt-1 block">참고용 · 권리분석 · 명도 · 입찰조건은 온비드 원문과 전문가 확인</span>
               </div>
               </PopupSheet>
             </section>
@@ -630,7 +634,6 @@ export function AuctionsClient({
                     더보기 ({Math.min(rowCap, cards.length).toLocaleString()} / {cards.length.toLocaleString()}건)
                   </button>
                 )}
-                <FooterNote as="p" className="mt-2 t-caption text-text-3">마감 임박순 · 출처 · 한국자산관리공사 온비드(공공데이터포털) · 매일 자동 갱신</FooterNote>
               </section>
               <div data-tone="sand" className="max-md:hidden"><HScroll className="rise-in-4 lq-panel py-1">
                 <div className="min-w-[560px]">
@@ -685,12 +688,10 @@ export function AuctionsClient({
                       {cards.length.toLocaleString()}건)
                     </button>
                   )}
-                  <FooterNote as="div" className="pb-2 pt-1 t-caption text-text-3">
-                    마감 임박순 · 출처 · 한국자산관리공사 온비드(공공데이터포털) · 매일 자동
-                    갱신
-                  </FooterNote>
                 </div>
               </HScroll></div>
+              {/* [1213 간결] 폰 목록 · PC 표에 같은 출처 줄이 두 번(둘 다 푸터로 가 같은 글 두 줄) — 한 번만 */}
+              <FooterNote as="p" className="px-1 t-caption text-text-3">마감 임박순 · 출처 · 한국자산관리공사 온비드(공공데이터포털) · 매일 자동 갱신</FooterNote>
               </>
             )}
 

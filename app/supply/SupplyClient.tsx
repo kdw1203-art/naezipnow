@@ -229,8 +229,8 @@ export function SupplyClient({
       <div className="flex flex-col gap-3">
         {truncated && (
           <div className="rounded-lg border border-line bg-surface px-4 py-3 t-sub text-text-3">
-            데이터가 조회 상한에 도달해 일부가 잘렸을 수 있어요. 지역별 곳수·
-            세대수 합계가 실제보다 적게 보일 수 있습니다.
+            {/* [1213 간결] 두 문장 → 한 줄 */}
+            조회 상한 도달 · 지역별 곳수 · 세대수 합계가 실제보다 적을 수 있음
           </div>
         )}
 

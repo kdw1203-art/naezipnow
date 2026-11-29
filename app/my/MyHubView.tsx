@@ -72,6 +72,8 @@ export type MyHubData = {
   watchlistCount: Loaded<number>;
   savedNotes: SectionState<MyHubNote>;
   alerts: SectionState<MyHubAlert>;
+  /** [1213 간결 · 9] 저장 조건(저장 검색) 개수 — 첫 화면 바로가기 칸의 배지. 없으면(옛 호출부) 배지 없이 */
+  savedSearchCount?: Loaded<number>;
   /** null 이면 섹션을 그리지 않는다(정상 조회 + 0건) */
   purchased: SectionState<MyHubPurchase> | null;
   expert: { isVerified: boolean; isBroker: boolean; brokerNo: string | null; badgeText?: string | null; expertId?: string | null };
@@ -159,7 +161,7 @@ function MenuRows({
   items,
   tone,
 }: {
-  items: { label: string; href: string; desc?: string }[];
+  items: { label: string; href: string; desc?: string; badge?: string | null }[];
   tone: "blue" | "hanji" | "mint" | "sand";
 }) {
   return (
@@ -176,7 +178,10 @@ function MenuRows({
             <span className="t-body font-semibold text-text-1">{m.label}</span>
             {m.desc && <span className="t-caption text-text-3">{m.desc}</span>}
           </span>
-          <span className="shrink-0 text-text-3">›</span>
+          <span className="flex shrink-0 items-center gap-2">
+            {m.badge && <span className="rounded-full bg-primary-soft chip-pad t-caption font-bold tabular-nums text-primary">{m.badge}</span>}
+            <span className="text-text-3">›</span>
+          </span>
         </Link>
       ))}
     </div>
@@ -276,6 +281,7 @@ export function MyHubView({
     watchlistCount,
     savedNotes,
     alerts,
+    savedSearchCount,
     purchased,
     expert,
     subscription,
@@ -367,6 +373,38 @@ export function MyHubView({
 포인트 잔액 불러오기 실패 · 잠시 후 다시
           </span>
         )}
+        {/* [1213 간결 · 9] 알림 · 저장 조건 — 첫 화면에서 바로(예전 설정 → 알림 → 저장 조건 4탭). 메뉴 이름 + 개수 배지 */}
+        <nav aria-label="알림 · 저장 조건" className="grid grid-cols-2 gap-2">
+          {[
+            {
+              label: "알림",
+              href: "/notifications",
+              badge: alerts.kind === "items" ? String(alerts.items.length) : alerts.kind === "empty" ? "0" : null,
+            },
+            {
+              label: "저장 조건",
+              href: "/my/watchlist?tab=searches",
+              badge: savedSearchCount?.ok ? String(savedSearchCount.value) : null,
+            },
+          ].map((q) => (
+            <Link
+              key={q.href}
+              href={q.href}
+              className="press flex min-h-[44px] items-center justify-between gap-2 rounded-xl bg-surface/70 px-3.5 no-underline"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <Icon name={q.label === "알림" ? "bell" : "bookmark"} size={16} />
+                <span className="truncate t-body font-bold text-ink">{q.label}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-1.5">
+                {q.badge !== null && (
+                  <span className="rounded-full bg-primary-soft chip-pad t-caption font-bold tabular-nums text-primary">{q.badge}</span>
+                )}
+                <span className="text-text-3" aria-hidden="true">›</span>
+              </span>
+            </Link>
+          ))}
+        </nav>
         {/* [1209] "지갑 전체 보기 ›" 는 위 포인트 칸과 같은 곳(/my/points)이라 걷었다 — 출석 단추만 */}
         <div className="flex sm:justify-end">
           <div className="w-full sm:w-auto sm:min-w-[220px]">
@@ -637,12 +675,7 @@ export function MyHubView({
                       </span>
                     )}
                   </span>
-                  <Link
-                    href="/notifications"
-                    className="inline-flex min-h-[24px] shrink-0 items-center t-sub font-bold text-primary no-underline"
-                  >
-                    {alerts.kind === "items" ? "관리" : "알림 구독하기"} ›
-                  </Link>
+                  {/* [1213 간결 · 9] "관리 ›" 링크는 첫 화면 알림 칸과 같은 곳이라 걷었다 */}
                 </div>
                 {alerts.kind === "items" && (
                   <div className="flex flex-wrap gap-2">
@@ -701,11 +734,6 @@ export function MyHubView({
             <div className="card flex flex-col gap-3 rounded-2xl p-5 max-md:p-3.5 md:flex-row md:items-center md:justify-between">
               <div>
                 <div className="t-body font-bold text-ink">{expert.isVerified ? "전문가 프로필 · 홍보 링크" : "전문가 등록"}</div>
-                <div className="mt-0.5 t-sub text-text-3">
-                  {expert.isVerified
-                    ? "프로필 · 상담함 · 분야별 목록 노출"
-                    : "세무·회계·설계·시공·감정평가·중개 · 서류 심사 뒤 인증 마크"}
-                </div>
               </div>
               <div className="flex shrink-0 flex-wrap gap-2">
                 {expert.isVerified ? (
@@ -853,13 +881,14 @@ export function MyHubView({
           {/* 포인트 — 적립 입구 3개 + 상점(교환). 내역(원장)은 /my/points 한 곳에서만 그린다. */}
           <section className="flex flex-col gap-2.5">
             <SectionHead title="포인트" href="/my/points" hrefLabel="전체 내역" />
-            {/* [1015 · 규칙 C·I] 사용법 부연("실행한 분석 다시 보기 · 같은 도구 재실행") 제거 · 포인트 = mint 톤 */}
+            {/* [1015 · 규칙 C·I] 사용법 부연("실행한 분석 다시 보기 · 같은 도구 재실행") 제거 · 포인트 = mint 톤
+                [1213 간결 · 49] 설명 줄(시작 3미션 200P · 주간 미션 매주 리셋 / 가입 시 친구와 나 모두 300P) → 이름 + 배지 */}
             <MenuRows
               tone="mint"
               items={[
-                { label: "미션", href: "/my/points?tab=missions", desc: "시작 3미션 200P · 주간 미션 매주 리셋" },
+                { label: "미션", href: "/my/points?tab=missions", badge: "200P" },
                 /* [1121] AI 분석 기록은 「내 분석」 칸으로(포인트 칸에 있을 자리가 아니었다) */
-                { label: "친구 초대", href: "/my/points?tab=referral", desc: "내 링크 가입 시 친구와 나 모두 300P" },
+                { label: "친구 초대", href: "/my/points?tab=referral", badge: "300P" },
                 /* [1209] 포인트 상점 카드(단추 하나)를 같은 목록 줄로 */
                 { label: "포인트 상점", href: "/points/shop" },
               ]}
@@ -876,7 +905,7 @@ export function MyHubView({
             <MenuRows
               tone="blue"
               items={[
-                { label: "설정", href: "/my/settings", desc: "프로필 · 기록 기본값 · 알림 · 테마 · 데이터 내보내기" },
+                { label: "설정", href: "/my/settings" },
                 { label: "내 문의 내역", href: "/my/support" },
                 { label: "고객센터", href: "/support" },
                 { label: "크리에이터 대시보드", href: "/my/creator" },

@@ -35,11 +35,14 @@ import { ExpandableComplexRows } from "./ExpandableComplexRows";
 /* [1009 · H] 머리(결론·큰 숫자)·추세 카드·단지 목록 — 이 폴더의 새 조각(표는 /complex/browse 가 계속 쓴다) */
 import { RegionHero } from "./RegionHero";
 import { RegionTabs } from "@/app/components/region/RegionTabs";
+import { overviewMoreTabs } from "@/lib/region/region-tabs";
 import { MarketFreshnessLine } from "@/app/components/MarketFreshnessLine";
 import { RegionTrendCard } from "./RegionTrendCard";
 import { buildRegionTrendDatasets } from "./region-trends";
 import { RegionComplexList } from "./RegionComplexList";
-import { buildRegionOverview, countsToTrend, narrativeComplement, shiftYm, splitByReporting, toYm, ymMonth } from "./region-overview";
+import { buildRegionOverview, countsToTrend, narrativeComplement, shiftYm, splitByReporting, toYm } from "./region-overview";
+import { PendingLegend } from "./PendingLegend";
+import { ymShortLabel } from "@/lib/format/ym";
 import { loadDongSiblings } from "@/lib/dong/landing";
 import { dongIndexable, dongPath } from "@/lib/dong/format";
 import { ScrubLineLazy } from "@/app/components/viz/ScrubLineLazy";
@@ -324,7 +327,7 @@ export default async function RegionHubPage({
   /* [998] 폐지 구(인천 서구·중구)의 후속 구 — 있으면 머리에 한 줄 안내 + 링크 */
   const successors = findCatalogSuccessors(id);
   const retiredAt = catalogEntry?.retired ?? null;
-  /* 단지별 현황 — 30개를 한 번에 받아 클라이언트 토글로 12↔30 을 오간다.
+  /* 단지별 현황 — 30개를 한 번에 받아 클라이언트 토글로 5↔30 을 오간다([1213] 12 → 5).
      예전의 ?complexes=30 방식은 searchParams 를 읽는 순간 페이지 전체가
      요청마다 서버 렌더가 되어 ISR 을 무력화했다(ExpandableComplexRows 주석). */
   const complexLimit = 30;
@@ -496,6 +499,11 @@ export default async function RegionHubPage({
 
   // N11 — 이 지역의 시장 온도 기록이 있으면 교차 링크
   const tempRegion = findTemperatureRegion(id);
+  /* [1213 · 더보기 → 칩] 탭 줄 밖 세 화면(시장 온도 · 월간 리포트 · 임장 가이드)은 머리 카드 안 칩 — 탭 줄과 같은 가용성 규칙(카탈로그 지역만) */
+  const heroLinks =
+    catalogEntry && !catalogEntry.retired
+      ? overviewMoreTabs({ id: catalogEntry.id, txSlug: txBandRegion?.slug ?? null, hasTemperature: Boolean(tempRegion) })
+      : [];
 
   /* [1009 · H] 머리(결론 한 줄·큰 숫자) — 스냅샷·부동산원 월간 시계열·국토부 월 집계를 모아서(region-overview.ts).
      ISR(6시간) 렌더 시각으로 "신고가 끝난 달"을 가른다 — 기한(계약 후 30일)이 지난 달만 확정치로 쓴다. */
@@ -698,7 +706,8 @@ export default async function RegionHubPage({
     complexR.ok && complexSummaries.length > 0
       ? {
           href: "#complexes",
-          label: `단지 목록 보기 ${
+          /* [1213 · 단추 하나] 머리의 "지도에서 ○○ 단지 보기 ›"는 걷고 이 단추 하나 — "보기"는 뺐다(누르는 자리라 뜻이 같다) */
+          label: `단지 목록 ${
             complexSummaries.length >= complexLimit
               ? `${complexLimit.toLocaleString("ko-KR")}곳 이상`
               : `${complexSummaries.length.toLocaleString("ko-KR")}곳`
@@ -812,6 +821,7 @@ export default async function RegionHubPage({
         mapRegion={mapRegion}
         overview={overview}
         freshnessLine={<MarketFreshnessLine label={freshness} className="mt-0.5" />}
+        links={heroLinks}
       />
 
       {/* [1063 · 행동] 이 화면에서 할 일 하나 — 이 지역 단지 목록으로 내려간다(같은 화면 안 '단지별 현황').
@@ -861,36 +871,10 @@ export default async function RegionHubPage({
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
                   {/* [개선 #13] 지역 이름 키워드로 뉴스·동네글 알림 원탭 구독 */}
                   <KeywordAlertButton scope="news" query={name} label={`${name} 새 소식`} />
-                  {/* [#79] 월간 아카이브 진입 — "그때 얼마였지"를 월 고정 페이지로 */}
-                  <Link
-                    href={`/region/${id}/report`}
-                    className="inline-flex min-h-[24px] items-center t-sub font-bold text-primary"
-                  >
-                    월간 리포트 아카이브 ›
-                  </Link>
+                  {/* [1213 · 중복은 하나로] "월간 리포트 아카이브 ›" · "시장 온도 주간 기록 보기 →"는 머리 카드 칩(월간 리포트 · 시장 온도)과 같은 곳이라 걷었다 */}
                 </div>
               </div>
             )}
-            {tempRegion ? (
-              <p className="mt-3 flex items-center gap-0.5 t-sub text-text-3">
-                <Link
-                  href={`/analysis/temperature/${encodeURIComponent(id)}`}
-                  className="inline-flex min-h-[24px] items-center font-bold text-primary underline"
-                >
-                  {name} 시장 온도 주간 기록 보기 →
-                </Link>
-                {/* [1009 · H] 시장 온도의 뜻 — /methodology "시장 온도" 와 같은 말로 */}
-                <Explain
-                  term="sijang-ondo"
-                  how={[
-                    "50점을 중립으로 ① 매매가격지수 모멘텀(최근 3구간 평균 변동률 — 월간 지수면 월 ±1%, 주간 지수면 주 ±0.3% 를 ±25점)과 ② 거래량 추이(이번 달을 뺀 최근 최대 3개월 합을 그 직전 같은 개월 수의 합과 비교, ±50% 변화를 ±25점)를 더하고 5~95점 안으로 잘라요.",
-                    "이번 달을 뺀 거래량 월이 4개 미만이면 지수 모멘텀만 반영.",
-                    "매수·매도 추천이 아니라 시장 상태를 요약한 숫자.",
-                  ]}
-                  source="내집나우 주간 산출 · 한국부동산원 지수 · 국토교통부 실거래 신고"
-                />
-              </p>
-            ) : null}
             </>
           }
         />
@@ -913,12 +897,6 @@ export default async function RegionHubPage({
               ))}
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <KeywordAlertButton scope="news" query={name} label={`${name} 새 소식`} />
-                <Link
-                  href={`/region/${id}/report`}
-                  className="inline-flex min-h-[24px] items-center t-sub font-bold text-primary"
-                >
-                  월간 리포트 아카이브 ›
-                </Link>
               </div>
             </div>
           )}
@@ -941,11 +919,13 @@ export default async function RegionHubPage({
         {complexSummaries.length > 0 && complexR.ok && (
           <FooterNote as="p" className="m-0 mt-1 t-caption text-text-3">최근 거래순 · 오른쪽 가격은 가장 최근 신고 1건</FooterNote>
         )}
+        {/* [1213 · 간결] 12 → 5줄 + "전체 N곳" 토글(30곳은 서버에서 미리 그려 둔다 — ISR 그대로) */}
         <ExpandableComplexRows
-          canExpand={complexSummaries.length > 12}
+          canExpand={complexSummaries.length > 5}
+          total={complexSummaries.length}
           collapsed={
             <RegionComplexList
-              summaries={complexSummaries.slice(0, 12)}
+              summaries={complexSummaries.slice(0, 5)}
               regionId={id}
               failed={!complexR.ok}
             />
@@ -1038,12 +1018,14 @@ export default async function RegionHubPage({
               ariaLabel={`${name} 아파트 전월세 월별 신고 건수`}
             />
           )}
+          {/* [1213 · 문장 → 범례] 신고 기한(계약 후 30일) 안인 달 = 옅은 범례 한 줄(그래프 제외 규칙은 그대로) */}
+          <PendingLegend
+            className="mt-1.5"
+            points={rentOpen.map((m) => ({ label: ymShortLabel(toYm(m.month) ?? m.month), value: `${m.count.toLocaleString("ko-KR")}건` }))}
+          />
           {/* [1029 · 5] 낱말 꼴 각주 — 문장 셋을 "사실 · 사실 · 사실"로. [1063] 그 줄을 접기 뒤로(낱말 그대로) */}
           <Fineprint className="mt-3">
             국토교통부 전월세 신고 기준
-            {rentOpen.length > 0
-              ? ` · ${rentOpen.map((m) => `${ymMonth(m.month)} ${m.count.toLocaleString("ko-KR")}건`).join("·")} = 신고 기한 내(계약 후 30일) · 그래프 제외`
-              : ""}
             {" · "}갱신·신규 계약 혼합 · 지역 전체 중앙값 · 단지별 편차 큼
           </Fineprint>
         </section>
@@ -1445,7 +1427,7 @@ export default async function RegionHubPage({
           kind="region"
           id={id}
           heading={`${name} 시세 카드 퍼가기`}
-          desc={`iframe 한 줄 · 평균 매매가·전세가율·지수 변동 · 갱신되면 붙여 둔 카드도 함께 바뀝니다`}
+          desc="iframe 한 줄 · 평균가 · 전세가율 · 지수 · 자동 갱신"
           className="rise-in-3 mb-4"
         />
       )}

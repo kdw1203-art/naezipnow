@@ -600,7 +600,8 @@ export default async function TownNewsDetailPage({
         <aside className="flex flex-col gap-3.5">
           {/* [#67] 관련 보도 — 같은 사건을 다룬 다른 매체. 뉴스룸에서 제일 먼저 오는 부가 정보다 */}
           {clusterRelated.length > 0 && (
-            <div className="rise-in-2 card flex flex-col gap-1 p-[18px]">
+            /* [1213 간결] 뉴스룸 행의 "관련 N" 칩이 여기로 온다(#related) */
+            <div id="related" className="rise-in-2 card flex scroll-mt-24 flex-col gap-1 p-[18px]">
               <div className="mb-1.5 t-body font-bold text-ink">
                 관련 보도 {clusterRelated.length}건{" "}
                 <span className="t-sub font-medium text-text-3">같은 사건 · 다른 매체</span>

@@ -19,20 +19,20 @@ function fmtYm(ym: string): string {
 
 /* [1055] 현재 달은 한국 달(lib/format/ym) — 서버(UTC) 달이면 매월 1일 00~09시(KST)에 지난달 입주가 "향후"로 분류되고 ISR 7일에 남았다 */
 
-export async function UpcomingSupply({
-  area,
-  city = "",
-}: {
-  area: string;
+type SupplyItems = Awaited<ReturnType<typeof loadUpcomingSupply>>;
+
+/** [1213 간결 · 36] 데이터만 — "주변" 한 칸(ComplexAround)이 학교 · 역 · 정비사업과 함께 기다린다. 없음 · 실패는 null */
+export async function loadNearbySupply(
+  area: string,
   /** [970 · B-02] 시/도 — "중구"만으로는 여섯 도시의 입주물량이 섞인다(page.tsx v.city) */
-  city?: string | null;
-}) {
+  city: string | null = "",
+): Promise<{ name: string; shown: SupplyItems; totalHouseholds: number } | null> {
   const name = area.trim();
   if (!name) return null;
   const sido = (city ?? "").trim();
 
   // [968 · 1] 공유 예산 3초 — 넘기면 이번 렌더만 접는다
-  const items = await withSectionBudget(loadUpcomingSupply(name, sido)).catch(() => []);
+  const items = await withSectionBudget(loadUpcomingSupply(name, sido)).catch(() => [] as SupplyItems);
   if (items.length === 0) return null;
 
   // 향후(현재월 이상) 우선, 부족하면 최근 물량으로 채움
@@ -42,17 +42,13 @@ export async function UpcomingSupply({
   if (shown.length === 0) return null;
 
   const totalHouseholds = shown.reduce((s, i) => s + (i.households ?? 0), 0);
+  return { name, shown, totalHouseholds };
+}
 
+/** [1213 간결 · 36] "주변" 칸의 "입주 예정" 판 — 제목은 칸의 칩이 말한다(지역 · 세대 합은 칩 옆 한 줄) */
+export function UpcomingSupply({ shown }: { shown: SupplyItems }) {
   return (
-    /* [968 · 7] cv-auto — 뷰포트 밖이면 레이아웃·페인트를 미룬다(page.tsx 주석 참고) */
-    <section className="cv-auto rise-in-5 mt-6 max-md:mt-3">
-      <h2 className="mb-2 px-1 t-section text-ink">
-        인근 입주물량{" "}
-        <span className="t-sub font-medium text-text-3">
-          {name}
-          {totalHouseholds > 0 ? ` · 약 ${totalHouseholds.toLocaleString("ko-KR")}세대` : ""}
-        </span>
-      </h2>
+    <div>
       {/* [1107] 목록 → 표(단지 · 위치 · 입주 · 세대). 주소 전체("경기도 안양시 동안구 관양동 521번지 일원 (… 도시개발사업 내 A1BL)")는
           머리의 지역과 겹치는 반복이라 동 하나로(lib/supply/place-label) · 공급 유형은 "분양"이 아닐 때만 이름 옆에.
           [1015 · 규칙 I] sand 리퀴드 판은 그대로. */}
@@ -85,6 +81,6 @@ export async function UpcomingSupply({
       </div>
       {/* [1015 · 규칙 B·D] 설명 문장("영향을 줄 수 있어요")은 걷고 출처·주의만 */}
       <FooterNote label="입주 예정">공공 공급 데이터 기준 · 일정은 변동될 수 있음</FooterNote>
-    </section>
+    </div>
   );
 }

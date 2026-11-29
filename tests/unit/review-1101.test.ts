@@ -45,7 +45,8 @@ test("지역 탭 — 여섯 화면 · 있는 화면만 · 실거래 구간 이�
 test("지역 탭 — 여섯 화면이 같은 부품 · 같은 자리(머리 아래) · 지금 화면 표시 · 지역 분석 머리의 칩 셋은 탭으로 갔다", () => {
   const tabs = strip(read("app/components/region/RegionTabs.tsx"));
   /* [1122] 바깥 여백은 감싼 div 가 받고(다른 지역 찾기 단추가 탭 줄 아래 한 묶음) nav 는 탭 꼴만 */
-  assert.match(tabs, /<nav aria-label=\{`\$\{info\.name\} 지역 화면`\} className="region-tabs news-tabs">/);
+  /* [1213 간결] 탭 줄 오른쪽에 "바꾸기" 단추(RegionSwitcher 가 탭 줄을 children 으로 감싼다) — nav 는 남는 폭을 채운다 */
+  assert.match(tabs, /<nav aria-label=\{`\$\{info\.name\} 지역 화면`\} className="region-tabs news-tabs min-w-0 flex-1">/);
   assert.match(tabs, /aria-current="page"/);
   assert.match(tabs, /if \(tabs\.length < 2\) return null;/);
   assert.match(tabs, /hasTemperature: Boolean\(findTemperatureRegion\(info\.id\)\),/);
@@ -105,7 +106,10 @@ test("빈 동네 칸 · 조작 다이어트 — 홈 0건 띠 · 후기 0건 · �
   assert.match(feed, /이 피드 · /);
   const hub = strip(read("app/town/page.tsx"));
   /* [1111] 바로가기 칩 줄(글이 있을 때만)은 지도 고르기로 합쳤다 — 남은 것은 가장 많은 동네 한 줄(hottest 일 때만) */
-  assert.match(hub, /\{hottest && \(\s*<p className="mb-3 px-1 t-caption text-text-3">/);
+  /* [1213 간결] 그 한 줄도 머리 숫자 줄(facts "가장 활발한 동네")과 같은 동네라 합쳤다 — 지도 앵커는 머리 줄에 */
+  assert.doesNotMatch(hub, /\{hottest && \(\s*<p className="mb-3 px-1 t-caption text-text-3">/);
+  assert.match(hub, /가장 활발한 동네 <b className="text-brand-red">\{hottest\.name\} \{hottest\.count\}건 ›<\/b>/);
+  assert.match(hub, /<a href="#town-index" className="no-underline">/);
   assert.doesNotMatch(hub, /data-reveal=""[^]*우리 동네 홈/);
   const news = strip(read("app/town/news/NewsListClient.tsx"));
   assert.equal((news.match(/scroll-x-hidden-bar rise-in mb-2 flex items-center gap-1\.5 max-md:-mx-3\.5 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-3\.5 md:flex-wrap \[&>\*\]:shrink-0/g) ?? []).length, 2);

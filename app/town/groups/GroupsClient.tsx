@@ -394,8 +394,8 @@ export function GroupsClient({
 
       {truncated && (
         <p className="mb-3 t-sub text-text-3">
-          모임이 조회 상한에 도달해 일부가 잘렸을 수 있어요 — 필터 결과가
-          실제보다 적게 보일 수 있습니다.
+          {/* [1213 간결] 두 문장 → 한 줄 */}
+          조회 상한 도달 · 필터 결과가 실제보다 적을 수 있음
         </p>
       )}
 

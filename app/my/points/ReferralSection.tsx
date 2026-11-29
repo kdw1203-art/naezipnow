@@ -88,15 +88,14 @@ function MilestoneStrip({ invitedCount }: { invitedCount: number }) {
           </div>
           <div className="t-sub text-text-3">
             <span className="font-bold text-text-2">{next.label}</span> 배지까지{" "}
-            <span className="font-bold text-primary">{remaining}명</span> 남았어요 ·
-            초대가 성사될 때마다 나와 친구 모두 300P가 적립돼요.
+            <span className="font-bold text-primary">{remaining}명</span> · 초대마다 둘 다 300P
           </div>
         </div>
       ) : (
         <div className="flex items-center gap-2 rounded-lg bg-primary-soft px-3 py-2.5">
           <Icon name="party" size={16} className="text-primary" />
           <div className="t-sub font-semibold text-primary">
-            모든 배지를 모았어요. 초대는 계속 300P로 이어져요.
+            배지 모두 획득 · 초대마다 300P
           </div>
         </div>
       )}
@@ -195,8 +194,7 @@ export async function ReferralSection({ email }: { email: string }) {
           </div>
           {stats.invitedCount === null && (
             <div className="col-span-2 text-center t-sub text-text-3">
-지금은 초대 성과 불러오기 실패 · 초대 링크는 그대로 쓸 수 있고,
-              적립은 잠시 후 다시 열면 반영돼요.
+              초대 성과 불러오기 실패 · 링크는 그대로 사용 가능
             </div>
           )}
         </section>
@@ -215,17 +213,17 @@ export async function ReferralSection({ email }: { email: string }) {
               {
                 icon: "link",
                 t: "초대 링크 공유",
-                d: "카카오톡·문자로 링크나 코드를 친구에게 보내요",
+                d: "카카오톡 · 문자로 링크 · 코드",
               },
               {
                 icon: "user-plus",
                 t: "친구 가입",
-                d: "친구가 링크로 접속해 가입을 완료해요",
+                d: "링크로 접속 · 가입 완료",
               },
               {
                 icon: "gift",
                 t: "둘 다 300P",
-                d: "친구와 나에게 각각 300P가 자동 적립돼요",
+                d: "친구 · 나 각각 300P 자동 적립",
               },
             ].map((s, i) => (
               <li key={s.t} className="flex items-start gap-3">

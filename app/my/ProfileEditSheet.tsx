@@ -339,7 +339,7 @@ export function ProfileEditSheet({ initial, variant = "hero", onSaved }: Profile
               ))}
             </select>
             <span className="t-caption font-normal text-text-3">
-              홈 추천·지역 뉴스가 이 지역을 먼저 보여줘요. 알림 구독은 알림함에서 따로 관리해요.
+              홈 추천 · 지역 뉴스 우선 · 알림 구독은 알림함
             </span>
           </label>
 

@@ -165,11 +165,12 @@ export default async function TxIndexPage() {
           <>
             <strong className="text-ink">{regions.length}개 지역</strong> ·{" "}
             <strong className="text-ink">{total.toLocaleString("ko-KR")}건</strong>
-            {range && ` · ${range} 신고 기준`} · 국토교통부 실거래 · 매물 호가 아님
+            {range && ` · ${range} 신고 기준`}
           </>
         ) : (
-          <>국토교통부 아파트 매매 실거래 · 지역 × 면적대·가격대 · 매물 호가 아님</>
+          <>아파트 매매 실거래 · 지역 × 면적대·가격대</>
         )}
+        {/* [1213 간결] "국토교통부 실거래 · 매물 호가 아님"은 푸터 출처 줄 하나로(두 갈래에 같은 고지가 두 번) */}
         <Explain
           title="이 숫자를 읽는 법"
           body={[
@@ -268,7 +269,7 @@ export default async function TxIndexPage() {
           ))}
         </nav>
         <FooterNote as="p" className="px-1 t-caption leading-[1.6] text-text-3">
-          출처 · 국토교통부 실거래가 공개시스템 신고분(해제 신고분 제외){range ? ` · ${range}` : ""} · 구간당 {MIN_BAND_TX}건 이상만
+          출처 · 국토교통부 실거래가 공개시스템 신고분(해제 신고분 제외){range ? ` · ${range}` : ""} · 구간당 {MIN_BAND_TX}건 이상만 · 매물 호가 아님
         </FooterNote>
         <AdZone placement="sidebar" seed={1} plan={null} className="hidden lg:block" />
       </aside>

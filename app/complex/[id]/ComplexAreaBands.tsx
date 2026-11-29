@@ -79,7 +79,7 @@ export function AreaBandsView({ bands, compact = false }: { bands: readonly Area
           구간 · {period} 계약분 {totalCount.toLocaleString("ko-KR")}건 기준 ·
           <span className="inline-flex items-center">
             해제 신고
-            <Explain term="haejegeorae" how="해제 신고된 거래는 이 표의 건수·평균·최저·최고에서 모두 제외." />
+            <Explain term="haejegeorae" how="해제된 거래는 건수·평균·최저·최고에서 모두 제외" />
           </span>
           제외 · 평균은 표본 기간 전체 거래의 산술평균
         </span>

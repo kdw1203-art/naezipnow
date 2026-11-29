@@ -126,12 +126,11 @@ import { ComplexTalkLazy } from "./ComplexTalkLazy";
 import { talkScopeForComplex } from "@/lib/talk/regions";
 import { ComplexAreaBands } from "./ComplexAreaBands";
 import { RegionRelative } from "./RegionRelative";
-import { NearbyRedevelopment } from "./NearbyRedevelopment";
 import { NearbyExperts } from "./NearbyExperts";
 import { ComplexAreaMapLazy } from "./ComplexAreaMapLazy";
-import { UpcomingSupply } from "./UpcomingSupply";
 import { ComplexRentSection } from "./ComplexRentSection";
-import { ComplexNearbyPoi } from "./ComplexNearbyPoi";
+/* [1213 간결 · 36] 학교 · 역 · 정비사업(NearbyRedevelopment) · 입주 예정(UpcomingSupply) = "주변" 한 칸 */
+import { ComplexAround } from "./ComplexAround";
 import { KakaoShareButton } from "@/app/components/KakaoShareButton";
 import { dongPath } from "@/lib/dong/format";
 import { loadComplexPairLinks } from "@/lib/dong/landing";
@@ -165,6 +164,9 @@ import {
   LISTING_TYPE_LABEL,
   type PublicListing,
 } from "@/lib/listings/store-db";
+
+/* [1213 간결] 요약 글 끝의 기준 · 고지 한 줄 — 두 갈래(대표가 · 월평균 폴백)가 같은 글을 쓴다(한 곳에서만 적는다) */
+const SUMMARY_BASIS = "국토교통부 실거래·공공데이터 기준 · 투자 권유 아님 · 현장 확인 후 판단";
 
 /* [1055] 한국 연도(준공 연차 셈) */
 function kstYear(): number {
@@ -837,11 +839,11 @@ function toView(
             row.households ? `총 ${row.households.toLocaleString("ko-KR")}세대` : null,
             row.build_year ? `${row.build_year}년 준공` : null,
             row.builder_name ? `시공사 ${row.builder_name}` : null,
-            "국토교통부 실거래·공공데이터 기준. 투자 권유가 아니며 현장 확인 후 판단.",
+            SUMMARY_BASIS,
           ]
             .filter(Boolean)
             .join(" · ")
-        : "아직 신고된 매매 실거래 없음. 신고가 들어오면 요약이 생긴다.",
+        : "아직 신고된 매매 실거래 없음",
     listingsLabel: listingsFailed
       ? "매물 정보 불러오기 실패 · 잠시 후 다시"
       : hubListings.length > 0
@@ -1373,7 +1375,7 @@ export default async function ComplexHubPage({
   const summaryBody =
     facts.summaryLine || headlineLine
       ? [headlineLine, facts.summaryLine].filter(Boolean).join(" · ") +
-        " · 국토교통부 실거래·공공데이터 기준 · 투자 권유 아님 · 현장 확인 후 판단"
+        ` · ${SUMMARY_BASIS}`
       : v.aiBody;
   /* 계산기 프리필 — 첫 화면 대표가와 같은 숫자(없으면 최근 달 평균) */
   const calcManwon =
@@ -1584,39 +1586,23 @@ export default async function ComplexHubPage({
       ? `지번 ${v.spec.address.trim()}`
       : null;
 
+  /* [1213 간결 · 31] 카카오 키(빌드 시 치환 · lib/kakao/sdk 와 같은 두 이름) — 없고 좌표도 없으면 "더보기"를 만들지 않는다(빈 펼침 금지) */
+  const hasKakaoKey = Boolean(process.env.NEXT_PUBLIC_KAKAO_JS_KEY || process.env.NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY);
+
+  /* [1213 간결 · 35] 하단 행동 = 채움 하나(노트 쓰기) + 둘째 단추 둘(비교 담기 · 호가 점검) — 데스크톱 레일(ComplexRail)과 같은 셋.
+     "지도에서 보기"는 위치 지도 카드의 "크게 보기 ›" · 매물 탭 지도 단추와 같은 곳이라 걷었다 · 여정 입구는 상단 메뉴가 맡는다. */
   const cta = (
-    <div className="flex flex-col gap-2">
-      <div className="flex gap-2">
-        {/* 연결성: 단지명·지역·단지ID·좌표 프리필로 임장노트 작성 진입 */}
-        <Link
-          href={noteHref}
-          className="btn-primary btn-cta flex-1 rounded-lg p-3 text-center t-body"
-        >
-          이 단지 임장노트 쓰기
-        </Link>
-        <CompareTrayButton complexId={complexId} name={v.name} region={v.dong} />
-      </div>
-      <div className={`grid gap-2 ${showAsking ? "grid-cols-2" : "grid-cols-1"}`}>
-        {showAsking && (
-          <a href="#asking-check" className="btn-soft rounded-lg p-2.5 text-center text-xs">
-            호가 점검 ›
-          </a>
-        )}
-        {/* [1012 · 규칙 5] "지도에서 보기" → 이 단지 자리로 여는 딥링크(hub-client 와 같은 주소) + 구체 대상 */}
-        <Link
-          href={`/map?complexId=${encodeURIComponent(complexId)}`}
-          className="btn-soft rounded-lg p-2.5 text-center text-xs"
-        >
-          {v.name} 지도에서 보기 ›
-        </Link>
-      </div>
-      {/* [1008 · Q] 결정 여정(/journey, 1008 · J) 한 줄 입구 — 단지 하나를 보다가 "그다음 단계"로 */}
-      <Link
-        href="/journey"
-        className="inline-flex min-h-[24px] items-center justify-center t-sub font-bold text-primary"
-      >
-        내 집 마련 여정 단계별로 보기 ›
+    <div className={`grid gap-2 ${showAsking ? "grid-cols-3" : "grid-cols-2"}`}>
+      {/* 연결성: 단지명·지역·단지ID·좌표 프리필로 임장노트 작성 진입 */}
+      <Link href={noteHref} className="btn-primary btn-cta rounded-lg p-3 text-center t-body">
+        노트 쓰기
       </Link>
+      <CompareTrayButton complexId={complexId} name={v.name} region={v.dong} />
+      {showAsking && (
+        <a href="#asking-check" className="btn-secondary inline-flex items-center justify-center rounded-lg p-3 text-center t-body">
+          호가 점검
+        </a>
+      )}
     </div>
   );
 
@@ -1703,15 +1689,27 @@ export default async function ComplexHubPage({
                 title={`${v.name} 실거래가·임장노트`}
                 className="press inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-3 text-xs font-bold text-text-1"
               />
-              {/* [1081 · #23] 카카오톡 공유 — 한국 공유의 대부분. 키 없으면 안 그린다. 설명은 인용 문장(citable) 첫 문장 */}
-              <KakaoShareButton
-                url="?utm_source=kakao&utm_medium=complex"
-                title={`${v.name} 실거래가 · 내집나우`}
-                description={citable?.sentences[0] ?? `${v.name} 실거래가·임장노트`}
-                className="shrink-0 text-xs"
-              />
-              {typeof v.lat === "number" && typeof v.lng === "number" && (
-                <RoadviewButton lat={v.lat} lng={v.lng} label={v.name} />
+              {/* [1213 간결 · 31] 보이는 건 관심 · 공유 둘 — 카카오톡 · 거리뷰는 "더보기" 한 단(JS 없는 details · 펼치면 그 줄 아래 한 줄).
+                  폰의 "공유"는 시스템 공유 시트(카카오톡 포함)를 연다. */}
+              {(hasKakaoKey || (typeof v.lat === "number" && typeof v.lng === "number")) && (
+                <details className="group shrink-0 open:basis-full" data-head-more="">
+                  <summary className="press inline-flex min-h-10 cursor-pointer list-none items-center gap-1 rounded-full border border-line bg-surface px-3 text-xs font-bold text-text-1 [&::-webkit-details-marker]:hidden">
+                    <span className="group-open:hidden">더보기</span>
+                    <span className="hidden group-open:inline">접기</span>
+                  </summary>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {/* [1081 · #23] 카카오톡 공유 — 한국 공유의 대부분. 키 없으면 안 그린다. 설명은 인용 문장(citable) 첫 문장 */}
+                    <KakaoShareButton
+                      url="?utm_source=kakao&utm_medium=complex"
+                      title={`${v.name} 실거래가 · 내집나우`}
+                      description={citable?.sentences[0] ?? `${v.name} 실거래가·임장노트`}
+                      className="shrink-0 text-xs"
+                    />
+                    {typeof v.lat === "number" && typeof v.lng === "number" && (
+                      <RoadviewButton lat={v.lat} lng={v.lng} label={v.name} />
+                    )}
+                  </div>
+                </details>
               )}
             </>
           }
@@ -1748,6 +1746,8 @@ export default async function ComplexHubPage({
             failed={txFailed}
             /* [1108] 국토부 실거래 이력 — 표 아래 링크 한 줄(예전엔 본문 중간의 카드 한 장) */
             historyHref={v.txHref ?? null}
+            /* [1213 간결 · 33] 그래프가 먼저 — 그래프가 있으면 표는 머리 한 줄(펼치기) 뒤로 */
+            collapsed={Boolean(trend)}
           />
 
           {/* [1006 · E] 인용 가능한 요약(GEO) — 서버 HTML 에 "어디의 무엇이 언제 기준 얼마"가 완결 문장으로 있어야 AI 검색이
@@ -1776,8 +1776,7 @@ export default async function ComplexHubPage({
           {/* [1024] 관리비 — complex_mgmt_fee 가 있을 때만 카드 */}
           <MgmtFeeCard kaptCode={rowForFacts?.kapt_code ?? v.spec.kaptCode} />
 
-          {/* [#96] 학교·지하철 — POI 0행이면 섹션 생략 */}
-          <ComplexNearbyPoi lat={v.lat} lng={v.lng} name={v.name} />
+          {/* [#96] 학교·지하철 — [1213 간결 · 36] 아래 "주변" 한 칸(ComplexAround)의 첫 칩으로 옮겼다 */}
 
           {/* 면적대·지역 대비 — [995] id="area-bands" 앵커. [968 · 7] cv-auto */}
           <div id="area-bands" className="cv-auto mt-3 grid scroll-mt-24 grid-cols-1 gap-3 lg:grid-cols-2">
@@ -1794,11 +1793,12 @@ export default async function ComplexHubPage({
                     호가 점검
                     <Explain
                       term="hoga"
-                      body="매물 호가를 넣으면 같은 면적대 최근 실거래(최저·중앙값·최고) 사이 어디쯤인지 보여 준다."
+                      body="호가가 같은 면적대 최근 실거래 사이 어디쯤인지"
                       how={[
-                        "같은 면적대의 최근 12개월 매매 실거래(3건이 안 되면 24개월)에서 최저·중앙값·최고를 구하고, 넣은 호가의 위치를 표시.",
-                        "적정가·목표가를 계산하지 않는다. 지난 거래 사이에서의 위치이며 층·향·수리 상태는 반영되지 않는다.",
-                        "해제 신고된 거래는 제외. 거래가 3건이 안 되면 위치를 말하지 않는다.",
+                        /* [1213 간결] 설명 줄은 낱말 꼴 한 줄씩 */
+                        "같은 면적대 최근 12개월 매매(3건 미만이면 24개월) 최저·중앙값·최고 사이 위치",
+                        "적정가·목표가 아님 · 층·향·수리 상태 미반영",
+                        "해제된 거래 제외 · 3건 미만이면 위치 표시 안 함",
                       ]}
                       source="국토교통부 실거래가"
                     />
@@ -1812,6 +1812,10 @@ export default async function ComplexHubPage({
           {/* 데이터 신선도 캡션(#21) — market_ingest_log 최근 성공 기준 */}
           <MarketFreshnessLine label={freshness} className="rise-in-1 mt-1.5" />
 
+          {/* [1210 · 34] 단지를 보면 바로 4가지 AI 판정 한 줄씩(규칙 판정 · 화면에 들어올 때 한 번 받는다).
+              [1213 간결 · 34] 단지 화면의 판정은 이 칸 하나 — 아래 결과 요약(투자 점수 · 판단 카드 · "AI 종합 진단 받기 ›")은 걷었다(ComplexInsightView) */}
+          <ComplexAiVerdictsLazy complexId={complexId} className="mt-3" />
+
           {/* [OPT-48] 허브 2.0 결과 요약(라이브 컨텍스트) + [1048] AI 다요인 분석(심리 · 뉴스 · 관심도 · 거래량 · 추이 · 추세 · 매물·공급 · 금리).
               [1089] 둘 다 사람이 볼 때 따로 받는다(ComplexInsightPanels → /api/complex/insight) — 같은 자리 · 같은 마크업.
               이 단지 월별 건수 · 주력 평형 월 중위는 위 거래 그래프 값을 그대로 넘긴다(새 조회 0). */}
@@ -1820,9 +1824,7 @@ export default async function ComplexHubPage({
             regionName={axisRegionName(v.city, v.dong)}
             series={trend ? { yms: trend.yms, counts: trend.all.counts, mainValues: trend.types[0]?.values } : null}
           />
-          {/* [1210 · 34] 단지를 보면 바로 4가지 AI 판정 한 줄씩(규칙 판정 · 화면에 들어올 때 한 번 받는다) */}
-          <ComplexAiVerdictsLazy complexId={complexId} className="mt-3" />
-          {/* [1108] 이 단지 AI 입구는 위 결과 요약 머리의 "이 단지 AI 종합 진단 받기 ›"(ComplexInsightView) 하나 — 예전엔 아래 임장노트 카드 안
+          {/* [1108 → 1213 간결] 이 단지 AI 입구는 위 "AI 한 줄 판정" 칸 하나(줄마다 그 도구 화면) — 예전엔 아래 임장노트 카드 안
               "AI 분석" 소제목 + 단추가 하나 더 섰다(AI 진입 12 → 3 · 화면당 입구 하나). 폰 하단 바의 AI 칸(analysisHref)은 그대로. */}
 
           {/* 요약·이야기·매물·실거래·내 기록 탭 — [1024] 그래프·최근 실거래 목록은 위 본문이 맡는다(priceChart null · summaryDeals false).
@@ -1915,9 +1917,8 @@ export default async function ComplexHubPage({
             </div>
           )}
 
-          {/* D3 정비사업 · D4 입주물량 */}
-          <NearbyRedevelopment sigungu={v.dong} city={v.city} />
-          <UpcomingSupply area={v.dong} city={v.city} />
+          {/* [1213 간결 · 36] 주변 = 학교 · 역(#96) · 정비사업(D3) · 입주 예정(D4) 한 칸 · 칩 한 줄(빈 것은 빠진다) */}
+          <ComplexAround lat={v.lat} lng={v.lng} name={v.name} sigungu={v.dong} city={v.city} />
           {/* [1047] 이 지역 인증 전문가 — 승인된 사람이 없으면 그리지 않는다 */}
           {/* [1144] 이 지역 전문가 홍보(무료 100일 또는 프로 구독 중인 인증 전문가 · "홍보" 표시) */}
           <RegionExpertPromo sigungu={v.dong} city={v.city} />

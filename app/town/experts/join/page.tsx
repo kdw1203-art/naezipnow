@@ -214,8 +214,8 @@ export default function ExpertJoinPage() {
             <div className="t-caption font-bold tracking-wider text-text-3">비용 · 정산</div>
             <h2 className="mt-1 t-section text-ink">가입 심사비 {feeRow("전문가 가입 심사비")} · 수수료는 결제가 열린 뒤에만</h2>
             <p className="mt-2 t-sub text-text-2">
-              지금은 프로필에 적은 상담료·리포트료가 <b>안내 금액</b>으로만 표시되고, 결제와 정산은 플랫폼에서 처리하지 않습니다.
-              결제 기능이 열리면 아래 요율이 결제된 상담에만 적용되며, 변경 시 사전 고지합니다.
+              {/* [1213 간결] 두 문장 → 명사 한 줄(사실 그대로 — 안내 금액뿐 · 정산 없음 · 요율은 결제 상담에만 · 변경 사전 고지) */}
+              상담료 · 리포트료는 <b>안내 금액</b>만 · 플랫폼 정산 없음 · 요율은 결제 상담에만(변경 시 사전 고지)
             </p>
           </div>
           <dl className="lq-panel grid shrink-0 grid-cols-2 gap-x-6 gap-y-1.5 py-2 t-sub text-text-2 md:min-w-[280px]" data-tone="mint">

@@ -76,7 +76,7 @@ export function AccountFactsCards({ onGoPrivacy }: { onGoPrivacy: () => void }) 
           /* [리뷰 M4] 서버에 기록이 없는 소셜(구글·카카오)은 이 세션으로 확인될 때만 줄이 생긴다 —
              안 보이는 줄을 "연결 안 됨"으로 읽지 않게 이유를 적는다 */
           <p className="border-t border-divider py-2.5 t-caption text-text-3">
-            구글·카카오는 연결 기록이 있거나 지금 그 수단으로 로그인했을 때만 표시돼요.
+            구글 · 카카오 · 연결 기록 또는 현재 로그인 수단만 표시
           </p>
         )}
       </div>

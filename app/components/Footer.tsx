@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Fineprint } from "./Fineprint";
+import { PageNotesDedupe } from "./PageNotesDedupe";
 import { Logo } from "@/app/components/Logo";
 import { getBusinessInfo } from "@/lib/brand/business-info";
 import { CookieSettingsLink } from "@/components/consent/cookie-settings-link";
@@ -84,6 +85,7 @@ export function Footer() {
         <details className="page-notes fineprint border-b border-divider pb-2">
           <summary className="t-caption font-bold text-text-2">이 화면의 기준 · 출처</summary>
           <div id="page-notes-body" className="fineprint-body flex flex-col gap-1.5 t-caption text-text-3" />
+          <PageNotesDedupe />
         </details>
         <div className="md:grid md:grid-cols-[200px_minmax(0,1fr)] md:gap-x-10 md:border-b md:border-divider md:pb-5">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-3 border-b border-divider pb-3 max-md:hidden md:mb-0 md:flex-col md:items-start md:justify-start md:gap-2 md:border-b-0 md:pb-0">

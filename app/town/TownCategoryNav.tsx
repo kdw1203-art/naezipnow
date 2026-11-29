@@ -26,6 +26,20 @@ import {
 
 type Item = TownCategoryLink;
 
+/* [1213 간결] 소유자 2026-11-29 "1줄 이상은 1줄로 · 기능 레이어가 깊지 않게" — 여섯 칸을 한 줄에 다 세우지 않는다.
+   앞 네 칸(이야기 · 청약 · 정비사업 · 전문가)만 보이고 나머지(입주 · 공매)는 줄 끝 "더보기" 한 번으로 같은 줄에 펼친다(한 겹 · 2탭 안).
+   지금 보고 있는 칸이 나머지 쪽이면 처음부터 펼쳐 둔다(현재 위치가 숨지 않게). 뉴스는 이 줄에 없다(2026-10-06 — 제 대분류).
+   칸 이름은 줄에서만 짧은 명사로 — 머리 · 빵부스러기 · aria-label 은 카탈로그 라벨(lib/town/category-links) 그대로. */
+export const TOWN_NAV_PRIMARY: readonly string[] = ["/town", "/apply", "/redevelopment", "/town/experts"];
+export const TOWN_NAV_SHORT: Readonly<Record<string, string>> = {
+  "/town": "이야기",
+  "/apply": "청약",
+  "/redevelopment": "정비사업",
+  "/town/experts": "전문가",
+  "/supply": "입주",
+  "/auctions": "공매",
+};
+
 export function TownCategoryNav({
   items = TOWN_CATEGORY_LINKS,
   stick = false,
@@ -36,6 +50,9 @@ export function TownCategoryNav({
   const pathname = usePathname();
   const [pending, setPending] = useState<string | null>(null);
   const railRef = useRef<HTMLDivElement | null>(null);
+  /* [1213 간결] 앞 네 칸(TOWN_NAV_PRIMARY 순서) + 나머지(카탈로그 순서) */
+  const primary = TOWN_NAV_PRIMARY.map((h) => items.find((i) => i.href === h)).filter((i): i is Item => Boolean(i));
+  const rest = items.filter((i) => !TOWN_NAV_PRIMARY.includes(i.href));
 
   /* 현재 경로와 일치하는 카테고리(있으면 고정 표시).
      [1011] 허브(/town)도 칸이 됐다 — 다만 `startsWith` 로 보면 /town/news 까지 허브로 잡히므로
@@ -44,6 +61,8 @@ export function TownCategoryNav({
   const activeHref =
     items.find((i) => (i.href === "/town" ? pathname === "/town" : pathname.startsWith(i.href)))?.href ??
     null;
+  const [moreOpen, setMoreOpen] = useState(() => rest.some((i) => i.href === activeHref));
+  const shown = moreOpen ? [...primary, ...rest] : primary;
 
   /* [970 · B-20] 모바일에서 활성 카드가 레일 오른쪽 밖에 있었다(/supply·/auctions·
      /redevelopment 는 4~5번째 카드라 첫 화면 폭 밖). 마운트·경로 변경 때 활성 카드를
@@ -84,7 +103,7 @@ export function TownCategoryNav({
           : ""
       }`}
     >
-      {items.map((l) => {
+      {shown.map((l) => {
         const pinned = pending === l.href || activeHref === l.href;
         return (
           <Link
@@ -139,11 +158,23 @@ export function TownCategoryNav({
                 pinned ? "text-primary" : "text-ink"
               }`}
             >
-              {l.label}
+              {TOWN_NAV_SHORT[l.href] ?? l.label}
             </span>
           </Link>
         );
       })}
+      {rest.length > 0 && (
+        /* [1213 간결] 나머지 칸 펼치기 — 같은 줄 안 한 겹(접기 안 접기 없음) */
+        <button
+          type="button"
+          onClick={() => setMoreOpen((v) => !v)}
+          aria-expanded={moreOpen}
+          aria-label={moreOpen ? "카테고리 접기" : `카테고리 더보기 — ${rest.map((r) => r.label).join(" · ")}`}
+          className="press card tile flex h-10 shrink-0 items-center rounded-full border border-transparent px-3 t-sub font-bold text-text-2 md:px-3.5"
+        >
+          {moreOpen ? "접기" : "더보기"}
+        </button>
+      )}
     </div>
   );
 }

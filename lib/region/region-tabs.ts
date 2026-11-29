@@ -51,7 +51,7 @@ export function regionTabs(input: {
 }
 
 /* [1213 · 지역 탭 7 → 4] 탭 줄에는 자주 쓰는 네 칸(개요 · 실거래 구간 · 전월세 · 동네)만 둔다.
-   시장 온도 · 월간 리포트 · 임장 가이드는 개요 화면의 "더보기" 한 줄로 — 그 화면에 들어와 있으면 탭 끝에 지금 칸으로 보인다. */
+   시장 온도 · 월간 리포트 · 임장 가이드는 개요 화면 머리 카드의 칩으로([1213] overviewMoreTabs) — 그 화면에 들어와 있으면 탭 끝에 지금 칸으로 보인다. */
 export const REGION_PRIMARY_TABS: readonly RegionTabKey[] = ["overview", "tx", "rent", "town"];
 
 export function splitRegionTabs(tabs: RegionTab[], current: RegionTabKey): { primary: RegionTab[]; more: RegionTab[] } {
@@ -59,6 +59,12 @@ export function splitRegionTabs(tabs: RegionTab[], current: RegionTabKey): { pri
   const primary = tabs.filter((t) => isPrimary(t.key) || t.key === current);
   const more = tabs.filter((t) => !isPrimary(t.key) && t.key !== current);
   return { primary, more };
+}
+
+/* [1213 · 간결] 개요 화면의 "더보기" 줄(탭 아래 한 겹)은 걷고, 같은 세 칸을 머리 카드 안 칩으로 둔다(한 번 누르면 바로 · 층 없음).
+   탭 줄과 같은 가용성 규칙(regionTabs) — 페이지가 이미 아는 실거래 구간 슬러그 · 온도 유무로 계산한다(전월세는 주 탭이라 상관없다). */
+export function overviewMoreTabs(input: { id: string; txSlug: string | null; hasTemperature: boolean }): RegionTab[] {
+  return splitRegionTabs(regionTabs({ ...input, hasRent: false }), "overview").more;
 }
 
 /** 실거래 구간 화면의 지역 이름("서울 강남구" · "고양 덕양구" · "평택시") → 카탈로그 id. 폐지 지역은 건너뛴다.

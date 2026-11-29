@@ -11,6 +11,7 @@ import type { Verdict } from "@/lib/ai/verdict";
 import { VerdictCard } from "../../[tool]/VerdictCard";
 import { metricExplain, tileExplain } from "../../[tool]/verdict-explain";
 import { Explain } from "@/app/components/explain/Explain";
+import { FooterNote } from "@/app/components/FooterNote";
 import { isAiAnalysisToolId, retiredAiToolTarget, type AiAnalysisToolId } from "@/lib/ai/ai-tools";
 import { verdictNextActions } from "@/lib/ai/next-action-routing";
 import { decodeNameIdSafe } from "@/lib/seo/complex-slug";
@@ -152,7 +153,7 @@ export default async function SharedRunPage({
                   )}
                 </div>
                 {/* 예전엔 링크의 title= 말풍선(마우스를 올려야만 보임)이었다 — 실제로 하는 일을 글자로 */}
-                <p className="t-caption text-text-3">임장노트에는 이 결과의 결론과 핵심 숫자가 메모 초안으로 들어가요.</p>
+                <p className="t-caption text-text-3">노트 메모 초안 · 결론 · 핵심 숫자</p>
               </div>
             )}
           </div>
@@ -166,10 +167,10 @@ export default async function SharedRunPage({
           </details>
         )}
 
-        <div className="rounded-lg bg-bg px-4 py-3 t-sub text-text-3">
-          실행한 그때의 결과이며 지금 자료와 다를 수 있습니다. 숫자는 공공데이터를 자동 계산한
-          참고값이며 투자 권유가 아닙니다.
-        </div>
+        {/* [1213 간결] 두 줄 고지 → 푸터 각주(글은 그대로) */}
+        <FooterNote label="공유 결과" as="p" className="t-caption text-text-3">
+          실행 시점 결과 · 지금 자료와 다를 수 있음 · 공공데이터 자동 계산 참고값 · 투자 권유 아님
+        </FooterNote>
 
         {/* [1109 · AI 분석 통폐합] 통합된 도구의 옛 결과 — "다시 계산"할 도구 화면이 없다. 같은 일을 하는 화면으로 보낸다(사실 한 줄) */}
         {retiredAiToolTarget(run.tool) ? (

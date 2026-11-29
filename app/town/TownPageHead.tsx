@@ -48,7 +48,8 @@ export function TownPageHead({
   /* [974] 제목·한 줄의 단일 출처는 lib/town/category-links.ts 다. 여기 prop 은
      그 목록에 없는 페이지(하위 상세 등)를 위한 예외 통로로만 남긴다. */
   const heading = title ?? link?.label ?? "";
-  const subline = sub ?? link?.headSub;
+  /* [1213 간결] 머리는 제목만 — 카테고리 설명(headSub)을 기본으로 깔지 않는다. 호출부가 사실 한 줄을 꼭 넘길 때만 */
+  const subline = sub;
   /* [1022 · 정렬·글씨·테마] 공용 PageHead 로 — 아이콘 칩 40 · h1.t-title · 사실 한 줄 · 오른쪽 액션. */
   return (
     <PageHead

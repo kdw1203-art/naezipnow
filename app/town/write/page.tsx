@@ -387,7 +387,7 @@ function TownWriteForm() {
             올라가면 동네이야기 피드의 "이야기" 탭과 /town/story/[id] 에 보인다.
             [1015] 제목 옆 "사람의 기록" 라벨과 권유 문장을 걷었다(소유자 지시 4 · 규칙 C·D).
             [1022 · 정렬·글씨·테마] 공용 PageHead */}
-        <PageHead icon="square-plus" title="이야기 쓰기" sub="동네이야기 피드 · 등록 즉시 게시" subOnPhone className="px-1" />
+        <PageHead icon="square-plus" title="이야기 쓰기" className="px-1" />
 
         {/* [B30] 되살릴 초안 제안 — 자동으로 덮지 않고 사용자가 고른다 */}
         {restorable && (

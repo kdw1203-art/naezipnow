@@ -129,9 +129,8 @@ export default async function TownGroupsPage() {
       <PageHead
         icon="users"
         title="임장 모임"
-        sub="같이 다녀올 사람 찾기 · 지역·날짜별 모집"
         actions={<CreateGroupCta />}
-        facts={views.length > 0 ? <span>모집 중인 모임 <b className="t-num text-ink">{views.length}개</b> · 이 화면에 실린 모임 기준</span> : null}
+        facts={views.length > 0 ? <span>모집 중인 모임 <b className="t-num text-ink">{views.length}개</b></span> : null}
         className="mb-4"
       />
       <TownCategoryNav stick />

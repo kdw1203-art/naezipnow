@@ -1,5 +1,6 @@
 "use client";
 
+import { FooterNote } from "@/app/components/FooterNote";
 import { Switch } from "@/app/components/ui/Switch";
 import { useTheme } from "next-themes";
 import { suppressThemeTransitions } from "@/app/components/theme-transition";
@@ -268,10 +269,8 @@ function SmsAlertCard({
           번호 저장
         </button>
       </div>
-      <p className="pb-2.5 t-caption text-text-3">
-        입력한 번호는 SMS 알림 발송에만 사용되며, 이 화면에서 언제든 해지할 수 있어요.
-        문자 수신 시 통신사 요금 정책이 적용될 수 있습니다.
-      </p>
+      {/* [1213 간결] 두 줄 → 한 줄 */}
+      <p className="pb-2.5 t-caption text-text-3">SMS 알림에만 사용 · 언제든 해지 · 통신사 요금 적용</p>
     </div>
   );
 }
@@ -461,10 +460,7 @@ function NotificationTab({ channels, prefsApi }: { channels: NotifyChannels; pre
             /* 채널이 하나도 없을 때 빈 화면만 두면 "설정이 사라졌다" 로 읽힌다.
                지금 상태를 그대로 말한다 — 알림함은 채널과 무관하게 항상 동작한다. */
             <div className="card rounded-2xl px-4 py-6 text-center t-sub text-text-2">
-              지금은 메일·푸시·문자 알림을 보내지 않고 있어요.
-              <br />
-              새 소식은 위의 <span className="font-bold text-text-1">알림함</span>에서 확인하실 수
-              있어요.
+              메일 · 푸시 · 문자 알림 꺼짐 · 새 소식은 위 <span className="font-bold text-text-1">알림함</span>
             </div>
           ) : (
             <div className="t-caption text-text-3">
@@ -629,11 +625,8 @@ function PrivacyTab({ prefsApi }: { prefsApi: PrefsApi }) {
 
       <div className="card flex flex-col gap-2 rounded-2xl p-4">
         <div className="t-body font-bold text-ink">노트 공개 범위</div>
-        <p className="text-xs leading-[1.6] text-text-2">
-          공개 여부는 노트 작성·수정 화면에서 노트별로 설정할 수 있어요. 사진은 업로드할 때 위치정보(EXIF)를
-          지우지만, 본문 글자나 사진 속 인물·차량번호를 자동으로 가려 주지는 않아요. 공개로 올리기 전에
-          직접 확인해 주세요.
-        </p>
+        {/* [1213 간결] 세 줄 → 사실 나열 한 줄 */}
+        <p className="t-sub text-text-2">노트별 공개 설정 · 사진 위치정보(EXIF) 자동 삭제 · 글 · 인물 · 차량번호는 직접 확인</p>
         <Link href="/notes?mine=1" className="btn-soft btn-md mt-1 w-full no-underline">
           내 노트에서 공개 설정하기
         </Link>
@@ -641,9 +634,7 @@ function PrivacyTab({ prefsApi }: { prefsApi: PrefsApi }) {
 
       <div className="card flex flex-col gap-1.5 rounded-2xl p-4">
         <div className="t-body font-bold text-ink">개인정보 처리</div>
-        <p className="text-xs leading-[1.6] text-text-2">
-          열람·정정·삭제 요청은 개인정보 처리방침의 절차를 따라요.
-        </p>
+        <p className="t-sub text-text-2">열람 · 정정 · 삭제 · 개인정보 처리방침 절차</p>
         <div className="flex flex-wrap gap-3 t-sub">
           <Link
             href="/legal/privacy"
@@ -842,12 +833,12 @@ function AccountTab({ guest, onGoPrivacy }: { guest: boolean; onGoPrivacy: () =>
       {/* [1000] 데이터 내보내기 — GET /api/me/export (JSON). 내려받기는 브라우저가 처리한다. */}
       <div className="card flex flex-col gap-2 rounded-2xl p-4">
         <span className="t-body font-bold text-ink">내 데이터 내보내기</span>
-        <p className="t-sub leading-[1.6] text-text-2">
-          프로필 · 임장노트(제목·지역·단지·판단) · 관심 단지·저장 목록 · 알림 구독 · 포인트 내역(최근
-          500건) · 결제 내역 · 알림 설정 · 표시·기록 설정 · 내 집 마련 여정(계약·잔금 일정 포함)을 JSON 파일
-          하나로 내려받아요. 카드 정보 같은 결제 비밀값은
-          들어가지 않고, 사진·본문 원문은 각 노트에서 따로 저장할 수 있어요.
-        </p>
+        {/* [1213 간결] 포함 항목 목록은 푸터 각주로(글은 그대로) */}
+        <p className="t-sub text-text-2">JSON 파일 하나 · 결제 비밀값 제외</p>
+        <FooterNote label="내보내기 항목">
+          프로필 · 임장노트(제목·지역·단지·판단) · 관심 단지·저장 목록 · 알림 구독 · 포인트 내역(최근 500건) · 결제 내역 · 알림 설정 ·
+          표시·기록 설정 · 내 집 마련 여정(계약·잔금 일정 포함) · 사진·본문 원문은 각 노트에서 따로 저장
+        </FooterNote>
         <a
           href="/api/me/export"
           download
@@ -855,7 +846,7 @@ function AccountTab({ guest, onGoPrivacy }: { guest: boolean; onGoPrivacy: () =>
         >
           JSON으로 내려받기
         </a>
-        <p className="t-caption text-text-3">10분에 3회까지 요청할 수 있어요.</p>
+        <p className="t-caption text-text-3">10분에 3회까지</p>
       </div>
 
       {/* 로그아웃 · 회원탈퇴 */}

@@ -3,7 +3,7 @@ import { formatKrwWon } from "@/lib/format/krw";
 import { formatYm } from "@/lib/market/format";
 import { decisionBand, decisionLabel, type NoteDecision } from "@/lib/inspection/decision";
 import { AreaBandText } from "./AreaBandText";
-import { ScoreRing } from "@/app/components/viz/ScoreRing";
+import { FooterNote } from "@/app/components/FooterNote";
 import { ScoreRadar, type RadarItem } from "@/app/components/viz/ScoreRadar";
 
 /* ============================================================
@@ -70,28 +70,38 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
   const scoreHint =
     p.totalScore != null ? `${p.scoredAxisCount}개 축 평균 × 20` : "현장 체크 미입력";
   const summaryLabel = isLlm ? "AI 요약" : "규칙 요약";
-  /* 근거를 이어 붙인 문장과 요약이 같으면 두 번 읽히지 않게 뺀다 */
+  /* 근거를 이어 붙인 문장과 요약이 같으면 두 번 읽히지 않게 뺀다.
+     [1213 간결 · 46] 규칙 요약은 점수 막대 · 좋았던/주의할 점 칩과 같은 사실이라 판단이 있으면 뺀다(AI 결론만 보조 줄) */
   const summaryDuplicate =
-    decision != null && decision.reasons.join(" · ").trim() === p.verdict.trim();
+    decision != null && (!isLlm || decision.reasons.join(" · ").trim() === p.verdict.trim());
+  const headline = decision ? decisionLabel(decision.choice) : p.verdict;
+  const barClass = { strong: "bg-success", mixed: "bg-primary", weak: "bg-danger", thin: "bg-text-3" }[tone];
   return (
     /* [1015 · 규칙 E] 폰 안쪽 여백 p-5 → 3.5 */
     <section className="lg-glass rise-in flex flex-col gap-3 p-5 max-md:gap-2.5 max-md:p-3.5" aria-label="이 노트의 판단">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="verdict-band rounded-md px-2 py-0.5 t-caption font-bold tracking-wider" data-band={tone}>
-          {decision ? decisionLabel(decision.choice) : scoreText}
+      {/* [1213 간결 · 46] 판단 한 줄(출처 칩 + 결론) + 점수 막대 하나 — 예전엔 점수가 띠 칩 · 캡션 · 링(ScoreRing)으로 세 번,
+          출처가 캡션 · 아래 AI 요약 판으로 두 번 보였다. 점수 계산 기준은 푸터 각주로 */}
+      <p className="flex min-w-0 items-start gap-2">
+        <span className="verdict-band mt-0.5 shrink-0 rounded-md px-2 py-0.5 t-caption font-bold tracking-wider" data-band={tone}>
+          {decision ? "내 판단" : isLlm ? "AI" : "규칙"}
         </span>
-        <span className="t-caption text-text-3">
-          {decision ? `${scoreText} · ${scoreHint}` : scoreHint}
-          {" · "}
-          {decision ? "작성자가 직접 고른 판단" : isLlm ? "AI 생성 결론" : "규칙 기반 요약"}
+        <span className={`min-w-0 text-ink ${headline.length > 60 ? "t-body font-bold" : "t-section"}`} style={{ textWrap: "balance" }}>
+          {headline}
         </span>
+      </p>
+      <div className="flex items-center gap-2" aria-label={scoreText}>
+        <span className="w-14 shrink-0 t-caption font-bold text-text-3">기록 점수</span>
+        <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-bg" aria-hidden="true">
+          {p.totalScore != null && (
+            <div className={`absolute inset-y-0 left-0 rounded-full ${barClass}`} style={{ width: `${Math.max(0, Math.min(100, p.totalScore))}%` }} />
+          )}
+        </div>
+        <b className="shrink-0 t-sub tabular-nums text-ink">{p.totalScore != null ? `${p.totalScore}/100` : "미입력"}</b>
       </div>
+      <FooterNote label="기록 점수">{scoreHint} · {decision ? "작성자가 직접 고른 판단" : isLlm ? "AI 생성 결론" : "규칙 기반 요약"}</FooterNote>
 
       {decision ? (
         <>
-          <p className="t-section text-ink" style={{ textWrap: "balance" }}>
-            내 판단 · {decisionLabel(decision.choice)}
-          </p>
           {decision.reasons.length > 0 && (
             <ul className="flex flex-col gap-1 t-body text-text-1">
               {decision.reasons.slice(0, 3).map((r) => (
@@ -111,21 +121,16 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
           )}
         </>
       ) : (
-        <>
-          <p className="t-section text-ink" style={{ textWrap: "balance" }}>
-            {p.verdict}
+        p.decisionEditHref && (
+          /* [989] 문장 옆 텍스트 링크 — 24px(py-[5px] + 12px 글자). 판단이 없다는 사실을
+             숨기지 않고, 남길 길을 같은 자리에 둔다. */
+          <p className="-mt-1 t-sub text-text-3">
+            내 판단 없음 ·{" "}
+            <Link href={p.decisionEditHref} className="inline-block py-[5px] font-bold text-primary no-underline">
+              판단 남기기 ›
+            </Link>
           </p>
-          {p.decisionEditHref && (
-            /* [989] 문장 옆 텍스트 링크 — 24px(py-[5px] + 12px 글자). 판단이 없다는 사실을
-               숨기지 않고, 남길 길을 같은 자리에 둔다. */
-            <p className="-mt-1 t-sub text-text-3">
-              내 판단 없음 ·{" "}
-              <Link href={p.decisionEditHref} className="inline-block py-[5px] font-bold text-primary no-underline">
-                판단 남기기 ›
-              </Link>
-            </p>
-          )}
-        </>
+        )
       )}
       {p.recommendedAction && (
         <p className="t-body text-text-2">
@@ -134,10 +139,10 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
         </p>
       )}
 
-      {/* [1038 · 1] 점수·축을 글 대신 링 + 레이더 — 입력 축이 3개 이상일 때만 모양이 된다(ScoreRadar 규칙) */}
+      {/* [1038 · 1] 축 점수는 레이더 — 입력 축이 3개 이상일 때만 모양이 된다(ScoreRadar 규칙).
+          [1213 간결 · 46] 총점 링(ScoreRing)은 위 점수 막대와 같은 수라 뺐다 */}
       {p.totalScore != null && p.radar && p.radar.filter((r) => r.score != null).length >= 3 && (
-        <div className="flex flex-wrap items-center justify-center gap-3 rounded-lg bg-bg px-2 py-2 md:justify-start md:gap-6">
-          <ScoreRing score={p.totalScore} size={96} />
+        <div className="flex justify-center rounded-lg bg-bg px-2 py-2 md:justify-start">
           <div className="min-w-0 max-w-full">
             <ScoreRadar items={p.radar} />
           </div>

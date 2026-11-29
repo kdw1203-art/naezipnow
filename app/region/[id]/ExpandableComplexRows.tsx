@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 
 /**
- * 단지별 현황 12↔30 확장 토글 (클라이언트 상태).
+ * 단지별 현황 5↔30 확장 토글 (클라이언트 상태). [1213 · 간결] 12 → 5줄 + "전체 N곳"(소유자 2026-11-29).
  *
  * 예전에는 `?complexes=30` 링크로 확장했는데, searchParams 를 읽는 순간 이
  * 페이지 전체가 요청마다 서버 렌더(`private, no-cache, no-store`)가 되어
@@ -15,10 +15,13 @@ export function ExpandableComplexRows({
   collapsed,
   expanded,
   canExpand,
+  total,
 }: {
+  /** "전체 N곳" 의 N — 없으면 "전체" */
+  total?: number;
   collapsed: ReactNode;
   expanded: ReactNode;
-  /** 13개 이상 있을 때만 토글을 그린다 — 있지도 않은 "더 보기"는 그리지 않는다. */
+  /** 접힌 줄보다 많을 때만 토글을 그린다 — 있지도 않은 "전체"는 그리지 않는다. */
   canExpand: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -32,7 +35,7 @@ export function ExpandableComplexRows({
             onClick={() => setOpen(true)}
             className="press inline-flex min-h-[40px] items-center px-2 t-sub font-bold text-primary"
           >
-            더 보기
+            {total ? `전체 ${total.toLocaleString("ko-KR")}곳` : "전체"}
           </button>
         </div>
       )}

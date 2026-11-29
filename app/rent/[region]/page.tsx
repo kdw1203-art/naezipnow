@@ -206,7 +206,7 @@ export default async function RentRegionPage({
       <PageHead
         icon="building"
         title={title}
-        sub="국토교통부 오피스텔·연립다세대·단독다가구 전월세 신고 · 법정동 단위"
+        /* [1213 간결] 머리는 제목만 — 출처는 푸터 한 줄 */
         className="mt-3"
         facts={
           <>
@@ -305,7 +305,7 @@ export default async function RentRegionPage({
           )}
 
           <FooterNote as="p" className="mt-4 t-caption text-text-3">
-            매물이 아니라 국토교통부에 신고된 실거래 · 계약 후 30일 안 신고 · 최근 1~2개월은 늘 수 있음
+            국토교통부 전월세 신고(오피스텔·연립·단독) · 매물 아님 · 신고 30일 · 최근 1~2개월은 늘 수 있음
             {snapshot?.sampleTruncated ? " · 표본 3,000건 상한" : ""}
           </FooterNote>
         </div>

@@ -10,10 +10,10 @@ import {
   splitByReporting,
   toYm,
   trendRanges,
-  ymMonth,
   type SeriesPoint,
   type VolumePoint,
 } from "./region-overview";
+import { ymShortLabel as ymShort } from "@/lib/format/ym";
 
 export function buildRegionTrendDatasets(input: {
   name: string;
@@ -77,10 +77,8 @@ export function buildRegionTrendDatasets(input: {
         .map((v) => ({ month: toYm(v.month) as string, count: v.count })),
       now,
     ).open;
-    const openNote =
-      open.length > 0
-        ? ` · ${open.map((v) => `${ymMonth(v.month)} ${v.count.toLocaleString("ko-KR")}건`).join("·")}은 신고 기한(30일) 안이라 선에서 뺐어요`
-        : "";
+    /* [1213 · 문장 → 범례] 신고 중인 달은 문장 대신 옅은 범례 한 줄(RegionTrendCard → PendingLegend) */
+    const pending = open.map((v) => ({ label: ymShort(v.month), value: `${v.count.toLocaleString("ko-KR")}건` }));
     out.push({
       ...vol,
       format: "int",
@@ -89,7 +87,8 @@ export function buildRegionTrendDatasets(input: {
       title: "월별 매매 거래량",
       caption: "신고가 끝난 달",
       ariaLabel: `${name} 아파트 매매 월별 신고 건수`,
-      footnote: `국토교통부 실거래 신고 · 계약월 기준${openNote}`,
+      footnote: "국토교통부 실거래 신고 · 계약월 기준",
+      pending,
       explain: {
         term: "geoRae-ryang",
         how: [

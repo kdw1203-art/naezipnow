@@ -1,4 +1,5 @@
 import Link from "@/app/components/IntentLink";
+import { FooterNote } from "@/app/components/FooterNote";
 import type { HomeRegionCard } from "@/lib/newui/home-data";
 import type { ActiveComplex } from "@/lib/ai/popular-complexes";
 import { complexCanonicalPathFromNames } from "@/lib/complex/complex-store";
@@ -8,7 +9,16 @@ import { complexCanonicalPathFromNames } from "@/lib/complex/complex-store";
    사용자 경로이자 크롤 경로. 둘 다 비면 아무것도 그리지 않는다(빈 약속 금지). */
 const FOLD = 2;
 
-export function HomeHubLinks({ regions, complexes }: { regions: HomeRegionCard[]; complexes: ActiveComplex[] }) {
+export function HomeHubLinks({
+  regions,
+  complexes,
+  bare = false,
+}: {
+  regions: HomeRegionCard[];
+  complexes: ActiveComplex[];
+  /** [1213] 홈 "지역" 탭 카드 안 — 카드 껍데기 · 제목 없이 목록만 */
+  bare?: boolean;
+}) {
   void regions;
   if (complexes.length === 0) return null;
   const items = complexes.map((c) => ({
@@ -33,12 +43,8 @@ export function HomeHubLinks({ regions, complexes }: { regions: HomeRegionCard[]
         </ul>
       </div>
     );
-  return (
-    <section aria-labelledby="home-hub-links" className="card flex flex-col gap-3 rounded-2xl p-4">
-      {/* [1113 · 중복 제거] 지역 줄(강남구 · 마포구 …)은 검색 띠의 "바로 보기" 칩과 같은 목록이라 뺐다 — 단지 줄만 */}
-      <h2 id="home-hub-links" className="t-section text-ink">
-        최근 6개월 거래 많은 단지
-      </h2>
+  const body = (
+    <>
       {/* [1199 · 접기] 두 곳만 보이고 나머지는 닫힌 목록(HTML 에는 전부 — 크롤 경로 그대로) */}
       {row("", items.slice(0, FOLD))}
       {items.length > FOLD && (
@@ -52,6 +58,22 @@ export function HomeHubLinks({ regions, complexes }: { regions: HomeRegionCard[]
           <div className="pt-1">{row("", items.slice(FOLD))}</div>
         </details>
       )}
+    </>
+  );
+  if (bare)
+    return (
+      <>
+        {body}
+        <FooterNote label="거래 많은 단지">최근 6개월 거래 건수 순 · 도시당 1곳</FooterNote>
+      </>
+    );
+  return (
+    <section aria-labelledby="home-hub-links" className="card flex flex-col gap-3 rounded-2xl p-4">
+      {/* [1113 · 중복 제거] 지역 줄(강남구 · 마포구 …)은 검색 띠의 "바로 보기" 칩과 같은 목록이라 뺐다 — 단지 줄만 */}
+      <h2 id="home-hub-links" className="t-section text-ink">
+        최근 6개월 거래 많은 단지
+      </h2>
+      {body}
     </section>
   );
 }

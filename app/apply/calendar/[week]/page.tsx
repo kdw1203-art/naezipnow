@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/app/components/IntentLink";
 import { notFound } from "next/navigation";
 import { PageShell } from "@/app/components/PageShell";
+import { FooterNote } from "@/app/components/FooterNote";
 import { AdZone } from "@/app/components/ads/AdZone";
 import { ErrorState, EmptyState } from "@/app/components/ui/EmptyState";
 import {
@@ -87,7 +88,7 @@ export default async function ApplyWeekPage({
           <p className="min-w-0 flex-1 t-body text-text-2">
             {range ? (
               <>
-                <b className="text-ink">{range.start} ~ {range.end}</b> 접수 시작·마감 · 청약홈(한국부동산원) 공공데이터
+                <b className="text-ink">{range.start} ~ {range.end}</b> 접수 시작·마감
               </>
             ) : (
               "주간 청약 일정"
@@ -122,7 +123,7 @@ export default async function ApplyWeekPage({
           <EmptyState
             icon="calendar"
             title={`${label}에 잡힌 접수 일정이 확인되지 않아요`}
-            desc="이 주에 접수가 없었거나, 오래된 주라 최신 공고 400건 창을 벗어났을 수 있습니다. 정확한 과거 일정은 청약홈에서 확인하세요."
+            desc="접수 없음 또는 최근 공고 400건 밖 · 과거 일정은 청약홈"
             action={{ href: "/apply/calendar", label: "이번 주 일정 보기" }}
           />
         ) : (
@@ -143,9 +144,10 @@ export default async function ApplyWeekPage({
                 </div>
               </section>
             ))}
-            <p className="text-center t-sub text-text-3">
-              최근 공고 400건 기준 · 정확한 일정·자격은 청약홈 공고 원문을 확인하세요
-            </p>
+            {/* [1213 간결] 기준 줄은 푸터로 · "확인하세요" 권유문 → 명사 */}
+            <FooterNote label="청약 일정" as="p" className="text-center t-sub text-text-3">
+              최근 공고 400건 기준 · 정확한 일정·자격 = 청약홈 공고 원문
+            </FooterNote>
           </div>
         )}
 
@@ -186,12 +188,12 @@ export default async function ApplyWeekPage({
             청약홈 공고 원문 ↗
           </a>
         </div>
-        <p className="px-1 t-caption text-text-3">
-          출처 청약홈(한국부동산원) 공공데이터 ·{" "}
+        <FooterNote label="출처" as="p" className="px-1 t-caption text-text-3">
+          청약홈(한국부동산원) 공공데이터 ·{" "}
           <Link href="/data-sources" className="tap-line font-bold text-primary no-underline">
             데이터 출처와 한계
           </Link>
-        </p>
+        </FooterNote>
       </aside>
       </div>
       {/* [1015] 광고 — 페이지 끝 1곳(브리프 규칙 G: 첫 화면 밖) */}

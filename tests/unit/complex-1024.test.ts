@@ -286,12 +286,13 @@ test("[1024] 단지 상세 — 시안 섹션 순서·흰 머리·번들 규칙(�
     'data-ai-summary=""',
     "<JeonseGapCards",
     "<MgmtFeeCard",
-    "<ComplexNearbyPoi",
+    /* [1213 간결 · 36] 학교 · 역(ComplexNearbyPoi)은 아래 "주변" 한 칸(ComplexAround)의 첫 칩 — 인근 단지 뒤 */
     "<ComplexHubTabs",
     /* [1108] <ComplexNotesNewsAi → 기록 칩 줄 + 관련 기사 */
     "<ComplexRecordsSection",
     "<ComplexRelatedNews",
     'id="nearby-complexes"',
+    "<ComplexAround",
     "<ComplexFactsCard",
     "<ComplexRail",
     "<MobileActionBarLazy",
@@ -308,7 +309,12 @@ test("[1024] 단지 상세 — 시안 섹션 순서·흰 머리·번들 규칙(�
   assert.match(page, /grid grid-cols-1 gap-3 lg:grid-cols-\[/, "lg:grid 의 base grid-cols-1");
   assert.match(page, /summaryDeals=\{false\}/, "요약 탭의 실거래 목록은 본문 표가 맡는다(같은 사실 두 곳 금지)");
   assert.match(page, /priceChart=\{null\}/);
-  for (const keep of ["getComplexDeals", "getTransactionHistoryWithBands", "getTradeWindowSamples", "loadRentHistory(region, args.name)", "buildComplexCitableSummary(", "webPageJsonLd(", "hubFaqPriceAnswer(", "<MarketFreshnessLine label={freshness}", "AskingCheckToggle", "ComplexAreaBands", "RegionRelative", "ComplexRentSection", "NearbyRedevelopment", "UpcomingSupply", "ComplexReviewsLazy", "export const revalidate = 604_800"]) {
+  /* [1213 간결 · 36] 정비사업 · 입주 예정 · 학교 · 역은 "주변" 한 칸(ComplexAround)이 함께 기다린다 */
+  const around = code("app/complex/[id]/ComplexAround.tsx");
+  for (const keep of ["<NearbyRedevelopment", "<UpcomingSupply", "<ComplexNearbyPoi", "loadNearbyRedevelopment(", "loadNearbySupply(", "loadComplexNearbyPoi("]) {
+    assert.ok(around.includes(keep), `주변 칸 유지: ${keep}`);
+  }
+  for (const keep of ["getComplexDeals", "getTransactionHistoryWithBands", "getTradeWindowSamples", "loadRentHistory(region, args.name)", "buildComplexCitableSummary(", "webPageJsonLd(", "hubFaqPriceAnswer(", "<MarketFreshnessLine label={freshness}", "AskingCheckToggle", "ComplexAreaBands", "RegionRelative", "ComplexRentSection", "ComplexAround", "ComplexReviewsLazy", "export const revalidate = 604_800"]) {
     assert.ok(page.includes(keep), `유지: ${keep}`);
   }
   /* 새 클라이언트 부품은 next/dynamic 으로만 — 라우트 번들 478/480KB */

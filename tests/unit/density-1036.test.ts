@@ -42,16 +42,18 @@ test("[1036] 결과 요약 — VerdictCard fold(출처 줄 + 근거 + 반례 →
   assert.match(card, /fold\?: boolean/);
   assert.match(card, /\{fold && !compact && \(\s*<Fineprint label="출처 · 기준">/);
   assert.match(card, /공공데이터 자동 계산/);
-  /* [1089] 결과 요약의 그리기 몫은 ComplexInsightView 로 옮겼다(같은 마크업) */
-  assert.match(read("app/complex/[id]/ComplexInsightView.tsx"), /\n\s*fold\n/);
-  assert.match(read("app/complex/[id]/ComplexInsightView.tsx"), /참고용 요약 · 투자 권유 아님/);
+  /* [1089] 결과 요약의 그리기 몫은 ComplexInsightView 로 옮겼다(같은 마크업)
+     [1213 간결 · 34] 단지 화면의 결과 요약(판단 카드)은 걷었다 — 판정은 "AI 한 줄 판정" 한 칸 · 면책은 그 칸의 푸터 줄 하나 */
+  assert.doesNotMatch(read("app/complex/[id]/ComplexInsightView.tsx"), /<VerdictCard/);
+  assert.match(read("app/complex/[id]/ComplexAiVerdicts.tsx"), /<FooterNote label="AI 한 줄 판정">실거래 · 규칙 판정 · 참고용 · 투자 권유 아님<\/FooterNote>/);
   /* AI 도구 화면(ResultView)의 VerdictCard 는 fold 를 켜지 않는다 — 근거·반례가 펼쳐진 채 남는다 */
   assert.doesNotMatch(read("app/analysis/ai/[tool]/ResultView.tsx"), /<VerdictCard[^>]*\sfold[\s>]/s);
 });
 
 test("[1036] 홈·분석·푸터 — 범례는 섹션 아래 한 번 · 브리핑 기준은 ⓘ · 한도 캡션·푸터 설명 문단은 접힘 · 면책은 그대로", () => {
   const home = read("app/page.tsx");
-  assert.match(home, /<Fineprint label="기준 · 출처">\s*가격 = 평균 매매가/); /* [1114] 표 범례 */
+  /* [1213 간결] 표 범례는 한 줄로 줄여 푸터(FooterNote)로 */
+  assert.match(home, /<FooterNote label="지역 동향">\s*가격 = 평균 매매가/); /* [1114] 표 범례 */
   /* [1108] AI 입구 판은 걷혔다 — 브리핑은 "오늘의 시장" 슬라이드 하나(HomeTodayLine briefing) */
   assert.match(home, /briefing=\{data\.briefing \? \{ text: data\.briefing\.text, asOfLabel: data\.briefing\.asOfLabel \} : null\}/);
   assert.match(home, /<Fineprint label="표시 기준">\{LAB_NOTES_CAPTION\}<\/Fineprint>/);

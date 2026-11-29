@@ -5,7 +5,7 @@
  * 한다(추가 요청 0). TxTrendLazy 가 따로 받는 청크라 라우트 번들(478/480KB)에는 얇은 래퍼만 잡힌다.
  *
  * 정직성 규칙
- *   · 기간 칩: 1년은 언제나, 3년·5년·전체는 데이터 개월 수로 켜고 끈다(꺼진 칩은 disabled + "YYYY-MM 부터" 캡션).
+ *   · 기간(고르기 하나 · [1213 간결]): 1년은 언제나, 3년·5년·전체는 데이터 개월 수로 켜고 끈다(꺼진 칩은 disabled + "YYYY-MM 부터" 캡션).
  *   · 전세·월세는 **전 타입** 값이다 — 전월세 원표본(complex-rent)에 면적이 없다. 캡션에 그렇게 적는다.
  *   · 신고가·신저가는 기간 안 최고·최저 실거래 그 자체(tx-extremes). 한 건뿐인 타입은 표시하지 않는다.
  *   · 값이 없는 달은 비운다(선을 잇지 않는다 — price-chart-geometry 규칙). */
@@ -124,7 +124,7 @@ export function TxTrendSection({ data, complexName }: { data: TxTrendData; compl
       )}
 
       <section aria-label="실거래 추이" className="card flex flex-col gap-2 rounded-2xl px-4 py-3.5 max-md:px-3.5 max-md:py-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
           <div className="seg" role="group" aria-label="거래 종류">
             {MODES.map((m) => {
               const off = m.value !== "trade" && rentOff;
@@ -143,25 +143,20 @@ export function TxTrendSection({ data, complexName }: { data: TxTrendData; compl
               );
             })}
           </div>
-          <div className="flex gap-1" role="group" aria-label="기간">
-            {data.chips.map((c) => {
-              const on = chip.key === c.key;
-              return (
-                <button
-                  key={c.key}
-                  type="button"
-                  aria-pressed={on}
-                  disabled={!c.enabled}
-                  onClick={() => setPeriod(c.key)}
-                  className={`chip press min-h-8 px-2.5 t-sub ${
-                    on ? "chip-active" : c.enabled ? "border border-line bg-surface text-text-2" : "cx-chip-off"
-                  }`}
-                >
-                  {c.label}
-                </button>
-              );
-            })}
-          </div>
+          {/* [1213 간결 · 32] 기간 칩 네 개(1년·3년·5년·전체)가 폰에서 셋째 줄로 떨어졌다 — 같은 줄의 작은 고르기 하나로(줄 셋 → 둘).
+              꺼진 기간은 그대로 disabled(데이터 개월 수 · 아래 캡션 "YYYY-MM 부터") */}
+          <select
+            aria-label="기간"
+            value={chip.key}
+            onChange={(e) => setPeriod(e.target.value)}
+            className="min-h-10 shrink-0 rounded-full border border-line bg-surface px-2.5 t-sub font-bold text-text-1 md:min-h-8"
+          >
+            {data.chips.map((c) => (
+              <option key={c.key} value={c.key} disabled={!c.enabled}>
+                {c.label}
+              </option>
+            ))}
+          </select>
         </div>
         <p className="t-caption text-text-3">
           {what}
@@ -206,7 +201,8 @@ export function TxTrendSection({ data, complexName }: { data: TxTrendData; compl
           </div>
         )}
         {mode === "wolse" && data.rent && (
-          <p className="t-caption text-text-3">선은 월세액 중앙값 · 보증금 중앙값은 그 달 값을 훑으면 표에 나온다</p>
+          /* [1213 간결] 설명 문장 → 한 줄 낱말 */
+          <p className="t-caption text-text-3">선 = 월세액 중앙값 · 보증금은 훑으면 표시</p>
         )}
 
         {series && valued > 0 ? (

@@ -98,15 +98,17 @@ test("D5 접힘 — 근거·출처 + 자세히 보기는 카드 하나 · 접힘
   const more = between(result, 'data-testid="cxw-more"', "    </div>\n  );\n}");
   /* 카드 안 목록 — 전역 lq 판(색 면)을 부르지 않게 plain · 카드 면은 바깥 하나 */
   assert.match(more, /^data-testid="cxw-more">\s*<div className="flex flex-col divide-y divide-line" data-tone="plain">/);
-  assert.ok(more.indexOf("<EvidenceCard") > 0 && more.indexOf("<Details") > more.indexOf("<EvidenceCard"));
-  /* 두 details 는 카드 면을 벗는다(바깥 카드가 감싼다) */
+  /* [1213 간결] 근거 · 자세히 접힘 두 줄 → 하나 — 근거 목록은 <Details> 안(children · 맨 위) */
+  assert.ok(more.indexOf("<Details") > 0 && more.indexOf("<EvidenceCard") > more.indexOf("<Details"));
+  /* details 는 카드 면을 벗는다(바깥 카드가 감싼다) · 근거는 접힘이 아니라 목록(section) */
   const ev = between(result, "function EvidenceCard(", "export function ResultView(");
-  assert.match(ev, /<details className="group px-4 max-md:px-3\.5" aria-label="근거 · 출처">/);
-  assert.doesNotMatch(ev, /<details[^>]*\sopen/, "근거는 닫힌 채");
+  assert.match(ev, /<section aria-label="근거 · 출처">/);
+  assert.doesNotMatch(ev, /<details/, "근거는 제 접힘이 없다(자세히 보기 안)");
   const det = between(result, "function Details(", "function EvidenceCard(");
   assert.match(det, /<details className="group px-4 max-md:px-3\.5">/);
   assert.doesNotMatch(det + ev, /<details className="card/);
-  /* 펼치기/접기 표시 — 접힘 셋 모두(실거래 흐름 · 근거 · 자세히) · 글자는 summary 안 */
+  assert.match(det, /\{children\}/, "근거 목록 자리");
+  /* 펼치기/접기 표시 — 접힘 둘 모두(실거래 흐름 · 자세히) · 글자는 summary 안 */
   const word = between(result, "function FoldWord(", "function FoldCard(");
   assert.match(word, /group-open:hidden">▾</);
   assert.match(word, /hidden group-open:inline">▴</);
@@ -114,7 +116,6 @@ test("D5 접힘 — 근거·출처 + 자세히 보기는 카드 하나 · 접힘
   for (const [name, seg] of [
     ["FoldCard", between(result, "function FoldCard(", "function PriceFlowCard(")],
     ["Details", det],
-    ["EvidenceCard", ev],
   ] as const) {
     const sum = seg.slice(seg.indexOf("<summary"), seg.indexOf("</summary>"));
     assert.match(sum, /<FoldWord \/>/, name);
@@ -124,8 +125,9 @@ test("D5 접힘 — 근거·출처 + 자세히 보기는 카드 하나 · 접힘
   assert.match(flow, /if \(months\.length === 0\) \{/);
   assert.match(flow, /"최근 매매 실거래 없음"/);
   assert.doesNotMatch(result, /그래프를 그리지 않았어요/);
-  /* 순서는 그대로 — 실거래 흐름 → 근거 → 자세히 */
-  assert.ok(result.indexOf("<PriceFlowCard") < result.indexOf("<EvidenceCard") && result.indexOf("<EvidenceCard") < result.indexOf("<Details"));
+  /* 순서 — 실거래 흐름 → 자세히(안에 근거). [1213 간결] */
+  const body = result.slice(result.indexOf("export function ResultView("));
+  assert.ok(body.indexOf("<PriceFlowCard") < body.indexOf("<Details") && body.indexOf("<Details") < body.indexOf("<EvidenceCard"));
 });
 
 test("D6 면책 — 문장·마커 그대로 · 선 + 작은 글씨 + 72자 폭", () => {

@@ -4,6 +4,7 @@ import type { listProjects } from "@/lib/redevelopment/store";
 import { loadRedevelopment, logSectionFailure, withSectionBudget } from "./section-loaders";
 import { PROJECT_TYPES, stageLabel } from "@/lib/redevelopment/types";
 import { FooterNote } from "@/app/components/FooterNote";
+import { splitRedevSummary } from "./redev-summary";
 
 /* D3 — 인근 정비사업 섹션. 단지 소재 시군구의 정비사업을 보여준다.
    예전에는 listDbProjects(시드 폴백 없음)를 써서 DB가 비어 있는 동안 항상 숨겨졌다.
@@ -15,14 +16,15 @@ function typeLabel(key: string): string {
   return PROJECT_TYPES.find((t) => t.key === key)?.label ?? key;
 }
 
-export async function NearbyRedevelopment({
-  sigungu,
-  city = "",
-}: {
-  sigungu: string;
+type Projects = Awaited<ReturnType<typeof listProjects>>;
+
+
+/** [1213 간결 · 36] 데이터만 — "주변" 한 칸(ComplexAround)이 학교 · 역 · 입주 예정과 함께 기다린다. 없음 · 실패는 null */
+export async function loadNearbyRedevelopment(
+  sigungu: string,
   /** [970 · B-02] 시/도 — 같은 이름의 구가 여러 도시에 있어 함께 넘긴다(page.tsx v.city) */
-  city?: string | null;
-}) {
+  city: string | null = "",
+): Promise<{ gu: string; projects: Projects } | null> {
   const gu = sigungu.trim();
   if (!gu) return null;
   const sido = (city ?? "").trim();
@@ -34,22 +36,24 @@ export async function NearbyRedevelopment({
   const projects = await withSectionBudget(loadRedevelopment(gu, sido)).catch(
     (e: unknown) => {
       logSectionFailure(`[NearbyRedevelopment] ${gu} 정비사업(섹션을 접습니다)`, e);
-      return [] as Awaited<ReturnType<typeof listProjects>>;
+      return [] as Projects;
     },
   );
   if (projects.length === 0) return null;
+  return { gu, projects };
+}
 
+/** [1213 간결 · 36] "주변" 칸의 "정비사업" 판 — 제목은 칸의 칩이 말한다 */
+export function NearbyRedevelopment({ gu, projects }: { gu: string; projects: Projects }) {
   // 시드 취합 시점 — 전부 같은 시점일 때만 캡션에 노출(혼합 시 개별 표기 없이 일반 문구)
   const asOfSet = new Set(projects.map((p) => p.asOf).filter(Boolean));
   const seedAsOf = asOfSet.size === 1 ? [...asOfSet][0] : null;
   const hasSeed = projects.some((p) => p.asOf != null);
+  const split = new Map(projects.map((p) => [p.id, splitRedevSummary(p.summary)]));
+  const caveats = [...new Set([...split.values()].flatMap((x) => x.caveats))];
 
   return (
-    /* [968 · 7] cv-auto — 뷰포트 밖이면 레이아웃·페인트를 미룬다(page.tsx 주석 참고) */
-    <section className="cv-auto rise-in-5 mt-6 max-md:mt-3">
-      <h2 className="mb-2 px-1 t-section text-ink">
-        인근 정비사업 <span className="t-sub font-medium text-text-3">{gu}</span>
-      </h2>
+    <div>
       <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {projects.map((p) => (
           <div key={p.id} className="card flex flex-col gap-1.5 rounded-2xl px-4 py-3.5 max-md:px-3.5 max-md:py-3">
@@ -70,12 +74,11 @@ export async function NearbyRedevelopment({
                 .filter(Boolean)
                 .join(" · ") || gu}
             </div>
-            {p.summary && (
-              <p className="line-clamp-2 t-sub text-text-2">{p.summary}</p>
-            )}
+            {split.get(p.id)?.line ? <p className="truncate t-sub text-text-2">{split.get(p.id)?.line}</p> : null}
           </div>
         ))}
       </div>
+      {caveats.length > 0 && <FooterNote label="정비사업 위치">{caveats.join(" · ")}</FooterNote>}
       {hasSeed && (
         <FooterNote label="주변 정비사업">
           {seedAsOf ? `${seedAsOf} ` : ""}공개자료(정비사업 정보몽땅·지자체 고시 등) 취합 기준 · 최신 단계와 다를 수 있음
@@ -87,6 +90,6 @@ export async function NearbyRedevelopment({
       >
         정비사업 지도에서 전체 보기 →
       </Link>
-    </section>
+    </div>
   );
 }

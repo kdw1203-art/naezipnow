@@ -203,7 +203,10 @@ test("[1122] 다른 지역 찾기 — 탭 그대로 이동 · 지도 말풍선 �
 test("[1123] 다른 지역 찾기 = 늘 보이는 검색칸 + 지도 단추 · 지도 폴백은 내용 높이 격자 · 홈 시장 한눈에 검색", () => {
   const sw = strip(read("app/components/region/RegionSwitcher.tsx"));
   assert.match(sw, /<RegionSearchBox regions=\{regions\} pickIds=\{\[\]\} \/>/);
-  assert.match(sw, /\{open \? "지도 닫기" : "지도로 찾기"\}/);
+  /* [1213 간결] 소유자 2026-11-29 — 늘 보이던 검색칸 + "지도로 찾기" 한 줄 → 탭 줄 오른쪽 "바꾸기" 단추 하나 · 누르면 검색 + 지도가 한 번에(한 겹) */
+  assert.match(sw, /\{open \? "닫기" : "바꾸기"\}/);
+  const panel = sw.slice(sw.indexOf("{open && ("));
+  assert.ok(panel.indexOf("<RegionSearchBox") > 0 && panel.indexOf("<RegionMapPicker") > panel.indexOf("<RegionSearchBox"), "검색 · 지도는 같은 펼침 안(두 번 누를 일 없음)");
   const pk = strip(read("app/components/region/RegionMapPicker.tsx"));
   assert.match(pk, /grid list-none grid-cols-2 gap-1 p-1 sm:grid-cols-3 lg:grid-cols-5/);
   assert.doesNotMatch(pk, /bg-surface p-2 \$\{heightClass\}/, "폴백이 지도 높이를 잡지 않는다");
@@ -1516,7 +1519,8 @@ test("[1185] 공매 물건 이름 — 용도 칸과 같은 말은 이름에서 �
   assert.equal(auctionDisplayName("대지", "대지"), "대지");
   assert.equal(auctionDisplayName(null, "대지"), "");
   const redev = readFileSync("app/redevelopment/(index)/page.tsx", "utf8");
-  assert.equal((redev.match(/일반 절차 기준의 개념 안내입니다/g) ?? []).length, 1);
+  /* [1213 간결] 문장 → 명사 한 줄 — 면책은 여전히 한 번만 */
+  assert.equal((redev.match(/일반 절차 기준 개념 안내/g) ?? []).length, 1);
 });
 
 test("[1188] KOSIS 키 — 주소용으로 바뀐 꼴은 되돌리고, err 11 이면 키를 그대로 붙여 한 번 더", async () => {

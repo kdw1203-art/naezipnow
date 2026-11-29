@@ -41,7 +41,7 @@ test("뉴스는 제 대분류 — 동네 다음 · [1202] 상단 넷에 펼친�
   assert.deepEqual(
     (town?.children ?? []).map((c) => c.href),
     /* [1202] 토론 · 모임은 메뉴 밖(30일 18 · 2) — 동네이야기 · 청약 · 정비사업 · 전문가 */
-    ["/town", "/apply", "/redevelopment", "/town/experts"],
+    ["/town", "/apply", "/map?filter=redev", "/town/experts"] /* [1213 · 2번 안에] 정비사업 = 지도 정비 필터 바로 */,
   );
 });
 

@@ -274,7 +274,8 @@ export function ExpertsClient({ items, truncated }: { items: ExpertPublicRow[]; 
 
       {truncated && (
         <p className="mb-3 t-sub text-text-3">
-          등록 전문가가 조회 상한에 도달해 일부가 잘렸을 수 있어요. 필터 결과가 실제보다 적게 보일 수 있습니다.
+          {/* [1213 간결] 두 문장 → 한 줄 */}
+          조회 상한 도달 · 필터 결과가 실제보다 적을 수 있음
         </p>
       )}
 
@@ -330,7 +331,7 @@ export function ExpertsClient({ items, truncated }: { items: ExpertPublicRow[]; 
                   <Icon name="shield" size={22} />
                 </div>
                 <div className="t-body font-bold text-text-1">인증된 전문가 없음</div>
-                <div className="max-w-xs t-sub text-text-3">아래 심사 중 프로필은 상담을 받지 않아요.</div>
+                <div className="max-w-xs t-sub text-text-3">아래 심사 중 프로필은 상담 불가</div>
               </div>
             )}
           </section>
