@@ -27,10 +27,8 @@ export function Header() {
   /* [968 · 12] 스크롤 인지 — 공용 스크롤 상태(리스너 하나·rAF)에서 8px 경계만 받는다.
      예전엔 이 컴포넌트가 scroll 이벤트마다 setState 했다(터치는 프레임당 여러 번). */
   const scrolled = useScrolledPast(8);
-  /* [1206] 소유자 "중복 정리정돈"(폰 캡처: 헤더 "단지 검색" 바로 아래에 홈 큰 검색창) — 홈 첫 화면에서는 헤더 검색을 감추고
-     큰 검색 판을 지나 내려가면(240px) 다시 보인다. 자리(flex-1)는 그대로 두어 로고·아이콘이 움직이지 않는다(CLS 0). */
-  const pastHero = useScrolledPast(240);
-  const hideHeaderSearch = pathname === "/" && !pastHero;
+  /* [1206 → 1217] 홈 첫 화면에서 머리 검색을 감추던 규칙은 걷었다 — 홈 첫 판이 사이트 검색이 아니라 "다녀온 단지"(노트 쓰기) 검색이 됐고,
+     감춘 자리가 빈칸으로 보였다(소유자 캡처). 머리 검색은 어느 화면에서나 같은 자리에 있다. */
 
   return (
     <header
@@ -40,7 +38,8 @@ export function Header() {
          .header-scrolled, 합성기 전용). 상자가 안 줄어 생기는 투명 띠는 pointer-events
          로 본문에 넘긴다(.site-header). */
       className="site-header sticky top-0 z-50 px-3.5 md:px-5"
-      style={{ paddingTop: "max(14px, env(safe-area-inset-top, 0px))" }}
+      /* [1217 · 머리 여백] 소유자 캡처(설치 앱): 머리줄이 상태바 띠에 붙어 위가 잘려 보였다 — 세이프에어리어 아래 8px 를 더 띄운다(브라우저 탭은 14px 그대로) */
+      style={{ paddingTop: "max(14px, calc(env(safe-area-inset-top, 0px) + 8px))" }}
     >
       <div
         /* [1003] 가로 예산 — NAV 가 4 → 5 대분류(요금제 추가)가 되면서 한 줄이 그만큼
@@ -189,25 +188,23 @@ export function Header() {
             입력이 아니라 링크인 이유: sticky 헤더 안에서 키보드를 올리면 헤더가
             뷰포트와 함께 튀고, 검색 페이지(/search)가 최근 검색·자동완성을 이미
             다 갖고 있다. 오른쪽 묶음의 돋보기 아이콘은 이걸로 대체해 뺐다. */}
+        {/* [1217 · 머리 빈칸] 소유자 캡처(로그인 · 홈 첫 화면): 폰 머리줄 가운데가 텅 비었다 — [1206] 홈에서 검색칸을 감춘 자리.
+            홈 첫 판은 이제 "다녀온 단지"(노트 쓰기) 검색이라 사이트 검색과 하는 일이 달라, 폰 검색칸은 어느 화면에서나 늘 보인다.
+            좁은 칸("단지 · ..." 로 잘림)은 짧은 글자 "검색" 으로 · 전체 이름은 aria-label */}
         <Link
           href="/search"
           prefetch={false}
-          aria-hidden={hideHeaderSearch || undefined}
-          tabIndex={hideHeaderSearch ? -1 : undefined}
-          className={`field-focus press flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-full bg-[var(--glass-bg)] px-3 t-sub text-text-3 no-underline transition-opacity duration-200 md:hidden ${hideHeaderSearch ? "pointer-events-none opacity-0" : ""}`}
+          aria-label="단지 · 지역 · 동네 검색"
+          className="field-focus press flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-full bg-[var(--glass-bg)] px-3 t-sub text-text-3 no-underline md:hidden"
         >
           <Icon name="search" size={15} className="shrink-0" />
           {/* [1215 · 47] 한 검색 — 단지 · 지역 · 동네를 한 칸에서(/search 묶음 결과) */}
-          <span className="truncate">단지 · 지역 · 동네 검색</span>
+          <span className="truncate">검색</span>
         </Link>
         <div className="hidden flex-1 md:block" />
 
         {/* 데스크탑 검색 — P2-14 인라인 자동완성 (HeaderSearch) · [1206] 홈 첫 화면은 큰 검색 판과 겹쳐 감춘다(자리는 유지) */}
-        <div
-          aria-hidden={hideHeaderSearch || undefined}
-          inert={hideHeaderSearch || undefined}
-          className={`hidden transition-opacity duration-200 lg:block ${hideHeaderSearch ? "pointer-events-none opacity-0" : ""}`}
-        >
+        <div className="hidden lg:block">
           <HeaderSearch />
         </div>
 
