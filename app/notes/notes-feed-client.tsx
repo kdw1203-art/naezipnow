@@ -14,7 +14,6 @@ import { matchesInterest } from "@/lib/notes/region-match";
 import { PageHead } from "../components/PageHead";
 import { ExampleBadge } from "../components/ExampleBadge";
 import { EmptyState } from "@/app/components/ui/EmptyState";
-import { Segmented } from "@/app/components/ui/Segmented";
 import { CoverImage } from "@/app/components/CoverImage";
 import { Icon } from "@/app/components/Icon";
 import { useScrollRestore, useScrollRestoreKey } from "@/lib/client/use-scroll-restore";
@@ -40,7 +39,7 @@ export type { FeedNote, TagTone };
 /** [967 · 20] 공개/내 노트 세그먼트 값 — URL 의 ?tab= 과 1:1 */
 type NotesTab = "public" | "mine";
 const TAB_OPTIONS: ReadonlyArray<{ value: NotesTab; label: string }> = [
-  { value: "public", label: "공개 노트" },
+  { value: "public", label: "전체" },
   { value: "mine", label: "내 노트" },
 ];
 
@@ -364,7 +363,8 @@ function PostCard({ n, priority = false }: { n: FeedNote; priority?: boolean }) 
   return (
     <article className="mx-auto w-full max-w-[468px] overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_1px_2px_rgba(16,28,54,.04),0_10px_26px_rgba(16,28,54,.05)] md:max-w-none">
       {/* [1189 · 단순하게] 소유자(2026-11-16): "임장노트 화면을 더 단순하게". 카드 = 제목 + 점수 · 한 줄(작성자 · 시각 · 지역 · 단지 보기) · 발췌 두 줄 · 사진.
-          걷은 것: 아바타 원 · #태그 줄 · 사실 줄(방문 · 체크 · 장수 — 장수는 사진 위 쪽수가 말한다) · 아래 단추 줄(제목과 사진이 노트로 간다). */}
+          걷은 것: 아바타 원 · #태그 줄 · 사실 줄(방문 · 체크 · 장수 — 장수는 사진 위 쪽수가 말한다) · 아래 단추 줄(제목과 사진이 노트로 간다). 
+          [1213 간결 · 44] 카드 = 사진 · 제목 · 점수만 — 발췌 두 줄 · 판단/회차/AI 배지 줄도 걷었다(상세에 같은 것이 있다). 작성자 · 시각 한 줄과 단지 링크는 남긴다. */}
       <div className="px-3.5 pb-2.5 pt-3 md:px-4">
         <div className="flex items-start justify-between gap-2">
           <Link href={detailHref} className="block min-w-0 t-section font-bold text-ink no-underline">
@@ -381,14 +381,12 @@ function PostCard({ n, priority = false }: { n: FeedNote; priority?: boolean }) 
           </span>
           <ExpertBadge badge={n.authorBadge} />
           {n.isExample && <ExampleBadge />}
-          <NoteBadges n={n} />
           {n.complexHref && (
             <Link href={n.complexHref} className="tap-line font-bold text-primary no-underline">
               단지 보기 ›
             </Link>
           )}
         </div>
-        <p className="mt-1.5 line-clamp-2 t-body text-text-2">{n.excerpt}</p>
       </div>
       {/* ③ 사진 — [1017] 정사각 두 장을 펼친 책처럼 나란히, 좌우 버튼으로 두 장씩 넘긴다 */}
       <PostMedia n={n} priority={priority} href={detailHref} />
@@ -1044,25 +1042,31 @@ export function NotesFeedClient({
           sub={
             mine
               ? "내가 남긴 임장노트 · 비공개 포함"
-              : "직접 다녀온 사람의 공개 기록 · 단지별 항목 점수 · 현장 메모"
+              : "다녀온 사람의 공개 기록 · 항목 점수"
           }
           className="px-1"
           actions={
             <>
-              {loggedIn && (
-                <Segmented<NotesTab>
-                  options={TAB_OPTIONS}
-                  value={mine ? "mine" : "public"}
-                  onChange={switchTab}
-                  ariaLabel="노트 범위"
-                />
-              )}
-              {/* [1213] 내 노트 → 분석 · 비교(메뉴에서 뺀 자리 — 이 화면이 유일한 입구) */}
-              {mine && (
-                <Link href="/notes/analysis" className="tap-line t-sub font-bold text-primary no-underline">
-                  분석·비교 ›
+              {/* [1213 간결 · 5] 머리 탭 한 줄 [전체 · 내 노트 · 분석] — 노트 분석이 노트 → 내 노트 → 분석·비교(3탭)였다 → 2탭.
+                  전체 · 내 노트는 같은 화면의 상태(버튼), 분석은 /notes/analysis 로 가는 링크. 내 노트는 로그인했을 때만 */}
+              <div className="seg" role="group" aria-label="노트 범위">
+                {TAB_OPTIONS.filter((o) => loggedIn || o.value === "public").map((o) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    aria-pressed={(mine ? "mine" : "public") === o.value}
+                    onClick={() => switchTab(o.value)}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+                <Link
+                  href="/notes/analysis"
+                  className="tap-line rounded-full px-3 py-1 t-sub font-bold text-text-3 no-underline hover:text-primary"
+                >
+                  분석
                 </Link>
-              )}
+              </div>
               {/* [1016] lg+ 는 왼쪽 레일에 같은 링크가 있다 */}
               {!mine && (
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1 t-sub lg:hidden">

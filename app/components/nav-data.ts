@@ -76,7 +76,8 @@ export const NAV: NavItem[] = [
     children: [
       { label: "동네이야기", href: "/town" },
       { label: "청약", href: "/apply" },
-      { label: "정비사업", href: "/redevelopment" },
+      /* [1213 · 2번 안에] 정비사업 = 통합 지도 정비 필터 바로(메뉴 → 정비사업 → 지도 → 필터 4번이 2번으로). 7단계 · 뉴스 안내(/redevelopment)는 동네 분류 줄 · 구역 상세에서 */
+      { label: "정비사업", href: "/map?filter=redev" },
       { label: "전문가 찾기", href: "/town/experts" },
     ],
   },
