@@ -55,7 +55,8 @@ test("26 · marketFigureParts — 지수가 큰 숫자 · 기준 달이 다른 �
 
 test("27 · 다른 지역 = 탭 줄 오른쪽 '바꾸기' 하나 · 펼치면 검색 + 지도 한 겹(지도 안 검색칸은 겹치지 않게 숨김)", () => {
   const tabs = strip(read("app/components/region/RegionTabs.tsx"));
-  assert.match(tabs, /<RegionSwitcher markers=\{switchMarkers\} currentName=\{info\.name\} defaultSido=\{info\.city \?\? "서울"\}>\s*<nav/);
+  /* [1215] 탭 줄 오른쪽 벨(trailing) 자리가 붙었다 — "바꾸기" 단추 하나는 그대로 */
+  assert.match(tabs, /<RegionSwitcher markers=\{switchMarkers\} currentName=\{info\.name\} defaultSido=\{info\.city \?\? "서울"\} trailing=\{trailing\}>\s*<nav/);
   const sw = strip(read("app/components/region/RegionSwitcher.tsx"));
   assert.match(sw, /\{open \? "닫기" : "바꾸기"\}/);
   assert.match(sw, /aria-expanded=\{open\}/);

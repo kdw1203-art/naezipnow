@@ -1,5 +1,7 @@
 import Link from "@/app/components/IntentLink";
 import { PageShell } from "@/app/components/PageShell";
+import { SectionTabs } from "@/app/components/nav/SectionTabs";
+import { ASK_TABS } from "@/app/town/hub-tabs";
 import { getServiceSupabase } from "@/lib/supabase/service";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { formatKstShortDate } from "@/lib/format/kst";
@@ -105,6 +107,8 @@ export default async function TownBoardPage({ searchParams }: { searchParams: Pr
   return (
     <PageShell title="게시판" breadcrumb="동네 › 게시판">
       <div className="mx-auto flex w-full max-w-[860px] flex-col gap-3">
+        {/* [1215 · 5] 질문 묶음 탭(글 검색 · 토론 · 단지 Q&A) — 동네이야기 머리 "질문"이 여기로 온다 */}
+        <SectionTabs tabs={ASK_TABS} current="/board" label="질문" />
         <nav aria-label="글 종류" className="flex gap-1.5">
           {BOARD_KINDS.map((k) => (
             <Link

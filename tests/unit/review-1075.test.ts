@@ -119,13 +119,15 @@ test("Q6 임장노트 — 연구소 커버 비율 · 덧씌우기 금지 · 기�
   assert.doesNotMatch(m, /✓/);
   assert.match(m, />\s*직접 방문 인증\s*<\/span>/);
   const f = read("app/notes/notes-feed-client.tsx");
-  assert.match(f, /\{!n\.coverTemplate && !n\.lab && \(/);
+  /* [1215] 격자 타일(제목 덧씌우기)을 걷었다 — 남은 피드 사진은 아무 글자도 덧씌우지 않는다(커버 안의 글자가 그대로 읽힌다) */
+  assert.doesNotMatch(f, /bg-gradient-to-t from-black/);
 });
 
 test("Q7 정비사업 지도 — 형제와 같은 폭", () => {
   const p = read("app/redevelopment/(index)/page.tsx");
   assert.doesNotMatch(p, /max-w-\[1080px\]/);
-  assert.match(p, /<TownCategoryNav stick \/>\s*\{\/\* \[1075[^]*?\*\/\}\s*<div className="flex w-full flex-col gap-6 max-md:gap-3">/);
+  /* [1215 · 4] 카테고리 줄 아래 정비사업 탭 줄(지도 | 전국 목록) 한 줄 — 그 아래 같은 전폭 틀 */
+  assert.match(p, /<TownCategoryNav stick \/>\s*\{\/\* \[1215[^]*?\*\/\}\s*<SectionTabs tabs=\{REDEV_TABS\} current="\/redevelopment" label="정비사업" className="mb-3" \/>\s*\{\/\* \[1075[^]*?\*\/\}\s*<div className="flex w-full flex-col gap-6 max-md:gap-3">/);
 });
 
 test("Q8 경보 메일 — 대상 단위 줄 · 제목은 종류 수 · 발생 합계", () => {

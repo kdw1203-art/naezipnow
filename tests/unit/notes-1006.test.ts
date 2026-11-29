@@ -293,7 +293,7 @@ test("상세 — 회차 줄은 링크, 라이트박스는 지연 로드 + 포커
 test("내 노트 목록 — 필터 줄은 mine 에서만, 배지는 aiStatus 가 있을 때만", () => {
   const src = readFileSync("app/notes/notes-feed-client.tsx", "utf8");
   assert.ok(src.includes("{mine && mineOptions && allNotes.length > 0 && ("));
-  assert.ok(src.includes("{n.aiStatus && ("));
+  /* [1215] AI 상태 배지는 목록 줄 · 격자 타일과 함께 걷었다(상세에 같은 정보) */
   assert.ok(src.includes("applyMineFilters(allNotes, mineFilters)"));
 });
 

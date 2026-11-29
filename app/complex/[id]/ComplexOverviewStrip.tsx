@@ -4,10 +4,18 @@
    [1095 · 구성] K-apt 대장에 안 맞는 단지(매매 실거래 단지 34,314곳 중 세대수 없는 곳 15,918 · 46%)는 8칸 중 7칸이 "—" 였다 — 첫 화면이
    빈 칸 일곱 개로 시작했다(운영 실측 개포더샵트리에: 준공만). 아는 값이 2개 이하면 격자 대신 **아는 것만 한 줄**(사실 낱말 · "—" 없음),
    0개면 아무것도 그리지 않는다. 3개 이상이면 전처럼 8칸(빈 칸이 소수라 격자가 읽힌다). */
-import { OVERVIEW_EMPTY, overviewStripCells, type OverviewStripSource } from "./complex-v2-model";
+import { OVERVIEW_EMPTY, compactOverviewCells, overviewStripCells, type OverviewStripSource } from "./complex-v2-model";
+
+export { overviewChipText } from "./complex-v2-model";
 
 /** 이 수 이하로 아는 값이면 한 줄로 */
 export const OVERVIEW_COMPACT_MAX = 2;
+
+/** [1215 · 3] 아는 값이 OVERVIEW_COMPACT_MAX 이하면 그 칸들(단지 화면은 제목 아래 칩으로 그린다) · 셋 이상이거나 0개면 null.
+    브리핑(A4)은 예전처럼 이 부품의 한 줄 꼴을 그대로 쓴다. 칩 글은 complex-v2-model.overviewChipText */
+export function overviewCompactCells(row: OverviewStripSource, opts?: { nowYear?: number }) {
+  return compactOverviewCells(row, opts, OVERVIEW_COMPACT_MAX);
+}
 
 export function ComplexOverviewStrip({ row, nowYear }: { row: OverviewStripSource; /** [1028] 한국 시간의 올해 — 준공 칸에 입주 연차를 적는다 */ nowYear?: number }) {
   const cells = overviewStripCells(row, { nowYear });

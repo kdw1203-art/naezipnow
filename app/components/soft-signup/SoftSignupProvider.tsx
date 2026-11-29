@@ -175,7 +175,7 @@ export function SoftSignupProvider({ children }: { children: ReactNode }) {
             {/* [1028 · 제안 5] 합니다체 한 문장 → 짧은 사실 두 줄(해요체) */}
             <p className="mt-2 text-center t-sub text-text-3">
               가입은 무료예요. 보던 화면으로 돌아와요.{" "}
-              <a href={loginHref(callback)} className="inline-block py-[5px] font-bold text-primary no-underline">
+              <a href={loginHref(callback)} className="inline-block py-[5px] font-semibold text-text-2 no-underline">
                 로그인 ›
               </a>
             </p>

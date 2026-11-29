@@ -157,7 +157,7 @@ export function WatchlistButton({
   complexName: string;
   /** [962] 네이비 히어로 위에서는 한지 글자 */
   tone?: "light" | "dark";
-  /** [967 · 17] "bar" = 모바일 하단 액션 바의 아이콘+라벨 칸. */
+  /** [967 · 17] "bar" = 모바일 하단 액션 바의 둥근 아이콘 단추([1215 · 8]). */
   variant?: "default" | "bar";
 }) {
   const { promptSignup } = useSoftSignup();
@@ -307,6 +307,7 @@ export function WatchlistButton({
   const label = busy ? "저장 중…" : watching ? "관심 단지" : "관심 등록";
 
   if (variant === "bar") {
+    /* [1215 · 8] 하단 단추 줄의 둥근 아이콘 단추(48px) — 이름은 aria-label · title(글 칸을 걷었다) */
     return (
       <button
         type="button"
@@ -315,12 +316,12 @@ export function WatchlistButton({
         aria-pressed={watching === true}
         aria-busy={busy}
         aria-label={watching ? "관심 단지에서 빼기" : "관심 단지로 저장"}
-        className={`press flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 t-caption font-bold disabled:opacity-60 ${
+        title={label}
+        className={`press glass inline-flex size-12 shrink-0 items-center justify-center rounded-full shadow-[var(--shadow-md)] disabled:opacity-60 ${
           watching ? "text-brand-red" : "text-text-1"
         }`}
       >
-        {heart(18)}
-        {label}
+        {heart(20)}
       </button>
     );
   }

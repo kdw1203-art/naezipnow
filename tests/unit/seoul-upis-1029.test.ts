@@ -410,7 +410,8 @@ test("[1030 · 3차] 키보드 — 가로 스크롤 영역 tabIndex · 본문 �
   assert.ok(src1030("app/components/StepLine.tsx").includes("tabIndex={0}"));
   assert.ok((src1030("app/map/MapSearchBox.tsx").match(/"[^"]*\bfield-focus\b[^"]*"/g) ?? []).length >= 2);
   /* [1054] 표 틀은 HScroll — 넘칠 때만 tabIndex=0(넘치지 않는 틀은 탭 정거장이 아니다) */
-  assert.ok(src1030("app/region/[id]/page.tsx").includes('<HScroll className="mt-3">'));
+  /* [1215] 지역 화면 평형대 표는 걷었다(막대 하나) — HScroll 쓰임은 월간 리포트 표에서 본다 */
+  assert.ok(src1030("app/region/[id]/report/[ym]/page.tsx").includes("<HScroll"));
   assert.ok(src1030("app/components/HScroll.tsx").includes("tabIndex={overflowing ? 0 : undefined}"));
   /* [1084] 단계 칩 줄도 HScroll(넘칠 때만 tabIndex=0 · 오른쪽 흐림) — 예전 고정 tabIndex 틀 */
   assert.equal((src1030("app/developers/page.tsx").match(/<pre tabIndex=\{0\}/g) ?? []).length, 2);

@@ -77,8 +77,9 @@ test("S2·S3 노트 상세 — 머리가 판단 카드 앞 · 규칙 기반 요�
 test("S4 노트 목록 표 — 제목이 굵게 · 단지 이름은 아랫줄", () => {
   assert.match(read("lib/notes/feed-note.ts"), /headline: string;/);
   assert.match(read("lib/notes/feed-note.ts"), /headline: n\.title,/);
+  /* [1215] 한 줄 목록(표)은 보기 전환과 함께 걷었다 — 피드 카드 제목이 굵게(t-section font-bold) */
   const c = read("app/notes/notes-feed-client.tsx");
-  assert.match(c, /<span className="truncate t-body font-bold text-ink">\{n\.headline \|\| n\.title\}<\/span>/);
+  assert.match(c, /className="block min-w-0 t-section font-bold text-ink no-underline"/);
 });
 
 test("S5 빈 블록 순서 — 동네 홈 · 동네 허브 · 홈", () => {
@@ -88,17 +89,16 @@ test("S5 빈 블록 순서 — 동네 홈 · 동네 허브 · 홈", () => {
   assert.match(r, /<section className=\{`rise-in-3 \$\{storiesEmpty \? "order-1" : "mt-6 max-md:mt-3"\}`\}>/);
   assert.match(r, /<p className="m-0 t-body text-text-2">\{region\.name\} 이웃 글 없음<\/p>/);
   const t = read("app/town/page.tsx");
-  assert.match(t, /<div className=\{!loadFailed && firstPage\.length === 0 \? "order-2" : ""\}>\s*<TownFeed/);
-  /* [1101] 맨 앞에 설 때는 위 간격을 줄인다(first) */
-  /* [1111] 인덱스는 지도 고르기 — 글 수를 세려고 cards 를 받는다 */
-  assert.match(t, /<div className=\{!loadFailed && firstPage\.length === 0 \? "order-1" : ""\}>\s*<TownIndex first=\{!loadFailed && firstPage\.length === 0\} markers=\{markers\} \/>/);
+  /* [1215 · 22] 동네 허브는 순서를 뒤집지 않는다 — 이웃 글(0건이면 빈 피드 한 줄)이 카테고리 줄 바로 아래, 고르기는 그 아래(동네 홈 화면은 위 그대로) */
+  assert.doesNotMatch(t, /order-[12]/);
+  assert.ok(t.indexOf("<TownFeed") < t.indexOf("<TownIndex markers={markers} />"), "피드 → 고르기");
   /* [1101 · 빈 칸 접기] 홈은 0건 띠조차 그리지 않는다(뉴스룸이 두 칸) — 글이 생기면 예전 칸 */
   assert.match(read("app/components/home/HomeTownBlock.tsx"), /\{!storiesEmpty && \(\s*<div className="card flex flex-col gap-2 rounded-2xl px-4 py-4">/);
 });
 
-test("S6 폰 노트 격자 2열", () => {
+/* [1215] 폰 격자는 보기 전환과 함께 걷었다(피드 하나) */
+test("S6 폰 노트 — [1215] 격자 없음 · 피드 첫 카드만 eager", () => {
   const c = read("app/notes/notes-feed-client.tsx");
-  assert.match(c, /className="-mx-3\.5 grid grid-flow-row-dense grid-cols-2 gap-0\.5 md:hidden"/);
-  assert.match(c, /priority=\{i < 2\}/);
-  assert.match(c, /className="col-span-2 bg-bg px-2 pb-1 pt-2"/);
+  assert.doesNotMatch(c, /grid-flow-row-dense grid-cols-2/);
+  assert.match(c, /priority=\{i === 0\}/);
 });

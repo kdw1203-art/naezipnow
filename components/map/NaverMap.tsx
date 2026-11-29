@@ -1216,7 +1216,7 @@ export function NaverMap({
         />
         <div className="absolute inset-x-0 bottom-0 z-10 bg-amber-50/95 px-3 py-2 text-[12px] leading-snug text-amber-900 backdrop-blur">
           <span className="font-bold">대체 지도(OSM)</span> ·{" "}
-          지도 불러오기 실패 · 잠시 후 다시 시도해 주세요.
+          지도 불러오기 실패 · 잠시 후 다시
         </div>
       </div>
     );

@@ -55,6 +55,8 @@ const LIST_ID = "hero-suggest";
 const optionId = (i: number) => `hero-opt-${i}`;
 /** 홈 패널에 그리는 줄 수 — 키보드 순환도 이 수만큼(리뷰 B: ↓가 그리지 않은 8번째 줄로 가 Enter 로 안 보이던 곳에 갔다) */
 const HERO_MAX = 7;
+/** [1215] 결과 0건일 때 "이름이 비슷한 단지" 칸 수 — 셋이면 고르기 쉽고 패널이 짧다 */
+const SIMILAR_MAX = 3;
 
 /** [950] 지역 칩은 서버(홈)가 실데이터 지역 카드에서 넘긴다 — 티커·카드와 같은 지역.
  *  예전 고정 폴백(동안구·만안구·의왕시·과천시)은 초기 커버리지의 흔적이라 서비스가
@@ -131,6 +133,7 @@ export function HomeHeroSearch({
   const inputRef = useRef<HTMLInputElement>(null);
   /* [968 · 8] 최근 본 단지(로컬 + 서버 병합)도 보이는 벌만 읽는다 */
   const { items: recentComplexes } = useRecentComplexes(active);
+  /* [1215 · 이어보기] 최근 본 단지 · 지역(기기 기록) → 시각순 최대 3칸 — 칩 줄 맨 앞. 기록이 없으면 아무것도 그리지 않는다 */
   const boxRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const { query: settledQuery, compositionProps } = useSettledSearchQuery(q);
@@ -170,7 +173,7 @@ export function HomeHeroSearch({
       .then(({ r, n }) => {
         if (ac.signal.aborted) return;
         setItems(r ? flattenUnified(r) : []);
-        setSimilar((r?.suggestions ?? []).map(complexItem));
+        setSimilar((r?.suggestions ?? []).slice(0, SIMILAR_MAX).map(complexItem));
         setIntent(r?.intent ?? null);
         setRelated(r?.related ?? []);
         setNextWords(r?.next ?? []);
@@ -373,6 +376,7 @@ export function HomeHeroSearch({
       <div className="scroll-x-hidden-bar mt-3 flex items-center gap-x-2 gap-y-1.5 max-md:-mx-3.5 max-md:mt-2 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-3.5 max-md:py-1 md:flex-wrap md:justify-center">
         {/* [1210] 소유자 "이건 지워줘" — 최근 검색 · 최근 본 단지 칩(⌕ 공작부영아파트 · 초원부영 …)을 걷었다(기록 자체는 기기에 남는다 · 검색창 안내 문구의 최근 본 단지는 그대로).
             칩 줄은 누구에게나 같은 바로 보기 지역만 */}
+        {/* [1215] "최근 본" 칩은 넣지 않는다 — [1210] 소유자 "이건 지워줘"(홈 칩 줄의 최근 칩) 결정을 지킨다. 기록(lib/client/recent-viewed)은 검색창 안내 문구가 쓴다 */}
         {regionChips.length > 0 && (
             <>
               {/* [950] "열린 지역 · 수요 순 확장 중" 은 전국 218개 시군구를 다루는 지금과

@@ -110,9 +110,11 @@ export function TabBar() {
       style={{ bottom: "max(6px, env(safe-area-inset-bottom, 0px))" }}
       aria-label="하단 내비게이션"
     >
-      <div className="tabbar-row glass-strong grid grid-cols-5 items-end rounded-3xl px-2 pb-1 pt-1 shadow-[0_12px_32px_rgba(15,23,42,.18)]">
+      <div className="tabbar-row glass-strong grid grid-cols-5 items-stretch rounded-3xl px-2 pb-1 pt-1 shadow-[0_12px_32px_rgba(15,23,42,.18)]">
         {TABS.map((tab) =>
           tab.center ? (
+            /* [1215 · 40] 소유자 "＋ 기록 떠 있는 원이 본문을 가린다" → 바 안의 한 칸(다른 탭과 같은 높이 46px).
+               돌출(-mt)·원·그림자 없음. 주 행동 표시는 아이콘 자리의 작은 네이비 알약(.tabbar-write) 하나로만 남긴다. */
             <Link
               key={tab.label}
               href={tab.href}
@@ -120,36 +122,14 @@ export function TabBar() {
               onTouchStart={intent(tab.href)}
               onPointerEnter={intent(tab.href)}
               onFocus={intent(tab.href)}
-              aria-label={tab.label}
-              className="flex flex-col items-center"
+              aria-current={isActive(tab) ? "page" : undefined}
+              className="tabbar-write-tab relative flex flex-col items-center gap-[2px] py-1.5 text-primary-strong"
             >
-              <span
-                /* 52→44px, 돌출 -mt-6→-mt-3.5 — 바 위로 솟는 높이를 줄인다.
-                   44px 는 터치 타깃 하한선.
-                   [962] 파랑 그라데이션 → 브랜드 네이비 + 주홍 파문(FAB 와 같은 언어).
-                   "여기서 쓴다"는 신호가 앱 어디서나 같은 모양이다.
-                   [970 · B-01] `relative` 를 여기서 직접 단다 — .njn-fab 의 position:relative 는
-                   /notes·/town FAB 의 `fixed` 를 이기던 원인이라 CSS 에서 뺐다(파문 ::after 의
-                   기준 상자는 이 유틸이 만든다). */
-                className={`press njn-fab relative -mt-3.5 mb-[2px] flex h-[44px] w-[44px] items-center justify-center rounded-full leading-none transition-transform duration-300 ${
-                  compact ? "scale-[.82]" : ""
-                }`}
-                data-glyph="plus"
-              >
-                <Icon name={tab.icon} size={22} strokeWidth={2.2} />
+              <span className="tabbar-write press inline-flex h-5 w-9 items-center justify-center rounded-full leading-none" data-glyph="plus">
+                <Icon name={tab.icon} size={16} strokeWidth={2.4} />
               </span>
-              {/* [970 · A-03] text-brand-navy → text-primary: --brand-navy 는 다크에서 뒤집히지
-                  않는 고정 네이비라 다크 글래스 위에서 "기록" 글자가 묻혔다. 토큰을 다크에서
-                  밝게 뒤집으면 네이비 카드 위 한지 글자가 전부 대비를 잃으므로 탭바 글자만
-                  테마 토큰(primary)으로 — 데스크탑 GNB·전체 메뉴의 활성색과도 같아진다. */}
-              {/* [976] text-primary → text-primary-strong. 탭바는 유리라 뒤 배경이
-                  비치는데, 본문이 어두운 화면(/subscription 등)에서는 실제 바탕이
-                  #ced3da 까지 내려가 --primary 가 4.41:1 이었다(axe 실측). 같은 파랑
-                  계열의 진한 값(--primary-strong)이면 5.67:1 이고, 다크에서는 이
-                  토큰이 밝은 쪽(#a6c3f3)으로 뒤집히므로 어두운 유리 위에서도 산다. */}
-              <span className="t-sub font-bold text-primary-strong">
-                {tab.label}
-              </span>
+              {/* [976] 라벨은 text-primary-strong(유리 위 대비 — 사유는 예전 주석과 같다) */}
+              <span className="t-sub font-bold leading-none">{tab.label}</span>
             </Link>
           ) : (
             <Link

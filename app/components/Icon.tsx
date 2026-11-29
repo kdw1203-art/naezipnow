@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { iconPx } from "@/lib/client/icon-size";
 
 /** 통일 라인 아이콘 세트 — currentColor 상속(라이트/다크·활성 자동), 외부 의존성 없음.
  *
@@ -52,6 +53,8 @@ export const ICON_PATHS: Record<string, string> = {
   moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.9 4.9 1.4 1.4"/><path d="m17.7 17.7 1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.3 17.7-1.4 1.4"/><path d="m19.1 4.9-1.4 1.4"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  /* [1215 · 44] 보조 링크 꺾쇠(›) — 글자 기호 대신 선 아이콘(회색 글자 + 꺾쇠) */
+  "chevron-right": '<path d="m9 18 6-6-6-6"/>',
   menu: '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
   /* [1012] 체크리스트 빈 네모 · 목록 — 이모지(☐·☰) 대신 */
   square: '<rect width="18" height="18" x="3" y="3" rx="2"/>',
@@ -228,6 +231,8 @@ export function Icon({
   strokeWidth?: number;
   style?: CSSProperties;
 }) {
+  /* [1215 · 18] 아이콘 크기 두 단계 16 · 20(규칙은 lib/client/icon-size) */
+  const px = iconPx(size);
   // 이모지 변이 선택자(U+FE0E/FE0F)·이음자(U+200D) 제거 후 조회 → 🗺️/⚖️/🏗️ 등도 매핑
   const base = name.replace(/[\uFE0E\uFE0F\u200D]/g, "");
   const key = ICON_PATHS[name] ? name : (EMOJI_MAP[name] ?? EMOJI_MAP[base]);
@@ -242,8 +247,8 @@ export function Icon({
   }
   return (
     <svg
-      width={size}
-      height={size}
+      width={px}
+      height={px}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

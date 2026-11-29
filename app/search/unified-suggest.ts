@@ -122,9 +122,10 @@ export function flattenUnified(r: UnifiedJson): FlatItem[] {
   ];
   const push = (kind: string, label: string, id: string, title: string, meta: string, base: string) =>
     out.push({ key: `${kind}-${id}`, label, title, meta, href: `${base}/${encodeURIComponent(id)}` });
+  /* [1215 · 47] 한 검색 — 지역 · 단지 다음에 동네(이웃 이야기). 헤더 검색 · 검색 화면이 같은 순서 · 같은 이름 */
+  (r.stories ?? []).slice(0, PER_GROUP).forEach((p) => push("story", "동네", p.id, p.title, p.region || p.author, "/town/story"));
   (r.listings ?? []).slice(0, PER_GROUP).forEach((l) => push("listing", "매물", l.id, l.title, l.price, "/listings"));
   (r.notes ?? []).slice(0, PER_GROUP).forEach((n) => push("note", "노트", n.id, n.title, "", "/notes"));
-  (r.stories ?? []).slice(0, PER_GROUP).forEach((p) => push("story", "이야기", p.id, p.title, p.region || p.author, "/town/story"));
   (r.news ?? []).slice(0, PER_GROUP).forEach((n) => push("news", "뉴스", n.id, n.title, n.source, "/town/news"));
   return out;
 }

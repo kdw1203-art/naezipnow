@@ -2,7 +2,6 @@
 import Link from "@/app/components/IntentLink";
 import { buildComplexTxSlug, type ComplexSummary } from "@/lib/market/complex-transactions";
 import { complexHrefFromNames } from "@/lib/seo/complex-slug";
-import { formatKrwShort } from "@/lib/market/format";
 import { formatEokMan } from "@/lib/format/eok-man";
 
 /* [1009 · H] 지역 화면 단지 목록 — 네이버 부동산 단지 목록처럼 한 행 = 한 단지(누르면 단지 화면).
@@ -43,11 +42,11 @@ export function RegionComplexList({
         const href = s.regionName
           ? complexHrefFromNames(s.regionName, s.complexName)
           : `/complex/tx/${buildComplexTxSlug(s.complexName, regionId)}`;
+        /* [1215 · 1줄로] 소유자 "1줄 이상은 1줄로" — 대표 면적 · 평균 평당가를 걷고 연식 · 12개월 건수만(한 줄 · 넘치면 말줄임).
+           면적은 오른쪽 최근 거래 줄(㎡)이, 평당가는 단지 화면이 말한다. */
         const meta = [
-          s.representativeAreaM2 !== null ? `대표 ${s.representativeAreaM2}㎡` : null,
           s.buildYear ? `${s.buildYear}년` : null,
           `12개월 ${s.txCount12m.toLocaleString("ko-KR")}건`,
-          s.avgPricePerPyeongKrw !== null ? `평균 평당 ${formatKrwShort(s.avgPricePerPyeongKrw)}` : null,
         ].filter(Boolean);
         return (
           <li key={s.complexName}>
@@ -60,7 +59,7 @@ export function RegionComplexList({
                 {/* 조각 단위로만 줄바꿈 — "평균 평당 / 1.5억"처럼 한 값이 두 줄로 갈라지지 않게.
                     [1054] 구분점·빈칸은 nowrap 밖에 둔다 — 안에 있으면 조각 사이에도 줄바꿈 자리가 없어
                     한 줄이 통째로 오른쪽 값 열 위로 넘쳤다(폰 390 실측 · 긴 단지 이름). */}
-                <span className="t-caption text-text-3">
+                <span className="truncate t-caption text-text-3">
                   {meta.map((m, i) => (
                     <span key={i}>
                       {i > 0 ? " · " : ""}

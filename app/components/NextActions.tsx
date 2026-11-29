@@ -21,7 +21,7 @@ export function NextActions({ actions }: { actions: NextActionItem[] }) {
             key={`${a.href}-${a.label}`}
             href={a.href}
             className={`${
-              a.primary ? "btn-primary" : "btn-soft"
+              a.primary ? "btn-primary" : "btn-secondary" /* [1215 · 13] 보조는 테두리 — 채움 파랑은 하나 */
             } flex-1 rounded-lg px-4 py-3 text-center t-body`}
           >
             {a.label}

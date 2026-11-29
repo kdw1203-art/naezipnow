@@ -96,7 +96,7 @@ export function ReportButton({
 
   if (state === "done") {
     return (
-      <span className={`inline-flex min-h-[24px] items-center gap-1 t-sub font-bold text-success ${className ?? ""}`}>
+      <span className={`inline-flex min-h-[24px] items-center gap-1 t-sub font-bold text-text-2 ${className ?? ""}`}>
         <Icon name="check" size={13} strokeWidth={2.6} className="njn-pop-once" />
         신고했어요
       </span>

@@ -1,5 +1,7 @@
 import Link from "@/app/components/IntentLink";
 import { PageShell } from "../components/PageShell";
+import { SectionTabs } from "@/app/components/nav/SectionTabs";
+import { HELP_TABS } from "@/app/town/hub-tabs";
 import { AdZone } from "@/app/components/ads/AdZone";
 import { jsonLdScript } from "@/lib/seo/jsonld";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
@@ -52,7 +54,8 @@ export default function GlossaryPage() {
   const groups = glossaryTermsByCategory();
 
   return (
-    <PageShell breadcrumb="부동산 용어사전">
+    /* [1215 · 42] 경로 줄 "부동산 용어사전"은 바로 아래 제목과 같은 말이라 뺐다 — 길은 도움말 탭 줄이 잇는다 */
+    <PageShell>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(definedTermSetJsonLd()) }}
@@ -65,6 +68,8 @@ export default function GlossaryPage() {
           <p className="rise-in-1 mt-1 t-sub text-text-2">
             용어 {GLOSSARY_TERMS.length}개 · {groups.length}개 분류
           </p>
+          {/* [1215 · 6] 도움말 입구 하나 — 가이드(전체 · 임장 · 계약 · 규제 · 데이터) · 용어사전이 같은 탭 줄 */}
+          <SectionTabs tabs={HELP_TABS} current="/glossary" label="도움말" className="mt-2" />
 
           {/* 제안 웹6 — 검색 + 분류 바로가기 + 목록 (클라이언트 필터, 데이터는
               서버 단일 출처 그대로 직렬화해 넘긴다) */}

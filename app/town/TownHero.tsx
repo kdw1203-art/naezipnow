@@ -71,7 +71,7 @@ export function TownHero({
   stats?: readonly TownHeroStat[];
   /** 통계줄 끝에 붙는 모수 설명 — 숫자가 있을 때만 그린다 */
   note?: string;
-  /** heroCta 대신 그릴 조각(클라이언트 버튼 등). 주면 heroCta 는 안 그린다. */
+  /** heroCta 대신 그릴 조각(클라이언트 버튼 등). 주면 heroCta 는 안 그린다. null 이면 아무것도. */
   action?: ReactNode;
   /* [1066 · h1 하나] 로딩 스켈레톤(loading.tsx)은 h2 로 받는다 — 스켈레톤과 실제 머리가 같은
      문서에 함께 담겨 나가므로(스트리밍 셸), 둘 다 h1 이면 한 주소에 h1 이 두 개가 된다.
@@ -88,7 +88,8 @@ export function TownHero({
      오른쪽 버튼)로. 통계는 캡션 한 줄로만 남긴다(0 은 여전히 안 그린다). props·호출부는 그대로. */
   /* [1022 · 정렬·글씨·테마] 머리 부품을 app/components/PageHead 로 올렸다 — 허브·임장노트·동네 홈이 같은 한 줄.
      여기는 카테고리 목록(아이콘·색·라벨·한 줄·버튼)을 그 부품에 꽂기만 한다. */
-  const actionNode = action ? (
+  /* [1215 · 25] action={null} 이면 heroCta 도 그리지 않는다(청약 — 캘린더 입구는 목록 옆 탭 줄) */
+  const actionNode = action !== undefined ? (
     action
   ) : link.heroCta.length > 0 ? (
     link.heroCta.map((c) => (

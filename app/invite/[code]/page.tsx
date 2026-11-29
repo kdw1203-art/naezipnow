@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "@/app/components/IntentLink";
+import { POINT_TABS } from "@/app/town/hub-tabs";
 import { cookies } from "next/headers";
 import { Icon } from "@/app/components/Icon";
 import { getReferralByCode } from "@/lib/referral/store";
@@ -212,6 +213,14 @@ export default async function InvitePage({
           <Icon name="check" size={12} className="text-primary" />
           가입 완료 시 포인트 적립
         </p>
+        {/* [1215 · 7] 포인트 묶음(지갑 · 상점 · 퀴즈 · 친구 초대)과 잇는다 — 가입 전 화면이라 탭 줄 대신 링크 한 줄 */}
+        <nav aria-label="포인트" className="mt-2 flex items-center justify-center gap-3 t-sub">
+          {POINT_TABS.filter((t) => t.href === "/points/shop" || t.href === "/quiz").map((t) => (
+            <Link key={t.href} href={t.href} prefetch={false} className="tap-line font-bold text-primary no-underline">
+              포인트 {t.label} ›
+            </Link>
+          ))}
+        </nav>
       </div>
 
       <p className="mt-4 text-center t-sub text-text-3">

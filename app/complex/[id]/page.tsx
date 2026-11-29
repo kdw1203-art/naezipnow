@@ -50,14 +50,13 @@ import { buildSummaryTiles } from "@/lib/complex/summary-tiles";
 import type { ComplexInfoFacts } from "./ComplexInfoGrid";
 import { ExplainLazy as Explain } from "./ExplainLazy";
 import { PageHead } from "../../components/PageHead";
-import { ComplexOverviewStrip } from "./ComplexOverviewStrip";
+import { ComplexOverviewStrip, overviewChipText, overviewCompactCells } from "./ComplexOverviewStrip";
 import { TxTrendLazy } from "./TxTrendLazy";
 import { RecentDealsTable } from "./RecentDealsTable";
 import { JeonseGapCards } from "./JeonseGapCards";
 import { MgmtFeeCard } from "./MgmtFeeCard";
 import { ComplexRail, type RailStat } from "./ComplexRail";
-import { buildTxTrendData, recentDealRows, recentMedian, ymDash } from "./complex-v2-model";
-import { dealDateLabel } from "@/lib/complex/deal-format";
+import { buildTxTrendData, recentDealRows, recentMedian } from "./complex-v2-model";
 /* [995] 읍면동 파싱·평형 요약·최근 12개월 건수 — 순수 함수(단위테스트 complex-seo-995) */
 import {
   parseDong,
@@ -68,6 +67,7 @@ import {
   resolveRegionId,
 } from "@/lib/complex/dong";
 import { kstParts } from "@/lib/format/kst";
+import { shortYm } from "@/lib/format/short";
 /* [967 · 16] 억/만 표기·전월비·행 변환은 클라이언트 필터(면적대·정렬)와 같은
    구현을 써야 하므로 lib 로 옮겼다 — 이 파일 안의 사본을 지웠다. */
 import { ALL_BANDS, formatManwon, toHubTrades, toHubTradeWire, tradeDeltaBases, type HubTradeWire } from "@/lib/complex/hub-trades";
@@ -108,6 +108,7 @@ import { complexCanonicalPath, decodeComplexId } from "@/lib/complex/complex-sto
 /* [1089 · 비용] 결과 요약 · 다요인 분석은 사람이 볼 때 따로 받는다(ISR 실효 수명 1시간 → 7일 · 이유는 그 파일 머리 주석) */
 import { ComplexInsightPanels } from "./ComplexInsightPanels";
 import { Fineprint } from "@/app/components/Fineprint";
+import { FooterNote } from "@/app/components/FooterNote";
 import { pureIdFromParam, complexHrefFromId, decodeNameIdSafe } from "@/lib/seo/complex-slug";
 import { tagComplexPageRegion } from "@/lib/complex/region-tag-cache";
 import { getCachedCoord } from "@/lib/map/complex-geocode";
@@ -164,6 +165,7 @@ import {
   LISTING_TYPE_LABEL,
   type PublicListing,
 } from "@/lib/listings/store-db";
+import { GuestWatchGate } from "@/app/components/GuestWatchGate";
 
 /* [1213 간결] 요약 글 끝의 기준 · 고지 한 줄 — 두 갈래(대표가 · 월평균 폴백)가 같은 글을 쓴다(한 곳에서만 적는다) */
 const SUMMARY_BASIS = "국토교통부 실거래·공공데이터 기준 · 투자 권유 아님 · 현장 확인 후 판단";
@@ -1565,20 +1567,29 @@ export default async function ComplexHubPage({
     railStats.push({ key: "year", label: `${thisYear} 거래`, value: `${dealsThisYear.toLocaleString("ko-KR")}건`, sub: "매매 · 해제 제외" });
   }
   /* [1054] 읽기 상한(COMPLEX_DEALS_ROW_CAP)에 걸린 대단지는 "1,000건 · 20XX-XX 부터"가 사실이 아니다 — 받은 행의
-     가장 이른 달일 뿐이고 그 앞에 더 있다. 상한이면 "이상"으로 적고 시작 달은 적지 않는다 */
-  const headFacts = [
-    txFailed
-      ? "실거래를 불러오지 못함"
-      : dealsCapped
-        ? "국토교통부 실거래"
-        : trend?.firstYm
-          ? `국토교통부 실거래 ${ymDash(trend.firstYm)} 부터`
-          : "신고된 실거래 없음",
-    !txFailed && (dealsForV2.length > 0 || (rentHist?.totalCount ?? 0) > 0)
-      ? `매매 ${dealsForV2.length.toLocaleString("ko-KR")}건${dealsCapped ? " 이상" : ""}${rentHist ? ` · 전월세 ${rentHist.totalCount.toLocaleString("ko-KR")}건` : ""}`
-      : null,
-    latestDeal ? `최근 계약 ${dealDateLabel(latestDeal.ym, latestDeal.day).replace(/\./g, "-")}` : null,
-  ].filter((x): x is string => Boolean(x));
+     가장 이른 달일 뿐이고 그 앞에 더 있다. 상한이면 "이상"(+)으로 적고 시작 달은 적지 않는다.
+     [1215 · 2] 머리 사실 두 줄("국토교통부 실거래 21-01 부터 · 매매 282건 · 전월세 422건 / 최근 계약 …") → 칩 하나("매매 282 · 전월세 422").
+     출처 · 시작 달은 푸터(headNote) · 최근 계약일은 바로 아래 그래프 머리("최근 실거래 · 26.10.31")가 말한다(같은 사실 한 번). */
+  const headCount = txFailed
+    ? "실거래 불러오기 실패"
+    : dealsForV2.length > 0 || (rentHist?.totalCount ?? 0) > 0
+      ? `매매 ${dealsForV2.length.toLocaleString("ko-KR")}${dealsCapped ? "+" : ""}${rentHist ? ` · 전월세 ${rentHist.totalCount.toLocaleString("ko-KR")}` : ""}`
+      : "신고된 실거래 없음";
+  const headNote = txFailed
+    ? null
+    : [
+        dealsCapped ? "국토교통부 실거래 · 매매 건수는 읽기 상한 이상" : trend?.firstYm ? `국토교통부 실거래 ${shortYm(trend.firstYm)}부터` : null,
+        latestDeal ? `최근 계약 ${shortYm(latestDeal.ym)}${latestDeal.day ? `.${String(latestDeal.day).padStart(2, "0")}` : ""}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ") || null;
+  /* [1215 · 3] K-apt 값이 둘 이하(은마: 준공만)면 따로 선 카드("준공 · 48년차 1979") 대신 제목 아래 칩 — 셋 이상이면 예전 8칸 격자 */
+  const overviewChips = overviewCompactCells(
+    rowForFacts ?? { households: v.households, building_count: null, build_year: v.buildYear, parking_per_hh: null, heating: null, builder_name: null },
+    { nowYear: nowKst?.year },
+  );
+  /* [1215 · 33] 같은 동네 비교 칩 — 이 단지가 낀 비교 조합 중 거래 많은 하나(/complex/compare). 전체 목록은 아래 인근 단지 */
+  const topPair = pairLinks[0] ?? null;
   /* [1036 · 밀도] 머리글 부제 = 주소 하나(도로명 우선). 지번 주소·K-apt 코드는 아래 "데이터 출처" 접힘(ComplexFactsCard)에 */
   const headSub = [v.spec.roadAddress?.trim() || v.spec.address?.trim() || null].filter(Boolean).join(" · ");
   const jibunExtra =
@@ -1620,56 +1631,47 @@ export default async function ComplexHubPage({
 
       {/* [968 · 2] fold — 첫 화면(브레드크럼·머리·개요 스트립)은 767px 이하에서 rise-in 지연 리빌을 끈다 */}
       <div className="fold">
-        {/* 브레드크럼 칩 — 시/도+시군구 · 읍면동 ([995] 시군구 칩은 지역 허브, 읍면동 칩은 같은 동 단지 목록 앵커) */}
-        <div className="rise-in flex flex-wrap gap-1.5">
-          {regionId ? (
-            <Link
-              href={`/region/${regionId}`}
-              className="chip border border-line bg-surface px-2.5 py-1 t-sub font-bold text-text-2"
-            >
-              {regionLabel}
-            </Link>
-          ) : (
-            <Link
-              href={`/map?region=${encodeURIComponent(v.dong)}`}
-              className="chip border border-line bg-surface px-2.5 py-1 t-sub font-bold text-text-2"
-            >
-              {regionLabel}
-            </Link>
-          )}
+        {/* [1215 · 1] 브레드크럼 = 작은 글 한 줄(지역 › 동 · 3D 동네) — 예전 칩 셋(지역 · "동 실거래 ›" · "3D 동네 ›")이 제목보다 먼저 한 줄을 차지했다.
+            주소는 그대로: [995] 시군구 = 지역 허브 · [1083] 읍면동 = 법정동 실거래(/dong) · [1086] 서울 3D 동네 지도 */}
+        <nav aria-label="위치" className="rise-in flex flex-wrap items-center gap-x-1.5 t-caption text-text-3">
+          <Link
+            href={regionId ? `/region/${regionId}` : `/map?region=${encodeURIComponent(v.dong)}`}
+            className="tap-line font-bold text-text-2 no-underline hover:text-primary"
+          >
+            {regionLabel}
+          </Link>
+          {v.emd && <span aria-hidden="true">›</span>}
           {v.emd &&
             (dongHref ? (
               <Link
                 href={dongHref}
                 prefetch={false}
                 title={`${v.emd} 아파트 실거래`}
-                className="chip border border-line bg-surface px-2.5 py-1 t-sub font-bold text-text-2 no-underline hover:border-primary hover:text-primary"
+                className="tap-line font-bold text-text-2 no-underline hover:text-primary"
               >
-                {v.emd} 실거래 ›
+                {v.emd}
               </Link>
             ) : v.nearby.length > 0 ? (
-              <a
-                href="#nearby-complexes"
-                className="chip border border-line bg-surface px-2.5 py-1 t-sub font-bold text-text-2 no-underline"
-              >
+              <a href="#nearby-complexes" className="tap-line font-bold text-text-2 no-underline">
                 {v.emd}
               </a>
             ) : (
-              <span className="chip border border-line bg-surface px-2.5 py-1 t-sub font-bold text-text-2">
-                {v.emd}
-              </span>
+              <span className="font-bold text-text-2">{v.emd}</span>
             ))}
           {map3dHref && (
-            <Link
-              href={map3dHref}
-              prefetch={false}
-              title={`${v.emd} 3D 동네 지도`}
-              className="chip border border-line bg-surface px-2.5 py-1 t-sub font-bold text-text-2 no-underline hover:border-primary hover:text-primary"
-            >
-              3D 동네 ›
-            </Link>
+            <>
+              <span aria-hidden="true">·</span>
+              <Link
+                href={map3dHref}
+                prefetch={false}
+                title={`${v.emd} 3D 동네 지도`}
+                className="tap-line no-underline hover:text-primary"
+              >
+                3D 동네 ›
+              </Link>
+            </>
           )}
-        </div>
+        </nav>
 
         {/* [1024] 머리 — 흰 면 PageHead(소유자가 시안을 봤으므로 네이비 머리를 이 모양으로). 아이콘 칩 + 단지명 + 주소 한 줄 |
             관심·공유(·거리뷰), 아래 실측 캡션 줄(있는 값만). */}
@@ -1680,7 +1682,10 @@ export default async function ComplexHubPage({
           sub={headSub || `${v.dong}${v.city && v.city !== v.dong ? ` · ${v.city}` : ""}`}
           actions={
             <>
-              <WatchlistButton complexId={v.id} complexName={v.name} />
+              {/* [1215 · 49] 비로그인도 관심 단지 3곳까지 이 기기에 — 로그인이면 원래 단추 그대로 */}
+              <GuestWatchGate complexId={v.id} complexName={v.name}>
+                <WatchlistButton complexId={v.id} complexName={v.name} />
+              </GuestWatchGate>
               {/* 관심 버튼(WatchlistButton 기본형)과 같은 알약 — 아이콘 + "공유" */}
               {/* [1046] 공유 링크에 출처 표시 — 관리자 트래픽의 '공유 유입'과 가입 채널('공유 링크')이 이 값을 센다.
                   지금 화면 경로는 그대로 두고 쿼리만 바꾼다(정규 URL 은 canonical 이 지킨다). */}
@@ -1714,15 +1719,36 @@ export default async function ComplexHubPage({
             </>
           }
           facts={
-            headFacts.length > 0 ? headFacts.map((f) => <span key={f}>{f}</span>) : undefined
+            /* [1215 · 2 · 3 · 33] 사실 칩 한 줄 — 준공(K-apt 값이 적을 때) · 거래 건수 · 비교 하나 */
+            <span className="flex flex-wrap items-center gap-1.5">
+              {overviewChips?.map((c) => (
+                <span key={c.key} className="chip border border-line bg-surface px-2.5 py-1 t-caption font-bold text-text-2 tabular-nums">
+                  {overviewChipText(c)}
+                </span>
+              ))}
+              <span className="chip border border-line bg-surface px-2.5 py-1 t-caption font-bold text-text-2 tabular-nums">{headCount}</span>
+              {topPair && (
+                <Link
+                  href={topPair.href}
+                  prefetch={false}
+                  title={`${v.name} · ${topPair.other} 비교 · 두 단지 최근 12개월 매매 ${topPair.pairTradeCount.toLocaleString("ko-KR")}건`}
+                  className="chip border border-line bg-surface px-2.5 py-1 t-caption font-bold text-text-2 no-underline hover:text-primary"
+                >
+                  {topPair.other} 비교 ›
+                </Link>
+              )}
+            </span>
           }
         />
+        {headNote && <FooterNote label="실거래">{headNote}</FooterNote>}
 
         {/* [1024] 개요 스트립 8칸 — K-apt(세대·동·준공·주차/세대·승강기·난방·건설사·관리). 없는 값은 "—" */}
-        <ComplexOverviewStrip
-          row={rowForFacts ?? { households: v.households, building_count: null, build_year: v.buildYear, parking_per_hh: null, heating: null, builder_name: null }}
-          nowYear={nowKst?.year}
-        />
+        {!overviewChips && (
+          <ComplexOverviewStrip
+            row={rowForFacts ?? { households: v.households, building_count: null, build_year: v.buildYear, parking_per_hh: null, heating: null, builder_name: null }}
+            nowYear={nowKst?.year}
+          />
+        )}
 
         {/* [1101 · 첫 화면] 인용 요약 카드는 최근 실거래 표 아래로 내렸다 — 폰 첫 화면에서 가격(그래프 머리)보다 먼저 서서 대표가를
             한 화면 아래로 밀었고, 그래프 머리 · 표가 같은 달 숫자를 다시 말했다(운영 폰 캡처 2026-11-02). 글 · speakable 은 그대로. */}
@@ -1749,26 +1775,6 @@ export default async function ComplexHubPage({
             /* [1213 간결 · 33] 그래프가 먼저 — 그래프가 있으면 표는 머리 한 줄(펼치기) 뒤로 */
             collapsed={Boolean(trend)}
           />
-
-          {/* [1006 · E] 인용 가능한 요약(GEO) — 서버 HTML 에 "어디의 무엇이 언제 기준 얼마"가 완결 문장으로 있어야 AI 검색이
-              이 페이지를 출처로 댈 수 있다. data-ai-summary 는 위 WebPage JSON-LD 의 speakable.cssSelector 가 가리키는 자리.
-              실거래가 없거나 조회 실패면 섹션 자체가 없다(껍데기 금지). */}
-          {citable && (
-            <section
-              data-ai-summary=""
-              id="ai-summary"
-              aria-label={`${v.name} 실거래 요약`}
-              className="card mt-3 rounded-2xl px-4 py-3 max-md:px-3.5 max-md:py-2.5"
-            >
-              {/* [1036 · 밀도] 첫 문장(인용 문장)만 본문으로 — 2~4번째 사실 낱말·기준은 Fineprint 로 접는다.
-                  글은 전부 DOM 에 남아 speakable·JSON-LD description(citable.text)과 같은 내용이다. */}
-              <p className="fold-lead t-body text-text-1">{citable.sentences[0]}</p>
-              <Fineprint className="mt-1" label="기준 · 출처">
-                {citable.sentences.slice(1).join(" ")}
-                {citable.sentences.length > 1 ? " · " : ""}국토교통부 실거래 단순 평균 · 매물 호가 아님 · 집계 내집나우(naezipnow.com)
-              </Fineprint>
-            </section>
-          )}
 
           {/* [1024] 전세가율 · 갭 — 같은 재료(complex-facts 6개월 중앙값, 전 타입) */}
           <JeonseGapCards jeonse={facts.jeonseRatio} reason={facts.jeonseRatioReason} />
@@ -1926,6 +1932,26 @@ export default async function ComplexHubPage({
 
           {/* [1083] 읽을거리 · 용어 — 가이드 2 · 용어 2([1108] 4 · 4 → 2 · 2 — 단지 화면 끝의 안내 링크는 둘씩이면 길이 난다) */}
           <ComplexReadMore />
+
+          {/* [1006 · E] 인용 가능한 요약(GEO) — 서버 HTML 에 "어디의 무엇이 언제 기준 얼마"가 완결 문장으로 있어야 AI 검색이
+              이 페이지를 출처로 댈 수 있다. data-ai-summary 는 위 WebPage JSON-LD 의 speakable.cssSelector 가 가리키는 자리.
+              실거래가 없거나 조회 실패면 섹션 자체가 없다(껍데기 금지).
+              [1215 · 6] 화면 위쪽은 숫자 카드만 — 네 줄 문장 카드는 페이지 끝(데이터 출처 위) 작은 글 한 단으로 내렸다.
+              숨기지 않는다(서버 HTML · 보이는 글 그대로 · speakable 유지). 2~4번째 문장 · 기준은 푸터(Fineprint). */}
+          {citable && (
+            <section
+              data-ai-summary=""
+              id="ai-summary"
+              aria-label={`${v.name} 실거래 요약`}
+              className="mt-6 scroll-mt-24 px-1 max-md:mt-3"
+            >
+              <p className="m-0 t-caption text-text-3">{citable.sentences[0]}</p>
+              <Fineprint className="mt-1" label="기준 · 출처">
+                {citable.sentences.slice(1).join(" ")}
+                {citable.sentences.length > 1 ? " · " : ""}국토교통부 실거래 단순 평균 · 매물 호가 아님 · 집계 내집나우(naezipnow.com)
+              </Fineprint>
+            </section>
+          )}
 
           {/* [1015 · 규칙 J] 페이지 맨 끝 "데이터 출처" 접힘 하나 */}
           {(() => {

@@ -53,7 +53,7 @@ export function RegionMapPicker({
     /* 지도를 못 그릴 때 — 고른 시/도의 지역만(5개 초과 필터 규칙: 시/도 칩이 필터).
        [1123] 지도 높이(600px)를 그대로 잡아 흰 빈 칸이 크게 남던 것 → 내용 높이만 · 칩 줄바꿈 대신 줄 맞춘 격자(이름 | 값) */
     <div className="rounded-2xl border border-line bg-surface p-2">
-      <p className="m-0 px-2 py-1 t-caption text-text-3">지도 불러오기 실패 · 목록으로 고르기</p>
+      {/* [1215] 실패 문구는 보이지 않는다 — 목록으로 조용히 바꾼다 */}
       <ul className="m-0 grid list-none grid-cols-2 gap-1 p-1 sm:grid-cols-3 lg:grid-cols-5">
         {inSido.map((m) => (
           <li key={m.id}>

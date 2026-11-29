@@ -29,7 +29,8 @@ type Variant = "tile" | "primary" | "link";
 /* 주 행동 모양 — 화면의 채움 파랑 하나. 글자 하나(상수)로 두어 버튼·로그인 링크·알림함 링크가 같은 모양을 쓴다 */
 const FILLED = "btn-primary btn-md press w-full gap-1.5";
 const TILE = "card tile px-5 py-3 t-body font-bold text-ink";
-const TEXT_LINK = "inline-flex min-h-[40px] items-center gap-1.5 t-sub font-bold text-primary no-underline";
+/* [1215 · 44] 글자 링크 모양은 회색 + 꺾쇠(파랑은 주 단추 하나) */
+const TEXT_LINK = "inline-flex min-h-[40px] items-center gap-1.5 t-sub font-semibold text-text-2 no-underline";
 const MANAGE_LINK = "inline-flex min-h-[24px] items-center text-primary underline underline-offset-2";
 
 export function RegionAlertButton({

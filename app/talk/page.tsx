@@ -3,6 +3,8 @@
    서버 HTML 에 본문이 없는 화면이라 얇은 문서로 잡힌다(ops.thin_content_check). */
 import { PageShell } from "@/app/components/PageShell";
 import { PageHead } from "@/app/components/PageHead";
+import { SectionTabs } from "@/app/components/nav/SectionTabs";
+import { ASK_TABS } from "@/app/town/hub-tabs";
 import { TalkPanel } from "@/app/components/talk/TalkPanel";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 
@@ -18,6 +20,8 @@ export default function TalkPage() {
     <PageShell>
       <div className="flex flex-col gap-4">
         <PageHead icon="messages-square" title="실시간 토론" sub="수도권 지역 · 단지 한 줄 · 새 글 30초마다" />
+        {/* [1215 · 5] 질문 묶음 탭(글 검색 · 토론 · 단지 Q&A) */}
+        <SectionTabs tabs={ASK_TABS} current="/talk" label="질문" />
         <section className="card rounded-2xl px-3.5 py-3.5 md:px-5 md:py-4">
           <TalkPanel variant="page" />
         </section>

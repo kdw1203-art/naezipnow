@@ -75,6 +75,20 @@ export function overviewStripCells(row: OverviewStripSource, opts?: { nowYear?: 
   ];
 }
 
+/** [1215 · 3] 아는 값이 max 이하면 그 칸들 · 0개거나 max 초과면 null(단지 화면: 칩 · 그 밖: 8칸 격자) */
+export function compactOverviewCells(row: OverviewStripSource, opts: { nowYear?: number } | undefined, max: number): OverviewCell[] | null {
+  const known = overviewStripCells(row, opts).filter((c) => c.value !== OVERVIEW_EMPTY);
+  return known.length > 0 && known.length <= max ? known : null;
+}
+
+/** [1215 · 3] 머리 칩 글 — "1979 준공 · 48년차" · "4,424세대" · "28개동" · "난방 개별" */
+export function overviewChipText(c: { key: string; label: string; value: string; note?: string }): string {
+  if (c.key === "buildYear") return `${c.value} 준공${c.note ? ` · ${c.note}` : ""}`;
+  if (c.key === "households") return `${c.value}세대`;
+  if (c.key === "buildings") return `${c.value}개동`;
+  return `${c.label} ${c.value.replace(/,(?=\S)/g, ", ")}`;
+}
+
 /* ── 달 산술 ─────────────────────────────────────────────────────────── */
 
 const YM = /^\d{6}$/;

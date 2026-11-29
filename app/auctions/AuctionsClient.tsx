@@ -439,7 +439,8 @@ export function AuctionsClient({
       {/* [1030 · G6] 시도 칩 줄 — 기본 목록(마감 임박순 200건)이 전부 대전·대구라 서울·경기 이용자에게 보이는 물건이
           없었다(2026-10-04 운영 실측 · 진행 8,351건 중 서울 2,465). 시도만 고르면 /api/auctions?sido= 로 그 시도 전체에서
           마감 임박순 200건 · 지역별 요약도 그 시도 기준. 시군구를 고르면 시도는 그대로 두고 좁힌다. */}
-      <div className="rise-in mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="시도">
+      {/* [1215 · 27] 폰에서 시도 칩 두 줄 · 용도 칩 두 줄 → 각각 가로로 미는 한 줄(뉴스룸 지역 칩과 같은 꼴) · PC 는 줄바꿈 그대로 */}
+      <div className="scroll-x-hidden-bar rise-in mb-2 flex items-center gap-1.5 max-md:-mx-3.5 max-md:overflow-x-auto max-md:px-3.5 md:flex-wrap [&>*]:shrink-0" role="group" aria-label="시도">
         <button
           type="button"
           onClick={() => set({ sido: null, gu: null })}
@@ -458,9 +459,8 @@ export function AuctionsClient({
           </button>
         ))}
       </div>
-      {/* 상단 필 행: 용도 필터 + CTA */}
-      <div className="rise-in mb-4 flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap gap-1.5">
+      {/* 용도 필터 한 줄 — [1215 · 28] 단추(온비드 · 알림)는 이 줄에서 숫자 줄로 */}
+      <div className="scroll-x-hidden-bar rise-in mb-3 flex items-center gap-1.5 max-md:-mx-3.5 max-md:overflow-x-auto max-md:px-3.5 md:flex-wrap [&>*]:shrink-0" role="group" aria-label="용도">
           <button
             type="button"
             onClick={() => set({ usage: null })}
@@ -486,26 +486,6 @@ export function AuctionsClient({
               {x.label}
             </button>
           ))}
-        </div>
-        <div className="flex-1" />
-        {/* [1063] 이 화면의 주 액션 하나 — 채움 파랑은 "저장 검색으로 알림 받기"뿐이고(필터를 걸어 둔 채 알림),
-            AI 요약 칸의 같은 링크는 패널 기본 꼴(cta)로 내렸다. 폰 탭 면 40px. */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <a
-            href="https://www.onbid.co.kr"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="press glass inline-flex min-h-[40px] items-center rounded-full px-3.5 t-sub font-bold text-primary no-underline md:min-h-9"
-          >
-            온비드 바로가기 ↗
-          </a>
-          <Link
-            href="/my/watchlist?tab=searches"
-            className="btn-primary press inline-flex min-h-[40px] items-center rounded-full px-4 t-sub no-underline md:min-h-9"
-          >
-            저장 검색으로 알림 받기
-          </Link>
-        </div>
       </div>
 
       {fetchFailed ? (
@@ -538,16 +518,28 @@ export function AuctionsClient({
             {/* [1190] 숫자 석 칸 + 용도 막대 + 접기 한 판 → 한 줄. 소유자(2026-11-16): "다른 페이지들(동네이야기)도 같은 개선".
                 입찰 중·예정 건수는 바로 아래 목록 머리("진행·예정 물건 N건")가 말한다 — 여기는 그 줄에 없는 둘(임박 · 마감 기간)만.
                 용도 막대 · 기준 · 출처 · 면책은 문장 그대로 창 안으로. */}
+            {/* [1215 · 28] 소유자 "1줄 이상은 1줄로 · 단추는 하나" — 단추 둘(온비드 바로가기 · 저장 검색으로 알림 받기) + 요약 석 줄
+                (마감 임박 · 용도별 요약 · 출처 › · 진행·예정 물건 N건 · 마감 임박순 N건 표시) → **숫자 한 줄 + 단추 하나**.
+                온비드 바로가기는 요약 창 안(출처 옆), 진행 · 조건 · 표시 건수는 같은 줄의 숫자로. */}
             <section className="rise-in-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1" aria-label="공매 물건 요약">
-              <p className="m-0 t-sub text-text-2 [overflow-wrap:anywhere]">
-                마감 임박 · D-3 이내 <strong className="tabular-nums text-ink">{urgentCount.toLocaleString()}건</strong>
-                {endRange ? <> · 입찰마감 <span className="tabular-nums">{endRange}</span></> : null}
-              </p>
-              <PopupSheet
-                title="용도별 요약 · 기준 · 출처"
-                className="tap-line inline-flex min-h-10 items-center t-sub font-bold text-primary md:min-h-8"
-                trigger="용도별 요약 · 출처 ›"
-              >
+              <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 t-sub text-text-2">
+                <span>
+                  진행 <strong className="tabular-nums text-ink">{activeTotal.toLocaleString()}건</strong>
+                </span>
+                {f.usage || f.gu ? (
+                  <span>
+                    · 조건 <strong className="tabular-nums text-ink">{(matchTotal ?? cards.length).toLocaleString()}건</strong>
+                  </span>
+                ) : null}
+                <span>
+                  · D-3 <strong className="tabular-nums text-ink">{urgentCount.toLocaleString()}건</strong>
+                </span>
+                {endRange ? <span className="tabular-nums">· 마감 {endRange}</span> : null}
+                <PopupSheet
+                  title="용도별 요약 · 기준 · 출처"
+                  className="tap-line inline-flex min-h-10 items-center t-sub font-bold text-primary md:min-h-8"
+                  trigger="요약 ›"
+                >
               {/* 용도별 요약 — 한 그래프에 한 단위(건)만. 값은 지금 받은 목록에서 센 수다 */}
               <div>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
@@ -589,26 +581,34 @@ export function AuctionsClient({
                 {/* [1185] 아래에 따로 있던 "출처 · 면책" 접기를 여기로 합쳤다 — 문장은 그대로 */}
                 {/* [1213 간결] 출처는 바로 위 줄 · 푸터에 있다 — 고지만 한 줄로 */}
                 <span className="mt-1 block">참고용 · 권리분석 · 명도 · 입찰조건은 온비드 원문과 전문가 확인</span>
+                {/* [1215 · 28] 머리 줄에 따로 서던 "온비드 바로가기 ↗" 단추 → 출처 옆 링크 한 줄 */}
+                <a
+                  href="https://www.onbid.co.kr"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-flex min-h-10 items-center font-bold text-primary no-underline md:min-h-8"
+                >
+                  온비드 바로가기 ↗
+                </a>
+                {cards.length < (listTotal ?? cards.length) ? (
+                  <span className="block">목록은 마감 임박순 {cards.length.toLocaleString()}건까지</span>
+                ) : null}
               </div>
-              </PopupSheet>
+                </PopupSheet>
+              </div>
+              {/* 이 화면의 주 액션 하나(1063) — 필터를 걸어 둔 채 알림 */}
+              <Link
+                href="/my/watchlist?tab=searches"
+                aria-label="저장 검색으로 알림 받기"
+                className="btn-primary press inline-flex min-h-10 items-center rounded-full px-4 t-sub no-underline md:min-h-9"
+              >
+                알림 받기
+              </Link>
             </section>
 
             {/* [1102 → 1103 · 같은 사실 한 번] "진행 중 물건" 6줄 · "마감 임박" 4줄 묶음을 걷었다 — 둘 다 바로 아래 목록(마감 임박순)의
                 맨 윗줄들과 같은 물건이었다(운영: 표의 첫 4줄 = 임박 4줄). 폰은 그 줄 꼴(AuctionLine)을 목록 자체에 쓴다. */}
-            {/* d) 진행·예정 물건 표 */}
-            <div className="rise-in-4 px-1 pt-1.5 text-xs font-bold text-text-3">
-              {/* [1028] 목록은 마감이 가까운 순으로 최대 200건만 읽는다 — 전체 건수와 지금 보이는 건수를 같이 적는다 */}
-              진행·예정 물건 {activeTotal.toLocaleString()}건
-              {f.usage || f.gu ? (
-                <>
-                  {" "}
-                  · 현재 조건 {(matchTotal ?? cards.length).toLocaleString()}건
-                  {matchTotal != null && cards.length < matchTotal ? <> · 마감 임박순 {cards.length.toLocaleString()}건 표시</> : null}
-                </>
-              ) : cards.length < activeTotal ? (
-                <> · 마감 임박순 {cards.length.toLocaleString()}건 표시</>
-              ) : null}
-            </div>
+            {/* d) 진행·예정 물건 표 — [1215 · 28] 표 위 "진행·예정 물건 N건 · 마감 임박순 N건 표시" 줄은 위 숫자 한 줄(진행 · 조건)과 요약 창으로 합쳤다 */}
             {cards.length === 0 ? (
               <div className="rise-in-4 card p-[var(--pad-card)]">
                 <div className="rounded-lg border border-line bg-surface px-4 py-12 text-center t-body text-text-3 max-md:py-6">

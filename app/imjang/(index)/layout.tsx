@@ -5,5 +5,6 @@ import { PageShell } from "@/app/components/PageShell";
    loading.tsx 가 PageShell 을 통째로 그리면 React 가 큰 Suspense 경계(12.8KB 초과)를 "대체 조각 + 본문" 으로 내보내 ISR HTML 에 셸이
    두 벌(약 31KB) 실리고, 화면 안 이동 때 헤더가 한 번 더 그려졌다. 제목(h1)도 레이아웃 한 벌 — 로딩 스켈레톤이 h2 제목을 따로 그릴 필요가 없다(1066 의 h1 중복 걱정이 구조로 사라진다). */
 export default function Layout({ children }: { children: ReactNode }) {
-  return <PageShell breadcrumb="홈 › 임장 가이드" title="임장 가이드">{children}</PageShell>;
+  /* [1215 · 42] 경로 줄 "홈 › 임장 가이드"는 바로 아래 제목과 같은 말이라 뺐다 — 제목만 */
+  return <PageShell title="임장 가이드">{children}</PageShell>;
 }

@@ -69,7 +69,7 @@ export default function ExplainSheet({
             <Link
               href={`/glossary/${g.slug}`}
               onClick={onClose}
-              className="inline-flex min-h-[24px] items-center t-sub font-bold text-primary"
+              className="inline-flex min-h-[24px] items-center t-sub font-semibold text-text-2"
             >
               용어사전에서 자세히 보기 ›
             </Link>
@@ -77,7 +77,7 @@ export default function ExplainSheet({
               <Link
                 href={g.href}
                 onClick={onClose}
-                className="inline-flex min-h-[24px] items-center t-sub font-bold text-primary"
+                className="inline-flex min-h-[24px] items-center t-sub font-semibold text-text-2"
               >
                 {g.hrefLabel ?? "관련 화면 보기"} ›
               </Link>

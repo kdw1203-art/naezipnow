@@ -28,7 +28,8 @@ function Bar({ factor }: { factor: SignalFactor }) {
   if (score === null) {
     const why = unscoredReason(factor);
     if (why === "불러오기 실패") {
-      return <div className="relative h-2 w-full rounded-full border border-dashed border-warning-border" aria-hidden="true" />;
+      /* [1215 · 46] 주황 테 → 회색 점선 */
+      return <div className="relative h-2 w-full rounded-full border border-dashed border-line-strong" aria-hidden="true" />;
     }
     if (why === "표본 적음") {
       return (
@@ -56,7 +57,7 @@ function Bar({ factor }: { factor: SignalFactor }) {
 
 function wordTone(f: SignalFactor): string {
   const why = unscoredReason(f);
-  if (why === "불러오기 실패") return "text-warning";
+  if (why === "불러오기 실패") return "text-text-1 font-bold"; /* [1215 · 46] 주황 글자 → 굵은 기본 글자 */
   if (why === "표본 적음") return "text-text-2";
   if (why === "자료 없음") return "text-text-3";
   const lean = scoreLean(f.score);
@@ -192,7 +193,7 @@ export function SignalBoard({
         {methodHref ? (
           <>
             {" · "}
-            <Link href={methodHref} className="inline-block py-[5px] font-semibold text-primary no-underline">
+            <Link href={methodHref} className="inline-block py-[5px] font-semibold text-text-2 no-underline">
               계산 방법 ›
             </Link>
           </>

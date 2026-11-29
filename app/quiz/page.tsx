@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { PageShell } from "../components/PageShell";
+import { SectionTabs } from "@/app/components/nav/SectionTabs";
+import { POINT_TABS } from "@/app/town/hub-tabs";
 import { ErrorState } from "@/app/components/ui/EmptyState";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { loadQuizDays } from "@/lib/quiz/load-price-game";
@@ -40,6 +42,8 @@ export default async function QuizPage() {
             <p className="mt-1 t-sub text-text-3">
               {load.ok ? `오늘 ${Math.max(0, (load.days[0]?.entries.length ?? 1) - 1)}문제 · ` : ""}전용 84㎡ 안팎 · 국토교통부 실거래 신고 · 날마다 새 문제
             </p>
+            {/* [1215 · 7] 포인트 묶음 탭(지갑 · 상점 · 퀴즈 · 친구 초대) — 맞히면 쌓이는 포인트로 바로 */}
+            <SectionTabs tabs={POINT_TABS} current="/quiz" label="포인트" className="mt-2" />
           </div>
           {load.ok ? (
             <QuizGame days={load.days} />

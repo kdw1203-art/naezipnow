@@ -6,6 +6,8 @@ import { ErrorState } from "@/app/components/ui/EmptyState";
 import { AdZone } from "@/app/components/ads/AdZone";
 import { TownCategoryNav } from "@/app/town/TownCategoryNav";
 import { PageHead } from "@/app/components/PageHead";
+import { SectionTabs } from "@/app/components/nav/SectionTabs";
+import { ASK_TABS } from "@/app/town/hub-tabs";
 import { listQuestions } from "@/lib/qna/store";
 import { complexHrefKey, resolveComplexHrefs } from "@/lib/newui/complex-link";
 import { seoAlternates } from "@/lib/seo/alternates";
@@ -104,6 +106,8 @@ export default async function QnaListPage() {
           운영 실측 h1 0 · 제목 없이 카테고리 줄 아래 바로 검색 칸. 보관은 그대로(메뉴·색인 없음) 두고 머리 한 줄만 직접 그린다. */}
       <PageHead icon="help" title="단지 Q&A" sub="단지별 질문 · 답변" className="mb-4" />
       <TownCategoryNav stick />
+      {/* [1215 · 5] 질문 묶음(글 검색 · 토론 · 단지 Q&A) — 동네이야기 머리 "질문" 한 입구에서 닿는 세 화면이 같은 탭 줄 */}
+      <SectionTabs tabs={ASK_TABS} current="/qna" label="질문" className="mb-3" />
 
       <div className={QNA_THEME_CLASS}>
         {!loaded.ok ? (

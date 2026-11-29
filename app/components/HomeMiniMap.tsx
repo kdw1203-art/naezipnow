@@ -419,7 +419,7 @@ export function HomeMiniMap({
                 : `${focus.regionLabel} 평균 시세`
               : `주요 ${markers.length}곳 평균 시세`}
         </span>
-        <span className="shrink-0 t-body font-bold text-primary">
+        <span className="shrink-0 t-sub font-semibold text-text-2">
           지도 열기 ›
         </span>
       </Link>

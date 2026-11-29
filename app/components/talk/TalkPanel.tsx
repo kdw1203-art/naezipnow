@@ -563,11 +563,11 @@ export function TalkPanel({
             <span className="min-w-0 truncate t-body font-bold text-ink">{feedTitle}</span>
             {scope ? (
               /* 단지 범위 — 지역 전체 토론으로 */
-              <Link href={`/talk?region=${encodeURIComponent(scope.regionId)}`} className="tap-line shrink-0 t-sub font-bold text-primary no-underline">
+              <Link href={`/talk?region=${encodeURIComponent(scope.regionId)}`} className="tap-line shrink-0 t-sub font-semibold text-text-2 no-underline">
                 {scope.regionName} 토론 ›
               </Link>
             ) : selected ? (
-              <Link href={`/region/${encodeURIComponent(selected.id)}`} className="tap-line shrink-0 t-sub font-bold text-primary no-underline">
+              <Link href={`/region/${encodeURIComponent(selected.id)}`} className="tap-line shrink-0 t-sub font-semibold text-text-2 no-underline">
                 지역 화면 ›
               </Link>
             ) : null}
@@ -695,7 +695,8 @@ export function TalkPanel({
                 {facts.map((f) => (
                   <li key={f.id} className="border-b border-line px-3.5 py-2 last:border-b-0">
                     <div className="flex items-center gap-1.5 t-caption text-text-3">
-                      <span className="inline-flex items-center gap-0.5 rounded bg-success-soft px-1.5 py-px font-bold text-success">
+                      {/* [1215 · 46] 강조색은 ▲빨강·▼파랑만 — "소식" 표는 중립 회색 면 */}
+                      <span className="inline-flex items-center gap-0.5 rounded bg-bg px-1.5 py-px font-bold text-text-2">
                         <Icon name="check" size={11} />
                         소식
                       </span>
@@ -838,7 +839,7 @@ export function TalkPanel({
                   <span role={formError ? "alert" : undefined} className={formError ? "font-bold text-danger" : ""}>
                     {formError ?? "새 글은 30초마다"}
                   </span>
-                  <span className={`tabular-nums ${tone === "full" ? "font-bold text-danger" : tone === "warn" ? "font-bold text-warning" : ""}`}>
+                  <span className={`tabular-nums ${tone === "full" ? "font-bold text-danger" : tone === "warn" ? "font-bold text-text-1" /* [1215 · 46] 주황 대신 굵은 글자 */ : ""}`}>
                     {tone === "ok" ? `${len}/${TALK_MAX_LEN}` : `${TALK_MAX_LEN - len}자 남음`}
                   </span>
                 </div>

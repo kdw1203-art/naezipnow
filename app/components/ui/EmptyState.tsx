@@ -96,7 +96,7 @@ function ActionButton({ action, tone }: { action: EmptyStateAction; tone: StateT
     );
   }
   return (
-    <Button href={action.href} variant="primary" size="sm" className="mt-1">
+    <Button href={action.href} variant="outline" size="sm" className="shrink-0">
       {action.label}
     </Button>
   );
@@ -138,63 +138,19 @@ export function EmptyState({
       </div>
     );
   }
+  /* [1215 · 15] 소유자 "1줄 이상은 1줄로" — 공개 화면 빈 상태 기본 = 한 줄(제목 · 설명) + 단추 하나.
+     그림(일러스트·온점 심볼)은 호출부가 illust 를 직접 넘길 때만 한 줄 앞의 작은 그림(32px)으로 —
+     icon 이름만 넘긴 자리는 그림 없이 한 줄(ICON_TO_ILLUST 표는 illust 를 고를 때 쓴다).
+     단추는 테두리(btn-secondary 계열) — 채움 파랑은 화면의 주 행동 하나에게. */
   return (
     <div
-      className={`${SHELL[tone]} ${PAD[tone]} flex flex-col items-center gap-2 text-center ${className}`.trim()}
-      /* [946 리브랜딩 · 모션 07] 공개 화면의 빈 상태 = 숨쉬는 온점. 어드민 톤은 기존 유지.
-         [1022 · 정렬·글씨·테마] 한지 면(inline background: var(--brand-hanji)) → 흰 카드(.card 그대로).
-         빈 상태 41곳이 이 부품을 쓰는데, 다른 카드는 전부 흰 바탕이라 빈 상태만 노랗게 튀었다(1018 이 한지 판을
-         흰색으로 바꾼 것과 같은 이유). 가운데 정렬·온점·그림은 그대로. */
+      className={`${SHELL[tone]} ${PAD[tone]} empty-line flex min-w-0 items-center gap-3 ${className}`.trim()}
     >
-      {tone === "light" && picture ? (
-        /* [1015 · 규칙 E] 폰에서는 64px — 빈 화면 그림이 한 화면을 차지하지 않게(데스크톱 96) */
-        <Illust name={picture} size={96} className="rounded-lg max-md:h-16 max-md:w-16" />
-      ) : tone === "light" ? (
-        /* 온점만 숨쉰다(2.4s) — 심볼 전체를 흔들면 장식이 소음이 된다 */
-        <svg width="44" height="40" viewBox="0 0 120 120" aria-hidden="true">
-          <path
-            d="M52 28 L68 28"
-            fill="none"
-            stroke="var(--brand-symbol-ink)"
-            strokeWidth="7"
-            strokeLinecap="round"
-          />
-          <path
-            d="M14 46 C 38 64, 82 64, 106 46"
-            fill="none"
-            stroke="var(--brand-symbol-ink)"
-            strokeWidth="7"
-            strokeLinecap="round"
-          />
-          <circle
-            className="empty-dot-breathe"
-            cx="60"
-            cy="86"
-            r="8.5"
-            fill="var(--brand-dot)"
-            style={{ transformOrigin: "60px 86px" }}
-          />
-        </svg>
-      ) : (
-        icon && (
-          <div
-            className={`flex h-12 w-12 items-center justify-center rounded-full ${ICON_WRAP[tone]}`}
-          >
-            <Icon name={icon} size={22} />
-          </div>
-        )
-      )}
-      {/* [961] 제목 끝의 마침표 = 주홍 온점(브랜드 시그니처 "지금."). 제목이 문장부호로
-          끝나면 붙이지 않는다 — 점이 두 개면 신호가 아니라 오타로 읽힌다. */}
-      <p className={TITLE[tone]}>
-        {title}
-        {tone === "light" && typeof title === "string" && !/[.!?…。]$/.test(title.trim()) && (
-          <span className="text-brand-red" aria-hidden="true">
-            .
-          </span>
-        )}
+      {illust && picture && <Illust name={picture} size={32} className="shrink-0 rounded-lg" />}
+      <p className="min-w-0 flex-1 truncate t-body">
+        <span className="font-bold text-ink">{title}</span>
+        {desc && <span className="text-text-3"> · {desc}</span>}
       </p>
-      {desc && <p className={DESC[tone]}>{desc}</p>}
       {action && <ActionButton action={action} tone={tone} />}
     </div>
   );
@@ -227,15 +183,45 @@ export type ErrorStateProps = {
  * 실패를 "데이터 없음"으로 표시하거나 목업으로 덮으면 사실이 아닌 화면이 됩니다.
  */
 export function ErrorState({
-  title = "불러오기 실패 · 잠시 후 다시",
+  title = "불러오기 실패",
   desc,
   cause,
   action,
   onRetry,
-  retryLabel = "다시 시도",
+  retryLabel = "다시",
   tone = "light",
   className = "",
 }: ErrorStateProps) {
+  /* [1215 · 16] 공개 화면 실패 = 한 모양 한 줄 "불러오기 실패 · 다시" — 경고 아이콘(16) · 제목 · 설명 · [다시].
+     다시 할 수단(onRetry)이 없으면 단추 대신 "잠시 후 다시" 글자. 원인 코드("오류 코드 …")는 같은 줄 끝 회색.
+     관리자 톤은 예전 블록 그대로(원인 원문을 읽어야 한다). */
+  if (tone === "light") {
+    return (
+      <div
+        role="alert"
+        className={`${SHELL.light} ${PAD.light} error-line flex min-w-0 items-center gap-2 ${className}`.trim()}
+      >
+        <span aria-hidden="true" className="flex shrink-0 text-danger">
+          <Icon name="warning" size={16} />
+        </span>
+        <p className="min-w-0 flex-1 truncate t-body">
+          <span className="font-bold text-ink">{title}</span>
+          {desc ? <span className="text-text-3"> · {desc}</span> : !onRetry && <span className="text-text-3"> · 잠시 후 다시</span>}
+          {cause && visibleCause(cause, tone) && <span className="t-sub text-text-3"> · {cause}</span>}
+        </p>
+        {onRetry && (
+          <Button onClick={onRetry} variant="outline" size="sm" className="shrink-0">
+            {retryLabel}
+          </Button>
+        )}
+        {action && (
+          <Button href={action.href} variant="secondary" size="sm" className="shrink-0">
+            {action.label}
+          </Button>
+        )}
+      </div>
+    );
+  }
   return (
     <div
       className={`${SHELL[tone]} ${PAD[tone]} flex flex-col items-center gap-2 text-center ${className}`.trim()}
@@ -250,26 +236,16 @@ export function ErrorState({
       {cause && visibleCause(cause, tone) && <p className={CAUSE[tone]}>{cause}</p>}
       {(onRetry || action) && (
         <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-          {onRetry &&
-            (tone === "admin" ? (
-              <button type="button" onClick={onRetry} className={ADMIN_LINK}>
-                {retryLabel}
-              </button>
-            ) : (
-              <Button onClick={onRetry} variant="primary" size="sm">
-                {retryLabel}
-              </Button>
-            ))}
-          {action &&
-            (tone === "admin" ? (
-              <a href={action.href} className={ADMIN_LINK}>
-                {action.label}
-              </a>
-            ) : (
-              <Button href={action.href} variant="secondary" size="sm">
-                {action.label}
-              </Button>
-            ))}
+          {onRetry && (
+            <button type="button" onClick={onRetry} className={ADMIN_LINK}>
+              {retryLabel}
+            </button>
+          )}
+          {action && (
+            <a href={action.href} className={ADMIN_LINK}>
+              {action.label}
+            </a>
+          )}
         </div>
       )}
     </div>

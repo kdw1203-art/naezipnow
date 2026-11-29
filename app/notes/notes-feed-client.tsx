@@ -4,7 +4,7 @@
    · ② "더 보기" 실패는 같은 버튼이 "다시 시도" · ② 내 노트 조회 실패 카드에 다시 시도(loadMine) · ② 폰 격자 타일은 판단 배지 하나만.
    [1022 · 정렬·글씨·테마] 지시 4 — 머리 한 모양(PageHead) · 램프 글자 · 흰 카드 테마 · 사실 문장. 자세한 사유는 본문의 [1022 · 정렬·글씨·테마] 주석. */
 
-import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ExpertBadge } from "@/app/components/ExpertBadge";
 import { seedGradient as seedFace } from "@/lib/town/shared";
 import Link from "@/app/components/IntentLink";
@@ -18,7 +18,6 @@ import { CoverImage } from "@/app/components/CoverImage";
 import { Icon } from "@/app/components/Icon";
 import { useScrollRestore, useScrollRestoreKey } from "@/lib/client/use-scroll-restore";
 import type { FeedNote, TagTone } from "@/lib/notes/feed-note";
-import { LIST_AI_STATE_LABEL, type ListAiState } from "@/lib/notes/ai-status";
 import {
   DEFAULT_MINE_FILTERS,
   applyMineFilters,
@@ -50,9 +49,6 @@ const TAB_OPTIONS: ReadonlyArray<{ value: NotesTab; label: string }> = [
    없으므로, 없는 인기를 만들어 내는 대신 라벨을 실제 정렬 기준에 맞췄다. */
 const FILTERS = ["최신", "점수순", "내 관심 지역"] as const;
 type Filter = (typeof FILTERS)[number];
-type ViewMode = "grid" | "feed" | "table";
-/** [1049] 데스크톱 보기 — 표(기본) · 피드. 폰은 ViewMode(격자 기본) */
-type DeskView = "table" | "feed";
 /* [1052 · 번들] 내 노트 필터 줄은 '내 노트' 탭에서만 그린다(탭은 클라이언트 상태 — 서버 HTML 에 없다) → 따로 받는 청크.
    /notes 가 미등재 상한 495KB 에 2.5KB 안쪽(493.2KB)이 되어 뗐다 */
 const MineVisitMonths = nextDynamic(() => import("./mine-visit-months").then((m) => m.MineVisitMonths), { ssr: false });
@@ -60,96 +56,12 @@ const MineFilterBar = nextDynamic(() => import("./mine-filter-bar").then((m) => 
   ssr: false,
   loading: () => <div aria-hidden className="h-10" />,
 });
-/* [1182] 기본 보기 = 피드. 예전 열쇠에 남은 "표"가 새 기본을 가리지 않게 열쇠를 바꾼다 */
-const DESK_VIEW_KEY = "nz_notes_desk_view_v2";
+/* [1215 · 보기 하나] 소유자 "중복은 하나로" — 보기 전환(피드 · 목록 · 격자)과 기억 열쇠(nz_notes_*_view_v2)를 걷었다. 보기는 피드 하나 */
 const FEED_STEP = 10;
-/* [1052] 폰 보기(격자 · 피드 · 목록)도 이 브라우저에 기억 — 목록을 고른 사람이 다시 올 때마다 격자로 돌아가던 것 */
-const PHONE_VIEW_KEY = "nz_notes_phone_view_v2";
 
 /** 예시 카드는 존재하지 않는 id로 상세를 열지 않는다 — 작성 CTA로 보낸다 */
 function noteHref(n: FeedNote): string {
   return n.isExample ? "/notes/new" : `/notes/${n.id}`;
-}
-
-/* [1050 · 펼침] 소유자 지시(2026-10-09): "임장노트는 해당 노트를 누르면 펼쳐지기가 되어서 기존 피드의 카드 형태가 먼저 보이고
-   한 번 더 누르면 노트를 볼 수 있도록". 표(데스크톱 기본 · 폰 목록)와 폰 격자에서 — 첫 누름 = 그 자리에 피드 카드(PostCard),
-   같은 노트를 다시 누름 = 링크 그대로(노트 열기). 링크는 그대로 두고 첫 누름만 가로챈다 —
-   새 탭(가운데 단추 · Ctrl/⌘ · Shift)은 가로채지 않는다. 펼침은 한 번에 하나(다른 노트를 누르면 옮겨 간다). */
-function firstTapExpands(e: MouseEvent<HTMLElement>, isOpen: boolean, open: () => void): void {
-  if (isOpen || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  e.preventDefault();
-  open();
-}
-
-/* [1050 · 펼침] 펼친 피드 카드 아래 "접기" — 펼침을 닫는 길(노트를 열지 않고) */
-function FoldButton({ onClose, label }: { onClose: () => void; label: string }) {
-  return (
-    <div className="mt-1.5 flex justify-center">
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label={`${label} 접기`}
-        className="inline-flex min-h-10 items-center gap-1 rounded-full px-4 t-sub font-bold text-text-2 hover:bg-surface"
-      >
-        접기 ▴
-      </button>
-    </div>
-  );
-}
-
-/* [996 · 4] 판단·회차 배지 — 상세 판단 카드와 같은 색 규칙(살까 success · 보류 primary ·
-   패스 danger · 다시 보기 회색). 탭 대상이 아니라 글자만이다(11px 이상). */
-const DECISION_BADGE_CLASS: Record<NonNullable<FeedNote["decision"]>["choice"], string> = {
-  buy: "bg-success-soft text-success",
-  hold: "bg-primary-soft text-primary",
-  pass: "bg-danger-soft text-danger",
-  revisit: "bg-bg text-text-2",
-};
-/* [1006] 내 노트 카드의 AI 정리 상태 — 저장된 것만으로 판정한 네 가지(lib/notes/ai-status
-   listAiState). 정리됨은 성공색, 규칙 요약은 회색, 수정 뒤 정리 전은 경고색, 없음은 테두리만.
-   타일(어두운 면) 위에서는 흰 반투명 한 가지 — 색으로 구분할 바탕이 없다. */
-const AI_BADGE_CLASS: Record<ListAiState, string> = {
-  ready: "bg-success-soft text-success",
-  rule: "bg-bg text-text-2",
-  stale: "bg-warning-soft text-warning",
-  none: "border border-line text-text-3",
-};
-/* [1023 · 임장노트 ②] only="decision" — 폰 3열 격자 타일(≈118px)은 배지 하나(판단)만. 회차·AI 는 피드 카드에서만 */
-function NoteBadges({ n, onDark = false, only }: { n: FeedNote; onDark?: boolean; only?: "decision" }) {
-  if (!n.decision && n.round == null && !n.aiStatus) return null;
-  const decision = n.decision ? (
-    <span
-      className={`inline-flex shrink-0 items-center rounded px-1.5 py-px t-caption font-bold ${
-        onDark ? "bg-white/22 text-white backdrop-blur-sm" : DECISION_BADGE_CLASS[n.decision.choice]
-      }`}
-    >
-      {n.decision.label}
-    </span>
-  ) : null;
-  if (only === "decision") return decision;
-  return (
-    <>
-      {decision}
-      {n.round != null && (
-        <span
-          className={`inline-flex shrink-0 items-center rounded px-1.5 py-px t-caption font-bold ${
-            onDark ? "bg-white/22 text-white backdrop-blur-sm" : "border border-line text-text-3"
-          }`}
-        >
-          {n.round}회차
-        </span>
-      )}
-      {n.aiStatus && (
-        <span
-          className={`inline-flex shrink-0 items-center rounded px-1.5 py-px t-caption font-bold ${
-            onDark ? "bg-white/22 text-white backdrop-blur-sm" : AI_BADGE_CLASS[n.aiStatus]
-          }`}
-        >
-          {LIST_AI_STATE_LABEL[n.aiStatus]}
-        </span>
-      )}
-    </>
-  );
 }
 
 /** 시드 문자열 → 결정적 단색 면(사진 없는 노트 커버/아바타용).
@@ -170,105 +82,13 @@ function shortLabel(n: FeedNote): string {
 
 /* [1101] 상단 스토리 줄(StoryRail)은 지웠다 — 아래 목록과 같은 노트를 원 사진으로 한 번 더 보이던 줄(같은 사실 두 곳). */
 
-/* ── 그리드 타일 (탐색·프로필 그리드) ── */
-/* [968 · 17] priority — 목록 첫 타일(LCP 후보)만 true. lazy 를 풀고 선점 요청한다. */
-/* [1050 · 펼침] open/onOpen — 폰 격자: 첫 누름은 이 줄 아래 피드 카드를 펼치고, 펼친 타일을 다시 누르면 노트(링크 그대로) */
-function GridTile({
-  n,
-  priority = false,
-  open = false,
-  onOpen,
-}: {
-  n: FeedNote;
-  priority?: boolean;
-  open?: boolean;
-  onOpen?: () => void;
-}) {
-  return (
-    <Link
-      href={noteHref(n)}
-      aria-label={n.isExample ? (open ? "예시 · 임장노트 쓰기" : "예시 카드 펼치기") : open ? `${n.title} 노트 보기` : `${n.title} 펼치기`}
-      aria-expanded={onOpen ? open : undefined}
-      aria-controls={onOpen && open ? `grid-open-${n.id}` : undefined}
-      onClick={onOpen ? (e) => firstTapExpands(e, open, onOpen) : undefined}
-      /* [1009 · T] press — 누르는 순간 살짝 눌린다(터치 기기의 피드백 · 들림 호버는 md 이상 마우스만) */
-      className={`press group relative block aspect-square overflow-hidden bg-bg md:rounded-2xl md:shadow-[0_1px_2px_rgba(16,28,54,.05),0_8px_20px_rgba(16,28,54,.06)] md:transition-transform md:duration-200 md:hover:-translate-y-1 ${
-        open ? "outline-3 -outline-offset-3 outline-primary" : ""
-      }`}
-    >
-      <CoverImage
-        src={n.coverUrl}
-        alt={n.isExample ? "" : `${n.title} 커버 사진`}
-        priority={priority}
-        /* [968 · 17] 실제 열 수(모바일 3열·md 4열·xl 5열)를 말한다 — 기본 50vw 는
-           3열 타일에 한 단계 큰 변환(DPR2 기준 640w→384w)을 내려받게 했다. */
-        sizes="(max-width: 768px) 33vw, (max-width: 1280px) 25vw, 224px"
-        imgClassName="absolute inset-0 h-full w-full object-cover md:transition-transform md:duration-300 md:group-hover:scale-[1.06]"
-        fallback={
-          <span
-            className="absolute inset-0"
-            style={{ background: seedGradient(n.id) }}
-          />
-        }
-      />
-      {/* 점수 배지 (인스타 조회수/캐러셀 인디케이터 위치) */}
-      {/* [962] 검정 반투명 → 네이비(어두운 면 = 네이비) + 한지 글자 */}
-      {/* [1050 · 펼침] 펼친 타일은 점수 자리에 다음 동작(점수는 아래 펼친 카드 머리에 있다) */}
-      <span
-        className={`absolute right-1.5 top-1.5 rounded-md chip-pad-tight t-caption font-bold backdrop-blur-sm md:right-2.5 md:top-2.5 ${
-          open ? "bg-primary text-white" : "bg-brand-navy/80 text-on-dark"
-        }`}
-      >
-        {open ? "노트 열기 ›" : n.score > 0 ? `기록 ${n.score}점` : "점수 없음"}
-      </span>
-      {n.isExample && (
-        <span className="absolute left-1.5 top-1.5 rounded bg-black/45 px-1.5 py-0.5 t-caption font-bold text-white backdrop-blur-sm">
-          예시
-        </span>
-      )}
-      {/* [1015 · 규칙 M 직방] 사진이 여러 장이면 장수 — photoCount 는 실제 photos.length(lib/notes/feed-note) */}
-      {/* [1054] 자료 조사 노트(lab)의 그림은 현장 사진이 아니라 카드·차트 — "자료 N" 으로 적는다(사실 낱말) */}
-      {!n.isExample && (n.photoCount ?? 0) >= 2 && (
-        <span className="absolute left-1.5 top-1.5 rounded-md bg-brand-navy/80 chip-pad-tight t-caption font-bold text-on-dark backdrop-blur-sm md:left-2.5 md:top-2.5">
-          {n.lab ? "자료" : "사진"} {n.photoCount}
-        </span>
-      )}
-      {/* 하단 스크림 + 제목·지역 오버레이 — [1012 · 썸네일] 템플릿 썸네일(제목·사실·지역이 그림 안에 있음)이면
-          겹쳐 적지 않는다(같은 제목이 두 번 보였다). 사진 커버·폴백 면에만 그린다. */}
-      {/* [1075] 자료 조사 노트(lab)의 커버도 제목·사실이 그림 안에 있는 카드다 — 폰 3열 격자에서 그 위에 제목·지역을 또 겹쳐 적어
-          글자가 글자 위에 포개졌다(실측 390px: "문정시영" 이 "리모델링보다 가격대였다" 위에). 템플릿 커버와 같은 규칙 */}
-      {!n.coverTemplate && !n.lab && (
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/78 via-black/25 to-transparent px-2 pb-2 pt-7 md:px-3 md:pb-3">
-          <p className="line-clamp-2 t-sub font-bold text-white drop-shadow-sm">
-            {n.title}
-          </p>
-          {n.region && (
-            <p className="mt-0.5 truncate t-caption text-white/85 md:mt-1">
-              {n.region}
-              {/* [1128 · 카드 고정 자리] 사진 · 점수(오른쪽 위) · 지역 옆 방문일(월.일) — 방문일이 있을 때만 */}
-              {/^\d{4}-\d{2}-\d{2}/.test(n.visitDate ?? "") ? ` · ${Number(n.visitDate!.slice(5, 7))}.${Number(n.visitDate!.slice(8, 10))} 방문` : ""}
-            </p>
-          )}
-          {/* [996 · 4] 판단 — 타일 안 글자 배지(링크 전체가 이미 탭 대상).
-              [1023 · 임장노트 ②] 3열 격자(≈118px)에서 배지 두 개가 겹쳤다 — 타일은 판단 하나만(회차·AI 는 피드 카드) */}
-          {n.decision && (
-            <p className="mt-1 flex flex-wrap gap-1">
-              <NoteBadges n={n} onDark only="decision" />
-            </p>
-          )}
-        </div>
-      )}
-    </Link>
-  );
-}
-
 /* ── 피드 포스트 카드 ──
    [1016] 소유자: "데스크탑에서 임장노트는 페이스북을 참고해서 구성을 해줘".
    페이스북 게시물의 순서를 그대로 옮겼다 — ① 머리(둥근 아바타 · 이름 · 시각·지역 한 줄) ② 글(제목 + 발췌 + #태그)
    ③ 사진(카드 폭 가득, 넓은 판 1200×630) ④ 사실 줄(자가체크 · 방문 · 체크 · 사진 수) ⑤ 행동 줄(구분선 위, 같은 폭 버튼).
    행동 줄에는 실제로 있는 길만 둔다(노트 보기 · 단지 허브) — 좋아요·댓글·공유는 기능이 없어 그리지 않는다.
    폰 피드 보기도 같은 카드(폭 468 이하)로 읽힌다. */
-/* 좌우 화살표(인라인 SVG — 아이콘 세트에 chevron 이 없다) */
+/* 좌우 화살표(인라인 SVG — 아이콘 세트에 chevron 이 없다) — 회차 묶음 머리의 펼침 표시 */
 function Chevron({ dir }: { dir: "left" | "right" }) {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -277,83 +97,38 @@ function Chevron({ dir }: { dir: "left" | "right" }) {
   );
 }
 
-/* [1017] 소유자(데스크톱 캡처의 사진 칸에 ○): "큰 화면에서 좌우 버튼을 달아서 현재 화면에서도 넘길 수 있도록" →
-   (한 장을 카드 폭으로 키운 시안을 보고) "사이즈를 늘리면 안 되고 1×2로 책처럼 넘길 수 있게".
-   사진은 제 크기(정사각)로 **두 장 나란히**(펼친 책), 버튼은 두 장씩 넘긴다. 장수 = 표지(정사각) + 실사진(앞 8장).
-   보이는 두 장만 그린다. 마지막 쪽이 홀수면 오른쪽은 빈 면. 사진을 누르면 상세. 한 쪽(≤2장)뿐이면 버튼 없음. */
+/* [1215 · 18] 대표 사진 한 장 — [1017] 두 장 나란히(펼친 책) + 좌우 버튼 + "1–2 / 8" 쪽수를 걷었다(소유자 "중복은 하나로").
+   대표 = 표지(없으면 첫 실사진). 칸은 4:3 · 잘라 채우지 않고(contain) 가운데 — [1017] "사이즈가 네모칸에 맞게" 그대로.
+   장수는 오른쪽 위 작은 배지 한 개("사진 N" · 자료 조사 노트는 "자료 N") — 나머지 사진은 상세에서 넘긴다. */
 function PostMedia({ n, priority, href }: { n: FeedNote; priority: boolean; href: string }) {
-  const slides = useMemo(() => {
-    const cover = n.coverUrl ?? null;
-    const photos = (n.photos ?? []).filter((p) => p && p !== cover);
-    const list = cover ? [cover, ...photos] : photos;
-    return list.length > 0 ? list : [null];
-  }, [n.coverUrl, n.photos]);
-  const pages = Math.max(1, Math.ceil(slides.length / 2));
-  const [page, setPage] = useState(0);
-  const p = Math.min(page, pages - 1);
-  const pair: Array<string | null | undefined> = [slides[p * 2], slides[p * 2 + 1]];
-  const many = pages > 1;
-  const go = (d: number) => setPage((v) => (v + d + pages) % pages);
+  const src = n.coverUrl ?? (n.photos ?? []).find(Boolean) ?? null;
   return (
-    <div className="relative">
-      <div className="grid grid-cols-2 gap-0.5 bg-line">
-        {pair.map((src, k) => {
-          const idx = p * 2 + k;
-          if (src === undefined) return <div key={`empty-${idx}`} className="aspect-square bg-bg" aria-hidden="true" />;
-          return (
-            <Link
-              key={`${idx}-${src ?? "none"}`}
-              href={href}
-              aria-label={idx === 0 ? `${n.title} 노트 보기` : `${n.title} ${n.lab ? "자료" : "사진"} ${idx + 1}`}
-              className="press relative block aspect-square bg-bg"
-            >
-              {/* [1017] 소유자: "사이즈가 네모칸에 맞게 세로 가로 정렬을 제대로" — 잘라 채우지(cover) 않고 칸 안에
-                  통째로 들어가게(contain) 가운데 정렬. 비율이 다른 사진은 위아래·좌우에 바탕색이 남는다. */}
-              <CoverImage
-                src={src}
-                alt={idx === 0 ? `${n.title} ${n.lab ? "커버 자료" : "커버 사진"}` : `${n.title} ${n.lab ? "자료" : "사진"} ${idx + 1}`}
-                priority={priority && idx === 0}
-                sizes="(max-width: 768px) 50vw, 320px"
-                imgClassName="absolute inset-0 h-full w-full object-contain object-center"
-                fallback={
-                  /* [1015] 단색 면(한지·연파랑·연회색) 위 흰 글자 → 잉크색. 점수는 머리줄에 이미 있다 */
-                  <div
-                    className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-5 text-center text-ink"
-                    style={{ background: seedGradient(n.id) }}
-                  >
-                    <span className="t-sub font-bold text-text-2">임장노트</span>
-                    <span className="line-clamp-2 t-section">{n.title}</span>
-                  </div>
-                }
-              />
-            </Link>
-          );
-        })}
-      </div>
-      {many && (
-        <>
-          <button
-            type="button"
-            aria-label="이전 쪽"
-            onClick={() => go(-1)}
-            className="absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/90 text-ink shadow-sm backdrop-blur-sm hover:bg-surface"
+    <Link href={href} aria-label={`${n.title} 노트 보기`} className="press relative block aspect-[4/3] bg-bg">
+      <CoverImage
+        src={src}
+        alt={`${n.title} ${n.lab ? "커버 자료" : "커버 사진"}`}
+        priority={priority}
+        sizes="(max-width: 768px) 100vw, 640px"
+        imgClassName="absolute inset-0 h-full w-full object-contain object-center"
+        fallback={
+          /* [1015] 단색 면(한지·연파랑·연회색) 위 잉크색 글자. 점수는 머리줄에 이미 있다 */
+          <div
+            className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-5 text-center text-ink"
+            style={{ background: seedGradient(n.id) }}
           >
-            <Chevron dir="left" />
-          </button>
-          <button
-            type="button"
-            aria-label="다음 쪽"
-            onClick={() => go(1)}
-            className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/90 text-ink shadow-sm backdrop-blur-sm hover:bg-surface"
-          >
-            <Chevron dir="right" />
-          </button>
-          <span className="absolute right-2 top-2 rounded-md bg-brand-navy/80 px-1.5 py-0.5 t-caption font-bold tabular-nums text-on-dark" aria-live="polite">
-            {p * 2 + 1}–{Math.min(p * 2 + 2, slides.length)} / {slides.length}
-          </span>
-        </>
+            <span className="t-sub font-bold text-text-2">임장노트</span>
+            <span className="line-clamp-2 t-section">{n.title}</span>
+          </div>
+        }
+      />
+      {/* [1015 · 규칙 M 직방] 사진이 여러 장이면 장수 — photoCount 는 실제 photos.length(lib/notes/feed-note)
+          [1054] 자료 조사 노트(lab)의 그림은 현장 사진이 아니라 카드·차트 — "자료 N" */}
+      {!n.isExample && (n.photoCount ?? 0) >= 2 && (
+        <span className="absolute right-2 top-2 rounded-md bg-brand-navy/80 chip-pad-tight t-caption font-bold tabular-nums text-on-dark">
+          {n.lab ? "자료" : "사진"} {n.photoCount}
+        </span>
       )}
-    </div>
+    </Link>
   );
 }
 
@@ -388,7 +163,7 @@ function PostCard({ n, priority = false }: { n: FeedNote; priority?: boolean }) 
           )}
         </div>
       </div>
-      {/* ③ 사진 — [1017] 정사각 두 장을 펼친 책처럼 나란히, 좌우 버튼으로 두 장씩 넘긴다 */}
+      {/* ③ 사진 — [1215 · 18] 대표 한 장 */}
       <PostMedia n={n} priority={priority} href={detailHref} />
     </article>
   );
@@ -456,104 +231,6 @@ function RoundGroupCard({
 
 /* ── [1016] 데스크톱 왼쪽 레일(페이스북 왼쪽 바로가기) — 쓰기 버튼 · 바로가기 · 지역 ── */
 const RAIL_LINK = "flex min-h-[40px] items-center gap-2.5 rounded-lg px-2.5 t-body font-bold text-ink no-underline hover:bg-bg";
-/* ── [1049] 표 보기 — 소유자 지시(2026-10-09): "임장노트 디자인 개선과 간결화 · 그래프 · 표 적극 도입" ·
-   답 "기능 유지, 배치만 정리"(긴 사진 카드 목록 → 표). 데스크톱 기본 보기 · 폰은 보기 전환의 "목록".
-   한 줄 = 썸네일 · 제목 · 작성(작성자 · 시각 · 지역) · 기록 점수(막대) · 판단 · 사진 수. 값은 카드와 같은 FeedNote 그대로.
-   피드(사진 카드)는 전환 단추로 그대로 남는다. */
-/* [1050 · 펼침] 줄을 누르면 그 줄 아래에 피드 카드(PostCard)가 펼쳐지고, 펼친 줄을 다시 누르면 노트를 연다.
-   제목 칸은 링크 그대로(첫 누름만 가로챔 · 새 탭은 그대로) · 점수 칸 등 링크 밖을 눌러도 같은 순서. 펼침은 한 번에 하나. */
-function NotesTable({
-  notes,
-  scoreSorted = false,
-  onScoreSort,
-}: {
-  notes: FeedNote[];
-  /** [1052] 점수 칸 머리로 정렬(공개 노트의 "점수순" 칩과 같은 상태) — 내 노트 화면은 자기 정렬이 있어 없음 */
-  scoreSorted?: boolean;
-  onScoreSort?: () => void;
-}) {
-    /* 판단 칸은 판단을 남긴 노트가 하나라도 있을 때만 — 전부 "—" 인 칸은 소음이다 */
-  const hasDecision = notes.some((n) => n.decision);
-  const [openId, setOpenId] = useState<string | null>(null);
-  /* [1052] 필터·정렬·검색으로 목록이 바뀌면 펼침을 닫는다 — 펼친 줄이 다른 자리로 튀거나 사라진 줄이 열린 채 남지 않게 */
-  const idsKey = notes.map((n) => n.id).join(",");
-  useEffect(() => {
-    setOpenId(null);
-  }, [idsKey]);
-  /* [1052] 펼치면 펼친 칸이 화면 안에 들어오게(아래쪽 줄을 펼치면 카드가 화면 밖에 열리던 것) · 닫으면 그 줄로 초점 */
-  const lastOpenRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (openId) {
-      lastOpenRef.current = openId;
-      window.requestAnimationFrame(() => document.getElementById(`note-open-${openId}`)?.scrollIntoView({ block: "nearest" }));
-    } else if (lastOpenRef.current) {
-      const id = lastOpenRef.current;
-      lastOpenRef.current = null;
-      window.requestAnimationFrame(() => document.getElementById(`note-row-${id}`)?.focus({ preventScroll: true }));
-    }
-  }, [openId]);
-  /* [1182] 소유자(2026-11-15): "목록은 다른 형식으로 … 너무 많아 보여서 헷갈려 보여".
-     표(머리 줄 · 썸네일 · 점수 막대 · 판단 · 사진 칸) → 한 줄 목록: 점수 · 제목 · 지역·시각. 정렬은 위 "점수순" 칩이 그대로 한다.
-     펼침 순서(첫 누름 = 피드 카드 · 다시 누르면 노트)는 그대로. */
-  void scoreSorted;
-  void onScoreSort;
-  return (
-    <ul className="card m-0 flex list-none flex-col overflow-hidden rounded-2xl p-0">
-      {notes.map((n) => {
-        const href = noteHref(n);
-        const isOpen = openId === n.id;
-        const panelId = `note-open-${n.id}`;
-        return (
-          <li key={n.id} className="border-b border-line last:border-b-0">
-            <Link
-              id={`note-row-${n.id}`}
-              href={href}
-              aria-expanded={isOpen}
-              aria-controls={isOpen ? panelId : undefined}
-              onClick={(e) => firstTapExpands(e, isOpen, () => setOpenId(n.id))}
-              className={`press flex min-h-[44px] min-w-0 items-center gap-3 px-3 py-1.5 no-underline ${isOpen ? "bg-primary-soft" : "hover:bg-bg"}`}
-            >
-              <span className={`w-11 shrink-0 text-right t-sub font-bold tabular-nums ${n.score > 0 ? "text-primary" : "text-text-3"}`}>
-                {n.score > 0 ? `${n.score}점` : "—"}
-              </span>
-              <span className="flex min-w-0 flex-1 items-center gap-1">
-                <span className="truncate t-body font-bold text-ink">{n.headline || n.title}</span>
-                {n.isExample && <ExampleBadge />}
-                <ExpertBadge badge={n.authorBadge} />
-              </span>
-              {hasDecision && n.decision && (
-                <span className="shrink-0 max-md:hidden">
-                  <NoteBadges n={n} only="decision" />
-                </span>
-              )}
-              <span className="max-w-[40%] shrink-0 truncate t-caption text-text-3">{n.meta || n.author}</span>
-              {isOpen && <span className="shrink-0 t-caption font-bold text-primary">노트 열기 ›</span>}
-            </Link>
-            {isOpen && (
-              <div
-                id={panelId}
-                className="border-t border-line bg-bg p-2 md:p-3"
-                role="region"
-                aria-label={`${n.title} 펼침`}
-                onKeyDown={(e) => {
-                  /* [1052] Esc 로 접기 */
-                  if (e.key === "Escape") {
-                    e.stopPropagation();
-                    setOpenId(null);
-                  }
-                }}
-              >
-                <PostCard n={n} />
-                <FoldButton onClose={() => setOpenId(null)} label={n.title} />
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 function LeftRail({
   loggedIn,
   mine,
@@ -649,54 +326,6 @@ function RightRail({ ad }: { ad: ReactNode }) {
   );
 }
 
-/* 그리드/피드 전환 아이콘 (인라인 SVG) */
-function GridGlyph({ active }: { active: boolean }) {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      {[3, 10, 17].map((x) =>
-        [3, 10, 17].map((y) => (
-          <rect
-            key={`${x}-${y}`}
-            x={x}
-            y={y}
-            width="4"
-            height="4"
-            rx="1"
-            fill={active ? "currentColor" : "var(--border-strong)"}
-          />
-        )),
-      )}
-    </svg>
-  );
-}
-function FeedGlyph({ active }: { active: boolean }) {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      {[4, 14].map((y) => (
-        <rect
-          key={y}
-          x="3"
-          y={y}
-          width="18"
-          height="6"
-          rx="1.5"
-          fill={active ? "currentColor" : "var(--border-strong)"}
-        />
-      ))}
-    </svg>
-  );
-}
-
-function ListGlyph({ active }: { active: boolean }) {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      {[4, 10.5, 17].map((y) => (
-        <rect key={y} x="3" y={y} width="18" height="3" rx="1" fill={active ? "currentColor" : "var(--border-strong)"} />
-      ))}
-    </svg>
-  );
-}
-
 /** [1007] URL 의 내 노트 탭 판정 — ?tab=mine(세그먼트) 또는 ?mine=1(/my 진입로) */
 function wantsMineTab(search: string): boolean {
   try {
@@ -750,48 +379,8 @@ export function NotesFeedClient({
 }) {
   const router = useRouter();
   const [filter, setFilter] = useState<Filter>("최신");
-  /* [1101 · 첫 화면] 폰 기본 보기 = 목록(표). 격자는 Lab 커버(글자 많은 포스터)를 2열 190px 로 줄여 제목·숫자가 읽히지 않았고
-     커버 없는 칸은 빈 색면으로 남았다(운영 캡처 2026-11-02). 목록은 썸네일 44px · 제목 · 지역 · 점수가 한 줄씩 읽힌다.
-     격자 · 피드는 전환 단추 그대로 — 고른 보기는 이 브라우저에 기억된다(PHONE_VIEW_KEY). */
-  const [view, setView] = useState<ViewMode>("feed");
-  /* [1050 · 펼침] 폰 격자에서 펼친 노트(한 번에 하나) */
-  const [gridOpen, setGridOpen] = useState<string | null>(null);
-  /* [1049] 데스크톱 보기(표 기본) — 고른 보기는 이 브라우저에만 기억(저장소가 막혀도 표로 그린다) */
-  const [deskView, setDeskViewState] = useState<DeskView>("feed");
   /* [1186] 피드에 그리는 카드 수 — 10장씩 늘린다 */
-  const [feedCap, setFeedCap] = useState(FEED_STEP);
-  useEffect(() => {
-    try {
-      const v = window.localStorage.getItem(DESK_VIEW_KEY);
-      if (v === "feed" || v === "table") setDeskViewState(v);
-    } catch {
-      /* 저장소 차단 — 기본(표) */
-    }
-  }, []);
-  useEffect(() => {
-    try {
-      const v = window.localStorage.getItem(PHONE_VIEW_KEY);
-      if (v === "feed" || v === "table") setView(v);
-    } catch {
-      /* 저장소 차단 — 기본(목록) */
-    }
-  }, []);
-  const pickView = (v: ViewMode) => {
-    setView(v);
-    try {
-      window.localStorage.setItem(PHONE_VIEW_KEY, v);
-    } catch {
-      /* 저장소 차단 — 이번 화면만 */
-    }
-  };
-  const setDeskView = (v: DeskView) => {
-    setDeskViewState(v);
-    try {
-      window.localStorage.setItem(DESK_VIEW_KEY, v);
-    } catch {
-      /* 저장소 차단 — 이번 화면만 */
-    }
-  };
+  const [feedCap, setFeedCap] = useState<number>(FEED_STEP);
   /* [1016] 데스크톱 왼쪽 레일의 지역 — 지금 목록에 있는 지역(구·동 짧은 라벨)만, 많은 순 8개 */
   const [regionPick, setRegionPick] = useState<string | null>(null);
   /* [1023 · 임장노트 ①] 검색칸 — 제목·지역·단지명 클라이언트 필터(lib/notes/feed-search). 추가 조회 없음.
@@ -932,15 +521,6 @@ export function NotesFeedClient({
   /* [1023 · 임장노트 ①] 검색어는 지역 칩 뒤에 AND 로 — 둘 다 걸린 카드만 */
   const queryActive = query.trim().length > 0;
   const visible = queryActive ? filterNotesByQuery(regionFiltered, query) : regionFiltered;
-  /* [1052] 폰 격자 펼침 — 목록이 바뀌면 닫고, 펼치면 펼친 카드가 화면 안에 들어오게 */
-  const visibleKey = visible.map((n) => n.id).join(",");
-  useEffect(() => {
-    setGridOpen(null);
-  }, [visibleKey]);
-  useEffect(() => {
-    if (!gridOpen) return;
-    window.requestAnimationFrame(() => document.getElementById(`grid-open-${gridOpen}`)?.scrollIntoView({ block: "nearest" }));
-  }, [gridOpen]);
   /* [1023 · 임장노트 ①] 내 노트 회차 묶기 — 같은 단지 2건 이상이면 묶음(피드 카드 배열에서만 · 폰 격자는 낱장) */
   const mineGroups = useMemo(() => (mine ? groupNoteRounds(visible) : null), [mine, visible]);
   /* [1052] 지역 막대는 지금 칩(최신·점수순·관심 지역 · 내 노트 필터)을 건 목록에서 센다 — 예전엔 전체에서 세어
@@ -1060,15 +640,16 @@ export function NotesFeedClient({
                     {o.label}
                   </button>
                 ))}
+                {/* [1215 · 15] 분석 링크도 단추와 같은 꼴(세로 가운데 · 같은 높이) — tap-line 의 음수 여백이 터치 기기에서 "분석"을 한 줄 위로 띄웠다 */}
                 <Link
                   href="/notes/analysis"
-                  className="tap-line rounded-full px-3 py-1 t-sub font-bold text-text-3 no-underline hover:text-primary"
+                  className="inline-flex items-center justify-center rounded-full px-3 t-sub font-bold text-text-3 no-underline hover:text-primary pointer-coarse:min-h-10 pointer-coarse:min-w-10"
                 >
                   분석
                 </Link>
               </div>
               {/* [1016] lg+ 는 왼쪽 레일에 같은 링크가 있다 */}
-              {!mine && (
+              {!mine && hasBestMonth && (
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1 t-sub lg:hidden">
                   {/* [970 · B-25] 뽑힌 달이 하나라도 있을 때만 — 빈 화면으로 보내지 않는다 */}
                   {hasBestMonth && (
@@ -1076,10 +657,7 @@ export function NotesFeedClient({
                       이달의 임장노트 ›
                     </Link>
                   )}
-                  {/* 임장 가이드(전략 §4-2) — 기록 허브에서 준비 허브로 잇는다 */}
-                  <Link href="/imjang" className="tap-line font-bold text-primary underline">
-                    임장 가이드 ›
-                  </Link>
+                  {/* [1215 · 16] "임장 가이드 ›"는 머리에서 내렸다 — 빈 상태 · 목록 끝 쓰기 단추 아래(폰) · 왼쪽 레일(lg+)에 있다 */}
                   {/* [970 · B-25] 리포트 진열대(/notes/market) 링크는 뺐다 — 판매 오픈 전 잠금 화면 */}
                 </span>
               )}
@@ -1110,19 +688,18 @@ export function NotesFeedClient({
         {/* [1101 · 같은 사실 한 번] 스토리 줄(폰)은 뺐다 — 바로 아래 목록의 앞 14편을 원 사진으로 한 번 더 보이던 줄이었다.
             "노트 쓰기" 원은 탭바 가운데 + · 목록 끝 "노트 쓰기 · 현장 퀵 기록" 이 같은 곳으로 간다. */}
 
-        {/* 필터 칩 + 뷰 전환. [1006] 내 노트가 0건이면 필터·뷰 전환을 그리지 않는다 — 고를 것이 없다 */}
+        {/* [1215 · 17 · 40] 검색 + 정렬 한 줄 — 보기 전환(피드 · 목록) 단추는 걷었다(보기는 피드 하나). 검색은 단지 · 지역, 정렬은 최신 · 점수순.
+            [1006] 내 노트가 0건이면 그리지 않는다 — 고를 것이 없다. 내 노트의 정렬 · 지역은 아래 MineFilterBar */}
         {(!mine || allNotes.length > 0) && (
         <div className="flex flex-wrap items-center gap-2 px-1">
-          {/* [1023 · 임장노트 ①] 검색칸 — 필터 칩 줄 왼쪽(폰은 한 줄 통째, sm+ 는 왼쪽 220px). 높이 40 · 지우기 × 40px.
-              제목·지역·단지명을 손에 든 목록에서 즉시 거른다(추가 조회 없음). */}
-          {/* [1210 · 정리정돈] 검색 · 정렬 칩 · 보기 전환의 꼴을 하나로 — 셋 다 높이 40 · 알약(둥근 끝) · 같은 글자 크기(t-sub 굵게) */}
+          {/* [1023 · 임장노트 ①] 검색칸 — 폰은 한 줄 통째, sm+ 는 왼쪽 220px. 높이 40 · 지우기 × 40px. 손에 든 목록에서 즉시 거른다(추가 조회 없음) */}
           <div className="field-focus relative flex h-10 basis-full items-center rounded-full border border-line bg-surface sm:w-[220px] sm:basis-auto">
             <Icon name="search" size={16} className="pointer-events-none absolute left-3 text-text-3" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="단지 · 지역 · 제목"
+              placeholder="단지 · 지역"
               aria-label="노트 검색"
               enterKeyHint="search"
               autoComplete="off"
@@ -1139,12 +716,8 @@ export function NotesFeedClient({
               </button>
             )}
           </div>
-          <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
-          {mine ? (
-            /* [1006] 내 노트 — 필터는 아래 전용 줄(MineFilterBar). 여기엔 뷰 전환만 */
-            <span className="t-caption text-text-3">보기 방식</span>
-          ) : (
-          <div className="-mx-1 flex min-w-0 gap-1.5 overflow-x-auto px-1 t-sub [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {!mine && (
+          <div role="group" aria-label="정렬" className="-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 t-sub [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {filters.map((f) => (
               <button
                 key={f}
@@ -1162,51 +735,6 @@ export function NotesFeedClient({
             ))}
           </div>
           )}
-          {/* [1016] 격자/피드 전환은 폰에서만 — md+ 는 항상 게시물 피드(페이스북 구성) */}
-          <div className="flex shrink-0 items-center gap-1 md:hidden">
-            {/* [1189] 폰 보기는 피드 · 목록 둘 — 격자 단추는 걷었다(예전에 격자를 고른 브라우저는 피드로) */}
-            <button
-              type="button"
-              aria-label="피드 보기"
-              aria-pressed={view === "feed"}
-              onClick={() => pickView("feed")}
-              className={`flex h-10 w-10 items-center justify-center rounded-lg ${
-                view === "feed" ? "bg-primary-soft text-primary" : "text-text-3"
-              }`}
-            >
-              <FeedGlyph active={view === "feed"} />
-            </button>
-            {/* [1049] 목록(표) — 사진 없이 한 줄씩 */}
-            <button
-              type="button"
-              aria-label="목록 보기"
-              aria-pressed={view === "table"}
-              onClick={() => pickView("table")}
-              className={`flex h-10 w-10 items-center justify-center rounded-lg ${
-                view === "table" ? "bg-primary-soft text-primary" : "text-text-3"
-              }`}
-            >
-              <ListGlyph active={view === "table"} />
-            </button>
-          </div>
-          {/* [1049] 데스크톱 보기 전환 — 표(기본) · 피드(사진 카드) */}
-          <div className="hidden shrink-0 items-center gap-1 rounded-full bg-bg p-0.5 md:flex" role="group" aria-label="보기">
-            {(["feed", "table"] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                aria-pressed={deskView === v}
-                onClick={() => setDeskView(v)}
-                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 t-sub font-bold ${
-                  deskView === v ? "bg-surface text-ink shadow-sm" : "text-text-3"
-                }`}
-              >
-                {v === "table" ? <ListGlyph active={deskView === v} /> : <FeedGlyph active={deskView === v} />}
-                {v === "table" ? "목록" : "피드"}
-              </button>
-            ))}
-          </div>
-          </div>
         </div>
         )}
 
@@ -1296,72 +824,44 @@ export function NotesFeedClient({
             /* [1054] 조회 실패로 0건이면 위 실패 고지만 — "공개된 임장노트 없음"을 같이 적으면 둘이 서로 어긋난다 */
             null
           ) : (
-            <EmptyState
-              icon="file-text"
-              title={
-                mine
-                  ? "작성한 임장노트 없음"
-                  : "공개된 임장노트 없음"
-              }
-              desc={
-                mine
-                  ? "비공개 노트까지 여기에 모임"
-                  : "예시로 채우지 않음 · 첫 노트 쓰기 또는 지도에서 단지 보기"
-              }
-              action={{ label: "임장노트 쓰기", href: "/notes/new" }}
-            />
+            <div className="flex flex-col items-center gap-2">
+              <EmptyState
+                icon="file-text"
+                title={
+                  mine
+                    ? "작성한 임장노트 없음"
+                    : "공개된 임장노트 없음"
+                }
+                desc={
+                  mine
+                    ? "비공개 노트까지 여기에 모임"
+                    : "예시로 채우지 않음 · 첫 노트 쓰기 또는 지도에서 단지 보기"
+                }
+                action={{ label: "임장노트 쓰기", href: "/notes/new" }}
+                className="w-full"
+              />
+              {/* [1215 · 16] 임장 가이드 — 머리에서 내려 빈 상태(처음 쓰는 사람)로 */}
+              <Link href="/imjang" className="tap-line t-sub font-bold text-primary no-underline">
+                임장 가이드 ›
+              </Link>
+            </div>
           )
         ) : (
           <>
-            {/* 폰 격자 보기: 가장자리까지 붙는 촘촘한 격자(인스타 앱). md+ 에서는 그리지 않는다(아래 피드가 항상)
-                [1078] 3열 → 2열 — 연구소 커버는 글자가 많은 포스터라 128px 정사각에서는 제목이 읽히지 않았다(운영 실측 390px).
-                190px 이면 커버의 큰 제목이 읽힌다. */}
-            {view === "grid" && (
-              <div className="-mx-3.5 grid grid-flow-row-dense grid-cols-2 gap-0.5 md:hidden">
-                {/* [968 · 17] 첫 타일만 priority — 폰 격자 첫 칸(LCP 후보)
-                    [1054] 첫 줄 세 칸 — 운영 Lighthouse(폰) LCP 요소가 두 번째 타일 사진이었는데 lazy 라 3.4s. 같은 줄은 같이 먼저 */}
-                {/* [1050 · 펼침] 누른 타일 줄 바로 아래 피드 카드 — 같은 줄의 나머지 타일은 dense 로 제 줄에 남는다 */}
-                {visible.map((n, i) => (
-                  <Fragment key={n.id}>
-                    <GridTile n={n} priority={i < 2} open={gridOpen === n.id} onOpen={() => setGridOpen(n.id)} />
-                    {gridOpen === n.id && (
-                      <div id={`grid-open-${n.id}`} className="col-span-2 bg-bg px-2 pb-1 pt-2">
-                        <PostCard n={n} />
-                        <FoldButton onClose={() => setGridOpen(null)} label={n.title} />
-                      </div>
-                    )}
-                  </Fragment>
-                ))}
-              </div>
-            )}
-            {/* [1049] 표 — 폰은 목록 보기일 때, md+ 는 데스크톱 보기가 표일 때(기본) */}
-            <div className={`${view === "table" ? "block" : "hidden"} ${deskView === "table" ? "md:block" : "md:hidden"}`}>
-              {/* [1052] 점수 칸 머리 = 공개 노트의 "점수순" 칩과 같은 정렬(내 노트는 자기 정렬 막대가 있어 머리 정렬 없음) */}
-              <NotesTable
-                notes={visible}
-                scoreSorted={!mine && activeFilter === "점수순"}
-                onScoreSort={mine ? undefined : () => setFilter(activeFilter === "점수순" ? "최신" : "점수순")}
-              />
-            </div>
-            {/* [1016] 게시물 피드 — 폰은 피드 보기일 때, md+ 는 데스크톱 보기가 피드일 때.
-                숨긴 사진은 lazy 라 내려받지 않는다(priority 는 격자 첫 칸이 맡는다).
-                [1093 · 개편] 피드는 **골라야 그린다** — 세 보기(격자 · 표 · 피드)를 전부 HTML 에 그리고 CSS 로 숨기던 것이 공개 노트 허브 HTML 의
-                42%(카드 30장 · 168KB · 운영 실측)였다. 첫 화면 기본은 폰 격자 · 데스크톱 표라 SSR 에서 피드는 어차피 숨겨져 있었다(저장된 보기는
-                마운트 뒤 localStorage 에서 읽는다 — 수화 뒤에 그려지므로 불일치 없음). */}
-            {(view === "feed" || deskView === "feed") && (
-            <div className={`flex-col gap-4 md:gap-4 ${view === "feed" ? "flex" : "hidden"} ${deskView === "feed" ? "md:flex" : "md:hidden"}`}>
+            {/* [1215 · 17] 보기는 피드 하나 — 격자 · 목록(표)과 그 펼침(첫 누름 = 카드)은 걷었다. 첫 카드만 priority(LCP 후보) */}
+            <div className="flex flex-col gap-4">
               {mineGroups
                 ? /* [1023 · 임장노트 ①] 내 노트 — 같은 단지 2건 이상은 묶음 카드(접힘), 나머지는 낱장 */
                   mineGroups.map((g, i) =>
                     g.kind === "single" ? (
-                      <PostCard key={g.note.id} n={g.note} priority={view === "feed" && i === 0} />
+                      <PostCard key={g.note.id} n={g.note} priority={i === 0} />
                     ) : (
                       <RoundGroupCard key={`group-${g.key}`} aptName={g.aptName} notes={g.notes} latestVisit={g.latestVisit} />
                     ),
                   )
                 : visible.slice(0, feedCap).map((n, i) => (
                     <Fragment key={n.id}>
-                      <PostCard n={n} priority={view === "feed" && i === 0} />
+                      <PostCard n={n} priority={i === 0} />
                       {/* [1145] 목록 사이 전문가 홍보 한 칸 — 공개 목록의 세 번째 글 뒤(내 노트 보기에는 넣지 않는다) */}
                       {promo && !mine && i === PROMO_AFTER_INDEX ? <div>{promo}</div> : null}
                     </Fragment>
@@ -1377,14 +877,13 @@ export function NotesFeedClient({
                 </button>
               )}
             </div>
-            )}
           </>
         )}
 
         {/* [967 · 19] 더 보기 — 공개 뷰에서만(내 노트는 listNotes 가 200건까지 한 번에 준다).
             첫 페이지가 꽉 찼을 때만 버튼을 그리고, 짧은 응답이 오면 "마지막이에요" 로 닫는다.
             버튼은 목록 아래 제자리라 스크롤 위치가 그대로 유지된다(위로 튀지 않는다). */}
-        {!mine && !activeLoadError && hasMore && allNotes.length > 0 && !((view === "feed" || deskView === "feed") && visible.length > feedCap) && (
+        {!mine && !activeLoadError && hasMore && allNotes.length > 0 && visible.length <= feedCap && (
           <div className="flex flex-col items-center gap-2 py-1">
             {reachedEnd ? (
               <p role="status" className="t-sub text-text-3">
@@ -1432,6 +931,14 @@ export function NotesFeedClient({
             현장 퀵 기록
           </Link>
         </div>
+        {/* [1215 · 16] 폰 · 태블릿 — 임장 가이드는 목록 끝 작은 글자 링크 하나(lg+ 는 왼쪽 레일) */}
+        {visible.length > 0 && (
+          <p className="m-0 text-center t-caption lg:hidden">
+            <Link href="/imjang" className="tap-line font-bold text-text-2 no-underline">
+              임장 가이드 ›
+            </Link>
+          </p>
+        )}
       </div>
       <RightRail ad={mine ? null : adSide} />
       </div>

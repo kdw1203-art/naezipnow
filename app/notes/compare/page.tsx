@@ -233,15 +233,11 @@ export default async function NotesComparePage({
               >
                 지도에서 비교
               </Link>
-              <Link
-                href="/analysis/compare"
-                className="rounded-full border border-line bg-surface px-2.5 py-1.5 font-bold text-text-2 no-underline"
-              >
-                후보 단지 비교
-              </Link>
             </div>
             }
           />
+          {/* [1215 · 2] "비교" 입구 하나 — 머리 칩 "후보 단지 비교"는 이 탭 줄의 "단지"와 같은 곳이라 걷었다 */}
+          <SectionTabs tabs={COMPARE_TABS} current="/notes/compare" label="비교" />
 
           <CompareView
             timeline={<Timeline steps={model.timeline} covers={covers} />}

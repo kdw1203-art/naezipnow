@@ -267,8 +267,9 @@ test("S5 · 실패 · 표본 적음 · 자료 없음 — 낱말이 갈리고 반
   const board = code("app/components/signals/SignalBoard.tsx");
   assert.match(board, /반영 \$\{cov\.used\}\/\$\{cov\.total\}/);
   assert.match(board, /불러오기 실패 \$\{cov\.failed\}/);
-  assert.match(board, /border-dashed border-warning-border/, "실패 줄은 점선 경고 테");
-  assert.match(board, /text-warning/);
+  /* [1215 · 46] 강조색은 ▲빨강·▼파랑만 — 실패 줄은 회색 점선 테 + 굵은 글자(주황 경고색 걷음) */
+  assert.match(board, /border-dashed border-line-strong/, "실패 줄은 점선 테");
+  assert.doesNotMatch(board, /text-warning|border-warning-border/);
   assert.match(board, /factorStateWord\(f\)/);
 });
 

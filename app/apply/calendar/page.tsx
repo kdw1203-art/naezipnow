@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "@/app/components/IntentLink";
 import { PageShell } from "@/app/components/PageShell";
+import { SectionTabs } from "@/app/components/nav/SectionTabs";
+import { APPLY_TABS } from "@/app/town/hub-tabs";
 import { FooterNote } from "@/app/components/FooterNote";
 import { AdZone } from "@/app/components/ads/AdZone";
 import { ErrorState, EmptyState } from "@/app/components/ui/EmptyState";
@@ -52,7 +54,9 @@ export default async function ApplyCalendarPage() {
   const today = todayKst();
 
   return (
-    <PageShell breadcrumb="동네이야기 › 청약 센터 › 청약 캘린더" title="청약 캘린더">
+    <PageShell title="청약 캘린더">
+      {/* [1215 · 25 · 42] 경로 줄("동네이야기 › 청약 센터 › 청약 캘린더")은 제목과 겹쳐 뺐다 — 청약 목록과 같은 탭 줄(목록 | 캘린더)이 길을 잇는다 */}
+      <SectionTabs tabs={APPLY_TABS} current="/apply/calendar" label="청약" className="mb-3" />
       {/* [1015] 데스크톱 2단 — 760px 한 열 옆이 비던 화면(브리프 규칙 F). 오른쪽 340px 레일 = 관련 링크 · 출처 · 광고 1.
           폰은 한 열, 레일은 본문 아래. */}
       {/* [1084 · D-053] 가운데 정렬(mx-auto) → 왼쪽 정렬 — 크럼·제목(PageShell 왼쪽)과 본문의 왼쪽 선을 맞춘다 */}
@@ -63,12 +67,7 @@ export default async function ApplyCalendarPage() {
           <p className="min-w-0 flex-1 t-body text-text-2">
             앞으로 5주 <b className="text-ink">접수 시작·마감</b>
           </p>
-          <Link
-            href="/apply"
-            className="chip press shrink-0 border border-line bg-surface px-3.5 py-2 t-sub font-bold text-primary no-underline"
-          >
-            경쟁률·특별공급 보기 ›
-          </Link>
+          {/* [1215 · 25] "경쟁률·특별공급 보기 ›" 알약은 위 탭 줄 "목록"과 같은 곳이라 뺐다 */}
         </div>
 
         {cal.state === "unconfigured" ? (

@@ -348,7 +348,7 @@ export function HeaderSearch() {
           aria-controls={LISTBOX_ID}
           aria-activedescendant={active >= 0 ? optionId(active) : undefined}
           aria-autocomplete="list"
-          placeholder="단지·매물·노트·뉴스 검색"
+          placeholder="단지 · 지역 · 동네 검색" /* [1215 · 47] 한 검색 — 결과는 /search 에서 묶음별로 */
           aria-label="통합 검색 (단축키 /)"
           autoComplete="off"
           className="w-full text-ellipsis bg-transparent t-body text-ink outline-none placeholder:text-text-3"

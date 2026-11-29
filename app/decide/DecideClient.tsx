@@ -19,6 +19,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "@/app/components/IntentLink";
 import { PageHead } from "@/app/components/PageHead";
+import { SectionTabs } from "@/app/components/nav/SectionTabs";
+import { COMPARE_TABS } from "@/lib/nav/section-tabs";
 import { StepLine } from "@/app/components/StepLine";
 import { Icon } from "@/app/components/Icon";
 import { MobilePrimaryBar } from "@/app/components/MobilePrimaryBar";
@@ -822,6 +824,9 @@ export function DecideClient({ signedIn, initialWeights }: { signedIn: boolean; 
           ) : undefined
         }
       />
+
+      {/* [1215 · 2] "비교" 입구 하나 — 결정 카드는 후보 단지 비교의 다음 걸음이라 "단지" 탭 아래에 선다(SectionTabs: 탭이 없는 화면은 가장 가까운 탭) */}
+      <SectionTabs tabs={COMPARE_TABS} current="/analysis/compare" label="비교" className="mt-2" />
 
       {/* [1025b] 절차 한 줄 — 담기 → 기준 → 결과 → 결정. 현재 단계만 파랑(UI-10: 화면당 한 번) */}
       <StepLine

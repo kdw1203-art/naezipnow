@@ -14,8 +14,10 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { formatEokMan } from "@/lib/format/eok-man";
 import { TxTrendChart, type TxTrendMark } from "@/app/components/viz/TxTrendChart";
 import type { ChartMonth } from "@/app/components/viz/price-chart-geometry";
-import { dealDateLabel, floorLabel } from "@/lib/complex/deal-format";
-import { belowHighPct, periodStart, ymDash, type ExtremePoint, type TxTrendData } from "./complex-v2-model";
+import { floorLabel } from "@/lib/complex/deal-format";
+import { formatKrwManwon } from "@/lib/format/krw";
+import { shortYm } from "@/lib/format/short";
+import { belowHighPct, periodStart, type ExtremePoint, type TxTrendData } from "./complex-v2-model";
 import { Delta } from "@/app/components/num/Delta";
 import { useAreaUnit, unitAreaLabel } from "./AreaText";
 
@@ -28,7 +30,9 @@ const MODES: { value: Mode; label: string }[] = [
 
 /* [1028] 직거래면 날짜·층 뒤에 적는다 — 당사자끼리 맺은 계약이라 값이 주변 거래와 다를 수 있다 */
 function pointSub(p: ExtremePoint): string {
-  return [dealDateLabel(p.ym, p.day), p.floor != null ? floorLabel(p.floor) : null, p.direct ? "직거래" : null]
+  /* [1215] 날짜는 "26.10.31" 한 꼴(lib/format/short) */
+  const date = `${shortYm(p.ym)}${p.day ? `.${String(p.day).padStart(2, "0")}` : ""}`;
+  return [date, p.floor != null ? floorLabel(p.floor) : null, p.direct ? "직거래" : null]
     .filter(Boolean)
     .join(" · ");
 }
@@ -158,45 +162,28 @@ export function TxTrendSection({ data, complexName }: { data: TxTrendData; compl
             ))}
           </select>
         </div>
-        <p className="t-caption text-text-3">
-          {what}
-          {/* [1028] "2025-01 부터 · 12개월 · 5년·전체는 2025-01 부터"처럼 같은 달이 두 번 나오던 줄 — 꺼진 기간이 있으면 그 설명만 */}
-          {` · ${yms.length}개월`}
-          {data.caption ? ` · ${data.caption}` : data.firstYm ? ` · ${ymDash(data.firstYm)} 부터` : ""}
-        </p>
-
-        {mode === "trade" && type && (
-          <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-            {type.latest && (
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="t-caption text-text-3">최근 실거래 · {pointSub(type.latest)}</span>
-                <span className="t-title t-num text-ink">{formatEokMan(type.latest.man)}</span>
-                {/* [1028] 신고가 대비 — 최근 실거래가 이 타입의 기간 내 신고가보다 낮을 때만 */}
-                {belowPct != null && (
-                  <span className="flex flex-wrap items-baseline gap-x-1 t-sub">
-                    <Delta pct={belowPct} srContext="신고가 대비" />
-                    <span className="t-caption text-text-3">신고가 대비</span>
-                  </span>
-                )}
-              </div>
-            )}
+        {/* [1215 · 5] 가격 머리 일곱 줄(이름표 · 최근 실거래 날짜 · 큰 값 · 신고가 대비 · 신고가/신저가 각 값 · 날짜) → 큰 숫자 한 줄 + 낱말 한 줄.
+            큰 숫자 옆에 등락(홈 시세판 F 카드와 같은 꼴 — 값 · 등락이 한 줄) · 아래 "신고가 38억 · 신저가 17.7억"(날짜는 그래프 ▲▼ 표식 · title).
+            "76㎡ 매매 · 12개월 · 21.01 부터" 줄은 타입 탭 · 거래 종류 · 기간 고르기가 이미 말한다 — 범례 · 기준(푸터)으로. */}
+        {mode === "trade" && type && type.latest && (
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="t-caption text-text-3 tabular-nums">최근 실거래 · {pointSub(type.latest)}</span>
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="t-display t-num text-ink">{formatEokMan(type.latest.man)}</span>
+              {/* [1028] 신고가 대비 — 최근 실거래가 이 타입의 기간 내 신고가보다 낮을 때만 */}
+              {belowPct != null && (
+                <span className="flex flex-wrap items-baseline gap-x-1 t-sub">
+                  <Delta pct={belowPct} srContext="신고가 대비" />
+                  <span className="t-caption text-text-3">신고가 대비</span>
+                </span>
+              )}
+            </div>
             {(type.high || type.low) && (
-              <div className="flex gap-3">
-                {type.high && (
-                  <div className="flex flex-col gap-0.5">
-                    <span className="t-caption text-text-3">신고가 ▲</span>
-                    <span className="t-section t-num text-up">{formatEokMan(type.high.man)}</span>
-                    <span className="t-caption text-text-3 tabular-nums">{pointSub(type.high)}</span>
-                  </div>
-                )}
-                {type.low && (
-                  <div className="flex flex-col gap-0.5">
-                    <span className="t-caption text-text-3">신저가 ▼</span>
-                    <span className="t-section t-num text-down">{formatEokMan(type.low.man)}</span>
-                    <span className="t-caption text-text-3 tabular-nums">{pointSub(type.low)}</span>
-                  </div>
-                )}
-              </div>
+              <p className="m-0 t-sub text-text-2 tabular-nums">
+                {type.high && <span title={`신고가 ${pointSub(type.high)}`}>신고가 {formatKrwManwon(type.high.man, { style: "short" })}</span>}
+                {type.high && type.low ? " · " : ""}
+                {type.low && <span title={`신저가 ${pointSub(type.low)}`}>신저가 {formatKrwManwon(type.low.man, { style: "short" })}</span>}
+              </p>
             )}
           </div>
         )}
@@ -220,6 +207,12 @@ export function TxTrendSection({ data, complexName }: { data: TxTrendData; compl
         {/* [1036 · 밀도] 범례·집계 중 안내는 접는다 — 차트 아래 두 줄 글이 숫자를 밀어내던 자리 */}
         <Fineprint label="범례 · 기준">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span>
+            {what}
+            {/* [1028] "2025-01 부터 · 12개월 · 5년·전체는 2025-01 부터"처럼 같은 달이 두 번 나오던 줄 — 꺼진 기간이 있으면 그 설명만 */}
+            {` · ${yms.length}개월`}
+            {data.caption ? ` · ${data.caption}` : data.firstYm ? ` · ${shortYm(data.firstYm)}부터` : ""}
+          </span>
           <span className="inline-flex items-center gap-1">
             <span aria-hidden="true" className="inline-block h-[3px] w-3 rounded bg-primary" />월 중앙값
           </span>

@@ -40,6 +40,9 @@ function toneClass(active: boolean, tone: ChipTone): string {
 }
 
 /**
+ * [1215 · 45] 칩은 글자만 — 어떤 칩엔 아이콘이 있고 어떤 칩엔 없던 것을 "전부 없음"으로 맞춘다(아이콘 프롭 없음).
+ * 지울 수 있는 칩의 ✕ 같은 동작 단추는 칩 밖(옆)에 둔다.
+ *
  * 알약형 칩 — filled(`chip-active`) · soft · 중립.
  *
  * href 를 주면 링크, onClick 을 주면 버튼, 둘 다 없으면 누를 수 없는 라벨(<span>)이다.

@@ -283,7 +283,7 @@ test("[1024] 단지 상세 — 시안 섹션 순서·흰 머리·번들 규칙(�
     /* [1101 · 첫 화면] 인용 요약은 최근 실거래 표 아래(폰 첫 화면에 대표가가 먼저) */
     "<TxTrendLazy",
     "<RecentDealsTable",
-    'data-ai-summary=""',
+    /* [1215 · 6] 인용 요약(data-ai-summary)은 페이지 끝(데이터 출처 위) 작은 글 한 단 — 화면 위쪽은 숫자 카드만 */
     "<JeonseGapCards",
     "<MgmtFeeCard",
     /* [1213 간결 · 36] 학교 · 역(ComplexNearbyPoi)은 아래 "주변" 한 칸(ComplexAround)의 첫 칩 — 인근 단지 뒤 */
@@ -293,6 +293,7 @@ test("[1024] 단지 상세 — 시안 섹션 순서·흰 머리·번들 규칙(�
     "<ComplexRelatedNews",
     'id="nearby-complexes"',
     "<ComplexAround",
+    'data-ai-summary=""',
     "<ComplexFactsCard",
     "<ComplexRail",
     "<MobileActionBarLazy",
@@ -327,7 +328,8 @@ test("[1024] 단지 상세 — 시안 섹션 순서·흰 머리·번들 규칙(�
   assert.equal(count(page), 1);
   assert.equal(count(code("app/complex/[id]/ComplexRail.tsx")), 1);
   assert.equal(count(code("app/complex/[id]/TxTrendSection.tsx")), 0);
-  assert.equal(count(code("app/complex/[id]/MobileActionBar.tsx")), 0);
+  /* [1215 · 8] 하단 단추 줄 = 아이콘 단추 + 채움 하나(노트 쓰기) — 아래 CTA(page)가 화면에 있으면 바가 숨으므로 한 화면에 채움은 늘 하나 */
+  assert.equal(count(code("app/complex/[id]/MobileActionBar.tsx")), 1);
 });
 
 test("[1024] 단지 상세 부품 — 램프 유틸만(text-[px] 없음) · 흰 카드 안 목록은 data-tone=plain · 관리비 카드는 null 이면 생략 · 그래프 색은 토큰", () => {

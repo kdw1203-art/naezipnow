@@ -19,6 +19,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageShell } from "@/app/components/PageShell";
 import { PageHead } from "@/app/components/PageHead";
+import { SectionTabs } from "@/app/components/nav/SectionTabs";
+import { PARTNER_TABS } from "@/app/town/hub-tabs";
 import { Icon } from "@/app/components/Icon";
 import { StepLine } from "@/app/components/StepLine";
 import { MobilePrimaryBar } from "@/app/components/MobilePrimaryBar";
@@ -112,6 +114,8 @@ export default async function ProPage() {
         subOnPhone
         actions={<div className="max-lg:hidden">{cta}</div>}
       />
+      {/* [1215 · 9] 제휴 묶음 탭(중개사 · 프로 · 크리에이터 · 개발자) */}
+      <SectionTabs tabs={PARTNER_TABS} current="/pro" label="제휴" />
 
       {/* [체크] lg:grid 의 base 는 grid-cols-1 · 사이드바 트랙은 minmax(0,1fr). 견본은 한 번만 그리고 자리만 바꾼다:
           lg 는 오른쪽 레일(row 1~3) · 그 아래는 DOM 순서(첫 카드 → 견본 → 3칸 → 문의) */}

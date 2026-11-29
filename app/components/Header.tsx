@@ -197,7 +197,8 @@ export function Header() {
           className={`field-focus press flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-full bg-[var(--glass-bg)] px-3 t-sub text-text-3 no-underline transition-opacity duration-200 md:hidden ${hideHeaderSearch ? "pointer-events-none opacity-0" : ""}`}
         >
           <Icon name="search" size={15} className="shrink-0" />
-          <span className="truncate">단지 검색</span>
+          {/* [1215 · 47] 한 검색 — 단지 · 지역 · 동네를 한 칸에서(/search 묶음 결과) */}
+          <span className="truncate">단지 · 지역 · 동네 검색</span>
         </Link>
         <div className="hidden flex-1 md:block" />
 

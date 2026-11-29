@@ -135,8 +135,9 @@ test("뉴스룸 — 제 머리(NewsHead = PageHead) · 동네 카테고리 줄 �
   for (const s of ["TownHero", "TownCategoryNav", "동네이야기"]) assert.ok(!page.includes(s), s);
   const head = code("app/town/news/NewsHead.tsx");
   assert.match(head, /<PageHead/);
-  assert.match(head, /href="\/digest"/);
-  assert.ok(!head.includes("btn-primary"), "머리 버튼은 테두리형 하나");
+  /* [1215 · 29] 머리 단추 "주간 다이제스트"는 분류 탭 줄 끝 칸으로 — 머리는 제목만(단추 없음) */
+  assert.doesNotMatch(head, /href="\/digest"|btn-/);
+  assert.match(code("app/town/news/NewsListClient.tsx"), /<Link href="\/digest" prefetch=\{false\}>\s*주간 다이제스트\s*<\/Link>\s*<\/div>/);
   /* [1093] 뉴스룸의 loading.tsx 는 없다 — 공개 ISR 화면은 본문을 숨은 조각(Suspense 경계)으로 저장하지 않는다(review-1093) */
   assert.equal(existsSync("app/town/news/(index)/loading.tsx"), false);
   /* 뉴스 하위 화면의 빵부스러기는 전부 "뉴스룸"으로 시작한다 */

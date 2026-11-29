@@ -5,7 +5,7 @@ import { Segmented } from "@/app/components/ui/Segmented";
 import { ScrubLineLazy } from "@/app/components/viz/ScrubLineLazy";
 import { Explain } from "@/app/components/explain/Explain";
 import type { ExplainTerm } from "@/lib/explain/term-index";
-import type { ScrubFormat, ScrubRange, ScrubTone } from "@/app/components/viz/ScrubLine";
+import type { ScrubFormat, ScrubPending, ScrubRange, ScrubTone } from "@/app/components/viz/ScrubLine";
 import type { TrendKey } from "./region-overview";
 import { PendingLegend, type PendingPoint } from "./PendingLegend";
 
@@ -35,6 +35,8 @@ export type RegionTrendDataset = {
   explain: { term: ExplainTerm; how: string[]; source: string };
   /** [1213] 신고 기한 안이라 선에서 뺀 달 — 옅은 범례 한 줄로 */
   pending?: PendingPoint[];
+  /** [1215] 같은 달의 값(숫자) — 선 끝에 옅은 점으로 이어 그린다(ScrubLine pending) */
+  pendingLine?: ScrubPending[];
 };
 
 export function RegionTrendCard({
@@ -86,6 +88,9 @@ export function RegionTrendCard({
         footnote={cur.footnote}
         ranges={cur.ranges}
         defaultRange={cur.ranges ? "all" : undefined}
+        pending={cur.pendingLine}
+        /* [1215 · 여백 줄이기] 176 → 152 — 2% 최소 여백(지수 ~100)과 겹쳐 선 위가 비어 보였다 */
+        height={152}
       />
       {cur.pending && cur.pending.length > 0 && <PendingLegend points={cur.pending} className="mt-1.5" />}
       {after}

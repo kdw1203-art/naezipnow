@@ -3,7 +3,7 @@
 export function CapsLockNote({ on }: { on: boolean }) {
   if (!on) return null;
   return (
-    <p role="status" className="w-fit rounded-lg bg-warning-soft px-2.5 py-1 t-caption font-bold text-warning">
+    <p role="status" className="w-fit rounded-lg bg-bg px-2.5 py-1 t-caption font-bold text-text-1" /* [1215 · 46] 주황 면 → 중립 */>
       Caps Lock 켜짐
     </p>
   );

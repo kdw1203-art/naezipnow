@@ -62,7 +62,8 @@ test("지도 패널 — 단지 조건 0곳 접기 · 등록 매물 조건 묶음
   assert.match(chip, /\? "border border-primary bg-primary-soft font-bold text-primary"/);
   assert.doesNotMatch(chip, /bg-primary text-white/);
   assert.match(m, /\{filteredDanji\.length > 0 \? `단지 \$\{filteredDanji\.length\.toLocaleString\("ko-KR"\)\}곳 보기` : "지도 보기"\}/);
-  assert.match(m, /<p className="-mt-1 t-caption text-text-3">단지 = 국토교통부 실거래 · 값 없는 단지는 조건을 걸면 제외<\/p>/);
+  /* [1215] 기준 문장은 패널 머리 ⓘ(<Explain>) 로 — 낱말은 그대로 */
+  assert.match(m, /body=\{\["단지 = 국토교통부 실거래", "값 없는 단지는 조건을 걸면 제외"/);
   assert.match(read("app/map/HistogramRangeSlider.tsx"), /값 있는 단지 \{available\.toLocaleString\("ko-KR"\)\} \/ 화면 \{total\.toLocaleString\("ko-KR"\)\}/);
 });
 

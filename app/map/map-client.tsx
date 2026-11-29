@@ -107,6 +107,7 @@ import { NEWTOWN_SHAPES_NOTE, NEWTOWN_SHAPES_URL } from "@/lib/redevelopment/new
 import { VWORLD_ZONE_SHAPES_URL } from "@/lib/redevelopment/vworld-zone-shapes";
 import { Icon } from "@/app/components/Icon";
 import { FooterNote } from "@/app/components/FooterNote";
+import { Explain } from "@/app/components/explain/Explain";
 import { TabBar } from "@/app/components/TabBar";
 import {
   NO_DATA_COLOR,
@@ -126,9 +127,8 @@ const MAP_LIST_PAGE_SIZE = 40;
     lib/map/price-tiers 의 NO_DATA_LABEL("데이터 없음")은 뜻(실거래 없음)을 범례가 괄호로 풀어야 했다. */
 const NO_PRICE_LABEL = "실거래 없음";
 
-/** [1101 · 첫 화면] A1 첫 방문 안내 카드("금액은 실거래가 평균" · 가운데 모달 · 확인 단추)는 걷었다 — 지도 첫 화면을 가렸다(운영 폰 캡처).
-    같은 사실은 화면에 늘 있다: 폰 범례 단추 글자("금액 = 실거래 평균") · 펼친 범례 · md+ 좌하단 범례("국토교통부 실거래가(매매) 기준 · 매물 호가 아님"). */
-const MAP_PRICE_BASIS_SHORT = "금액 = 실거래 평균";
+/* [1101 · 첫 화면] A1 첫 방문 안내 카드(가운데 모달)는 걷었다. [1215] 폰 범례 단추 글자("금액 = 실거래 평균")도 걷었다 —
+   같은 사실은 필터 패널의 폰 범례("국토교통부 실거래가 평균 · 매물 호가 아님") · md+ 좌하단 범례에 있다. */
 
 /* ============================================================
    지도 탐색 (6a) — 실제 네이버 지도 + 글래스 오버레이 UI
@@ -576,6 +576,42 @@ function tradeKeyFromEntry(
   return "all";
 }
 
+/** [1215] nz_map_prefs.filters → 상세 필터(모양이 틀린 칸은 기본값 · 통째로 틀리면 null) */
+function parseSavedFilters(raw: unknown): {
+  ranges: RangeFilters;
+  propertyKind: string;
+  rooms: string;
+  bathrooms: string;
+  parking: string;
+} | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v < 10_000_000 ? v : null);
+  const sel = (v: unknown): RangeSel => (Array.isArray(v) ? [num(v[0]), num(v[1])] : [null, null]);
+  const r = (o.ranges && typeof o.ranges === "object" ? o.ranges : {}) as Record<string, unknown>;
+  const key = (v: unknown, opts: readonly { key: string }[]) =>
+    typeof v === "string" && opts.some((x) => x.key === v) ? v : "all";
+  return {
+    ranges: { price: sel(r.price), area: sel(r.area), year: sel(r.year), households: sel(r.households) },
+    propertyKind: key(o.propertyKind, PROPERTY_KIND_OPTIONS),
+    rooms: key(o.rooms, ROOM_OPTIONS),
+    bathrooms: key(o.bathrooms, BATH_OPTIONS),
+    parking: key(o.parking, PARKING_OPTIONS),
+  };
+}
+
+/** [1215] 고른 단지 → 주소(?complexId · ?apt). 진입 파라미터와 같은 이름이라 받은 링크가 같은 시트로 열린다(lib/map/entry-params) */
+function writeComplexParams(sp: URLSearchParams, c: { id: string; name: string } | null): void {
+  if (c && c.id && !c.id.startsWith("mock-")) {
+    sp.set("complexId", c.id);
+    if (c.name && c.name !== "단지") sp.set("apt", c.name);
+    else sp.delete("apt");
+  } else {
+    sp.delete("complexId");
+    sp.delete("apt");
+  }
+}
+
 function rangesFromBudget(budget: MapClientProps["initialBudget"]): RangeFilters {
   if (!budget) return EMPTY_RANGES;
   const min = eokToManwon(budget.minEok);
@@ -737,6 +773,13 @@ export function MapClient({
      있었다(누르면 level 만 바뀌고 아무것도 안 움직인다). NaverMap 이 error 를 확정하는
      순간 한 번 알려 준다(onFallbackChange). */
   const [mapFallback, setMapFallback] = useState(false);
+  /* [1215] 지도 SDK 를 못 불러오면(실패 · 10초 지연 워치독 — NaverMap onFallbackChange) 빈 남색 화면 대신 목록으로 넘긴다.
+     폰 = 목록 뷰, md+ = 왼쪽 인기 단지 패널을 편다. 실패로 바뀔 때 한 번만 — 그 뒤 "지도 보기"를 누르면 그대로 둔다. */
+  useEffect(() => {
+    if (!mapFallback) return;
+    setMobileView("list");
+    setPanelOpen(true);
+  }, [mapFallback]);
   const [center, setCenter] = useState(() => {
     // ?region= 으로 지목된 지역이 있으면 그 좌표가 최우선이다.
     if (initialFocus) return { lat: initialFocus.lat, lng: initialFocus.lng };
@@ -1043,7 +1086,6 @@ export function MapClient({
     tradeKeyFromEntry(initialListingType, initialBudget) === "jeonse" ? "rent" : "trade",
   );
   /** 모바일 접이식 범례 (item7) — 기본 접힘 */
-  const [mobileLegendOpen, setMobileLegendOpen] = useState(false);
   /* [1193] 데스크톱 범례 — 좌하단 둘 · 우하단 둘(넷)을 한 장으로 접는다. 소유자(2026-11-16): "지도에 띄워 있는 창이 너무 많아 보여" */
   const [deskLegendOpen, setDeskLegendOpen] = useState(false);
 
@@ -1250,6 +1292,22 @@ export function MapClient({
   useEffect(() => {
     if (mapPrefsLoaded.current) return;
     mapPrefsLoaded.current = true;
+    /* [1215] 상세 필터(가격 · 면적 · 준공 · 세대수 범위 · 매물 유형 · 방 · 화장실 · 주차)도 다음 방문에 그대로.
+       주소에 싣지 않는 값이라 ?layers= 여부와 무관하게 읽는다. 진입값(예산 · ?priceMin 등 initialBudget)이 있으면 범위는 그쪽이 이긴다.
+       단지 조건(cx)은 따로 저장(CX_STORAGE_KEY). */
+    try {
+      const saved = JSON.parse(window.localStorage.getItem("nz_map_prefs") ?? "null") as { filters?: unknown } | null;
+      const f = parseSavedFilters(saved?.filters);
+      if (f) {
+        if (!initialBudget) setRanges(f.ranges);
+        setPropertyKindKey(f.propertyKind);
+        setRoomsKey(f.rooms);
+        setBathroomsKey(f.bathrooms);
+        setParkingKey(f.parking);
+      }
+    } catch {
+      /* 저장값을 못 읽으면 기본 필터 */
+    }
     /* [940] ?layers= 가 있으면 그 조합이 곧 명시 의도다 — 공유받은 링크가
        내 저장값에 덮이면 "보낸 사람이 보던 지도"가 아니게 된다. URL 이 이기고,
        저장값 복원은 건너뛴다. (?type= 규칙과 같은 원칙) */
@@ -1362,6 +1420,13 @@ export function MapClient({
           base: baseMap,
           cadastral: showCadastral,
           redevLabel: redevLabelMode,
+          filters: {
+            ranges,
+            propertyKind: propertyKindKey,
+            rooms: roomsKey,
+            bathrooms: bathroomsKey,
+            parking: parkingKey,
+          },
         }),
       );
     } catch {
@@ -1396,7 +1461,7 @@ export function MapClient({
     } catch {
       /* 주소창 동기화 실패 — 지도 동작과 무관 */
     }
-  }, [showPriceOverlay, showListings, showRedevelopment, showSupply, showMyNotes, showWatchlist, showRentShare, showAuctions, showSchools, showStations, regionMetric, txType, baseMap, showCadastral, redevLabelMode]);
+  }, [showPriceOverlay, showListings, showRedevelopment, showSupply, showMyNotes, showWatchlist, showRentShare, showAuctions, showSchools, showStations, regionMetric, txType, baseMap, showCadastral, redevLabelMode, ranges, propertyKindKey, roomsKey, bathroomsKey, parkingKey]);
   const [redevItems, setRedevItems] = useState<RedevelopmentProject[]>([]);
   /* 조회 실패와 "정말 0건"은 지도에서 똑같이 보인다 — 둘 다 마커가 없다.
      그래서 실패는 따로 들고 있다가 말로 알린다. */
@@ -1973,14 +2038,32 @@ export function MapClient({
     baseMap !== "normal",
   ].filter(Boolean).length;
 
+  /* [1215] 필터 패널의 폰 범례가 읽으므로 패널보다 앞에서 만든다(예전 자리: 지역 마커 위) */
+  const redevLegend = useMemo<{ color: string; label: string }[]>(() => {
+    if (!showRedevelopment) return [];
+    const seen = new Map<string, { color: string; label: string }>();
+    for (const p of redevShown) {
+      const e = redevLegendEntry(p, redevColorMode);
+      if (!seen.has(e.key)) seen.set(e.key, { color: e.color, label: e.label });
+    }
+    return Array.from(seen.values());
+  }, [showRedevelopment, redevShown, redevColorMode]);
+
   const filterPanel = filtersExpanded ? (
     /* 높이 상한은 바깥 래퍼가 화면 높이·상단 레인·하단 예약 레인으로 계산해
        내려준다(--nz-filter-max-h). 예전에는 여기서 `calc(100dvh-210px)` 로 잡았는데,
        모바일 상단이 218px 이라 패널 아래끝이 화면 밖으로 8px 밀려 있었다
        (402×874 실측: 218~882). 화면 밖으로 나간 필터는 스크롤로도 못 본다. */
     <div className="glass-strong flex max-h-[var(--nz-filter-max-h,calc(100dvh-210px))] w-full flex-col gap-3 overflow-y-auto rounded-3xl p-4 shadow-[0_16px_40px_rgba(16,28,54,.2)]">
+      {/* [1215 간결] 머리 한 줄 — 제목 · ⓘ(기준 문장) · 닫기. "값 있는 단지 N / 화면 M" 은 슬라이더마다 적던 것을 여기 한 번 */}
       <div className="flex items-center justify-between">
-        <span className="t-body font-bold text-ink">상세 필터</span>
+        <span className="flex items-center gap-1 t-body font-bold text-ink">
+          상세 필터
+          <Explain
+            title="상세 필터"
+            body={["단지 = 국토교통부 실거래", "값 없는 단지는 조건을 걸면 제외", "값 있는 단지 = 화면 단지 중 매매 평균이 있는 곳"]}
+          />
+        </span>
         <button
           type="button"
           onClick={() => setFiltersExpanded(false)}
@@ -2050,10 +2133,15 @@ export function MapClient({
           고정 칩("5억 이하 / 5~10억")을 걷어냈다. 남의 기준이라 "이 동네에서
           6~9억"을 고를 수 없었고, 무엇보다 그 구간에 몇 개가 있는지 모른 채
           눌러야 했다. 막대는 지금 보이는 지역의 실측 분포다.
-          [1102] 값 없는 단지 제외 규칙을 슬라이더마다 적던 것(네 번)을 여기 한 번으로. 슬라이더 밑에는 수만. */}
-      <p className="-mt-1 t-caption text-text-3">단지 = 국토교통부 실거래 · 값 없는 단지는 조건을 걸면 제외</p>
+          [1102] 값 없는 단지 제외 규칙을 슬라이더마다 적던 것(네 번)을 여기 한 번으로. 슬라이더 밑에는 수만.
+          [1215] 그 문장은 머리 ⓘ 로 · 가격 · 면적 밑에 두 번 적던 "값 있는 단지 N / 화면 M" 은 여기 한 줄로. */}
       {facets ? (
         <>
+          {facets.price.n < facets.total && (
+            <p className="-mt-2 t-caption tabular-nums text-text-3" data-testid="map-filter-known">
+              값 있는 단지 {facets.price.n.toLocaleString("ko-KR")} / 화면 {facets.total.toLocaleString("ko-KR")}
+            </p>
+          )}
           <HistogramRangeSlider
             label="가격대(매매 평균)"
             lo={facets.price.lo ?? 0}
@@ -2062,8 +2150,6 @@ export function MapClient({
             value={ranges.price}
             onChange={(v) => setRanges((p) => ({ ...p, price: v }))}
             format={manwonShort}
-            available={facets.price.n}
-            total={facets.total}
             step={500}
           />
           <HistogramRangeSlider
@@ -2074,8 +2160,6 @@ export function MapClient({
             value={ranges.area}
             onChange={(v) => setRanges((p) => ({ ...p, area: v }))}
             format={(v) => `${Math.round(v)}㎡`}
-            available={facets.area.n}
-            total={facets.total}
             step={1}
           />
         </>
@@ -2736,6 +2820,47 @@ export function MapClient({
         />
           </div>
         )}
+        {/* [1215 간결] 폰 범례 — 지도 위 알약 대신 여기 한 칸(접지 않음). md+ 는 좌하단 범례 카드 그대로(패널이 열리면 카드는 접힌다) */}
+        <div className="flex flex-col gap-1.5 border-t border-line pt-2 md:hidden" data-testid="map-phone-legend">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 t-caption text-text-1">
+            <span className="font-bold text-text-2">범례</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-[9px] w-[9px] shrink-0 rounded-sm bg-primary" />
+              임장한 단지
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-[9px] w-[9px] shrink-0 rounded-sm border border-line-strong bg-surface" />
+              미방문
+            </span>
+            {txType === "rent" && (
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-[9px] w-[9px] shrink-0 rounded-full" style={{ background: JEONSE_MARKER_COLOR }} />
+                전세 평균 보증금
+              </span>
+            )}
+          </div>
+          {txType !== "rent" && showPriceOverlay && (
+            <div className="flex flex-col gap-1">
+              <div className="flex overflow-hidden rounded-sm">
+                {PRICE_TIERS.map((t) => (
+                  <span key={t.slug} className="h-2 flex-1" style={{ background: t.color }} title={t.label} />
+                ))}
+              </div>
+              <span className="t-caption text-text-2">국토교통부 실거래가 평균 · 매물 호가 아님</span>
+            </div>
+          )}
+          {showRedevelopment && redevLegend.length > 0 && (
+            <div className="flex flex-wrap gap-x-2.5 gap-y-1">
+              {redevLegend.map((it) => (
+                <span key={it.label} className="inline-flex items-center gap-1.5 t-caption text-text-1">
+                  <span className="h-[9px] w-[9px] shrink-0 rounded-full" style={{ background: it.color }} />
+                  <span className="whitespace-nowrap">{it.label}</span>
+                </span>
+              ))}
+            </div>
+          )}
+          <span className="t-caption text-text-3">{zoomCaption(zoom, level)}</span>
+        </div>
         <FooterNote label="지도 레이어" as="p" className="t-caption text-text-3">
           정비사업 = 공개 자료 참고값 · 단계는 구청 고시
           {showSupply && supplyItems.length > 0
@@ -3215,6 +3340,23 @@ export function MapClient({
      맞다 — 서버에서 이름 해석이 좌표보다 이기므로, 남겨 두면 팬 해서 옮긴
      화면을 공유해도 다시 원래 지역으로 튕긴다. 필터(type·priceMin/Max)는 유지. */
   const urlSyncTimerRef = useRef<number | null>(null);
+  /* [1215] 고른 단지를 주소에 — ?complexId=(진입 파라미터와 같은 이름 · MapClientLazy 가 읽어 시트를 연다) · ?apt=(이름).
+     주소를 그대로 보내면 받은 사람도 같은 단지 시트로 열린다. 시트를 닫으면 지운다. */
+  const urlComplexRef = useRef<{ id: string; name: string } | null>(null);
+  urlComplexRef.current = infoComplex;
+  useEffect(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const before = sp.toString();
+      writeComplexParams(sp, infoComplex);
+      const after = sp.toString();
+      if (after !== before) {
+        window.history.replaceState(window.history.state, "", `${window.location.pathname}${after ? `?${after}` : ""}`);
+      }
+    } catch {
+      /* replaceState 불가 환경 — 공유만 조용히 비활성 */
+    }
+  }, [infoComplex]);
   const syncUrl = useCallback((lat: number, lng: number, z: number) => {
     if (urlSyncTimerRef.current !== null) window.clearTimeout(urlSyncTimerRef.current);
     urlSyncTimerRef.current = window.setTimeout(() => {
@@ -3223,6 +3365,7 @@ export function MapClient({
         for (const k of ["region", "district", "q", "complexId", "noteId", "apt", "from", "ai", "quota"]) {
           sp.delete(k);
         }
+        writeComplexParams(sp, urlComplexRef.current);
         sp.set("lat", lat.toFixed(5));
         sp.set("lng", lng.toFixed(5));
         sp.set("z", String(Math.round(z)));
@@ -3785,16 +3928,6 @@ export function MapClient({
     }
     return out;
   }, [showRedevelopment, zoneShapes, showZoneShapes, redevMatched, viewBounds, redevFilterActive, onlyWithShape]);
-
-  const redevLegend = useMemo<{ color: string; label: string }[]>(() => {
-    if (!showRedevelopment) return [];
-    const seen = new Map<string, { color: string; label: string }>();
-    for (const p of redevShown) {
-      const e = redevLegendEntry(p, redevColorMode);
-      if (!seen.has(e.key)) seen.set(e.key, { color: e.color, label: e.label });
-    }
-    return Array.from(seen.values());
-  }, [showRedevelopment, redevShown, redevColorMode]);
 
   // 지역(구/시) 실시세 마커 — 한국부동산원(REB) 실데이터. 시·군·구/동 줌에서만 노출.
   const regionMarketMarkers = useMemo<MapMarkerData[]>(() => {
@@ -4366,13 +4499,7 @@ export function MapClient({
         >
           다시 시도
         </button>
-        <button
-          type="button"
-          onClick={() => setMobileView("list")}
-          className="chip chip-soft px-3 py-1.5 t-sub md:hidden"
-        >
-          목록으로 보기 ›
-        </button>
+        {/* [1215] "목록으로 보기" 칩은 걷었다 — 지도를 못 그리면 목록으로 저절로 넘어가고(아래 mapFallback effect), 되돌리기는 아래 가운데 단추 하나 */}
         {/* [1110] 면적대별 실거래가 · 가격 흐름 두 칩 → 지역 시세 분석 하나(시 · 구 · 동 → 지역 종합 화면). "시세" 낱말은 통계 화면 이름 */}
         <Link href="/analysis/timing" className="chip chip-soft px-3 py-1.5 t-sub no-underline">
           지역 시세 분석 ›
@@ -4621,9 +4748,11 @@ export function MapClient({
      filterBar 는 priceMeta 선언보다 앞에서 만들어지므로 여기서 따로 만들어 칩 줄 끝에 붙인다. */
   /* [1084] 헤더 줄에는 단지 수만 — 지도 범위가 상태에 들어오면(1084 지도 수정) "단지 10 · 거래 340,753건"이 되어
      같은 줄의 검색 칸을 20px 까지 밀었다(운영 재현). 거래 수는 범례 "화면 내 N건"에 있고, 전체 문장은 풍선 도움말로 */
+  /* [1215 간결] "단지 30" 은 무슨 수인지 안 읽혔다 — 지금 지도 화면에 찍힌(조건을 건 뒤) 단지 수라 "화면 단지 30곳".
+     폰 목록 머리("○○ 단지 N")와 같은 수 · 전체 문장(거래 수 포함)은 풍선 도움말 그대로 */
   const viewportCountChip = (
     <span className="map-count t-caption" title={viewportCountLabel(filteredDanji.length, priceMeta.txCount, danjiLoadFailed)}>
-      {viewportCountLabel(filteredDanji.length, 0, danjiLoadFailed)}
+      화면 단지 {danjiLoadFailed ? "—" : `${filteredDanji.length.toLocaleString("ko-KR")}곳`}
     </span>
   );
 
@@ -4778,10 +4907,8 @@ export function MapClient({
           className="pointer-events-none absolute bottom-[var(--nz-notice-bottom)] left-4 right-[68px] z-40 flex flex-col items-start gap-1.5 md:bottom-auto md:left-auto md:right-5 md:top-[calc(env(safe-area-inset-top,0px)+176px)] md:w-[320px] md:items-stretch"
           style={
             {
-              /* [1027] 폰 범례에 정비사업 종류 줄이 생겼다(두 개씩 한 줄 ≈ 24px) — 그만큼 안내를 올린다 */
-              "--nz-notice-bottom": mobileLegendOpen
-                ? `calc(env(safe-area-inset-bottom, 0px) + ${226 + (showRedevelopment ? Math.ceil(redevLegend.length / 2) * 24 : 0)}px)`
-                : "calc(env(safe-area-inset-bottom, 0px) + 142px)",
+              /* [1215] 폰 범례 알약을 걷어(범례는 필터 패널 안) 안내 자리는 한 값 */
+              "--nz-notice-bottom": "calc(env(safe-area-inset-bottom, 0px) + 142px)",
             } as CSSProperties
           }
         >
@@ -5306,11 +5433,12 @@ export function MapClient({
           className="glass-strong absolute bottom-[var(--nz-map-bottom-lane)] left-5 z-30 hidden w-[320px] flex-col overflow-hidden rounded-3xl md:flex"
           style={{ top: "calc(env(safe-area-inset-top, 0px) + 92px)" }}
         >
-          <div className="flex items-baseline justify-between px-5 pb-1 pt-4">
+          <div className="flex items-baseline justify-between px-5 pb-2.5 pt-4">
             <div className="t-section text-ink">
               {popularScope === "viewport" ? "이 지역 인기 단지" : "전국 인기 단지"}
             </div>
-            <div className="t-sub text-text-3">최근 거래순</div>
+            {/* [1215 간결] 범위 줄("보이는 지도 범위 기준")을 따로 두지 않고 머리 오른쪽 한 마디로 */}
+            <div className="t-sub text-text-3">{popularScope === "viewport" ? "최근 거래순" : "확대 시 이 지역"}</div>
           </div>
           {/* ?region= 으로 들어왔음을 화면에서도 확인할 수 있게 — 관심지역 칩을
               눌렀는데 늘 같은 화면이 뜨던 예전과 달라졌다는 신호. */}
@@ -5322,9 +5450,6 @@ export function MapClient({
               </span>
             </div>
           )}
-          <div className="px-5 pb-2.5 t-sub text-text-3">
-            {popularScope === "viewport" ? "보이는 지도 범위 기준" : "확대하면 지도 범위 기준"}
-          </div>
           {popularFailed && (
             /* [1028] "지도는 그대로 쓸 수 있어요" 꼬리를 뺐다. [1213 간결] 제목 · 설명 두 줄 → 한 줄 */
             <div className="mx-3 mb-2 rounded-lg border border-line bg-surface px-3.5 py-2.5 t-sub text-text-2">
@@ -5645,81 +5770,8 @@ export function MapClient({
       </div>
 
       {/* [1193] 우하단 범례 열(정비사업 종류 · 임장한 단지)은 좌하단 범례 한 장으로 합쳤다 */}
-      {/* ===== item7 — 모바일 접이식 범례 (기본 접힘). md 전용이던 범례·줌 캡션을 노출 =====
-           상세 필터 패널이 열려 있으면 접는다. 패널(16~316 × 218~786)이 이 열을
-           통째로 덮어(실측 57×30px) 범례 토글이 보이지도 눌리지도 않는다. */}
-      {!filtersExpanded && (
-      <div
-        /* [968 · 24] 끌기 중엔 비킨다 — 범례가 열려 있어도 같이(읽는 중이면 탭으로 즉시 복귀) */
-        inert={chromeCompact}
-        className={`absolute left-4 z-30 flex flex-col items-start gap-1.5 md:hidden ${chromeFoldDownClass}`}
-        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 88px)" }}
-      >
-        {mobileLegendOpen && (
-          <div className="glass flex w-[196px] flex-col gap-1.5 rounded-xl px-3 py-2.5">
-            <div className="t-sub font-bold text-ink">범례</div>
-            <div className="flex items-center gap-1.5 t-sub text-text-1">
-              <span className="h-[9px] w-[9px] shrink-0 rounded-sm bg-primary" />
-              임장한 단지 (내 노트 있음)
-            </div>
-            <div className="flex items-center gap-1.5 t-sub text-text-1">
-              <span className="h-[9px] w-[9px] shrink-0 rounded-sm border border-line-strong bg-surface" />
-              미방문
-            </div>
-            {txType === "rent" ? (
-              <div className="flex items-center gap-1.5 t-sub text-text-1">
-                <span
-                  className="h-[9px] w-[9px] shrink-0 rounded-full"
-                  style={{ background: JEONSE_MARKER_COLOR }}
-                />
-                전세 평균 보증금 (확대 시)
-              </div>
-            ) : (
-              showPriceOverlay && (
-                <div className="flex overflow-hidden rounded-sm">
-                  {PRICE_TIERS.map((t) => (
-                    <span
-                      key={t.slug}
-                      className="h-[8px] flex-1"
-                      style={{ background: t.color }}
-                      title={t.label}
-                    />
-                  ))}
-                </div>
-              )
-            )}
-            {/* [1027] 정비사업 종류 — md 이상 우하단 범례에만 있던 색 풀이를 폰 범례에도 */}
-            {showRedevelopment && redevLegend.length > 0 && (
-              <div className="flex flex-wrap gap-x-2.5 gap-y-1">
-                {redevLegend.map((it) => (
-                  <div key={it.label} className="flex items-center gap-1.5 t-sub text-text-1">
-                    <span
-                      className="h-[9px] w-[9px] shrink-0 rounded-full"
-                      style={{ background: it.color }}
-                    />
-                    <span className="whitespace-nowrap">{it.label}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-            {txType !== "rent" && showPriceOverlay && (
-              <div className="t-caption text-text-2">국토교통부 실거래가 평균 · 매물 호가 아님</div>
-            )}
-            <div className="t-caption text-text-3">{zoomCaption(zoom, level)}</div>
-          </div>
-        )}
-        <button
-          type="button"
-          aria-expanded={mobileLegendOpen}
-          onClick={() => setMobileLegendOpen((v) => !v)}
-          /* [989] 실측 54×32 — 지도 위에 떠 있는 조작이라 손가락으로 정확히 짚기 어렵다.
-             [1101] 단추 글자가 금액의 기준을 말한다(첫 방문 모달을 대신) — 전세 보기 · 가격 색을 끈 동안은 예전대로 "범례" */
-          className="glass min-h-[40px] rounded-full px-3 py-1.5 t-sub font-bold text-text-1"
-        >
-          {txType !== "rent" && showPriceOverlay ? MAP_PRICE_BASIS_SHORT : "범례"} {mobileLegendOpen ? "▾" : "▸"}
-        </button>
-      </div>
-      )}
+      {/* [1215 간결] 폰 좌하단 "금액 = 실거래 평균 ▸" 알약(+ 펼침 범례)은 걷었다 — 아래 가운데 "목록 보기"와 단추 둘이 나란히 떠 있었다.
+          범례는 상세 필터 패널의 "지도 레이어" 칸 안(data-testid="map-phone-legend")으로 옮겼다. */}
 
       {/* 정비사업 종류 범례(#20)는 위 우하단 범례 열 안으로 옮겼고, 조회 실패
           안내는 상태 안내 열(mapNotices)로 옮겼다. 매물 레이어의 실패/빈 인벤토리

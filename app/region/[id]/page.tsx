@@ -2,7 +2,6 @@
 import { FooterNote } from "@/app/components/FooterNote";
 import { RegionExpertPromo } from "@/app/components/experts/ExpertPromo";
 import type { Metadata } from "next";
-import { HScroll } from "@/app/components/HScroll";
 import { AdZone } from "@/app/components/ads/AdZone";
 /* [1015 · 규칙 H] 노트 행 40px 정사각 썸네일 — 커버가 없으면 단색 칸(값은 단색 토큰) */
 import { seedGradient } from "@/lib/town/shared";
@@ -40,7 +39,7 @@ import { MarketFreshnessLine } from "@/app/components/MarketFreshnessLine";
 import { RegionTrendCard } from "./RegionTrendCard";
 import { buildRegionTrendDatasets } from "./region-trends";
 import { RegionComplexList } from "./RegionComplexList";
-import { buildRegionOverview, countsToTrend, narrativeComplement, shiftYm, splitByReporting, toYm } from "./region-overview";
+import { buildRegionOverview, countsToTrend, narrativeComplement, shiftYm, splitByReporting, toYm, ymLong } from "./region-overview";
 import { PendingLegend } from "./PendingLegend";
 import { ymShortLabel } from "@/lib/format/ym";
 import { loadDongSiblings } from "@/lib/dong/landing";
@@ -69,6 +68,9 @@ import { getRegionTradeAreaBands, type RegionAreaBands } from "@/lib/market/area
 import { MiniBar } from "@/app/components/compact/MiniBar";
 import { Fineprint } from "@/app/components/Fineprint";
 import { KeywordAlertButton } from "@/app/components/KeywordAlertButton";
+import { RegionNewsBell } from "@/app/components/region/RegionNewsBell";
+import { splitMarketRead, type ReadLine } from "./market-read-lines";
+import { RegionViewRecorder } from "./RegionViewRecorder";
 import { RegionAlertButton } from "@/app/components/RegionAlertButton";
 import { EmbedSnippet } from "@/app/components/EmbedSnippet";
 import {
@@ -167,6 +169,21 @@ function LoadFailed({ what }: { what: string }) {
           조사(을/를)는 호출부가 붙여 넘긴다(예전엔 "최근 실거래을"처럼 틀렸다). */}
       {what}불러오기 실패 · 잠시 후 다시
     </p>
+  );
+}
+
+/** [1215 · 설명은 ⓘ · 기준은 푸터] 시장 흐름 줄 — 숫자 줄만 본문에, 줄 끝 설명은 ⓘ, 기준 · 출처는 푸터 한 줄(market-read-lines.ts) */
+function MarketReadLines({ lines, notes }: { lines: ReadLine[]; notes: string[] }) {
+  return (
+    <>
+      {lines.map((l, i) => (
+        <p key={i} className="m-0 flex flex-wrap items-center gap-x-0.5 t-sub text-text-2">
+          {l.text}
+          {l.term ? <Explain term={l.term} how={l.how} /> : null}
+        </p>
+      ))}
+      {notes.length > 0 && <FooterNote label="시장 흐름">{notes.join(" · ")}</FooterNote>}
+    </>
   );
 }
 
@@ -648,6 +665,11 @@ export default async function RegionHubPage({
     periodLabel: statSnapshot ? formatYm(statSnapshot.period) : "",
   });
 
+  const read = splitMarketRead(marketRead.paragraphs);
+  /* [1215 · 알림 = 탭 줄 벨] 탭 줄이 그려지는 지역(카탈로그 · 폐지 아님 — RegionTabs 와 같은 조건)은 새 소식 알림이 탭 줄 오른쪽 벨 하나다.
+     탭 줄이 없는 지역만 예전 알약 단추를 시장 흐름 줄 아래에 둔다(기능이 사라지지 않게). */
+  const bellInTabs = Boolean(catalogEntry && !catalogEntry.retired);
+
   /* ---------- Q&A — 이 페이지에 실제로 보이는 숫자로만 ---------- */
   const faq: FaqItem[] = [];
   if (statSnapshot && priceClauses.length > 0) {
@@ -796,7 +818,15 @@ export default async function RegionHubPage({
         dangerouslySetInnerHTML={{ __html: jsonLdScript(regionJsonLd) }}
       />
       {/* [1101 · 지역 화면 한 벌] 개요 · 실거래 구간 · 전월세 · 시장 온도 · 동네 · 월간 리포트 — 여섯 화면이 같은 탭 줄(lib/region/region-tabs) */}
-      <RegionTabs id={id} current="overview" txSlug={txBandRegion?.slug ?? null} className="rise-in mb-4 max-md:mb-3" />
+      <RegionTabs
+        id={id}
+        current="overview"
+        txSlug={txBandRegion?.slug ?? null}
+        trailing={<RegionNewsBell query={name} label={`${name} 새 소식`} />}
+        className="rise-in mb-4 max-md:mb-3"
+      />
+      {/* [1215 · 이어보기] 이 지역 방문을 기기에 남긴다(홈 검색 아래 "최근 본" 칩 · lib/client/recent-viewed) — 그리는 것 없음 */}
+      <RegionViewRecorder id={id} name={name} />
       {/* [1009 · H] 예전 머리 줄("{기준월} 기준 · 출처 …")은 서울 구에서 기준월이 빈칸이었다 — 출처·기준일은 아래 머리 카드가 적는다 */}
       {/* [998] 폐지된 구 — 옛 통계는 그대로 두고, 지금의 구 페이지로 이어 준다 */}
       {retiredAt && successors.length > 0 && (
@@ -861,18 +891,16 @@ export default async function RegionHubPage({
           after={
             <>
             {/* [1101] 예전 "시장 흐름 요약" 카드의 문장 — 그래프가 보여 주는 흐름을 글로(최고 · 최저 달 · 연속 · 거래 한산 · 입주 예정) */}
-            {marketRead.paragraphs.length > 0 && (
+            {read.lines.length > 0 && (
               <div className="mt-3 flex flex-col gap-1.5 border-t border-line pt-3">
-                {marketRead.paragraphs.map((p, i) => (
-                  <p key={i} className="m-0 t-sub text-text-2">
-                    {p}
-                  </p>
-                ))}
-                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
-                  {/* [개선 #13] 지역 이름 키워드로 뉴스·동네글 알림 원탭 구독 */}
-                  <KeywordAlertButton scope="news" query={name} label={`${name} 새 소식`} />
-                  {/* [1213 · 중복은 하나로] "월간 리포트 아카이브 ›" · "시장 온도 주간 기록 보기 →"는 머리 카드 칩(월간 리포트 · 시장 온도)과 같은 곳이라 걷었다 */}
-                </div>
+                <MarketReadLines lines={read.lines} notes={read.notes} />
+                {/* [개선 #13] 지역 이름 키워드로 뉴스·동네글 알림 원탭 구독 — [1215] 탭 줄이 있으면 그 오른쪽 벨(RegionNewsBell)
+                    [1213 · 중복은 하나로] "월간 리포트 아카이브 ›" · "시장 온도 주간 기록 보기 →"는 머리 카드 칩(월간 리포트 · 시장 온도)과 같은 곳이라 걷었다 */}
+                {!bellInTabs && (
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <KeywordAlertButton scope="news" query={name} label={`${name} 새 소식`} />
+                  </div>
+                )}
               </div>
             )}
             </>
@@ -888,16 +916,14 @@ export default async function RegionHubPage({
             <p className="py-6 text-center t-body text-text-3">매매가격지수·월별 거래량 두 달 치 이상 없음</p>
           )}
           {/* [1101] 그래프가 없어도 흐름 문장(입주 예정 등)이 있으면 이 칸 아래에 — 예전 "시장 흐름 요약" 카드의 몫(알림 · 아카이브 링크 포함) */}
-          {marketRead.paragraphs.length > 0 && (
+          {read.lines.length > 0 && (
             <div className="mt-2 flex flex-col gap-1.5 border-t border-line pt-3">
-              {marketRead.paragraphs.map((p, i) => (
-                <p key={i} className="m-0 t-sub text-text-2">
-                  {p}
-                </p>
-              ))}
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
-                <KeywordAlertButton scope="news" query={name} label={`${name} 새 소식`} />
-              </div>
+              <MarketReadLines lines={read.lines} notes={read.notes} />
+              {!bellInTabs && (
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <KeywordAlertButton scope="news" query={name} label={`${name} 새 소식`} />
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -1014,8 +1040,13 @@ export default async function RegionHubPage({
               tone="primary"
               height={150}
               title="월별 전월세 신고"
-              caption="신고가 끝난 달"
+              caption={rentOpen.length > 0 ? undefined : "신고가 끝난 달"}
               ariaLabel={`${name} 아파트 전월세 월별 신고 건수`}
+              /* [1215 · 신고 중 = 선 위 옅은 점] 신고 기한 안인 달을 선 끝에 옅게(확정 값 · 비교에는 넣지 않는다) */
+              pending={rentOpen.map((m) => {
+                const ym = toYm(m.month) ?? m.month;
+                return { label: ymShortLabel(ym), fullLabel: ymLong(ym), value: m.count };
+              })}
             />
           )}
           {/* [1213 · 문장 → 범례] 신고 기한(계약 후 30일) 안인 달 = 옅은 범례 한 줄(그래프 제외 규칙은 그대로) */}
@@ -1042,42 +1073,14 @@ export default async function RegionHubPage({
               {areaBands.truncated ? " 표본" : ""} 기준
             </span>
           </h2>
-          {/* [1063 · 표·그래프] 면적대별 거래 건수 — 표의 "거래" 열과 같은 값을 길이로 본다(새로 세지 않는다).
-              390px 에서 표는 가로 스크롤 안이라 어느 평형이 많이 거래됐는지가 가장 늦게 읽혔다. */}
+          {/* [1215 · 중복은 하나로] 막대(건수) + 같은 건수를 되풀이하던 표(가로 스크롤) → 막대 하나. 막대 끝 글자에 건수 · 중앙값을 함께 —
+              평당 중앙값 열은 걷었다(단지 · 층 · 연식 차이가 커 지역 평형대 평당가는 읽을 거리가 적었다 · 단지 화면이 말한다). */}
           <MiniBar
             className="mt-3"
-            rows={areaBands.bands.map((b) => ({ label: b.label, value: b.count }))}
+            rows={areaBands.bands.map((b) => ({ label: b.label, value: b.count, note: `중앙 ${formatKrwShort(b.medianKrw)}` }))}
             unit="건"
-            label={`${name} 면적대별 거래 건수`}
+            label={`${name} 면적대별 거래 건수 · 중앙값`}
           />
-          <HScroll className="mt-3">
-            <table className="w-full min-w-[420px] t-body">
-              <thead>
-                <tr className="border-b border-line text-left t-sub text-text-3">
-                  <th className="py-1.5 pr-3 font-semibold">면적대</th>
-                  <th className="py-1.5 pr-3 text-right font-semibold">거래</th>
-                  <th className="py-1.5 pr-3 text-right font-semibold">중앙값</th>
-                  <th className="py-1.5 text-right font-semibold">평당 중앙값</th>
-                </tr>
-              </thead>
-              <tbody>
-                {areaBands.bands.map((b) => (
-                  <tr key={b.key} className="border-b border-divider last:border-0">
-                    <td className="py-2 pr-3 font-bold text-ink">{b.label}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums text-text-1">
-                      {b.count.toLocaleString("ko-KR")}건
-                    </td>
-                    <td className="py-2 pr-3 text-right font-bold tabular-nums text-ink">
-                      {formatKrwShort(b.medianKrw)}
-                    </td>
-                    <td className="py-2 text-right tabular-nums text-text-1">
-                      {formatKrwShort(b.medianPerPyeongKrw)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </HScroll>
           <Fineprint className="mt-2">표본 5건 미만 면적대 제외 · 중앙값 기준 · 단지·층·연식별 차이 있음</Fineprint>
         </section>
       )}

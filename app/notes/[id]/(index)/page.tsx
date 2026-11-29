@@ -1092,6 +1092,15 @@ export default async function NoteDetailPage({
                   댓글 {commentViews.filter((c) => !c.deleted).length}
                 </a>
               )}
+              {/* [1215 · 39] 같은 단지 회차가 둘 이상이면 회차 비교로 가는 길을 머리에 바로(아래 "방문 기록 비교" 칸까지 내려가지 않게) */}
+              {!v.lab && v.visits.length >= 2 && (
+                <Link
+                  href={`/notes/compare?noteId=${encodeURIComponent(id)}`}
+                  className="rounded-md bg-bg chip-pad t-sub font-bold text-text-2 no-underline"
+                >
+                  회차 비교 {v.visits.length}회 ›
+                </Link>
+              )}
               {/* [#134] 사진 촬영 시각 — EXIF 기반 방문 시간(장식 신호, 사실 판정 아님) */}
               {realNote.metadata?.photoTakenAt && (
                 <span className="rounded-md bg-bg chip-pad t-sub font-bold text-text-2">
@@ -1541,12 +1550,15 @@ export default async function NoteDetailPage({
               <h2 className="t-section text-ink">방문 기록 비교</h2>
               {/* [1009 · T] "인쇄·PDF ›"(/notes/[id]/print) 링크 제거 — 992 에서 노트 출력 3종 중 card 만 남기고 print·deck 을
                   보관(lib/seo/archived-routes ARCHIVED_PATTERNS)했는데, 993 이 deck 버튼만 빼고 이 입구가 남아 있었다. */}
-              <Link
-                href={`/notes/compare?noteId=${encodeURIComponent(id)}`}
-                className="inline-flex min-h-[24px] items-center t-sub font-bold text-primary"
-              >
-                회차 전체 비교 ›
-              </Link>
+              {/* [1215 · 39] 회차가 하나뿐이면 비교 화면은 "2회 이상 필요"만 말한다 — 링크를 그리지 않는다 */}
+              {v.visits.length >= 2 && (
+                <Link
+                  href={`/notes/compare?noteId=${encodeURIComponent(id)}`}
+                  className="inline-flex min-h-[24px] items-center t-sub font-bold text-primary"
+                >
+                  회차 전체 비교 ›
+                </Link>
+              )}
             </div>
             {/* [1015 · 규칙 I] 회차 행 묶음 = 리퀴드 판(사람이 쓴 기록 = hanji). 행 사이 선은 divide-y 가 긋는다 */}
             <div className="flex flex-col divide-y" data-tone="hanji">

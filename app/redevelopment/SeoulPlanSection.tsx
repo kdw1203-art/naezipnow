@@ -4,6 +4,7 @@ import { UPIS_SOURCE_URL } from "@/lib/seoul/upis";
 import Link from "@/app/components/IntentLink";
 import { SEOUL_GU, SEOUL_GU_INDEX_HREF, seoulGuHref } from "@/lib/seoul/upis-gu";
 import { SeoulPlanBrowser } from "./SeoulPlanBrowser";
+import { FooterNote } from "@/app/components/FooterNote";
 
 /* [1029] 서울시 도시계획 결정 조서 — /redevelopment 의 한 칸. 서버 조각: 구별 건수(뷰)와 최근 조서 20건을 읽어 넘긴다.
    표가 아직 비어 있으면(크론이 한 번도 돌기 전) 칸을 그리지 않는다 — 빈 표를 "조서 없음"으로 보이지 않게.
@@ -34,29 +35,25 @@ export async function SeoulPlanSection() {
           정비 {totals.rebuild.toLocaleString("ko-KR")} · 도시개발 {totals.urbanDev.toLocaleString("ko-KR")} · 지구단위 {totals.distUnitPlan.toLocaleString("ko-KR")} · 자치구 {totals.guCount}
         </span>
       </div>
-      <SeoulPlanBrowser initialItems={items} summary={summary} />
-      {/* [1045] 자치구별 화면 — 조서가 고유 주소를 갖는 곳(/redevelopment/seoul/[gu]). 여기 검색 칸은 주소가 없어 색인에 실리지 않았다 */}
-      <nav aria-label="자치구별 결정 조서" className="mt-3 flex flex-wrap items-center gap-1.5">
-        <Link href={SEOUL_GU_INDEX_HREF} className="inline-flex min-h-[24px] items-center pr-1 t-sub font-bold text-primary no-underline">
-          자치구별 ›
-        </Link>
-        {SEOUL_GU.map((g) => (
-          <Link
-            key={g.slug}
-            href={seoulGuHref(g.slug)}
-            className="chip inline-flex min-h-[24px] items-center border border-line bg-surface px-2.5 py-1 t-caption font-bold text-text-2 no-underline"
-          >
-            {g.name}
-          </Link>
-        ))}
-      </nav>
-      <p className="mt-3 t-caption text-text-3">
+      {/* [1215 · 33] 검색칸 한 줄 · 칩 두 줄은 "조건" 단추 뒤(SeoulPlanBrowser) · 구를 고르면 그 구의 조서 화면 링크 */}
+      <SeoulPlanBrowser
+        initialItems={items}
+        summary={summary}
+        guLinks={Object.fromEntries(SEOUL_GU.map((g) => [g.name, seoulGuHref(g.slug)]))}
+      />
+      {/* [1045] 자치구별 화면 — 조서가 고유 주소를 갖는 곳(/redevelopment/seoul/[gu]).
+          [1215 · 33] 표 아래 25곳 칩 벽(위 구 칩과 같은 이름이 두 번) → 목차 링크 하나. 25곳은 목차 화면이 잇는다(크롤 경로) */}
+      <Link href={SEOUL_GU_INDEX_HREF} className="mt-2 inline-flex min-h-10 items-center t-sub font-bold text-primary no-underline md:min-h-8">
+        자치구별 조서 {SEOUL_GU.length}곳 ›
+      </Link>
+      {/* [1215] 출처 줄은 푸터(이 화면의 기준 · 출처)로 */}
+      <FooterNote label="결정 조서" as="p" className="mt-3 t-caption text-text-3">
         출처{" "}
         <a href={UPIS_SOURCE_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[24px] items-center font-bold text-primary">
           서울 열린데이터광장 · 도시계획 결정 조서
         </a>{" "}
         · 매일 갱신 · 원문 그대로 · 참고용(법적 효력 없음) · 결정일 = 고시 코드 기준
-      </p>
+      </FooterNote>
     </section>
   );
 }

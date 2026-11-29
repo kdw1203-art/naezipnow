@@ -139,10 +139,9 @@ test("홈 — 거래 원천을 한쪽으로 단정하지 않는다 · 오늘의 
 
 test("임장노트 표 — 목록이 바뀌면 펼침 닫기 · 펼친 칸 화면 안으로 · 점수 머리 정렬 · 점수 막대는 방향 색이 아님", () => {
   const src = code("app/notes/notes-feed-client.tsx");
-  assert.match(src, /useEffect\(\(\) => \{\s*setOpenId\(null\);\s*\}, \[idsKey\]\);/);
-  assert.match(src, /scrollIntoView\(\{ block: "nearest" \}\)/);
+  /* [1215] 표 · 펼침 · 보기 기억(PHONE_VIEW_KEY)은 보기 전환과 함께 걷었다(피드 하나) */
+  assert.doesNotMatch(src, /setOpenId|PHONE_VIEW_KEY/);
   assert.doesNotMatch(src, /n\.score < 50 \? "bg-down"/);
-  assert.match(src, /PHONE_VIEW_KEY/);
   assert.match(src, /if \(!\(n\.region \?\? ""\)\.trim\(\)\) continue;/, "지역 없는 노트가 레일 '지역'에 제목 조각으로 섞이지 않는다");
   assert.equal(noteScoreBand(NOTE_SCORE_HIGH), "high");
   assert.equal(noteScoreBand(49), "low");

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "@/app/components/IntentLink";
 import { PageShell } from "../components/PageShell";
+import { SectionTabs } from "@/app/components/nav/SectionTabs";
+import { PARTNER_TABS } from "@/app/town/hub-tabs";
 import { PartnerForm } from "./PartnerForm";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 
@@ -39,6 +41,8 @@ export default function PartnersPage() {
     <PageShell breadcrumb="홈 › 중개사 제휴">
       {/* [970 · A-37] 데스크톱 폭 혼재(720 · 전폭 · 640 · 720)를 한 래퍼(760px 가운데)로 통일 */}
       <div className="mx-auto w-full max-w-[760px]">
+      {/* [1215 · 9] 제휴 묶음 탭(중개사 · 프로 · 크리에이터 · 개발자) — 네 화면이 같은 줄로 잇는다 */}
+      <SectionTabs tabs={PARTNER_TABS} current="/partners" label="제휴" className="mb-3" />
       <div className="mb-6">
         <h1 className="rise-in t-display font-bold leading-[1.35] text-ink">
           동네 매물, 내집나우에서 더 많은 이웃에게
