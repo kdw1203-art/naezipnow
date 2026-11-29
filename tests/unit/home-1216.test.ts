@@ -67,3 +67,18 @@ test("[1216] NoteStartSearch — 단지 고르면 /notes/new?apt=&region=&comple
     assert.ok(existsSync(new URL(`../../${f}`, import.meta.url)), f);
   }
 });
+
+test("[1216] 노트 중심 홈 2차 — 깔때기 앞 단계 · 노트만 받는 로더 · 다시 온 사람 칸", () => {
+  const nss = readFileSync("app/components/home/NoteStartSearch.tsx", "utf8");
+  assert.match(nss, /type HomeStep = "home_note_search" \| "home_note_pick" \| "home_note_cta";/);
+  assert.match(nss, /onClick=\{\(\) => homeFunnel\("home_note_pick", \{ complex: true \}\)\}/);
+  assert.match(readFileSync("app/admin/traffic/page.tsx", "utf8"), /home_note_search: "노트 쓰기 0 · 홈 단지 검색 입력",/);
+  const page = readFileSync("app/page.tsx", "utf8");
+  assert.match(page, /const data = await loadHomeNotes\(\);/);
+  assert.doesNotMatch(page, /loadNewHomeData/);
+  assert.match(page, /<HomeMine \/>/);
+  assert.match(readFileSync("lib/newui/home-data.ts", "utf8"), /export async function loadHomeNotes\(\)/);
+  const mine = readFileSync("app/components/home/HomeMine.tsx", "utf8");
+  assert.match(mine, /if \(recent\.length === 0 && \(!mine \|\| mine\.length === 0\)\) return null;/);
+  assert.match(mine, /fetch\("\/api\/inspection\/notes\/mine"/);
+});

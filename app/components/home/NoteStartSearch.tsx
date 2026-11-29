@@ -10,6 +10,20 @@ import type { ComplexPreview } from "@/lib/search/complex-preview";
 
 const MAX = 5;
 
+/* [1216 · 깔때기] 홈 → 노트 쓰기 화면 앞 단계. 노트 쓰기 화면의 깔때기(NoteForm noteFunnel)와 같은 표 · 같은 꼴.
+   계측 모듈은 부를 때만 받는다(홈 첫 로드 가볍게) · 실패해도 흐름과 무관 */
+type HomeStep = "home_note_search" | "home_note_pick" | "home_note_cta";
+const fired = new Set<HomeStep>();
+function homeFunnel(step: HomeStep, meta?: Record<string, unknown>) {
+  if (step !== "home_note_cta" && fired.has(step)) return;
+  fired.add(step);
+  void import("@/lib/platform-events-client")
+    .then(({ trackPlatformEvent }) =>
+      trackPlatformEvent({ eventName: step, source: "home", campaign: "funnel", metadata: { funnel: "note", ...meta } }),
+    )
+    .catch(() => {});
+}
+
 export function noteNewHref(c: { name: string; region?: string | null; id?: string | null }): string {
   const sp = new URLSearchParams();
   sp.set("apt", c.name);
@@ -31,6 +45,7 @@ export function NoteStartSearch() {
       setItems([]);
       return;
     }
+    homeFunnel("home_note_search");
     const ac = new AbortController();
     timer.current = setTimeout(() => {
       fetch(`/api/search/unified?q=${encodeURIComponent(query)}`, { signal: ac.signal })
@@ -58,6 +73,7 @@ export function NoteStartSearch() {
         onSubmit={(e) => {
           e.preventDefault();
           const name = q.trim();
+          homeFunnel("home_note_cta", { via: "enter", named: Boolean(name) });
           router.push(name ? noteNewHref({ name }) : "/notes/new");
         }}
         className="flex items-center gap-2 rounded-2xl border border-line bg-surface px-3.5"
@@ -79,6 +95,7 @@ export function NoteStartSearch() {
               <Link
                 href={noteNewHref(c)}
                 prefetch={false}
+                onClick={() => homeFunnel("home_note_pick", { complex: true })}
                 className="press flex min-h-[48px] items-center justify-between gap-3 border-b border-divider px-1 no-underline"
               >
                 <span className="flex min-w-0 flex-col">
@@ -94,6 +111,7 @@ export function NoteStartSearch() {
       <Link
         href={q.trim() ? noteNewHref({ name: q.trim() }) : "/notes/new"}
         prefetch={false}
+        onClick={() => homeFunnel("home_note_cta", { via: "button", named: Boolean(q.trim()) })}
         className="btn-primary inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl t-body font-bold no-underline"
       >
         <Icon name="notebook-pen" size={20} />

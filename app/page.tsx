@@ -10,7 +10,8 @@ import { Footer } from "./components/Footer";
 import { FooterNote } from "./components/FooterNote";
 import { CoverImage } from "./components/CoverImage";
 import { NoteStartSearch } from "./components/home/NoteStartSearch";
-import { loadNewHomeData } from "@/lib/newui/home-data";
+import { HomeMine } from "./components/home/HomeMine";
+import { loadHomeNotes } from "@/lib/newui/home-data";
 import { formatCount } from "@/lib/newui/home-coverage";
 import type { Metadata } from "next";
 import { HOME_PAGE_H1 } from "@/lib/brand/home-copy";
@@ -68,9 +69,10 @@ export default async function Home() {
   /* [1216 · 노트 중심 홈] 소유자 2026-11-29 "지도 · 매매지수 · 지역 동향 · 6개월 거래 단지 등 다 없애고 임장노트 작성 위주의 홈".
      시세 조각(지도 · 숫자 카드 · 오늘의 시장 · 지역 동향 · 금액 순위 · 거래 많은 단지 · 동네 · 뉴스 · 토론)은 걷었다 —
      시세는 지도 · 지역 화면이, 동네 · 뉴스는 머리 메뉴가 맡는다. 홈은 ① 다녀온 단지 찾기 → 노트 쓰기 ② 공개 임장노트 둘뿐. */
-  const data = await loadNewHomeData();
+  /* [1216] 노트 · 총 편수만 받는다(시세 · 뉴스 · 브리핑 조회 없음) */
+  const data = await loadHomeNotes();
   const notes = data.notes;
-  const failed = data.failed;
+  const failed = { notes: data.failed };
 
   return (
     <>
@@ -91,6 +93,9 @@ export default async function Home() {
           </div>
           <NoteStartSearch />
         </section>
+
+        {/* ①-2 [1216] 다시 온 사람 — 최근 본 단지로 쓰기 · 내 최근 노트(처음 온 사람에게는 비어 안 보인다) */}
+        <HomeMine />
 
         {/* ② 공개 임장노트 — 사진 · 제목 · 점수 */}
         <section aria-labelledby="home-notes-h" className="mt-3 flex flex-col gap-2 md:mt-4">

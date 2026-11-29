@@ -127,6 +127,10 @@ const EVENT_LABEL: Record<string, string> = {
   signup_step_4: "가입 제출 누름",
   signup_complete: "가입 완료",
   /* [1206] 노트 쓰기 깔때기(app/notes/new/NoteForm noteFunnel) — 단계 사이 차이가 그 자리에서 그만둔 사람 */
+  /* [1216] 노트 중심 홈의 앞 단계(app/components/home/NoteStartSearch) — 홈 → 노트 쓰기 화면까지 어디서 빠지는지 */
+  home_note_search: "노트 쓰기 0 · 홈 단지 검색 입력",
+  home_note_pick: "노트 쓰기 0.5 · 홈 단지 고름",
+  home_note_cta: "노트 쓰기 0.5 · 홈 쓰기 단추",
   note_form_open: "노트 쓰기 1 · 화면 열림",
   note_first_input: "노트 쓰기 1.5 · 첫 입력(위치 · 글자 · 점수)",
   note_save_attempt: "노트 쓰기 2 · 저장 누름(위치 통과)",
