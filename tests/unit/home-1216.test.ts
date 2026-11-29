@@ -99,3 +99,16 @@ test("[1216] 메인 임장노트 = 정사각 썸네일(자르지 않음) · 폰 
   assert.match(page, /alt=\{`\$\{n\.title\} 노트 커버`\}/);
   assert.doesNotMatch(page, /aspect-\[4\/3\]/);
 });
+
+test("[1216] 홈 화면에 추가 — 크롬 설치 창 · 아이폰 사파리 안내 · 인앱은 '사파리 · 크롬에서 열기' · 앱 실행 중이면 없음", async () => {
+  const { isInAppBrowserUa, isIosSafariUa } = await import("../../lib/client/pwa-install-prompt");
+  assert.equal(isInAppBrowserUa("Mozilla/5.0 (iPhone) AppleWebKit Safari KAKAOTALK 10.0"), true);
+  assert.equal(isInAppBrowserUa("Mozilla/5.0 (iPhone) AppleWebKit Safari NAVER(inapp; search)"), true);
+  assert.equal(isInAppBrowserUa("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) AppleWebKit Version/18.0 Mobile Safari/604.1"), false);
+  assert.equal(isIosSafariUa("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) AppleWebKit Version/18.0 Mobile Safari/604.1"), true);
+  const c = readFileSync("app/components/home/HomeInstall.tsx", "utf8");
+  assert.match(c, /const mode: Mode = !env \|\| env\.standalone \? "none" : promptReady \? "prompt" : env\.ios \? "ios" : env\.inapp \? "inapp" : "none";/);
+  assert.match(c, /requestIosInstallHint\(\);/);
+  assert.match(c, /이 앱에서는 안 됨 · 사파리 · 크롬에서 열기/);
+  assert.match(readFileSync("app/page.tsx", "utf8"), /<HomeInstall \/>/);
+});

@@ -11,6 +11,7 @@ import { FooterNote } from "./components/FooterNote";
 import { CoverImage } from "./components/CoverImage";
 import { NoteStartSearch } from "./components/home/NoteStartSearch";
 import { HomeMine } from "./components/home/HomeMine";
+import { HomeInstall } from "./components/home/HomeInstall";
 import { Icon } from "./components/Icon";
 import { loadHomeNotes } from "@/lib/newui/home-data";
 import { formatCount } from "@/lib/newui/home-coverage";
@@ -122,6 +123,9 @@ export default async function Home() {
 
         {/* ①-2 [1216] 다시 온 사람 — 최근 본 단지로 쓰기 · 내 최근 노트(처음 온 사람에게는 비어 안 보인다) */}
         <HomeMine />
+
+        {/* ①-3 [1216] 홈 화면에 추가 — 설치할 수 있는 브라우저 · 인앱(안내)일 때만 보인다 */}
+        <HomeInstall />
 
         {/* ② 공개 임장노트 — 사진 · 제목 · 점수 */}
         <section aria-labelledby="home-notes-h" className="mt-3 flex flex-col gap-2 md:mt-4">
