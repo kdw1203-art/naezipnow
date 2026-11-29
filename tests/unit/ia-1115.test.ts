@@ -1730,7 +1730,7 @@ test("[1199] 홈 접기 — 처음 순서 · 지역 동향 · 거래 많은 단�
   assert.doesNotMatch(page, /<StartSteps from="home"/);
   /* [1216] 소유자 "임장노트 작성 위주의 홈" — "처음 오신 분께" 설명 · 지역 동향 표는 홈에서 걷혔다 · 공개 임장노트는 펼침 없이 9편까지 */
   assert.doesNotMatch(page, /title="처음 오신 분께"|<HomeRegionTable|chunkPages\(notes/);
-  assert.match(page, /notes\.slice\(0, 9\)/);
+  assert.match(page, /notes\.slice\(0, 6\)/); /* [1216] 공개 임장노트 격자 6칸 */
   const steps = readFileSync("app/components/nav/StartSteps.tsx", "utf8");
   assert.match(steps, /fold && !open \? START_STEPS\.slice\(0, 2\) : START_STEPS/);
   assert.match(steps, /aria-expanded=\{open\}/);

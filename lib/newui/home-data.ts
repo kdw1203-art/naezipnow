@@ -859,7 +859,8 @@ async function loadNewHomeDataInternal(): Promise<NewHomeData> {
       };
     })
     .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "user" ? -1 : 1))
-    .slice(0, 3);
+    /* [1216] 노트 중심 홈의 공개 임장노트 격자 — 3 → 6(폰 2열 × 3줄 · PC 3열 × 2줄, 빈 칸 없이) */
+    .slice(0, 6);
   /* [950] 브리핑은 지역 카드와 같은 스냅샷에서 센다 — 한 화면 한 기준.
      [1009 · H] 스냅샷이 비어 못 세면 같은 부동산원 지수의 월간 시계열로(위 카드 곁값 캐시 · briefingFromCardSeries) */
   const briefing = briefingFromSnapshots(snapshots) ?? briefingFromCardSeries(cardSeries);
