@@ -22,7 +22,7 @@ test("[1216] 하단 탭 — 넷째 탭은 임장노트(/notes · 노트 쓰기 �
 test("[1216] 홈 — 노트 쓰기 판(NoteStartSearch) + 공개 임장노트 · 시세 조각 없음", () => {
   const home = strip(read("app/page.tsx"));
   assert.match(home, /import \{ NoteStartSearch \} from "\.\/components\/home\/NoteStartSearch";/);
-  assert.match(home, /<NoteStartSearch \/>/);
+  assert.match(home, /<NoteStartSearch(?: tone="dark")? \/>/);
   assert.match(home, />공개 임장노트<\/h2>/);
   assert.ok(home.indexOf("<NoteStartSearch />") < home.indexOf(">공개 임장노트</h2>"), "노트 쓰기가 첫 판");
   assert.match(home, /<h1 className="sr-only">\{HOME_PAGE_H1\}<\/h1>/, "h1 하나");
@@ -81,4 +81,13 @@ test("[1216] 노트 중심 홈 2차 — 깔때기 앞 단계 · 노트만 받는
   const mine = readFileSync("app/components/home/HomeMine.tsx", "utf8");
   assert.match(mine, /if \(recent\.length === 0 && \(!mine \|\| mine\.length === 0\)\) return null;/);
   assert.match(mine, /fetch\("\/api\/inspection\/notes\/mine"/);
+});
+
+test("[1216 · 디자인] 홈 머리 = 남색 판(지역 머리와 같은 꼴) · 세 걸음 아이콘 · 검색 dark 톤", () => {
+  const page = readFileSync("app/page.tsx", "utf8");
+  assert.match(page, /className="rounded-3xl bg-brand-navy p-5 text-on-dark md:p-7"/);
+  assert.match(page, /<NoteStartSearch tone="dark" \/>/);
+  assert.match(page, /\{ icon: "pin", label: "단지 고르기" \},/);
+  assert.match(page, /aria-label="쓰는 순서"/);
+  assert.match(readFileSync("app/components/home/NoteStartSearch.tsx", "utf8"), /const dark = tone === "dark";/);
 });

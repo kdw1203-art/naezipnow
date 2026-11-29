@@ -153,7 +153,7 @@ test("④ 홈 — 네이비 검색 띠 · 최근 실거래 순위 · AI 입구 �
   /* [1216] 소유자 "임장노트 작성 위주의 홈" — 검색 판(HomeHeroSearch) · 오늘의 시장 · 금액 순위(HomeRecentDeals) · 지역 동향 · 흐름(.home-flow)은
      홈에서 걷혔다. 검색은 노트 쓰기 판의 단지 찾기(NoteStartSearch) 하나 · 광고는 본문 끝. 아래 조각 파일 계약은 그대로 잠근다. */
   assert.doesNotMatch(home, /<HomeHeroSearch|<HomeTodayLine|<HomeRecentDeals|listRegionTransactions|지역 동향|home-flow|<HomeSeoulMoves/);
-  assert.match(home, /<NoteStartSearch \/>/);
+  assert.match(home, /<NoteStartSearch(?: tone="dark")? \/>/);
   assert.equal((home.match(/brand-navy-card/g) ?? []).length, 0, "네이비 판 없음");
   assert.match(home, /<AdSenseUnit \/>/);
   /* 오늘의 시장 — embedded 는 제 카드 · 워터마크 없음 · 브리핑 슬라이드 */
