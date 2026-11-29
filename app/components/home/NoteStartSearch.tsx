@@ -32,7 +32,9 @@ export function noteNewHref(c: { name: string; region?: string | null; id?: stri
   return `/notes/new?${sp.toString()}`;
 }
 
-export function NoteStartSearch() {
+export function NoteStartSearch({ tone = "light" }: { tone?: "light" | "dark" } = {}) {
+  /* [1216 · 남색 판] 홈 머리는 남색 판(tone="dark") — 입력 · 제안은 흰 면 그대로, 아래 링크 글자만 한지색 */
+  const dark = tone === "dark";
   const router = useRouter();
   const [q, setQ] = useState("");
   const [items, setItems] = useState<ComplexPreview[]>([]);
@@ -89,7 +91,7 @@ export function NoteStartSearch() {
         />
       </form>
       {items.length > 0 && (
-        <ul className="m-0 flex list-none flex-col p-0" aria-label="단지 고르기">
+        <ul className="m-0 flex list-none flex-col rounded-2xl bg-surface px-2.5 py-1 p-0" aria-label="단지 고르기">
           {items.map((c) => (
             <li key={c.id}>
               <Link
@@ -117,16 +119,16 @@ export function NoteStartSearch() {
         <Icon name="notebook-pen" size={20} />
         임장노트 쓰기
       </Link>
-      <div className="flex items-center justify-center gap-4 t-sub">
-        <Link href="/notes?tab=mine" prefetch={false} className="tap-line font-bold text-text-2 no-underline">
+      <div className={`flex items-center justify-center gap-4 t-sub ${dark ? "text-on-dark-muted" : ""}`}>
+        <Link href="/notes?tab=mine" prefetch={false} className={`tap-line font-bold no-underline ${dark ? "text-on-dark" : "text-text-2"}`}>
           내 노트
         </Link>
-        <span aria-hidden="true" className="text-text-3">·</span>
-        <Link href="/notes/templates" prefetch={false} className="tap-line font-bold text-text-2 no-underline">
+        <span aria-hidden="true" className={dark ? "text-on-dark-muted" : "text-text-3"}>·</span>
+        <Link href="/notes/templates" prefetch={false} className={`tap-line font-bold no-underline ${dark ? "text-on-dark" : "text-text-2"}`}>
           템플릿
         </Link>
-        <span aria-hidden="true" className="text-text-3">·</span>
-        <Link href="/imjang" prefetch={false} className="tap-line font-bold text-text-2 no-underline">
+        <span aria-hidden="true" className={dark ? "text-on-dark-muted" : "text-text-3"}>·</span>
+        <Link href="/imjang" prefetch={false} className={`tap-line font-bold no-underline ${dark ? "text-on-dark" : "text-text-2"}`}>
           임장 가이드
         </Link>
       </div>

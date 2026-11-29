@@ -1717,7 +1717,7 @@ test("[1198] 홈 시안 A — 지도 첫 화면 · 말풍선은 스냅샷 값만
   /* [1216] 소유자 "지도 · 매매지수 · 지역 동향 · 6개월 거래 단지 등 다 없애고 임장노트 작성 위주의 홈" — 지도 · 시세판 · 토론은 홈에서 걷혔다.
      첫 판은 노트 쓰기(NoteStartSearch). 지도 조각(HomeRegionMap) · 말풍선 규칙은 그대로 잠근다(지도 화면이 맡음) */
   assert.doesNotMatch(page, /<HomeRegionMap|<HomeMarketBoard|<HomeTalkSection/);
-  assert.match(page, /<NoteStartSearch \/>/, "첫 판 = 노트 쓰기");
+  assert.match(page, /<NoteStartSearch(?: tone="dark")? \/>/, "첫 판 = 노트 쓰기");
   const map = readFileSync("app/components/home/HomeRegionMap.tsx", "utf8");
   assert.match(map, /from "@\/components\/map\/NaverMapLazy"/, "지도 SDK 지연 로드");
   assert.match(map, /className="absolute inset-0 z-\[5\] md:hidden"/, "폰 = 덮개 링크");
