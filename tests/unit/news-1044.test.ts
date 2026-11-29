@@ -35,13 +35,8 @@ test("뉴스는 제 대분류 — 동네 다음 · [1202] 상단 넷에 펼친�
   const news = NAV.find((g) => g.label === "뉴스");
   assert.ok(news);
   assert.equal(news.href, "/town/news", "주소는 옮기지 않는다(색인 · 공유 링크)");
-  assert.deepEqual(
-    (news.children ?? []).map((c) => [c.label, c.href]),
-    [
-      ["뉴스룸", "/town/news"],
-      /* [1209] 주간 다이제스트는 메뉴에서 뺐다(30일 3회) — 뉴스룸 머리(NewsHead)가 잇는다 */
-    ],
-  );
+  /* [1213] 하위가 뉴스룸 하나뿐이라 드롭다운 없이 대분류가 곧장 /town/news(주간 다이제스트는 뉴스룸 머리가 잇는다) */
+  assert.equal(news.children, undefined);
   const town = NAV.find((g) => g.label === "동네");
   assert.deepEqual(
     (town?.children ?? []).map((c) => c.href),

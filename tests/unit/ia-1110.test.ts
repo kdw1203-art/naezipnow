@@ -175,9 +175,9 @@ test("④ [1202] 메뉴 — 상단 넷 · 실거래 대분류 없음 · 지도·
   assert.deepEqual(NAV.filter((g) => !g.more).map((g) => g.label), ["임장노트", "지도·분석", "동네", "뉴스"]);
   const map = NAV.find((g) => g.label === "지도·분석")!;
   assert.deepEqual([...(map.also ?? [])].sort(), ["/analysis", "/complex", "/dong", "/region", "/reports", "/tx"]);
-  assert.deepEqual((map.children ?? []).map((c) => [c.label, c.href]), [["통합 지도", "/map"], ["지역 시세", "/analysis/timing"], ["단지 비교", "/analysis/compare"], ["AI 분석", "/analysis"]]);
+  assert.deepEqual((map.children ?? []).map((c) => [c.label, c.href]), [["지도", "/map"], ["지역 시세", "/analysis/timing"], ["AI 분석", "/analysis"]] /* [1213] */);
   const notes = NAV[0];
-  assert.deepEqual((notes.children ?? []).map((c) => c.href), ["/notes/new", "/notes", "/notes/analysis"]);
+  assert.deepEqual((notes.children ?? []).map((c) => c.href), ["/notes/new", "/notes"]); /* [1213] 노트 분석은 마이에서 */
   const tools = NAV.find((g) => g.label === "도구")!;
   assert.equal(tools.more, true);
   assert.deepEqual((tools.children ?? []).map((c) => c.href), ["/calculator", "/journey"]); /* [1209] 4 → 2 · 일정표는 여정 · 게임은 계산기 메뉴가 잇는다 */

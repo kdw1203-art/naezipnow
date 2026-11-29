@@ -52,20 +52,20 @@ export const NAV: NavItem[] = [
   {
     label: "임장노트",
     href: "/notes",
+    /* [1213 · 간결한 구성] 메뉴는 "가장 먼저 누르는 것"만 — 노트 분석·비교는 마이 · 내 노트 화면에서 닿는다(주소 그대로) */
     children: [
       { label: "노트 쓰기", href: "/notes/new" },
       { label: "공개 노트", href: "/notes" },
-      { label: "노트 분석·비교", href: "/notes/analysis" },
     ],
   },
   {
     label: "지도·분석",
     href: "/map",
     also: ["/complex", "/region", "/tx", "/dong", "/reports", "/analysis"],
+    /* [1213] 단지 비교는 지도 비교 팝업 · AI 분석 화면 · 단지 화면에서 닿는다(주소 그대로) */
     children: [
-      { label: "통합 지도", href: "/map" },
+      { label: "지도", href: "/map" },
       { label: "지역 시세", href: "/analysis/timing" },
-      { label: "단지 비교", href: "/analysis/compare" },
       { label: "AI 분석", href: "/analysis" },
     ],
   },
@@ -86,7 +86,7 @@ export const NAV: NavItem[] = [
     label: "뉴스",
     href: "/town/news",
     also: ["/digest"],
-    children: [{ label: "뉴스룸", href: "/town/news" }],
+    /* [1213] 하위가 하나뿐이라 드롭다운 없이 바로 이동 */
   },
   /* 도구 — 집 마련 단계별 계산·일정. 쓰임은 적지만 지우지 않고 더보기 한 칸에 모은다. */
   {

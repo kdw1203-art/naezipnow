@@ -316,7 +316,9 @@ test("뉴스룸 — GNB·화면 머리·하위 화면 링크의 라벨이 '뉴�
   /* [1044] 카테고리 카드(동네 줄)의 뉴스룸 칸은 없어졌다 — 같은 이름은 뉴스 대분류의 하위와 화면 머리가 든다 */
   assert.equal(TOWN_CATEGORY_LINKS.find((l) => l.href === "/town/news"), undefined);
   const newsGroup = NAV.find((g) => g.label === "뉴스");
-  assert.equal(newsGroup?.children?.find((c) => c.href === "/town/news")?.label, "뉴스룸");
+  /* [1213] 하위 하나(뉴스룸)뿐이라 드롭다운 없이 대분류가 곧장 /town/news */
+  assert.equal(newsGroup?.href, "/town/news");
+  assert.equal(newsGroup?.children, undefined);
   assert.match(read("app/town/news/NewsHead.tsx"), /title: "뉴스룸"/);
   assert.match(read("app/redevelopment/(index)/page.tsx"), /뉴스룸 전체 ›/);
   assert.match(read("app/digest/(index)/page.tsx"), /뉴스룸 전체 ›/);
