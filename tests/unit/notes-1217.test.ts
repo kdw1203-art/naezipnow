@@ -40,7 +40,8 @@ test("[1217] 노트 쓰기 — 저장 요약 · 퀵 화면 별점 · 항목 탭 
   assert.doesNotMatch(quick, /renderUnitPick\(\)/, "타입 카드는 자세히 적기로");
   const p = f.slice(f.indexOf("{quickMode && !isEdit && deviceSaved && ("), s);
   assert.match(p, /이 기기에 저장됨/);
-  assert.match(p, /onClick=\{openSaveSignup\}/);
+  assert.match(p, /<ActionButton state="idle" onClick=\{openSaveSignup\}/, "채움 있는 단추");
+  assert.match(f, /\{needLogin && !deviceSaved && \(/, "로그인 안내 띠는 패널과 겹치지 않게");
   assert.match(p, /onClick=\{\(\) => setDeviceSaved\(false\)\}/);
   const i = f.indexOf("if (res.status === 401) {");
   const seg = f.slice(i, i + 700);
