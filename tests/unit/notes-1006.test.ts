@@ -211,7 +211,8 @@ test("NoteForm — 설정 기본값은 1회 조회·스위치를 건드리지 �
   assert.ok(quickStart > 0 && quickEnd > quickStart);
   assert.ok(quick.includes('role="switch"') && quick.includes("aria-checked={isPublic}"), "퀵모드 공개/비공개 스위치");
   assert.ok(quick.includes("onClick={togglePublic}") && src.includes("onTogglePublic={togglePublic}"), "3단계와 같은 손잡이");
-  assert.ok(quick.includes("설정에서 정한 기본값: 공개"), "문구는 사실대로");
+  /* [1218 · 10] 퀵모드는 한 줄("공개" / "비공개 · 나만 보기") — 설정 기본값 문구는 3단계 스위치(NoteFinishStep)가 말한다 */
+  assert.ok(quick.includes('{isPublic ? "공개" : "비공개 · 나만 보기"}'), "문구는 사실대로");
   assert.ok(quick.indexOf('role="switch"') < quick.indexOf("busyLabel=\"저장 중\""), "저장 버튼 위");
 });
 

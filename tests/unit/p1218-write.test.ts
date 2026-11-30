@@ -20,6 +20,7 @@ const qs = form.indexOf("{quickMode && !isEdit && !deviceSaved && (");
 const quick = form.slice(qs, form.indexOf("{!quickMode && (", qs));
 const panel = form.slice(form.indexOf("{quickMode && !isEdit && deviceSaved && ("), qs);
 const DAY = 24 * 60 * 60 * 1000;
+const dnSrc0 = read("lib/notes/device-notes.ts");
 
 test("[1218 · 7] 항목 탭 — 앞 5개(채광 · 소음 · 주차 · 교통 · 학군) · 나머지 4개는 펼치거나 값이 있으면", () => {
   assert.deepEqual([...QUICK_CHECK_FIRST], ["채광", "소음", "주차", "교통", "학군"]);
@@ -33,6 +34,9 @@ test("[1218 · 7] 항목 탭 — 앞 5개(채광 · 소음 · 주차 · 교통 �
   assert.match(quick, /quickCheckKeys\(checks, checksMore\)\.map\(\(item\)/);
   assert.match(quick, /onClick=\{\(\) => setChecksMore\(true\)\}/);
   assert.match(quick, /\+\{QUICK_CHECK_MORE\.length\} 더 보기/);
+  /* 좋음 · 보통 · 아쉬움 칸은 3단계 현장 체크와 한 함수(renderLevels) — 같은 해제 규칙 */
+  assert.equal((form.match(/renderLevels\(item, "/g) ?? []).length, 2);
+  assert.match(form, /if \(prev\[item\] === lv\) \{\s*const next = \{ \.\.\.prev \};\s*delete next\[item\];/);
 });
 
 test("[1218 · 8] 한 줄 예시 — 별 0 기본 · 1~2 아쉬운 점 · 3 무난 · 4~5 좋았던 점", () => {
@@ -68,13 +72,17 @@ test("[1218 · 14] 지난번 한 줄 — 같은 단지(complexId → 단지명) 
     lastNoteLine({ complexId: "k%2F1" }, [{ complexHref: "/complex/k%2F1", score: 60, createdAt: new Date(now).toISOString() }], [], now),
     "지난번 ★3 · 오늘",
   );
-  /* NoteForm — 로그인 = /mine 한 번(약속 ref) · 비회원 = 이 기기 목록 · 위치 바로 아래 한 줄 */
+  /* 화면 — 로그인 = /mine 한 번(약속 ref) · 비회원 = 이 기기 목록 · 위치 바로 아래 한 줄(지연 조각 QuickLastNote) */
   const dnSrc = read("lib/notes/device-notes.ts");
   assert.ok(dnSrc.includes('fetch("/api/inspection/notes/mine", { cache: "no-store" })'), "조회는 지연 모듈에서");
-  assert.match(form, /await \(mineNotesRef\.current \?\?= dn\.fetchMineNotes\(\)\)/, "한 번만(약속 ref)");
-  assert.match(form, /const device = isGuest \? dn\.listDeviceNotes\(\)\.filter\(\(n\) => n\.id !== deviceNoteIdRef\.current\) : \[\];\s*if \(alive\) setLastNote\(dn\.lastNoteLine\(target, mine, device\)\);/);
-  assert.match(form, /if \(isEdit \|\| !quickMode \|\| isGuest === null\) return;/, "30초 노트 화면에서만");
-  assert.ok(quick.indexOf("{lastNote ?") > quick.indexOf("<NoteLocationSearch") && quick.indexOf("{lastNote ?") < quick.indexOf('aria-label="별점"'));
+  const ln = strip(read("app/notes/new/QuickLastNote.tsx"));
+  assert.match(ln, /const mine = guest \? Promise\.resolve\(\[\]\) : \(mineRef\.current \?\?= fetchMineNotes\(\)\);/, "한 번만(약속 ref)");
+  assert.match(ln, /const device = guest \? listDeviceNotes\(\)\.filter\(\(n\) => n\.id !== excludeId\) : \[\];/);
+  assert.match(form, /const QuickLastNote = nextDynamic\(/);
+  assert.match(quick, /\{isGuest !== null && \(loc\.complexId \|\| loc\.aptName\.trim\(\)\) \? \(\s*<QuickLastNote/, "단지를 고른 뒤 · 로그인 판정 뒤");
+  assert.match(quick, /mineRef=\{mineNotesRef\}/);
+  const at = quick.indexOf("<QuickLastNote");
+  assert.ok(at > quick.indexOf("<NoteLocationSearch") && at < quick.indexOf('aria-label="별점"'));
 });
 
 test("[1218 · 6] 퀵모드 사진 버튼 하나(일반 선택 창) · 3단계는 담기 + 촬영 그대로", () => {
@@ -89,7 +97,7 @@ test("[1218 · 10 · 11] 공개 한 줄은 저장 버튼 바로 위 · 퀵모드
   assert.ok(sw > 0 && sw < save);
   assert.ok(!quick.slice(sw, save).includes("<div className=\"rounded-lg border"), "사이에 오류 띠가 끼지 않는다(오류는 위)");
   assert.match(quick, /\{isPublic \? "공개" : "비공개 · 나만 보기"\}/);
-  assert.match(quick, /className="sr-only"/, "설정 기본값은 화면 읽기에만");
+  assert.doesNotMatch(quick, /설정에서 정한 기본값/, "한 줄 — 설정 기본값 문구는 3단계(NoteFinishStep)에만");
   assert.doesNotMatch(quick, /<FieldCaptureConsentNotice \/>/);
   assert.match(quick, /<Link href="\/legal\/privacy"[^>]*>\s*개인정보 처리 ›\s*<\/Link>/);
   assert.match(form, /\{!showRail && <FieldCaptureConsentNotice \/>\}/, "3단계 전문 그대로");
@@ -111,11 +119,14 @@ test("[1218 · 13] 비회원 저장 = 이 기기 목록에 한 편 + 초안 키 
   assert.match(fn, /stars: starsFromSatisfaction\(satisfaction\),\s*summary: noteSummaryForSave\(memo, checks\) \?\? "",\s*draft: buildDraft\(\),/);
   assert.match(fn, /const dn = addDeviceNote\(input\);\s*if \(dn\) \{\s*deviceNoteIdRef\.current = dn\.id;\s*clearDraft\(\);/);
   assert.match(fn, /setDeviceCount\(listDeviceNotes\(\)\.length\);/);
-  assert.match(panel, /이 기기에 저장됨\{deviceCount > 0 \? ` · \$\{deviceCount\}편` : ""\}/);
+  assert.match(panel, /<QuickDeviceSaved[\s\S]*count=\{deviceCount\}/);
+  assert.match(form, /const QuickDeviceSaved = nextDynamic\(/);
+  assert.match(strip(read("app/notes/new/QuickDeviceSaved.tsx")), /이 기기에 저장됨\{p\.count > 0 \? ` · \$\{p\.count\}편` : ""\}/);
   /* 지연 로드(첫 로드 예산) — 정적 import 없음 */
   assert.ok(form.includes('const loadDeviceNotes = () => import("@/lib/notes/device-notes");'));
   assert.doesNotMatch(form, /^import \{[^}]*\} from "@\/lib\/notes\/device-notes";/m, "값 import 는 지연만(type import 만 허용)");
-  const mv = form.indexOf("m.moveDeviceNoteToDraft(deviceId, draftKey)");
+  const mv = form.indexOf("m.takeDeviceNote(deviceId, draftKey)");
+  assert.match(dnSrc0, /export function takeDeviceNote\(id: string, draftKey = "nz_note_draft"\): boolean \{\s*const moved = moveDeviceNoteToDraft\(id, draftKey\);[\s\S]*u\.searchParams\.delete\("device"\);/);
   const rd = form.indexOf("readDraft(moved);");
   assert.ok(mv > 0 && mv < rd, "옮긴 뒤 읽는다");
   assert.match(form, /else if \(fromDevice\) resumeSaveRef\.current = "note_continue";/);

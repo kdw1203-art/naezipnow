@@ -179,3 +179,16 @@ export function fetchMineNotes(): Promise<MineNoteLite[]> {
     .then((j: { items?: unknown } | null) => (Array.isArray(j?.items) ? (j.items as MineNoteLite[]) : []))
     .catch(() => []);
 }
+
+/** [1218 · 13] 작성 화면 ?device=<id> — 그 편을 초안 키로 옮기고 표식을 주소에서 지운다(새로고침에 낡은 편으로 다시 덮지 않게) */
+export function takeDeviceNote(id: string, draftKey = "nz_note_draft"): boolean {
+  const moved = moveDeviceNoteToDraft(id, draftKey);
+  try {
+    const u = new URL(window.location.href);
+    u.searchParams.delete("device");
+    window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
+  } catch {
+    /* 주소 접근 불가 — 표식이 남아도 같은 편을 다시 옮길 뿐 */
+  }
+  return moved;
+}

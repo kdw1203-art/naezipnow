@@ -39,11 +39,14 @@ test("[1217] 노트 쓰기 — 저장 요약 · 퀵 화면 별점 · 항목 탭 
   assert.match(quick, /quickCheckKeys\(checks, checksMore\)\.map\(\(item\)/);
   assert.match(quick, /로그인 없이 저장 · 나머지는 나중에/);
   assert.doesNotMatch(quick, /renderUnitPick\(\)/, "타입 카드는 자세히 적기로");
+  /* [1218 · 13] 패널은 지연 조각(QuickDeviceSaved) — 같은 문구 · 같은 손잡이를 props 로 */
   const p = f.slice(f.indexOf("{quickMode && !isEdit && deviceSaved && ("), s);
-  assert.match(p, /이 기기에 저장됨/);
-  assert.match(p, /<ActionButton state="idle" onClick=\{openSaveSignup\}/, "채움 있는 단추");
+  const panel = strip(read("app/notes/new/QuickDeviceSaved.tsx"));
+  assert.match(panel, /이 기기에 저장됨/);
+  assert.match(panel, /<ActionButton state="idle" onClick=\{p\.onSignup\}/, "채움 있는 단추");
+  assert.match(p, /onSignup=\{openSaveSignup\}/);
   assert.match(f, /\{needLogin && !deviceSaved && \(/, "로그인 안내 띠는 패널과 겹치지 않게");
-  assert.match(p, /onClick=\{\(\) => setDeviceSaved\(false\)\}/);
+  assert.match(p, /onContinue=\{\(\) => setDeviceSaved\(false\)\}/);
   const i = f.indexOf("if (res.status === 401) {");
   const seg = f.slice(i, i + 700);
   assert.match(seg, /if \(quickMode\) \{\s*setDeviceSaved\(true\);\s*noteFunnel\("note_save_device"\);/);
