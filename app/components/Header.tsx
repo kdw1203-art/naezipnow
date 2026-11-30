@@ -38,8 +38,9 @@ export function Header() {
          .header-scrolled, 합성기 전용). 상자가 안 줄어 생기는 투명 띠는 pointer-events
          로 본문에 넘긴다(.site-header). */
       className="site-header sticky top-0 z-50 px-3.5 md:px-5"
-      /* [1217 · 머리 여백] 소유자 캡처(설치 앱): 머리줄이 상태바 띠에 붙어 위가 잘려 보였다 — 세이프에어리어 아래 8px 를 더 띄운다(브라우저 탭은 14px 그대로) */
-      style={{ paddingTop: "max(14px, calc(env(safe-area-inset-top, 0px) + 8px))" }}
+      /* [1217 · 머리 여백] 소유자 캡처(설치 앱): 머리줄이 상태바 띠에 붙어 위가 잘려 보였다 — 세이프에어리어 아래로 띄운다.
+         [1223] 소유자 캡처: 위 공간이 비어 보였다 — 8 → 4px · 브라우저 탭 14 → 10px(바깥 띠는 바탕색, globals .site-header) */
+      style={{ paddingTop: "max(10px, calc(env(safe-area-inset-top, 0px) + 4px))" }}
     >
       <div
         /* [1003] 가로 예산 — NAV 가 4 → 5 대분류(요금제 추가)가 되면서 한 줄이 그만큼

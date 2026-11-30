@@ -781,10 +781,12 @@ main :is(section, article):has([data-tone="sand"]) { --lq-dot: var(--lq-sand); }
   overflow: auto;
 }
 /* 크롬(헤더·탭바·붙는 탭 줄)은 반투명 유리 — 본문이 아래로 비쳐 지나간다 */
+/* [1223] 소유자 캡처(2026-11-30): ① 위 — 바깥 <header class="site-header">(상태바 띠 + 위 여백 + 알약 전체 폭)에 이 반투명 판이 깔려
+   알약 위로 회색 띠가 따로 보였다 ② 아래 — 탭바 바깥 nav(네모)에 판이 깔려 둥근 알약(.tabbar-row · 자체 glass) 뒤로 네모 모서리가 남았다.
+   둘 다 안쪽 알약이 자기 유리를 갖고 있으므로 바깥 판에서 뺀다. 머리 바깥 띠는 아래 .site-header 규칙이 바탕색으로 덮는다. */
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  body > header,
-  header.sticky,
-  nav.tabbar-autohide,
+  body > header:not(.site-header),
+  header.sticky:not(.site-header),
   main .sticky[class~="bg-bg"],
   main .sticky[class~="bg-surface"] {
     background: color-mix(in srgb, var(--surface) 82%, transparent);
@@ -1984,6 +1986,8 @@ html[data-nz-typing] body .tabbar-autohide {
    높이가 고정이라 축소 뒤 아래 남는 투명 띠는 pointer-events 로 본문에 넘긴다. */
 .site-header {
   pointer-events: none;
+  /* [1223] 상태바 띠 ~ 알약 아래까지 화면 바탕과 같은 색(회색 반투명 띠 대신) — 위 공간이 본문과 이어져 보인다 */
+  background: var(--bg);
 }
 .site-header > .header-shell {
   pointer-events: auto;
