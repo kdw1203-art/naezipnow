@@ -7,9 +7,12 @@ import { useEffect, useState } from "react";
 import Link from "@/app/components/IntentLink";
 import { useRecentComplexes } from "@/app/components/RecentComplexes";
 import { getSessionLite } from "@/lib/client/session-lite";
+import { CoverImage } from "@/app/components/CoverImage";
 import { noteNewHref } from "./NoteStartSearch";
 
-type MyNote = { id: string; title: string; region?: string; score?: number };
+/* [1218 · 5] /api/inspection/notes/mine 응답 = FeedNote(lib/notes/feed-note) — title 은 단지 이름(없으면 노트 제목),
+   headline 은 노트 제목, coverUrl 은 고른 썸네일 → 첫 사진 → null */
+type MyNote = { id: string; title: string; headline?: string; region?: string; score?: number; coverUrl?: string | null };
 
 const SHOW = 3;
 
@@ -60,30 +63,36 @@ export function HomeMine() {
         </div>
       )}
       {mine && mine.length > 0 && (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1.5">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="m-0 t-sub font-bold text-text-2">내 최근 노트</h2>
             <Link href="/notes?tab=mine" prefetch={false} className="tap-line t-sub font-bold text-text-2 no-underline">
               전체 ›
             </Link>
           </div>
-          <ul className="m-0 flex list-none flex-col p-0">
+          {/* [1218 · 5] 글 세 줄 → 정사각 썸네일 셋(공개 임장노트 격자와 같은 꼴). 커버가 없으면 무채 칸 + 단지 이름 */}
+          <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0">
             {mine.map((n) => (
-              <li key={n.id}>
+              <li key={n.id} className="min-w-0">
                 <Link
                   href={`/notes/${n.id}`}
                   prefetch={false}
-                  className="press flex min-h-[44px] items-center justify-between gap-3 border-b border-divider no-underline"
+                  aria-label={[n.title, n.headline && n.headline !== n.title ? n.headline : null, typeof n.score === "number" ? `기록 점수 ${n.score}점` : null].filter(Boolean).join(" · ")}
+                  className="press flex flex-col gap-1 no-underline"
                 >
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate t-body font-bold text-ink">{n.title}</span>
-                    {n.region ? <span className="truncate t-caption text-text-3">{n.region}</span> : null}
+                  <span className="relative block aspect-square w-full overflow-hidden rounded-xl bg-divider" aria-hidden="true">
+                    {n.coverUrl ? (
+                      <CoverImage src={n.coverUrl} alt="" sizes="(min-width: 768px) 200px, 33vw" imgClassName="absolute inset-0 h-full w-full object-cover" />
+                    ) : (
+                      <span className="absolute inset-0 flex items-center justify-center p-2 text-center t-caption font-bold text-text-2">{n.title}</span>
+                    )}
+                    {typeof n.score === "number" ? (
+                      <span className="absolute bottom-1 right-1 rounded-md bg-surface px-1.5 py-0.5 t-caption font-bold tabular-nums text-text-2">
+                        {n.score}점
+                      </span>
+                    ) : null}
                   </span>
-                  {typeof n.score === "number" ? (
-                    <span className="shrink-0 rounded-md bg-bg px-1.5 py-0.5 t-caption font-bold tabular-nums text-text-3">
-                      {n.score}점
-                    </span>
-                  ) : null}
+                  <span className="truncate px-0.5 t-caption font-bold text-text-2">{n.title}</span>
                 </Link>
               </li>
             ))}

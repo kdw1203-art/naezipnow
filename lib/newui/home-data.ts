@@ -115,6 +115,8 @@ export interface HomeNoteItem {
   cover: string | null;
   /** 동네·단지 한 줄(메타) — 목록 행의 보조 줄 */
   region: string;
+  /** [1218 · 3] 썸네일 아래 한 줄 — 단지 이름(apt_name, 없으면 제목 앞머리). 지역은 region(aria-label)에 */
+  aptName: string;
 }
 
 /** [950] 커뮤니티 글이 없을 때 홈이 대신 보여 주는 자동수집 뉴스 한 줄 */
@@ -954,6 +956,15 @@ async function loadNewHomeDataInternal(): Promise<NewHomeData> {
 }
 
 /** 홈 RSC 가 어떤 오류에도 죽지 않도록 하는 안전 로더 */
+/** [1218 · 3] 홈 썸네일 아래 단지 이름 — apt_name 이 있으면 그것, 없으면 제목 앞머리를 짧게 자른다.
+ *  제목 꼴: "단지명 [면적] 임장노트 · 2026년 11월" · Lab "e편한세상다산 실거래가·시세(Lab #120)". 둘 다 못 얻으면 지역 */
+export function homeNoteAptName(n: { title: string; aptName: string | null; region: string }): string {
+  const apt = n.aptName?.trim();
+  if (apt) return apt;
+  const head = n.title.split(/\s*\[|\s*\(|\s+(?:실거래|임장노트|시세)|\s+[·—-]\s/)[0]?.trim() ?? "";
+  return head || n.region;
+}
+
 /** [1216] 공개 노트 카드 → 홈 노트 줄(사람 노트 먼저 · 최대 6) — loadNewHomeData · loadHomeNotes 가 같이 쓴다 */
 function toHomeNotes(publicNotes: PublicNoteCard[]): HomeNoteItem[] {
   return publicNotes
@@ -968,6 +979,7 @@ function toHomeNotes(publicNotes: PublicNoteCard[]): HomeNoteItem[] {
         kind: (isLabNoteLabel(n.authorLabel) ? "lab" : "user") as HomeNoteItem["kind"],
         cover: n.cover,
         region: [n.region, n.aptName && !n.title.includes(n.aptName) ? n.aptName : null].filter(Boolean).join(" · "),
+        aptName: homeNoteAptName(n),
       };
     })
     .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "user" ? -1 : 1))

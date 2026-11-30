@@ -33,7 +33,8 @@ const TABS: Array<{
   { label: "홈", icon: "house", href: "/" },
   { label: "지도", icon: "map", href: "/map" },
   // 중앙 ＋는 핵심 전환 동선 '노트 쓰기'(/notes/new) 고정
-  { label: "기록", icon: "plus", href: "/notes/new", center: true },
+  /* [1218 · 43] 네이비 알약(.tabbar-write) 대신 다른 탭과 같은 20px 아이콘 칸 · 라벨만 text-primary(center) */
+  { label: "기록", icon: "square-plus", href: "/notes/new", center: true },
   /* [1003] 동네이야기 카테고리 다섯 칸 중 넷은 라우트가 app/town 밖이다
      (/apply·/auctions·/supply·/redevelopment — lib/town/category-links). 거기서도
      같은 탭이 켜져야 길을 잃지 않는다.
@@ -113,27 +114,9 @@ export function TabBar() {
       aria-label="하단 내비게이션"
     >
       <div className="tabbar-row glass-strong grid grid-cols-5 items-stretch rounded-3xl px-2 pb-1 pt-1 shadow-[0_12px_32px_rgba(15,23,42,.18)]">
-        {TABS.map((tab) =>
-          tab.center ? (
-            /* [1215 · 40] 소유자 "＋ 기록 떠 있는 원이 본문을 가린다" → 바 안의 한 칸(다른 탭과 같은 높이 46px).
-               돌출(-mt)·원·그림자 없음. 주 행동 표시는 아이콘 자리의 작은 네이비 알약(.tabbar-write) 하나로만 남긴다. */
-            <Link
-              key={tab.label}
-              href={tab.href}
-              prefetch={false}
-              onTouchStart={intent(tab.href)}
-              onPointerEnter={intent(tab.href)}
-              onFocus={intent(tab.href)}
-              aria-current={isActive(tab) ? "page" : undefined}
-              className="tabbar-write-tab relative flex flex-col items-center gap-[2px] py-1.5 text-primary-strong"
-            >
-              <span className="tabbar-write press inline-flex h-5 w-9 items-center justify-center rounded-full leading-none" data-glyph="plus">
-                <Icon name={tab.icon} size={16} strokeWidth={2.4} />
-              </span>
-              {/* [976] 라벨은 text-primary-strong(유리 위 대비 — 사유는 예전 주석과 같다) */}
-              <span className="t-sub font-bold leading-none">{tab.label}</span>
-            </Link>
-          ) : (
+        {/* [1218 · 43] 소유자 "기록 칸도 다른 탭처럼" — 가운데 칸 전용 가지(.tabbar-write 네이비 알약)를 걷고 한 모양으로 그린다.
+            다른 점은 하나: center 칸 라벨 · 아이콘은 늘 text-primary(주 행동). 채움 파랑 없음. */}
+        {TABS.map((tab) => (
             <Link
               key={tab.label}
               href={tab.href}
@@ -150,7 +133,7 @@ export function TabBar() {
                    [975] 비활성 text-3 → text-2: 탭바는 반투명 유리라 뒤 배경이
                    비쳐 실제 바탕이 #d1d6dc 정도가 된다. 거기서 text-3 는 3.75:1
                    이었다(axe 실측). 이 라벨은 모든 화면 아래에 늘 떠 있다. */
-                isActive(tab) ? "text-primary" : "text-text-2"
+                isActive(tab) || tab.center ? "text-primary" : "text-text-2"
               }`}
             >
               {/* [1000 · 리퀴드 글래스] 현재 탭 뒤에 떠 있는 연한 유리 알약 — 온점(아래)과 함께
@@ -184,8 +167,7 @@ export function TabBar() {
                 {tab.label}
               </span>
             </Link>
-          ),
-        )}
+        ))}
       </div>
     </nav>
   );

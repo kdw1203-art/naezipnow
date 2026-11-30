@@ -80,7 +80,21 @@ import {
   type PhotoRole,
 } from "@/lib/notes/unit-core";
 import { noteTitleFor } from "@/lib/notes/title-rule";
-import { STAR_MAX, STAR_WORD, noteSummaryForSave, satisfactionFromStars, starsFromSatisfaction, tapSummary } from "@/lib/notes/tap-summary";
+import {
+  STAR_MAX,
+  STAR_WORD,
+  QUICK_CHECK_MORE,
+  lastNoteLine,
+  memoPlaceholderForStars,
+  noteSummaryForSave,
+  quickCheckKeys,
+  satisfactionFromStars,
+  starsFromSatisfaction,
+  tapSummary,
+  type MineNoteLite,
+} from "@/lib/notes/tap-summary";
+/* [1218 · 13] 비회원 저장 = 이 기기 목록에 한 편 · ?device=<id> 로 올리기 */
+import { addDeviceNote, listDeviceNotes, moveDeviceNoteToDraft, removeDeviceNote } from "@/lib/notes/device-notes";
 import {
   localDateIso,
   makeCoverPhoto,

@@ -111,8 +111,9 @@ test("광고 — 폰은 첫 스크롤·터치 또는 20초 뒤(6초 → 20초) �
 
 test("탭바 — 기본 프리페치 끔 · 손이 닿을 때 받음 · 정적 탭은 첫 입력 뒤 쉬는 시간(마이 제외) · 폰에서만", () => {
   const src = strip(read("app/components/TabBar.tsx"));
-  assert.equal((src.match(/prefetch=\{false\}/g) ?? []).length, 2, "가운데 기록 + 나머지 네 탭");
-  assert.equal((src.match(/onTouchStart=\{intent\(tab\.href\)\}/g) ?? []).length, 2);
+  /* [1218 · 43] 기록 칸도 다른 탭과 같은 한 가지 — 링크 마크업은 하나(다섯 탭 공용) */
+  assert.equal((src.match(/prefetch=\{false\}/g) ?? []).length, 1, "다섯 탭 공용 한 링크");
+  assert.equal((src.match(/onTouchStart=\{intent\(tab\.href\)\}/g) ?? []).length, 1);
   /* [1216] 소유자 "동네 → 임장노트" — 넷째 탭이 /notes(정적 · revalidate 1일)라 쉬는 시간 프리페치도 /town → /notes */
   assert.match(src, /const TAB_IDLE_PREFETCH = \["\/", "\/map", "\/notes\/new", "\/notes"\] as const;/);
   assert.doesNotMatch(src.slice(src.indexOf("TAB_IDLE_PREFETCH"), src.indexOf("TAB_PREFETCH_WAKE")), /\/my/);
