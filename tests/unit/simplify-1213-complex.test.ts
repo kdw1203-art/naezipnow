@@ -106,7 +106,8 @@ test("36 · 주변 한 칸 — 학교 · 역 · 정비사업 · 입주 예정을
   assert.doesNotMatch(map, /위치 · 주변/);
   assert.match(map, /<FooterNote label="위치" as="p"/);
   /* 지연 래퍼 수는 그대로(12) — 새 칩 줄은 Lazy 가 아니다 */
-  assert.equal(readdirSync(D).filter((f) => /Lazy\.tsx$/.test(f)).length, 12);
+  /* [1229 · A4] 13 = 같은 동네 최근 실거래(RegionDealCardsLazy · 번들 예산 밖 청크) 하나 추가 */
+  assert.equal(readdirSync(D).filter((f) => /Lazy\.tsx$/.test(f)).length, 13);
 });
 
 test("36 · 정비사업 카드 — 되풀이 단서는 푸터 한 줄 · 단계 배지와 같은 말은 뺀다", () => {
