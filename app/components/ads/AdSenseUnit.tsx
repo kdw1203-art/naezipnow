@@ -7,7 +7,7 @@ import { getAdSenseClient, isAdsExcludedPath } from "@/lib/ads/adsense-policy";
 import { getSessionLite } from "@/lib/client/session-lite";
 import { adSenseAdFree } from "@/lib/ads/ad-free";
 import { readAuthedHint } from "@/lib/auth/authed-hint";
-import { watchAdFill, whenBoxVisible } from "@/lib/ads/push-when-visible";
+import { pushAdOnce, watchAdFill, whenBoxVisible } from "@/lib/ads/push-when-visible";
 
 /**
  * AdSense 수동 디스플레이 유닛 — **데스크탑 전용** (소유자 요청 2026-08-03:
@@ -46,6 +46,8 @@ export function AdSenseUnit({ className }: { className?: string }) {
   const [adFree, setAdFree] = useState<boolean | null>(null);
   const pushedRef = useRef(false);
   const boxRef = useRef<HTMLDivElement | null>(null);
+  /* [1229 · D10] 이 부품이 그린 <ins> — push 는 이 칸이 아직 처리 전일 때만(pushAdOnce) */
+  const insRef = useRef<HTMLModElement | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
@@ -74,12 +76,8 @@ export function AdSenseUnit({ className }: { className?: string }) {
 
   useEffect(() => {
     if (!show || !boxVisible || pushedRef.current) return;
-    pushedRef.current = true;
-    try {
-      (window.adsbygoogle = window.adsbygoogle || []).push({});
-    } catch {
-      // 스크립트 차단(광고 차단기 등) — 빈 영역 없이 조용히 무시
-    }
+    /* [1229 · D10] 칸마다 한 번 — 이미 처리됐거나 민 칸이면 건너뛴다(중복 push 페이지 오류 방지) */
+    pushedRef.current = pushAdOnce(insRef.current);
   }, [show, boxVisible]);
 
   /* [1201] 안 채워지면(차단·무광고) 칸째 접는다 — 라벨만 떠 있는 280px 빈 상자를 남기지 않는다 */
@@ -99,6 +97,7 @@ export function AdSenseUnit({ className }: { className?: string }) {
       <div className="ad-zone-label mb-1">광고</div>
       {boxVisible && (
       <ins
+        ref={insRef}
         /* [1173] 고정 크기 336×280(globals.css .rect-ins) — 형식을 맡기면 넓은 글자 목록형이 들어왔다 */
         className="adsbygoogle rect-ins"
         style={{ display: "inline-block" }}

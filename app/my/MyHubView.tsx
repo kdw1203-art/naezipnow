@@ -554,8 +554,9 @@ export function MyHubView({
                       {r.next ? (
                         <div className="flex items-center gap-2">
                           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+                            {/* [1229 · E13] 진행 막대 — 파랑 대신 잉크 */}
                             <span
-                              className="block h-full rounded-full bg-primary transition-all"
+                              className="block h-full rounded-full bg-ink transition-all"
                               style={{ width: `${regionLevelProgress(r)}%` }}
                             />
                           </div>

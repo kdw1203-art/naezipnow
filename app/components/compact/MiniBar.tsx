@@ -39,8 +39,9 @@ export function MiniBar({
           <span className="block h-1.5 w-full overflow-hidden rounded-full bg-line" aria-hidden="true">
             {/* [1084 · D-071] 0 이면 막대를 그리지 않는다 — 최소 폭 2% 가 "0곳"인데도 파란 조각을 그렸다(작은 양수만 2% 로 보인다) */}
             {r.value > 0 && (
+              /* [1229 · E13] 비율 막대 — 파랑 대신 잉크 */
               <span
-                className="block h-full rounded-full bg-primary"
+                className="block h-full rounded-full bg-ink/50"
                 style={{ width: `${Math.max(2, Math.round((r.value / top) * 100))}%` }}
               />
             )}

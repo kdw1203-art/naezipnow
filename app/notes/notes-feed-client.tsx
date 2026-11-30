@@ -212,7 +212,8 @@ function RoundGroupCard({
           aria-controls={panelId}
           className="flex min-h-[52px] min-w-0 flex-1 items-center gap-2.5 py-2 text-left"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary" aria-hidden="true">
+          {/* [1229 · E13] 장식 원 — 파랑 대신 테마(바탕 + 잉크) */}
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bg text-ink" aria-hidden="true">
             <Icon name="repeat" size={16} />
           </span>
           <span className="min-w-0 flex-1">
@@ -309,11 +310,12 @@ function LeftRail({
           <button
             type="button"
             onClick={() => onRegion(null)}
-            className={`${RAIL_LINK} min-h-[36px] justify-between t-sub ${regionPick === null ? "text-primary" : "text-text-2"}`}
+            className={`${RAIL_LINK} min-h-[36px] justify-between t-sub ${regionPick === null ? "font-bold text-ink" : "text-text-2"}`}
           >
             전체
           </button>
           {/* [1049] 지역별 노트 수를 막대로 — 숫자만 있던 줄에 길이를 더했다(가장 많은 지역 = 가득) */}
+          {/* [1229 · E13] 고른 줄 · "전체" · 막대를 파랑에서 테마(잉크)로 — 고른 줄은 바탕 면 + 굵은 잉크, 막대 길은 선 색 */}
           {regions.map((r, _i, all) => {
             const top = Math.max(all[0]?.count ?? 1, 1);
             return (
@@ -322,11 +324,11 @@ function LeftRail({
                 type="button"
                 onClick={() => onRegion(regionPick === r.label ? null : r.label)}
                 aria-pressed={regionPick === r.label}
-                className={`${RAIL_LINK} min-h-[36px] w-full gap-2 t-sub ${regionPick === r.label ? "bg-primary-soft text-primary" : "text-text-2"}`}
+                className={`${RAIL_LINK} min-h-[36px] w-full gap-2 t-sub ${regionPick === r.label ? "bg-bg font-bold text-ink" : "text-text-2"}`}
               >
                 <span className="w-16 shrink-0 truncate text-left">{r.label}</span>
-                <span className="relative h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-bg" aria-hidden="true">
-                  <span className="absolute inset-y-0 left-0 rounded-full bg-primary/60" style={{ width: `${(r.count / top) * 100}%` }} />
+                <span className="relative h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+                  <span className="absolute inset-y-0 left-0 rounded-full bg-ink/50" style={{ width: `${(r.count / top) * 100}%` }} />
                 </span>
                 <span className="w-5 shrink-0 text-right t-caption tabular-nums text-text-3">{r.count}</span>
               </button>

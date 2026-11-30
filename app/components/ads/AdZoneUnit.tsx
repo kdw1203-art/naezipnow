@@ -12,7 +12,7 @@ import {
 import { getSessionLite } from "@/lib/client/session-lite";
 import { adSenseAdFree } from "@/lib/ads/ad-free";
 import { readAuthedHint } from "@/lib/auth/authed-hint";
-import { watchAdFill, whenBoxVisible } from "@/lib/ads/push-when-visible";
+import { pushAdOnce, watchAdFill, whenBoxVisible } from "@/lib/ads/push-when-visible";
 
 declare global {
   interface Window {
@@ -51,6 +51,8 @@ export function AdZoneUnit({
   const [adFree, setAdFree] = useState<boolean | null>(null);
   const pushedRef = useRef(false);
   const boxRef = useRef<HTMLDivElement | null>(null);
+  /* [1229 · D10] 이 부품이 그린 <ins> — push 는 이 칸이 아직 처리 전일 때만(pushAdOnce) */
+  const insRef = useRef<HTMLModElement | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
@@ -77,12 +79,8 @@ export function AdZoneUnit({
 
   useEffect(() => {
     if (!show || !boxVisible || pushedRef.current) return;
-    pushedRef.current = true;
-    try {
-      (window.adsbygoogle = window.adsbygoogle || []).push({});
-    } catch {
-      /* 광고 차단기 등 — 대체 카드가 자리를 채운다 */
-    }
+    /* [1229 · D10] 칸마다 한 번 — 이미 처리됐거나 민 칸이면 건너뛴다(중복 push 페이지 오류 방지) */
+    pushedRef.current = pushAdOnce(insRef.current);
   }, [show, boxVisible]);
 
   /* [1201] 안 채워지면(차단·무광고) <ins> 칸을 접는다 — 대체 카드만 남긴다 */
@@ -99,6 +97,7 @@ export function AdZoneUnit({
       <div className="ad-zone-label mb-1">광고</div>
       {boxVisible && (
       <ins
+        ref={insRef}
         /* [1173] 본문 칸도 고정 크기(336×280 · 좁은 폰 300×250 — globals.css .rect-ins). 형식을 Google 에 맡기면(auto)
            본문 폭만큼 넓은 "자세히 알아보기" 글자 목록이 들어왔다(소유자 2026-11-12). 글 끝 전용 단위(인아티클)는 예외. */
         className={shape === "vertical" ? "adsbygoogle side-rail-ins" : inArticle ? "adsbygoogle" : "adsbygoogle rect-ins"}

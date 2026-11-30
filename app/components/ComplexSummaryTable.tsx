@@ -77,7 +77,7 @@ export function ComplexSummaryTable({
               href={href}
               className="press grid min-h-14 grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-lg px-1 py-2.5 no-underline hover:bg-bg md:grid-cols-[32px_minmax(0,1fr)_120px_150px]"
             >
-              <span className={`t-section t-num text-center ${ranked && i < 3 ? "text-primary" : "text-text-3"}`}>{i + 1}</span>
+              <span className={`t-section t-num text-center ${ranked && i < 3 ? "text-ink" : "text-text-3"}`}>{i + 1}</span>
               <span className="min-w-0">
                 <span className="block truncate t-body font-bold text-ink">{s.complexName}</span>
                 <span className="mt-0.5 block truncate t-caption text-text-3">
@@ -87,7 +87,8 @@ export function ComplexSummaryTable({
                 </span>
                 <span className="mt-1 flex items-center gap-1.5">
                   <span className="block h-1 w-16 overflow-hidden rounded-full bg-divider" aria-hidden="true">
-                    <span className="block h-full rounded-full bg-primary" style={{ width: `${w}%` }} />
+                    {/* [1229 · E13] 순위 숫자 · 거래 막대 — 파랑 대신 잉크 */}
+                    <span className="block h-full rounded-full bg-ink/50" style={{ width: `${w}%` }} />
                   </span>
                   <span className="t-caption t-num text-text-3">12개월 {s.txCount12m.toLocaleString("ko-KR")}건</span>
                 </span>
