@@ -1356,7 +1356,7 @@ export default async function RegionHubPage({
           {/* [1075] 제목 글자와 기준 글자가 한 줄 안에서 접혀 두 줄 — 제목 | 오른쪽 기준(한 줄) */}
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
             <h2 className="t-section text-ink">면적대·가격대별 실거래</h2>
-            <span className="t-caption tabular-nums text-text-3">국토부 신고 {txBandRegion.txCount.toLocaleString("ko-KR")}건 기준</span>
+            <span className="t-caption tabular-nums text-text-3">{txBandRegion.txCount.toLocaleString("ko-KR")}건</span>
           </div>
           {(["area", "price"] as const).map((kind) => {
             const cells = kind === "area" ? txBandRegion.areaCells : txBandRegion.priceCells;

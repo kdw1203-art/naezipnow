@@ -48,9 +48,12 @@ export function ComplexNearby({
       .join(" · ");
     return (
       <li key={n.id} className={`flex items-center gap-2 ${dense ? "py-1.5" : "py-2"}`}>
-        <Link href={complexHrefFromId(n.id)} className="press flex min-h-10 min-w-0 flex-1 flex-col justify-center no-underline">
-          <span className="truncate t-body font-bold text-ink">{n.name}</span>
-          {facts ? <span className="truncate t-caption text-text-3 tabular-nums">{facts}</span> : null}
+        {/* [1221] 소유자 "이런건 한줄로" — 이름 · 연식 · 6개월 거래를 한 줄에(길면 줄임표) */}
+        <Link href={complexHrefFromId(n.id)} className="press flex min-h-10 min-w-0 flex-1 items-center no-underline">
+          <span className="min-w-0 truncate">
+            <span className="t-body font-bold text-ink">{n.name}</span>
+            {facts ? <span className="t-sub text-text-3 tabular-nums"> · {facts}</span> : null}
+          </span>
         </Link>
         {pair ? (
           <Link
@@ -106,7 +109,7 @@ export function ComplexNearby({
           </ul>
         </div>
       )}
-      <p className="m-0 mt-1.5 t-caption text-text-3">{label} · 거래 많은 순 · 국토교통부 신고 건수</p>
+      {/* [1221] 소유자 "이런 문구는 생략" — 아래 「… · 거래 많은 순 · 국토교통부 신고 건수」 꼬리 줄을 뺐다(머리에 동네 · 곳 수가 있다) */}
     </>
   );
 }

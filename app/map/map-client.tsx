@@ -5646,7 +5646,7 @@ export function MapClient({
                 <span className="ml-1 t-sub font-bold text-primary">필터 적용</span>
               )}
             </div>
-            <span className="t-sub text-text-3">국토부 실거래 평균</span>
+            {/* [1221] 소유자 "이런 문구는 생략" — 머리 오른쪽 「국토부 실거래 평균」 꼬리표를 뺐다 */}
           </div>
           {filteredDanji.length === 0 ? (
             <div className="flex items-center justify-center gap-2 px-5 py-10 text-center">

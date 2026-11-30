@@ -59,7 +59,7 @@ export function AreaBandsView({ bands, compact = false }: { bands: readonly Area
     <section className={wrap}>
       <h2 className="mb-1.5 px-0.5 t-section text-ink">
         면적대별 실거래가{" "}
-        <span className="t-sub font-medium text-text-3">{bands.length}구간 · 국토부</span>
+        <span className="t-sub font-medium text-text-3">{bands.length}구간</span>
       </h2>
       <ul className="card m-0 flex list-none flex-col gap-3 rounded-2xl px-4 py-3.5 max-md:px-3.5 max-md:py-3">
         {bands.map((b) => {

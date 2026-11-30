@@ -60,7 +60,7 @@ test("Q3 제목 한 줄 — 전문가 · 참여 · 지역 h2 · 시장 온도 ·
   assert.match(j, /<h1 className="mt-1 t-title text-ink">전문가 참여 신청<\/h1>\s*<p className="mt-2 t-body text-text-2">공인중개사 · 세무사 · 감정평가사 · 대출상담사 · 건축사<\/p>/);
 
   const r = read("app/region/[id]/page.tsx");
-  assert.match(r, /<h2 className="t-section text-ink">면적대·가격대별 실거래<\/h2>\s*<span className="t-caption tabular-nums text-text-3">국토부 신고 \{txBandRegion\.txCount\.toLocaleString\("ko-KR"\)\}건 기준<\/span>/);
+  assert.match(r, /<h2 className="t-section text-ink">면적대·가격대별 실거래<\/h2>\s*<span className="t-caption tabular-nums text-text-3">\{txBandRegion\.txCount\.toLocaleString\("ko-KR"\)\}건<\/span>/); /* [1221] 「국토부 신고 · 기준」 생략 */
 
   const c = read("lib/market/region-conclusion.ts");
   assert.match(c, /const title = same \? `\$\{head\} \$\{nm\(i\.hottest\.label\)\} \$\{i\.hottest\.score\}` : `\$\{head\} 가장 뜨거운 곳 \$\{nm\(i\.hottest\.label\)\} \$\{i\.hottest\.score\}`;/);

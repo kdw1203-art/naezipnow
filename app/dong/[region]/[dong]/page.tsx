@@ -277,7 +277,7 @@ export default async function DongLandingPage({ params }: { params: Promise<Para
           {bands.length > 0 && (
             <section className="rise-in-1 card mb-4 p-[var(--pad-card)] max-md:mb-3">
               <h2 className="t-section text-ink">면적대별 거래금액</h2>
-              <p className="mt-0.5 t-caption text-text-3">최근 12개월 · 전용면적 기준 · {bands.length}구간</p>
+              <p className="mt-0.5 t-caption text-text-3">최근 12개월 · {bands.length}구간</p>
               {/* [1120] 20줄 표 → 앞 8건 + "나머지 N건" 접힘(같은 표 꼴 · 행은 HTML 에 그대로) */}
               {[deals.slice(0, 8), deals.slice(8)].map((part, pi) =>
                 part.length === 0 ? null : pi === 0 ? (

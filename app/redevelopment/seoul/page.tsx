@@ -103,7 +103,7 @@ export default async function SeoulPlanIndexPage() {
       {nationalCounts && (
         <section aria-labelledby="seoul-national-h" className="mt-5">
           <h2 id="seoul-national-h" className="mb-2 t-section text-ink">
-            자치구별 정비구역 수 <span className="t-sub font-medium text-text-3">재개발 · 재건축 · 주거환경개선 · 국토교통부 공표</span>
+            자치구별 정비구역 수 <span className="t-sub font-medium text-text-3">재개발 · 재건축 · 주거환경개선</span>
           </h2>
           <RegionMapPicker
             markers={nationalGuMarkers(SEOUL_DISTRICTS, nationalCounts)}

@@ -217,7 +217,6 @@ export default async function SeoulGuPlanPage({ params }: { params: Promise<Para
                   <h2 id="gu-busy-title" className="t-section text-ink">
                     조서가 많은 사업
                   </h2>
-                  <span className="t-caption text-text-3">프로젝트 코드 기준 · 2건 이상</span>
                 </div>
                 <ol className="mt-2 flex flex-col divide-y divide-border">
                   {busy.map((z) => (

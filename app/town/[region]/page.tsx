@@ -284,7 +284,6 @@ export default async function TownRegionHomePage({
         <section aria-label="인근 지역 평균 매매가" className="rise-in-1 card mb-5 px-4 py-3.5 max-md:mb-3 max-md:px-3.5">
           <div className="mb-2 flex items-baseline justify-between gap-2">
             <h2 className="t-section text-ink">인근 지역 평균 매매가</h2>
-            <span className="t-caption text-text-3">{snapshot?.period ? `${snapshot.period.slice(0, 4)}.${snapshot.period.slice(4, 6)}` : ""} · 한국부동산원</span>
           </div>
           <div className="flex flex-col gap-1.5">
             {nearbyTop.map((r) => (
