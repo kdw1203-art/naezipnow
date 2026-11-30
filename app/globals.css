@@ -9265,3 +9265,13 @@ html.dark {
 .btn-outline:hover {
   background: color-mix(in srgb, var(--btn-line) 6%, var(--surface));
 }
+
+/* [1229 · B5] 오늘의 실거래 서울 구 묶음 칩 — 서울 카드(li)는 data-gu · data-top(서울 순위 20 안), 빈 줄(p)은 data-gu(all · 묶음).
+   서울 전체 = 순위 20 안 카드 + 전체 빈 줄 · 묶음 = 그 묶음 카드 + 그 묶음 빈 줄. 지역 칩 거르기([1225])와 겹쳐 쓴다 */
+.deal-area-scope[data-gu-filter="all"] [data-gu]:not([data-gu="all"]):not([data-top]),
+.deal-area-scope[data-gu-filter="gn3"] [data-gu]:not([data-gu="gn3"]),
+.deal-area-scope[data-gu-filter="mys"] [data-gu]:not([data-gu="mys"]),
+.deal-area-scope[data-gu-filter="ndg"] [data-gu]:not([data-gu="ndg"]),
+.deal-area-scope[data-gu-filter="etc"] [data-gu]:not([data-gu="etc"]) {
+  display: none;
+}

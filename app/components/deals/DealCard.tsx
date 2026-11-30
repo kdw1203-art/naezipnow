@@ -8,7 +8,8 @@ const TONE = { up: "text-up", down: "text-down", flat: "text-text-3" } as const;
 
 export function DealCard({ v }: { v: DealCardView }) {
   return (
-    <li className="min-w-0" data-area={v.area}>
+    /* [1229 · B5] 서울 카드는 구 묶음(data-gu) · 서울 순위 20 안(data-top) — 오늘의 실거래 구 칩이 CSS 로 거른다 */
+    <li className="min-w-0" data-area={v.area} data-gu={v.gu ?? undefined} data-top={v.top ? "" : undefined}>
       <Link
         href={v.href}
         prefetch={false}

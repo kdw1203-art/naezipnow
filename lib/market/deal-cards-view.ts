@@ -20,6 +20,15 @@ export const DEAL_CARD_AREAS: readonly { area: DealCardArea; label: string }[] =
   { area: "other", label: "지방" },
 ] as const;
 
+/** [1229 · B5] 서울 구 묶음 — 캐시 표 gu_group(묶음마다 20건 · 서울 전체 칩은 서울 순위 20건) */
+export type DealCardGu = "gn3" | "mys" | "ndg" | "etc";
+export const DEAL_CARD_GUS: readonly { gu: DealCardGu; label: string }[] = [
+  { gu: "gn3", label: "강남3구" },
+  { gu: "mys", label: "마용성" },
+  { gu: "ndg", label: "노도강" },
+  { gu: "etc", label: "그 외" },
+] as const;
+
 export const DEAL_CARD_TABS: readonly { kind: DealCardKind; label: string }[] = [
   { kind: "busy", label: "거래 많은" },
   { kind: "latest", label: "최근 실거래" },
@@ -41,11 +50,16 @@ export type DealCardRow = {
   prevMaxMan: number | null;
   monthMedianMan: number | null;
   trades30d: number | null;
+  /** [1229 · B5] 서울만 — 구 묶음 */
+  guGroup?: DealCardGu | null;
 };
 
 export type DealCardView = {
   key: string;
   area: DealCardArea;
+  /** [1229 · B5] 서울 카드의 구 묶음 · top = 지역 순위 20 안(서울 전체 칩에 보임) */
+  gu: DealCardGu | null;
+  top: boolean;
   badge: string;
   district: string;
   name: string;
@@ -100,6 +114,12 @@ export function isRecentDeal(ym: string, day: number | null, now: Date = new Dat
   return days >= 0 && days <= 3;
 }
 
+/** [1229 · B6] 단지 실거래 탭 주소 — 이름을 못 얻으면 단지 목록 그대로 */
+export function dealCardHref(region: string, name: string): string {
+  const base = complexHrefFromNames(region, name);
+  return base === "/complex" ? base : `${base}?tab=price`;
+}
+
 /** 행 → 카드 한 장. 탭마다 배지 · 비교 줄이 다르다 */
 export function toDealCardView(r: DealCardRow, now: Date = new Date()): DealCardView {
   const lines: DealCardView["lines"] = [];
@@ -127,10 +147,13 @@ export function toDealCardView(r: DealCardRow, now: Date = new Date()): DealCard
   return {
     key: `${r.kind}-${r.area}-${r.rank}`,
     area: r.area,
+    gu: r.area === "seoul" ? (r.guGroup ?? null) : null,
+    top: r.rank <= 20,
     badge,
     district: cardDistrict(r.regionName),
     name: r.complexName,
-    href: complexHrefFromNames(r.regionName, r.complexName),
+    /* [1229 · B6] 카드 = 거래 한 건 → 단지 화면 실거래 탭으로 바로(첫 화면 아님) */
+    href: dealCardHref(r.regionName, r.complexName),
     price: `매매 ${cardPrice(r.priceMan)}`,
     spec: cardSpec(r.areaM2, r.floor),
     lines: lines.slice(0, 2),
@@ -139,3 +162,25 @@ export function toDealCardView(r: DealCardRow, now: Date = new Date()): DealCard
   };
 }
 
+
+/** [1229 · A2] 단지 화면 머리 배지 — 이 단지가 오늘의 실거래 표(신고가 · 거래 많은)에 들면 한 줄 배지.
+    같은 지역 · 같은 이름 행만(캐시 표가 주소까지 가려 같은 이름 다른 단지는 이미 나뉘어 있다). 없으면 빈 목록 */
+export type ComplexDealSignal = { kind: "new_high" | "busy"; label: string; href: string };
+export function complexDealSignals(rows: readonly DealCardRow[], region: string, name: string): ComplexDealSignal[] {
+  const r0 = region.trim();
+  const n0 = name.trim();
+  if (!r0 || !n0) return [];
+  const mine = rows.filter((r) => r.regionName === r0 && r.complexName === n0);
+  const out: ComplexDealSignal[] = [];
+  const high = mine.find((r) => r.kind === "new_high");
+  if (high) {
+    const dd = high.contractDay != null ? `.${String(high.contractDay).padStart(2, "0")}` : "";
+    const spec = high.areaM2 != null ? ` · ${Math.round(high.areaM2)}㎡` : "";
+    out.push({ kind: "new_high", label: `역대 최고가 ${cardPrice(high.priceMan)} · ${high.contractYm.slice(2, 4)}.${high.contractYm.slice(4, 6)}${dd}${spec}`, href: `/today?tab=new_high&area=${high.area}` });
+  }
+  const busy = mine.find((r) => r.kind === "busy");
+  if (busy && busy.trades30d != null) {
+    out.push({ kind: "busy", label: `30일 거래 ${busy.trades30d}건 · ${DEAL_CARD_AREAS.find((a) => a.area === busy.area)?.label ?? ""} ${busy.rank}위`.trim(), href: `/today?tab=busy&area=${busy.area}` });
+  }
+  return out;
+}

@@ -3,20 +3,24 @@
 /* [1224] 오늘의 실거래 탭 — 세 판(거래 많은 · 최근 실거래 · 신고가)은 서버 HTML 에 모두 있고(크롤 · JS 없이도 읽힌다)
    여기서는 보이는 판만 고른다. 화면이 ISR 이라 ?tab= 은 마운트 뒤 읽는다(하이드레이션 일치 · 첫 판 = 첫 탭).
    [1225] 지역 칩(서울 · 경기·인천 · 지방, ?area=) — 카드는 data-area 를 달고 있고, 감싼 칸의 data-area-filter 로 CSS 가 거른다
-   (globals.css .deal-area-scope · 카드 목록을 지역마다 다시 그리지 않는다). */
+   (globals.css .deal-area-scope · 카드 목록을 지역마다 다시 그리지 않는다).
+   [1229 · B5] 서울을 고르면 구 묶음 칩 한 줄(전체 · 강남3구 · 마용성 · 노도강 · 그 외, ?gu=) — 같은 방식(data-gu-filter)으로 거른다. */
 import { useEffect, useState, type ReactNode } from "react";
 
 export function TodayTabs({
   tabs,
   areas,
+  gus,
   panels,
 }: {
   tabs: readonly { kind: string; label: string }[];
   areas: readonly { area: string; label: string }[];
+  gus: readonly { gu: string; label: string }[];
   panels: Record<string, ReactNode>;
 }) {
   const [active, setActive] = useState(tabs[0]?.kind ?? "");
   const [area, setArea] = useState(areas[0]?.area ?? "");
+  const [gu, setGu] = useState("all");
 
   useEffect(() => {
     try {
@@ -25,10 +29,12 @@ export function TodayTabs({
       if (q && tabs.some((t) => t.kind === q)) setActive(q);
       const a = sp.get("area");
       if (a && areas.some((x) => x.area === a)) setArea(a);
+      const g = sp.get("gu");
+      if (g && gus.some((x) => x.gu === g)) setGu(g);
     } catch {
       /* 주소 접근 불가 — 첫 탭 */
     }
-  }, [tabs, areas]);
+  }, [tabs, areas, gus]);
 
   const setParam = (key: string, value: string) => {
     try {
@@ -48,6 +54,12 @@ export function TodayTabs({
     setArea(a);
     setParam("area", a);
   };
+  const pickGu = (g: string) => {
+    setGu(g);
+    setParam("gu", g);
+  };
+  const chip = (on: boolean) =>
+    `rounded-full px-3.5 py-1.5 t-sub font-bold transition-colors ${on ? "bg-ink text-surface" : "bg-surface text-text-2 ring-1 ring-line"}`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -79,15 +91,33 @@ export function TodayTabs({
               type="button"
               aria-pressed={on}
               onClick={() => pickArea(a.area)}
-              className={`rounded-full px-3.5 py-1.5 t-sub font-bold transition-colors ${on ? "bg-ink text-surface" : "bg-surface text-text-2 ring-1 ring-line"}`}
+              className={chip(on)}
             >
               {a.label}
             </button>
           );
         })}
       </div>
+      {area === "seoul" && gus.length > 0 && (
+        <div role="group" aria-label="서울 구" className="-mt-1 flex gap-1 overflow-x-auto">
+          {[{ gu: "all", label: "서울 전체" }, ...gus].map((g) => {
+            const on = g.gu === gu;
+            return (
+              <button
+                key={g.gu}
+                type="button"
+                aria-pressed={on}
+                onClick={() => pickGu(g.gu)}
+                className={`shrink-0 rounded-lg px-2.5 py-1 t-caption font-bold transition-colors ${on ? "bg-surface text-ink ring-1 ring-ink" : "text-text-3"}`}
+              >
+                {g.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {tabs.map((t) => (
-        <div key={t.kind} className="deal-area-scope" data-area-filter={area} role="tabpanel" id={`today-panel-${t.kind}`} aria-labelledby={`today-tab-${t.kind}`} hidden={t.kind !== active}>
+        <div key={t.kind} className="deal-area-scope" data-area-filter={area} data-gu-filter={area === "seoul" ? gu : "all"} role="tabpanel" id={`today-panel-${t.kind}`} aria-labelledby={`today-tab-${t.kind}`} hidden={t.kind !== active}>
           {panels[t.kind]}
         </div>
       ))}
