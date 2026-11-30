@@ -53,6 +53,9 @@ import { NaverMap, type MapIdleInfo, type MapMarkerData, type MapPolygonData, ty
 import { DELTA_CLASS, deltaDir, deltaText } from "@/lib/format/delta";
 import { stepLevel, syncCenterState, syncLevelState } from "@/lib/map/viewport-sync";
 import { MAP_HOME_VIEW, initialMapLevel } from "@/lib/map/home-view";
+import { isEmphasized, keepPickFor, makeSearchPick, pickMarker, type SearchPick } from "@/lib/map/search-pick";
+import { inKoreaRough, locateFailureFromCode, locateFailureText } from "@/lib/map/locate";
+import { useToast } from "@/app/components/toast/use-toast";
 import {
   MapSearchBox,
   type MapSearchSelectAddress,
@@ -917,6 +920,11 @@ export function MapClient({
   const [focusNoteId] = useState<string | null>(
     () => initialComplexFocus?.noteId ?? null,
   );
+  /* [1219 · 34] 지도 검색으로 고른 단지 — 시트를 닫아도 다른 단지를 고를 때까지 핀을 강조한다(lib/map/search-pick) */
+  const [searchPick, setSearchPick] = useState<SearchPick | null>(null);
+  useEffect(() => {
+    setSearchPick((prev) => keepPickFor(prev, infoComplex?.id ?? null));
+  }, [infoComplex?.id]);
   const complexFocusAppliedRef = useRef(false);
 
   /* 노트→지도: 단지 패널·줌을 한 번만 맞춘다 (ComplexInfoPanel onLoaded 가 좌표를 보강) */
@@ -4012,6 +4020,7 @@ export function MapClient({
 
   const markers = useMemo<MapMarkerData[]>(() => {
     const infoId = infoComplex?.id ?? null;
+    const pickId = searchPick?.id ?? null;
     /* [1053] 마커에 적을 값 · 호버 한 줄. 평당가(기본)면 글자는 예전 그대로 두고 호버 한 줄만 보탠다.
        다른 값을 고르면 그 값으로 알약을 바꾼다 — 값이 없는 단지는 알약 없이 점(지어 채우지 않는다). */
     const metricOverride = (id: string, fallback: MetricPoint): Partial<MapMarkerData> => {
@@ -4036,7 +4045,10 @@ export function MapClient({
     const regionLayer =
       zoom === "danji" || txType === "rent" ? [] : regionMarketMarkers;
     // 검색/포인트로 선택된 목록 밖 단지를 하이라이트 마커로 주입 (중복 id 제외)
-    const withSearch = (arr: MapMarkerData[]): MapMarkerData[] => {
+    const withSearch = (input: MapMarkerData[]): MapMarkerData[] => {
+      /* [1219 · 34] 검색으로 고른 단지가 화면 마커에 없으면 브랜드 핀(선택 파문)으로 — 아래 임시 마커보다 먼저 */
+      const arr =
+        searchPick && !input.some((m) => m.id === searchPick.id) ? [...input, pickMarker(searchPick)] : input;
       if (!searchMarker || arr.some((m) => m.id === searchMarker.id)) return arr;
       return [
         ...arr,
@@ -4109,7 +4121,7 @@ export function MapClient({
             // 시세 말풍선 스타일 강제 (avgPricePerM2 정의 시 price marker)
             avgPricePerM2: d.avgPriceWon ? d.avgPriceWon / 84 : 1,
             momPct: d.momPct ?? undefined,
-            selected: d.id === infoId,
+            selected: isEmphasized(d.id, infoId, pickId), // [1219 · 34] 검색으로 고른 단지도
             infoHtml: "", // 인포윈도우 대신 글래스 상세 패널 사용
             // 단지 줌에서만 이름을 값과 함께 — 넓은 줌에선 이름끼리 겹친다.
             showName: zoom === "danji",
@@ -4150,7 +4162,7 @@ export function MapClient({
           lat: p.lat,
           lng: p.lng,
           label: p.name,
-          selected: p.id === infoId,
+          selected: isEmphasized(p.id, infoId, pickId),
           infoHtml: "",
           showName: zoom === "danji",
           households: p.households ?? undefined,
@@ -4221,6 +4233,7 @@ export function MapClient({
     ranges,
     infoComplex,
     searchMarker,
+    searchPick,
     listingMarkers,
     redevelopmentMarkers,
     supplyMarkers,
@@ -4285,6 +4298,8 @@ export function MapClient({
         // 목록에 있는 단지 → 기존 리치 상세 패널 재사용
         selectDanji(item.id);
         setLevel(LEVEL_BY_ZOOM.danji);
+        /* [1219 · 34] 그 자리로 옮기고(selectDanji) 핀 강조 */
+        setSearchPick(makeSearchPick(inList.id, inList.name, inList.lat, inList.lng));
         return;
       }
       // 목록 밖 단지 → 정보 패널 + 주소 on-demand 지오코딩으로 지도 이동·핀
@@ -4302,6 +4317,8 @@ export function MapClient({
           if (it && Number.isFinite(it.lat) && Number.isFinite(it.lng)) {
             setCenter({ lat: it.lat, lng: it.lng });
             setSearchMarker({ id: item.id, name: item.name, lat: it.lat, lng: it.lng });
+            /* [1219 · 34] 목록 밖 단지 — 브랜드 핀으로 강조(시트를 닫아도 남는다) */
+            setSearchPick(makeSearchPick(item.id, item.name, it.lat, it.lng));
           }
         })
         .catch(() => {
@@ -4317,6 +4334,7 @@ export function MapClient({
     setFiltersExpanded(false);
     setInfoComplex(null);
     setSearchMarker(null);
+    setSearchPick(null); // [1219 · 34] 주소로 옮기면 다른 선택 — 강조를 푼다
     setCenter({ lat: item.lat, lng: item.lng });
     setLevel(LEVEL_BY_ZOOM.danji);
   }, []);
@@ -4489,10 +4507,38 @@ export function MapClient({
     setInfoComplex({ id: m.id, name: m.label });
   };
 
-  /* 현재 위치 이동은 NaverMap 의 내장 버튼(enableGeolocation)이 맡는다.
-     여기 있던 goToMyLocation 은 지웠다 — 같은 자리에 버튼이 두 개 겹쳐 그려져
-     있었고, 가려져서 눌리지도 않던 이쪽 구현은 확대를 하지 않고, 실패를 알리지도
-     않으며, center 상태가 같으면 두 번째 누름이 아무 일도 하지 않았다. */
+  /* [1219 · 33] "내 위치로" — NaverMap 내장 단추(enableGeolocation)는 거부·실패를 말없이 삼켰다.
+     같은 자리(우하단 78~122)의 단추 하나를 여기서 그리고, 결과마다 짧은 한 줄(토스트)을 띄운다.
+     위치 권한은 누른 순간에만 묻는다. 이동은 center·level props — idle 이 실제 중심을 state 에 담으므로
+     ([1008 · M] viewport-sync) 끌어서 옮긴 뒤 다시 눌러도 그 자리로 간다. 확대는 단지 줌보다 넓으면만 */
+  const { showToast } = useToast();
+  const [locating, setLocating] = useState(false);
+  const goToMyLocation = () => {
+    if (locating) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      showToast(locateFailureText("unsupported"));
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        const { latitude, longitude } = pos.coords;
+        if (!inKoreaRough(latitude, longitude)) {
+          showToast(locateFailureText("outside"));
+          return;
+        }
+        setCenter({ lat: latitude, lng: longitude });
+        setLevel((v) => Math.min(v, LEVEL_BY_ZOOM.danji));
+        setGeoApplied(true);
+      },
+      (err) => {
+        setLocating(false);
+        showToast(locateFailureText(locateFailureFromCode(err?.code)));
+      },
+      { enableHighAccuracy: true, timeout: 12_000, maximumAge: 60_000 },
+    );
+  };
 
   /* ===== SDK 로드 실패/미설정 시 폴백 — 허위 시세 대신 정직한 안내 =====
      기존엔 가짜 지역 시세 버블(동안구 7.1억 등)을 그렸으나, 사실 우선 원칙에 따라
@@ -4810,11 +4856,8 @@ export function MapClient({
         polygons={redevPolygons}
         ncpKeyId={ncpKeyId}
         onInteractionStart={handleMapInteractionStart}
-        /* 모바일22 — 지도 화면에 현재 위치 버튼이 아예 없었다(매물 등록 폼에만
-           있었음). 한 손 조작 반경(우하단)·44px·탭바 위. 위치 권한은 버튼을
-           누른 순간에만 요청된다(NaverMap 내부 — 자동 요청 없음). */
-        enableGeolocation
-        geolocationButtonPosition="bottom-right"
+        /* 모바일22 — 현재 위치 단추는 한 손 조작 반경(우하단)·44px·탭바 위.
+           [1219 · 33] 내장 단추(enableGeolocation) 대신 아래 "내 위치로" 단추 — 거부·실패를 한 줄로 알린다 */
         /* 말풍선 겹침 정리 — 단지가 몰린 곳에서 값이 서로를 반쯤 가려
            "13.6억" 이 "13.0억" 으로 읽히던 문제. 진 쪽은 지우지 않고 점으로
            접으므로 단지는 그대로 있고 계속 누를 수 있다. */
@@ -5728,6 +5771,8 @@ export function MapClient({
           onClose={closeInfoPanel}
           onLoaded={handleInfoLoaded}
           onComparePair={openPairFromPanel}
+          /* [1219 · 32] 작은 카드의 내 노트 수 — 목록이 이미 아는 값(page.tsx myNoteCount) */
+          myNoteLabel={danji.find((d) => d.id === infoComplex.id)?.note ?? null}
         />
       )}
 
@@ -5742,9 +5787,26 @@ export function MapClient({
         />
       )}
 
+      {/* ===== [1219 · 33] 내 위치로 — NaverMap 내장 단추와 같은 자리 · 같은 44px(review-1054 D5) ===== */}
+      <button
+        type="button"
+        onClick={goToMyLocation}
+        disabled={locating}
+        aria-busy={locating}
+        aria-label="내 위치로 이동"
+        title="내 위치로"
+        data-testid="map-locate"
+        className={`glass absolute right-[15px] z-30 h-[44px] w-[44px] items-center justify-center rounded-full text-text-1 shadow-md disabled:opacity-60 ${
+          mapFallback ? "hidden" : mobileView === "list" ? "hidden md:flex" : "flex"
+        }`}
+        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 78px)" }}
+      >
+        {locating ? <span className="t-body leading-none">…</span> : <Icon name="pin" size={20} />}
+      </button>
+
       {/* ===== 우하단 세로 스택 =====
            safe-area-inset-bottom 기준으로 위로 쌓는다. 겹치지 않게 한 번에 적어 둔다.
-             현재 위치 ◎ (NaverMap 내장)  78 ~ 122
+             현재 위치 ◎ ([1219 · 33] 내 위치로)  78 ~ 122
              줌 컨트롤 ＋ －             134 ~ 220   ([1053] 버튼 34 → 40px)
              매물 등록                   232 ~ 276
            예전에는 여기 ◎ 가 두 개였다. NaverMap 의 44px 버튼(78~122)과 아래 줌

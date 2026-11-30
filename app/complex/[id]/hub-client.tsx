@@ -70,6 +70,8 @@ export { CompareTrayButton } from "@/app/components/CompareTrayButton";
    (compare-tray·recent-complexes 가 쓰는 "nuguzip:*" 이벤트 관례). */
 const WATCHLIST_EVENT = "nuguzip:watchlist";
 type WatchlistDetail = { complexId: string; watching: boolean };
+/* [1219 · 28] 새로 담기 성공만(되돌리기 · 가입 뒤 마저 담기 · 다른 인스턴스 동기화는 아님) */
+const WATCH_ADDED_EVENT = "nuguzip:watch-added";
 
 /* [1057 · B1] 관심 해제가 **즉시 DELETE** 하고 "되돌리기"가 POST 로 새 행을 만들었다 — 크론 기준가(last_price_krw ·
    last_price_band)·담은 날짜가 사라져 한 주기 알림을 놓쳤다. /my/watchlist([1009 · H])와 같은 지연 삭제 제어기를 쓴다:
@@ -266,6 +268,8 @@ export function WatchlistButton({
       setWatching(true);
       syncWatching(complexId, true);
       setPop((n) => n + 1);
+      /* [1219 · 28] 로그인 사용자가 방금 새로 담았다(POST 200 — 401 은 위에서 끝났다) — 머리 아래 "가격 알림도 받기 ›" 한 줄(WatchAlertHint) */
+      window.dispatchEvent(new CustomEvent<string>(WATCH_ADDED_EVENT, { detail: complexId }));
       if (opts.replay) {
         showToast("가입 전에 누른 관심 등록을 마쳤어요 · 새 실거래가 올라오면 알려 드려요");
       } else {
@@ -307,7 +311,7 @@ export function WatchlistButton({
   const label = busy ? "저장 중…" : watching ? "관심 단지" : "관심 등록";
 
   if (variant !== "default") {
-    /* [1215 · 8] 하단 단추 줄의 단추(48px) · [1218 · 27] 아이콘 아래 짧은 글 "관심"(아이콘만으로는 뜻을 몰랐다) ·
+    /* [1215 · 8] 하단 단추 줄의 단추([1219 · 29] 52px · 아이콘 위 글 아래 gap-1 — MobileActionBar 와 같은 꼴) · [1218 · 27] 아이콘 아래 짧은 글 "관심"(아이콘만으로는 뜻을 몰랐다) ·
        [1218 · 26] "icon" = 단지 머리의 둥근 아이콘 단추(44px · 이름은 aria-label · title) */
     const bar = variant === "bar";
     return (
@@ -320,11 +324,11 @@ export function WatchlistButton({
         aria-label={watching ? "관심 단지에서 빼기" : "관심 단지로 저장"}
         title={label}
         className={`press inline-flex shrink-0 items-center justify-center disabled:opacity-60 ${
-          bar ? "glass h-12 min-w-12 flex-col gap-0.5 rounded-2xl px-2 shadow-[var(--shadow-md)]" : "size-11 rounded-full border border-line bg-surface"
+          bar ? "glass h-13 min-w-13 flex-col gap-1 rounded-2xl px-2 shadow-[var(--shadow-md)]" : "size-11 rounded-full border border-line bg-surface"
         } ${watching ? "text-brand-red" : "text-text-1"}`}
       >
         {heart(18)}
-        {bar && <span className="t-caption font-bold">관심</span>}
+        {bar && <span className="t-caption font-bold leading-none">관심</span>}
       </button>
     );
   }
@@ -350,6 +354,41 @@ export function WatchlistButton({
       {heart(14)}
       {label}
     </button>
+  );
+}
+
+/* [1219 · 28] 관심 등록 뒤 한 줄 권유 — "가격 알림도 받기 ›"(관심 단지 화면의 알림 범위 칸 · AlertRangeEditor).
+   로그인 사용자가 이 단지를 **새로** 담았을 때만(WATCH_ADDED_EVENT · 비로그인 GuestWatchGate 는 이 이벤트를 내지 않는다) ·
+   단지마다 한 번(이 기기 localStorage — 막혀 있으면 이번 화면에서만 한 번). 서버 HTML 에는 없다(붙은 뒤 이벤트로만 선다). */
+const ALERT_HINT_KEY = "nz_alert_hint_seen";
+export function WatchAlertHint({ complexId }: { complexId: string }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const on = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== complexId) return;
+      let seen: string[] = [];
+      try {
+        seen = JSON.parse(localStorage.getItem(ALERT_HINT_KEY) ?? "[]") as string[];
+        if (!Array.isArray(seen)) seen = [];
+        if (seen.includes(complexId)) return;
+        localStorage.setItem(ALERT_HINT_KEY, JSON.stringify([...seen.slice(-49), complexId]));
+      } catch {
+        /* 저장소가 막혀 있어도 이번엔 보여 준다 */
+      }
+      setShow(true);
+    };
+    window.addEventListener(WATCH_ADDED_EVENT, on);
+    return () => window.removeEventListener(WATCH_ADDED_EVENT, on);
+  }, [complexId]);
+  if (!show) return null;
+  return (
+    <p className="rise-in m-0 mt-2 t-sub" role="status">
+      {/* 토스트가 "담았어요"를 이미 말한다 — 여기는 다음 할 일 한 줄만 */}
+      <Link href="/my/watchlist" className="tap-line inline-flex min-h-6 items-center gap-1 font-bold text-primary no-underline">
+        <Icon name="bell" size={14} />
+        가격 알림도 받기 ›
+      </Link>
+    </p>
   );
 }
 

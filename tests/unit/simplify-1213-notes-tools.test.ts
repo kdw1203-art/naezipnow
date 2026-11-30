@@ -37,7 +37,8 @@ test("44 · 노트 카드 — 사진 · 제목 · 점수(발췌 · 배지 줄은
   assert.doesNotMatch(card, /<NoteBadges n=\{n\} \/>/);
   /* [1218 · 15] 카드 전체가 링크 하나 */
   assert.match(card, /<Link\s+href=\{detailHref\}/);
-  assert.match(card, /\{n\.score\}점/);
+  /* [1219 · 2] 점수 배지는 구간 색 부품(ScoreBadge · "점" 접미는 부품이 붙인다) */
+  assert.match(card, /<ScoreBadge score=\{n\.score\} \/>/);
   assert.match(card, /<PostMedia n=\{n\} priority=\{priority\} \/>/);
 });
 

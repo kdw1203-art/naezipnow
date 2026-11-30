@@ -48,3 +48,14 @@ export function pushRecentSearch(keyword: string): string[] {
   writeRecentSearches(next);
   return next;
 }
+
+/** [1219 · 35] /search 빈 화면에는 최근 검색어를 3개까지만 — 저장은 헤더 검색과 같이 5개(RECENT_SEARCH_MAX) */
+export const RECENT_SEARCH_SHOWN = 3;
+
+/** 화면에 띄울 최근 검색어 — 빈 값·공백은 빼고 앞에서 RECENT_SEARCH_SHOWN 개 */
+export function shownRecentSearches(list: readonly string[]): string[] {
+  return list
+    .map((v) => (typeof v === "string" ? v.trim() : ""))
+    .filter(Boolean)
+    .slice(0, RECENT_SEARCH_SHOWN);
+}

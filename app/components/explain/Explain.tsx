@@ -89,7 +89,7 @@ export function Explain({
           setOpen(true);
         }}
       >
-        <Icon name="info" size={size} strokeWidth={2} />
+        <Icon name="info" size={size} />
       </button>
       {preview && (
         <span className="explain-tip" role="tooltip" aria-hidden="true">

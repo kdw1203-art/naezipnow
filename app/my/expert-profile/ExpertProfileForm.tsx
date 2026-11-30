@@ -3,6 +3,7 @@
 /* [1012] 규칙 8 — 굵기 800 이상 금지: 이 파일의 font-bold/black 2곳을 font-bold(700)로 바꿨다. */
 
 import { useMemo, useState } from "react";
+import { InitialAvatar } from "../InitialAvatar";
 import Link from "@/app/components/IntentLink";
 import { ActionButton, type ActionState } from "@/app/components/ui/ActionButton";
 import { useToast } from "@/app/components/toast/use-toast";
@@ -181,9 +182,8 @@ export function ExpertProfileForm({ expert }: { expert: ExpertEditable }) {
       <div className="brand-navy-card flex flex-col gap-3 rounded-lg p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-hanji t-section text-brand-hanji-ink" aria-hidden="true">
-              {Array.from(expert.name.trim())[0] ?? "전"}
-            </div>
+            {/* [1219 · 37] 이름 첫 글자 원 — 마이 허브와 같은 InitialAvatar(남색 카드 위라 한지 톤) */}
+            <InitialAvatar name={expert.name} tone="hanji" fallback="전" />
             <div>
               <div className="flex items-center gap-2">
                 <span className="t-section text-on-dark">{expert.name}</span>

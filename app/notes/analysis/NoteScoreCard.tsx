@@ -31,16 +31,19 @@ export function NoteScoreCard() {
     if (!id) return;
     fetch(`/api/inspection/notes/${encodeURIComponent(id)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: { note?: { id?: string; title?: string; aptName?: string | null; scores?: NoteAxisScores; aiAnalysis?: { engine?: unknown } | null } } | null) => {
+      .then((j: { note?: { id?: string; title?: string; aptName?: string | null; scores?: NoteAxisScores; aiAnalysis?: { engine?: unknown; narrativeSummary?: unknown; summary?: unknown; detailedConclusion?: unknown } | null } } | null) => {
         const n = j?.note;
         if (!alive || !n) return;
         const view = noteScoreView(n.scores);
         if (view.total == null) return;
-        const engine = typeof n.aiAnalysis?.engine === "string" ? n.aiAnalysis.engine : "";
+        /* [1219 · 배지 통일] 노트 상세(aiBadge)와 같은 규칙 — 저장된 AI 문장이 있고 엔진이 규칙 기반이 아닐 때만 "AI" (운영 실측: 상세 "규칙" · 여기 "AI" 로 갈렸다) */
+        const ai = n.aiAnalysis ?? null;
+        const engine = typeof ai?.engine === "string" ? ai.engine : "";
+        const hasText = [ai?.narrativeSummary, ai?.summary, ai?.detailedConclusion].some((x) => typeof x === "string" && x.trim().length > 0);
         setData({
           id: n.id ?? id,
           name: (n.aptName ?? "").trim() || (n.title ?? "").trim(),
-          isLlm: Boolean(n.aiAnalysis) && !engine.startsWith("rule-based"),
+          isLlm: hasText && !engine.startsWith("rule-based"),
           view,
         });
       })

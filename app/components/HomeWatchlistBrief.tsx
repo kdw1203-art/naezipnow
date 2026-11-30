@@ -84,7 +84,7 @@ export function HomeWatchlistBrief({
     return (
       <section aria-label="이 기기의 관심 단지" className="card p-[var(--pad-card)]">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="t-body font-bold text-ink">
+          <h2 className="t-section text-ink" /* [1219 · 6] 섹션 제목 한 크기 */>
             관심 단지 <span className="text-text-3">{guest.length}/{GUEST_WATCH_LIMIT} · 이 기기</span>
           </h2>
         </div>
@@ -108,7 +108,7 @@ export function HomeWatchlistBrief({
       className="rounded-2xl border border-line bg-surface p-4"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="t-body font-bold text-ink">{brief.title}</h2>
+        <h2 className="t-section text-ink" /* [1219 · 6] 섹션 제목 한 크기 */>{brief.title}</h2>
         {/* [1009 · H] "워치리스트"(내부 용어) → 화면 이름 그대로 "관심 단지". 24px 히트(글 속 링크 규칙) */}
         <Link
           href={brief.href ?? "/my/watchlist"}

@@ -88,7 +88,8 @@ test("로그인 화면 — 한도 대기 · Caps Lock · 최근 사용 · 로그
   assert.match(src, /hint\.kind === "rate_limited"/);
   assert.match(src, /disabled=\{\(busy !== null && busy !== "password"\) \|\| waitLeft > 0\}/);
   assert.match(src, /<CapsLockNote on=\{caps\} \/>/);
-  assert.match(src, /lastMethod === provider && \(/);
+  /* [1219 · 41] 단추 안 "최근 사용" 알약 → "지난번 ○○로 로그인" 한 줄 + 그 단추 옅은 고리(지금 화면에 있는 수단만 · lastShown) */
+  assert.match(src, /lastShown === provider \? " ring-2 ring-line-strong/);
   assert.match(src, /rememberLoginMethod\("password"\);/);
   assert.match(src, /forgetLoginMethod\(\);/);
   assert.match(src, /\{authed && !error && \(/);

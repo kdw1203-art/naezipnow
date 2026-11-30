@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { buildImageSrcSet, canOptimizeImage, srcSetWidthsFor } from "@/lib/images/srcset";
+import { coverTint } from "@/lib/notes/cover-tint";
 
 /* 이미지 폴백 (#18) — 커버/썸네일 이미지가 없거나(로드 실패 포함) 깨질 때
    브라우저 기본 "깨진 이미지" 아이콘 대신 지정한 폴백(그라디언트·아이콘)을 노출한다.
@@ -41,6 +42,11 @@ type CoverImageProps = {
    * 함께 치우려는 화면(뉴스 상세 NewsHero)이 쓴다. 생략하면 종전과 같다.
    */
   onFailed?: () => void;
+  /**
+   * [1219 · 1] fallback 을 따로 주지 않은 자리의 기본 폴백 — 이 시드(단지명·제목)로 브랜드 면 세 가지 중 하나를 깐다.
+   * 같은 단지는 같은 색. fallback 을 주면 그것이 우선. 둘 다 없으면 종전처럼 아무것도 그리지 않는다.
+   */
+  tintSeed?: string | null;
 };
 
 /* 허용 호스트 판정·srcSet 조립은 lib/images/srcset 으로 옮겼다([968 · 17]) —
@@ -55,9 +61,12 @@ export function CoverImage({
   sizes = "(max-width: 768px) 50vw, 33vw",
   priority = false,
   onFailed,
+  tintSeed,
 }: CoverImageProps) {
   /* ok → (최적화 실패 시) raw → (원본도 실패 시) fallback */
   const [state, setState] = useState<"ok" | "raw" | "failed">("ok");
+  /* [1219 · 11] 받기 전엔 옅은 중립 면 + 은은한 반짝임(.cover-ph · 움직임 줄이기면 정지) — 다 받으면 클래스를 뗀다 */
+  const [loaded, setLoaded] = useState(false);
   const canOptimize = canOptimizeImage(src);
   const show = Boolean(src) && state !== "failed";
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -79,11 +88,19 @@ export function CoverImage({
   useEffect(() => {
     const el = imgRef.current;
     if (el && el.complete && el.naturalWidth === 0 && el.naturalHeight === 0) handleError();
+    /* [1219 · 11] 하이드레이션 전에 이미 다 받은 사진 — load 이벤트를 놓쳤으니 여기서 자리표시 면을 뗀다 */
+    else if (el && el.complete && el.naturalWidth > 0) setLoaded(true);
     // 마운트 때 한 번만 — 이후 실패는 onError 가 받는다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!show) return <>{fallback}</>;
+  if (!show) {
+    if (fallback == null && tintSeed != null) {
+      const t = coverTint(tintSeed);
+      return <span aria-hidden="true" className="cover-tint block h-full w-full" style={{ background: t.bg, color: t.ink }} />;
+    }
+    return <>{fallback}</>;
+  }
 
   const useOptimized = canOptimize && state === "ok";
 
@@ -101,7 +118,8 @@ export function CoverImage({
         decoding="async"
         ref={imgRef}
         onError={handleError}
-        className={imgClassName}
+        onLoad={() => setLoaded(true)}
+        className={`${imgClassName}${loaded ? "" : " cover-ph"}`}
       />
       {scrim && (
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-transparent" />

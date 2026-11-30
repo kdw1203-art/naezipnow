@@ -609,6 +609,13 @@ export default function NotificationsPage() {
     return c;
   }, [unified, opsFolded]);
 
+  /* [1219 · 40] 종류 칩 — 한 줄 · 클라이언트 필터. 받은 알림에 실제로 있는 종류만 그린다(0건 칩은 누를 일이 없다).
+     전체 · 지금 고른 칩은 항상 남긴다. 조회 전(loading)엔 수를 모르니 전부 */
+  const shownTabs = useMemo(
+    () => (mode === "live" ? tabs.filter((t) => t.key === "전체" || t.key === tab || counts[t.key] > 0) : tabs),
+    [mode, tabs, tab, counts],
+  );
+
   const visible = useMemo(() => {
     if (tab === "운영") return opsFolded;
     if (tab === "전체") return unified;
@@ -728,8 +735,8 @@ export default function NotificationsPage() {
 
         {/* 탭 — 조회 실패 상태에서는 탭을 그리지 않는다(빈 탭 = "알림 없음"으로 읽힌다) */}
         {mode !== "guest" && mode !== "error" && (
-        <div className="tab-scroll rise-in-1 mt-3 flex gap-1.5 overflow-x-auto pb-1">
-          {tabs.map((t) => {
+        <div role="group" aria-label="알림 종류" className="tab-scroll rise-in-1 mt-3 flex flex-nowrap gap-1.5 overflow-x-auto pb-1">
+          {shownTabs.map((t) => {
             const active = tab === t.key;
             return (
               <button

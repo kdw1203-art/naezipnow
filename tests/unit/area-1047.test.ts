@@ -118,7 +118,9 @@ test("주변 정보 API — 좌표 검사 · 원천별 실패 표시 · 실패�
 test("지도 카드 — 레일 맨 위(데스크톱) · 본문(폰) · 확대·축소 · 반경 원 · 출처 · 지연 로드", () => {
   const rail = code("app/complex/[id]/ComplexRail.tsx");
   const iRail = rail.indexOf('<aside className="hidden flex-col gap-3 lg:flex"');
-  assert.ok(rail.indexOf('media="desktop"') > iRail && rail.indexOf('media="desktop"') < rail.indexOf('aria-label="요약"'), "레일의 첫 칸");
+  /* [1219 · 30] 레일 맨 위는 붙는 요약 카드(최근가 + 노트 쓰기) — 지도는 그 바로 아래 둘째 칸 */
+  assert.ok(rail.indexOf('media="desktop"') > iRail && rail.indexOf('media="desktop"') > rail.indexOf('aria-label="요약"'), "레일의 둘째 칸(요약 카드 아래)");
+  assert.ok(rail.indexOf('media="desktop"') < rail.indexOf('aria-labelledby="rail-nearby-title"'), "인근 단지보다 위");
   const page = code("app/complex/[id]/page.tsx");
   assert.match(page, /media="mobile"/);
   assert.match(page, /location=\{typeof v\.lat === "number"/);

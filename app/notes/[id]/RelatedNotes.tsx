@@ -26,7 +26,10 @@ import { logger } from "@/lib/log";
  * PublicNoteCard 에 metadata·photos 가 실리기 전까지는 null → 단색 칸(seedGradient) — 통합자가
  * listPublicNoteCards 의 select 에 커버 재료를 더하면 그대로 썸네일이 뜬다(보고서). */
 
-const RELATED_CAP = 6;
+/* [1219 · 21] 상한 6 → 3 · 2열 격자 → 가로 넘김 한 줄. 같은 단지 노트는 지역 순위(상한) 안에 묻히지 않게
+   지역 일치 풀 **전체**에서 앞줄로 뽑은 뒤 3장만 자른다(같은 단지 → 같은 지역). 폰은 한 장 78% 폭 · 옆 장이 살짝 보이고,
+   sm+ 는 세 장이 한 줄에 다 들어간다. */
+const RELATED_CAP = 3;
 
 export async function RelatedNotes({
   currentId,
@@ -51,26 +54,25 @@ export async function RelatedNotes({
   }
   const regionTrim = region.trim();
   const sameRegion = regionTrim
-    ? rankRelatedNotes(notes, { id: currentId, region: regionTrim }, RELATED_CAP)
+    ? rankRelatedNotes(notes, { id: currentId, region: regionTrim }, notes.length)
     : [];
-  const pool =
-    sameRegion.length > 0
-      ? sameRegion
-      : notes.filter((n) => n.id !== currentId).slice(0, RELATED_CAP);
+  const pool = sameRegion.length > 0 ? sameRegion : notes.filter((n) => n.id !== currentId);
   if (pool.length === 0) return null;
 
   const regionId = regionIdForName(regionTrim);
   const sameRegionMode = sameRegion.length > 0;
   /* [1023] 같은 단지 앞줄 — 캡션은 같은 단지가 한 건이라도 있을 때만(전부 지역 일치면 머리("N의 다른 임장노트")가 이미 말한다) */
   const currentApt = aptName ?? notes.find((n) => n.id === currentId)?.aptName ?? null;
-  const ordered = orderRelatedByApt(pool, currentApt);
+  const ordered = orderRelatedByApt(pool, currentApt).slice(0, RELATED_CAP);
   const showTier = sameRegionMode && ordered.some((o) => o.tier === "apt");
+  /* [1219 · 21] 세 장이 모두 같은 단지면 머리도 단지 이름으로 — 캡션은 그때 뺀다(머리가 이미 말한다) */
+  const allApt = Boolean(currentApt?.trim()) && ordered.every((o) => o.tier === "apt");
 
   return (
     <section className="mt-6 max-md:mt-4">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 className="t-section text-ink">
-          {sameRegionMode ? `${regionTrim}의 다른 임장노트` : "최근 공개 임장노트"}
+          {allApt ? `${currentApt?.trim()} 다른 임장노트` : sameRegionMode ? `${regionTrim}의 다른 임장노트` : "최근 공개 임장노트"}
         </h2>
         {regionId && (
           <Link
@@ -82,7 +84,10 @@ export async function RelatedNotes({
           </Link>
         )}
       </div>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div
+        data-ptr-ignore=""
+        className="-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {ordered.map(({ note: n, tier }) => {
           const rating = inspectionAverageScore(n.scores);
           const cover = n.cover ?? null;
@@ -90,7 +95,7 @@ export async function RelatedNotes({
             <Link
               key={n.id}
               href={`/notes/${n.id}`}
-              className="card flex items-center gap-3 rounded-xl p-3 no-underline tap-ripple"
+              className="card flex w-[78%] shrink-0 snap-start items-center gap-3 rounded-xl p-3 no-underline tap-ripple sm:w-auto sm:min-w-0 sm:flex-1 sm:basis-0"
             >
               {/* 정사각 썸네일 44px — 템플릿 썸네일은 글자가 그림 안에 있으니 겹쳐 적지 않는다(제목은 옆 칸) */}
               <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-divider">
@@ -110,7 +115,7 @@ export async function RelatedNotes({
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex min-w-0 items-center gap-1.5">
-                  {showTier && (
+                  {showTier && !allApt && (
                     <span className={`shrink-0 rounded px-1.5 py-px t-caption font-bold ${tier === "apt" ? "bg-primary-soft text-primary" : "border border-line text-text-3"}`}>
                       {tier === "apt" ? "같은 단지" : "같은 지역"}
                     </span>

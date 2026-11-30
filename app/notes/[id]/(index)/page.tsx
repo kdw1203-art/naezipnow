@@ -30,7 +30,7 @@ import {
 } from "@/lib/inspection/store-db";
 import { NotePhotoCarousel } from "../NotePhotoCarousel";
 /* [1218 · 20] 카카오톡 공유는 상단 "공유" 메뉴(NoteShareMenu) 안으로 — 따로 선 단추는 걷었다 */
-import { NoteAudioToolsLazy as NoteAudioTools, NoteCommentsLazy as NoteComments, NoteSoftWallLazy as NoteSoftWall } from "../NoteLazyParts";
+import { NoteAudioToolsLazy as NoteAudioTools, NoteCommentsLazy as NoteComments, NoteSoftWallLazy as NoteSoftWall, ShareArrivalBandLazy, NoteHelpfulLazy } from "../NoteLazyParts";
 import { safeAuth } from "@/lib/safe-auth";
 import { findPaidReportIdByNote } from "@/lib/reports/store-db";
 import { hasPurchased } from "@/lib/report-purchases/store-db";
@@ -974,6 +974,8 @@ export default async function NoteDetailPage({
           서버는 항상 전문을 렌더하므로 SEO·봇에 영향이 없다(컴포넌트 주석 참고).
           공개 노트에만 건다 — 구매 열람·본인 글은 realNote.isPublic 경로가 아니다. */}
       {realNote.isPublic && <NoteSoftWall noteId={realNote.id} />}
+      {/* [1219 · 23] 공유 링크(utm_source=share|kakao)로 처음 온 비회원 — 노트 위 한 줄 "내집나우 · …" (한 번만 · 닫기) */}
+      {realNote.isPublic && !isOwner && <ShareArrivalBandLazy />}
 
       {/* 구매 열람 안내 — 비공개 노트를 리포트 구매로 읽는 중임을 명시.
           이게 없으면 구매자가 "왜 남의 비공개 글이 보이지?" 하고 혼란스럽고,
@@ -1674,6 +1676,10 @@ export default async function NoteDetailPage({
           className="rise-in-2 card mt-5 flex scroll-mt-24 flex-col gap-3 rounded-3xl p-6"
         >
           {/* [1043 · 임장노트 참여] 독자 평가 — 댓글과 한 카드. id="rating" 은 평가 알림(/notes/[id]#rating)의 착지점 */}
+          {/* [1219 · 22] 도움됐어요 — 공개 노트만(독자 평가와 한 카드) */}
+          {realNote.isPublic && (
+            <NoteHelpfulLazy noteId={realNote.id} loggedIn={Boolean(viewerEmail)} isOwner={isOwner} />
+          )}
           {wantsRating && ratingR.ok && (
             <div className="border-b border-line pb-4">
               <NoteRatingLazy

@@ -148,6 +148,11 @@ const AiDraftPanel = nextDynamic(
 /* [1218 · 13 · 14] 30초 노트의 "이 기기에 저장됨" 패널(비회원이 저장을 누른 뒤) · "지난번 ★4 · 3일 전" 한 줄(단지를 고른 뒤) — 그때만 받는다 */
 const QuickDeviceSaved = nextDynamic(() => import("./QuickDeviceSaved").then((m) => m.QuickDeviceSaved), { ssr: false });
 const QuickLastNote = nextDynamic(() => import("./QuickLastNote").then((m) => m.QuickLastNote), { ssr: false });
+/* [1219 · 13 · 14] 위치가 비었을 때 "지금 여기: ○○ ›"(위치 권한을 이미 준 기기) · "사진 위치: ○○ · 채우기"(사진 GPS) — 지연 조각 */
+const QuickLocHint = nextDynamic(() => import("./QuickLocHint").then((m) => m.QuickLocHint), { ssr: false });
+/* [1219 · 16 · 번들] 하단 고정 저장 바(30초 노트 자판 위 포함) · 한 손 모드 단계 바 — 첫 로드에서 뺐다(예산 470KB · 1219 항목을 얹을 자리) */
+const NoteSaveBar = nextDynamic(() => import("./NoteSaveBar").then((m) => m.NoteSaveBar), { ssr: false });
+const NoteStepNav = nextDynamic(() => import("./NoteStepNav").then((m) => m.NoteStepNav), { ssr: false });
 const FieldBriefCard = nextDynamic(
   () => import("./FieldBriefCard").then((m) => m.FieldBriefCard),
   { ssr: false },
@@ -961,6 +966,8 @@ export function NoteForm({
 
   /* [#134] 사진 EXIF 촬영 시각 — 가장 이른 1개 (방문 시간 배지 재료, 장식 신호) */
   const [photoTakenAt, setPhotoTakenAt] = useState<string | null>(null);
+  /* [1219 · 14] 사진 촬영 GPS — "사진 위치: ○○ · 채우기" 재료(저장하지 않는다 · 위치가 비었을 때만 쓰인다) */
+  const [photoXY, setPhotoXY] = useState<{ lat: number; lng: number } | null>(null);
 
   /* [967 · 2] 촬영일 → 방문일 프리필. 사용자가 날짜를 건드린 뒤에는 덮지 않는다
      (EXIF 는 힌트지 사실 판정이 아니다). 채웠다는 사실은 화면에 적는다. */
@@ -2057,13 +2064,11 @@ export function NoteForm({
     setSaveError(null);
     /* [#134] 촬영 시각 — 리사이즈(canvas 재인코딩)가 EXIF 를 지우므로 그 전에
        원본에서 읽는다. 가장 이른 촬영 시각 하나만 보관(방문 시간 배지·방문일 재료). */
+    /* [1219 · 14] 같은 자리에서 촬영 GPS 도 — 위치 제안(QuickLocHint)에만 쓴다(lib/notes/photo-exif) */
     void (async () => {
       try {
-        const times = (
-          await import("@/lib/client/exif-datetime").then(({ readExifTakenAt }) =>
-            Promise.all(picked.map((f) => readExifTakenAt(f))),
-          )
-        ).filter((t): t is string => Boolean(t));
+        const { times, xy } = await import("@/lib/notes/photo-exif").then((m) => m.readPhotoExif(picked));
+        if (xy) setPhotoXY(xy);
         if (times.length > 0) {
           times.sort();
           setPhotoTakenAt((prev) => (prev && prev < times[0] ? prev : times[0]));
@@ -3018,6 +3023,7 @@ export function NoteForm({
         )}
         {quickMode && !isEdit && !deviceSaved && (
           <div className="flex flex-col gap-3">
+            {!loc.aptName.trim() && <QuickLocHint photoXY={photoXY} onPick={setLoc} />}
             <div ref={locationRef} className="scroll-mt-24">
               <NoteLocationSearch value={loc} onChange={setLoc} />
             </div>
@@ -3029,6 +3035,11 @@ export function NoteForm({
                 guest={isGuest}
                 excludeId={deviceNoteIdRef.current}
                 mineRef={mineNotesRef}
+                /* [1219 · 15] 지난 탭 값 — 지금 고른 탭 · 별점은 그대로, 빈 칸만 */
+                onFill={(t) => {
+                  setChecks((c) => ({ ...t.checks, ...c }));
+                  setSatisfaction((v) => v ?? t.satisfaction);
+                }}
               />
             ) : null}
             {!loc.aptName.trim() && <NoteMapPick value={loc} onPick={setLoc} fallbackCenter={carryOverCenter} />}
@@ -3777,42 +3788,7 @@ export function NoteForm({
           별도 모드가 아니라, 1단계만 채우고 저장을 누르면 끝난다.
           [1005 · B1] 한 손 모드가 아니면 이전·다음은 아래 CTA 블록 안에 있다(매 단계
           같은 자리에 "다음 단계 →" 와 "여기까지 저장"). 한 손 모드는 화면 아래 고정 바 그대로. */}
-      {!quickMode && oneHand && (
-        <div
-          data-above-savebar={showSaveBar ? "yes" : undefined}
-          className="note-step-nav fixed inset-x-0 z-30 flex justify-center px-3"
-        >
-          <div
-            /* popover-surface — 유리만 쓰면 뒤 글자가 비쳐 두 겹으로 읽힌다
-               (실측: 음성 메모 카드가 바 너머로 보였다). 드롭다운과 같은 면.
-               [1012] 규칙 2 — 손으로 적은 16% 그림자 2곳 제거: 플로팅 바의 그림자는 .glass 가 토큰으로 준다. */
-            className="glass popover-surface flex w-full max-w-[600px] items-center gap-2 rounded-2xl px-3 py-2.5"
-          >
-            <button
-              type="button"
-              onClick={() => goStep((step - 1) as NoteStep)}
-              disabled={step === 1}
-              className="note-step-btn btn-soft btn-md shrink-0 disabled:opacity-40"
-            >
-              ← 이전
-            </button>
-            <span className="min-w-0 flex-1 text-center t-caption text-text-3">
-              {step} / {NOTE_STEPS.length}
-            </span>
-            {step < NOTE_STEPS.length ? (
-              <button
-                type="button"
-                onClick={() => goStep((step + 1) as NoteStep)}
-                className="note-step-btn btn-primary btn-md shrink-0"
-              >
-                다음 →
-              </button>
-            ) : (
-              <span className="shrink-0 t-caption text-text-3">마지막 단계</span>
-            )}
-          </div>
-        </div>
-      )}
+      {!quickMode && oneHand && <NoteStepNav step={step} aboveSaveBar={showSaveBar} onGo={goStep} />}
 
       {/* 하단 CTA — [967 · 4] 이 블록이 화면에 보이면 고정 저장 바는 숨는다.
           [1005 · B1] 매 단계 보인다: 1·2단계는 "다음 단계 →"(주) + "여기까지 저장"(보조),
@@ -3934,54 +3910,21 @@ export function NoteForm({
       )}
       </div>
 
-      {/* [967 · 4] 하단 고정 저장 바 — 긴 폼의 중간에서도 저장·상태가 손에 닿게.
-          탭바 위(--nz-tabbar-offset), 인쇄 제외, 원래 CTA 가 보이면 숨김. 같은
-          handleSave 라 동작이 두 갈래가 아니다. */}
-      {showSaveBar && (
-        <div
-          data-noprint
-          role="region"
-          aria-label="저장"
-          className="note-savebar fixed inset-x-0 z-30 flex justify-center px-3"
-        >
-          <div className="glass flex w-full max-w-[600px] items-center gap-3 rounded-2xl px-3.5 py-2.5">
-            <div className="min-w-0 flex-1">
-              {/* [970 · B-11] 첫 줄에 검증·저장 오류를 우선 — 바에서 눌렀는데 아무 반응이 없었다 */}
-              {saveError ? (
-                <div role="alert" className="truncate t-caption font-bold text-danger">
-                  {saveError}
-                </div>
-              ) : needLogin ? (
-                <div role="status" className="truncate t-caption font-bold text-primary">
-                  저장 · 로그인 필요 · 작성 내용 유지
-                </div>
-              ) : (
-                <div role="status" className="truncate t-caption text-text-3">
-                  {autosaveStatus}
-                </div>
-              )}
-              <div className="truncate t-sub font-bold text-text-1">
-                {isPublic ? "공개 노트" : "비공개 노트"}
-                {uploading ? " · 사진 올리는 중" : ""}
-              </div>
-            </div>
-            <ActionButton
-              state={saving ? "busy" : saveError ? "error" : "idle"}
-              onClick={handleSave}
-              busyLabel="저장 중"
-              errorLabel="다시 시도"
-              /* 원래 CTA(아래)가 이미 상태를 읽어 준다 — 같은 변화를 두 번 알리지 않는다 */
-              aria-live="off"
-              className="btn-cta min-h-[44px] shrink-0 rounded-xl px-4 t-body"
-            >
-              {/* [984 · 02] 1·2단계에서 누르면 **거기까지가 그대로 저장된다** —
-                  필수는 위치 하나뿐이라 정말로 그렇다. 버튼이 "기록 완료"라고만
-                  적혀 있으면 남은 칸을 다 채워야 하는 줄 알고 닫아 버린다. */}
-              {isEdit ? "수정 완료" : quickMode ? "저장" : step < NOTE_STEPS.length ? "여기까지 저장" : "기록 완료"}
-            </ActionButton>
-          </div>
-        </div>
-      )}
+      {/* [967 · 4] 하단 고정 저장 바 — 원래 CTA 가 보이면 숨김(showSaveBar). [1219 · 16] 30초 노트는 입력 중이면 자판 위에(NoteSaveBar 안).
+          [984 · 02] 1·2단계 라벨은 "여기까지 저장" — 필수는 위치 하나뿐이라 정말로 그렇다. */}
+      <NoteSaveBar
+        show={showSaveBar}
+        quick={quickMode && !isEdit && !deviceSaved}
+        ctaRef={ctaRef}
+        saveError={saveError}
+        needLogin={needLogin}
+        status={autosaveStatus}
+        isPublic={isPublic}
+        uploading={uploading}
+        saving={saving}
+        onSave={handleSave}
+        label={isEdit ? "수정 완료" : quickMode ? "저장" : step < NOTE_STEPS.length ? "여기까지 저장" : "기록 완료"}
+      />
     </main>
   );
 }

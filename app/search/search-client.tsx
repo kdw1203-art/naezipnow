@@ -8,8 +8,10 @@ import { CoverageRequestCard } from "./CoverageRequestCard";
 import {
   RECENT_SEARCH_MAX,
   readRecentSearches,
+  shownRecentSearches,
   writeRecentSearches,
 } from "@/lib/search/recent-searches";
+import { complexNoteHref } from "@/lib/search/note-href";
 import { useSettledSearchQuery } from "@/lib/search/settle";
 import { complexHrefFromId } from "@/lib/seo/complex-slug";
 import { trackPlatformEvent } from "@/lib/platform-events-client";
@@ -419,13 +421,8 @@ export function SearchClient() {
     });
   }, []);
 
-  const removeRecent = useCallback((keyword: string) => {
-    setRecent((prev) => {
-      const next = prev.filter((v) => v !== keyword);
-      writeRecentSearches(next);
-      return next;
-    });
-  }, []);
+  /* [1219 · 35] 줄마다 ✕ 는 걷었다 — 최근 검색은 3개까지 · "지우기" 하나 */
+  const recentShown = shownRecentSearches(recent);
 
   /* [1053] 사용자가 손댄 검색어만 주소에 싣는다(아래 effect). 마운트 때 ?q= 로 채운 값은 굳기 전
      (settledQuery 가 아직 "")에 effect 가 한 번 돌기 때문에, 이 표시 없이 쓰면 공유·복귀로 들어온
@@ -793,8 +790,9 @@ export function SearchClient() {
       {/* 검색어 없음 — 최근·인기 검색 */}
       {!hasQuery && (
         <div className="rise-in mt-2 flex flex-col gap-5">
-          {recent.length > 0 && (
-            <div>
+          {/* [1219 · 35] 최근 검색 — 입력칸 바로 아래 3개까지. 누르면 그 말로 찾고, 지우기 하나로 비운다(localStorage — 실패는 조용히 빈 목록) */}
+          {recentShown.length > 0 && (
+            <div data-testid="search-recent">
               <div className="mb-2 flex items-center justify-between px-1">
                 <span className="text-xs font-bold text-text-3">최근 검색</span>
                 <button
@@ -803,30 +801,21 @@ export function SearchClient() {
                     setRecent([]);
                     writeRecentSearches([]);
                   }}
-                  className="t-caption text-text-3 underline underline-offset-2"
+                  className="tap t-caption text-text-3 underline underline-offset-2"
                 >
-                  전체 삭제
+                  지우기
                 </button>
               </div>
               <div className="flex flex-wrap gap-[6px]">
-                {recent.map((k) => (
-                  <span
+                {recentShown.map((k) => (
+                  <button
                     key={k}
-                    className="chip flex items-center gap-1.5 border border-line bg-bg px-3 py-1.5 t-sub text-text-2"
+                    type="button"
+                    onClick={() => runSearch(k)}
+                    className="chip flex min-h-10 items-center border border-line bg-bg px-3 t-sub font-semibold text-text-2"
                   >
-                    <button type="button" onClick={() => runSearch(k)} className="font-semibold">
-                      {k}
-                    </button>
-                    {/* [966] .tap — 12px ✕ 주변 8px 까지 눌린다(보이는 건 그대로) */}
-                    <button
-                      type="button"
-                      onClick={() => removeRecent(k)}
-                      aria-label={`최근 검색 ${k} 삭제`}
-                      className="tap text-text-3"
-                    >
-                      ✕
-                    </button>
-                  </span>
+                    {k}
+                  </button>
                 ))}
               </div>
             </div>
@@ -1168,16 +1157,18 @@ export function SearchClient() {
                     if (r.complex) {
                       /* [1008 · S] 단지 — 이름(검색어 강조: 괄호·띄어쓰기 건너뜀) + [비슷한 이름] ·
                          둘째 줄 시군구 읍면동 · 세대수 · 6개월 거래(같은 이름 단지 가르기) */
+                      /* [1219 · 36] 줄 오른쪽 "노트 쓰기" 글자 단추 — 줄 본문 링크(단지 화면)와 나란한 형제(링크 안 링크 없음) */
                       return (
-                        <Link
+                        <div
                           key={r.id}
+                          className={`flex items-center gap-2 ${active ? "-mx-1.5 bg-primary-soft px-1.5" : ""}`}
+                        >
+                        <Link
                           id={optId}
                         aria-current={active ? "true" : undefined}
                           href={hrefFor(g.key, r.id)}
                           onClick={onClick}
-                          className={`flex min-h-10 flex-col gap-0.5 py-2.5 transition-colors hover:text-primary ${
-                            active ? "-mx-1.5 bg-primary-soft px-1.5" : ""
-                          }`}
+                          className="flex min-h-10 min-w-0 flex-1 flex-col gap-0.5 py-2.5 transition-colors hover:text-primary"
                         >
                           <span className="flex min-w-0 items-center gap-1.5">
                             <span className="min-w-0 truncate t-body font-bold text-ink">
@@ -1200,6 +1191,16 @@ export function SearchClient() {
                           {/* [1196] 둘째 줄 하나로 — 동 · 준공 · 6개월 거래(소유자 2026-11-18 "목록은 간결하고 심플하게") */}
                           <span className="truncate t-caption text-text-3">{compactComplexLine(r.complex)}</span>
                         </Link>
+                        <Link
+                          href={complexNoteHref({ id: r.complex.id, name: r.complex.name, region: r.complex.region })}
+                          onClick={() => saveRecent(q)}
+                          aria-label={`${r.complex.name} 노트 쓰기`}
+                          data-testid="search-row-note"
+                          className="tap-line inline-flex min-h-10 shrink-0 items-center px-1 t-sub font-bold text-primary no-underline"
+                        >
+                          노트 쓰기
+                        </Link>
+                        </div>
                       );
                     }
                     if (r.news) {

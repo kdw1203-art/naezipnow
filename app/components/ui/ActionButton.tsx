@@ -24,6 +24,8 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   errorLabel?: ReactNode;
   /** 기본 .btn-primary — 크기·모서리는 className 으로 */
   className?: string;
+  /** [1219 · 49] 저장 · 삭제 같은 주 행동이면 누를 때 짧은 진동(10ms · 움직임 줄이기면 없음). 기본 끔 */
+  haptic?: boolean;
 };
 
 export function ActionButton({
@@ -35,6 +37,8 @@ export function ActionButton({
   className = "",
   disabled,
   type = "button",
+  haptic = false,
+  onClick,
   ...rest
 }: Props) {
   const stateCls =
@@ -49,6 +53,15 @@ export function ActionButton({
       aria-busy={state === "busy" || undefined}
       aria-live="polite"
       {...rest}
+      onClick={
+        haptic
+          ? (e) => {
+              /* [1219 · 번들] 진동은 켠 단추를 누를 때만 받는다(ActionButton 은 여러 화면 첫 로드에 실린다) */
+              void import("@/lib/client/haptics").then((m) => m.tapHaptic()).catch(() => {});
+              onClick?.(e);
+            }
+          : onClick
+      }
     >
       {state === "busy" && <span className="njn-ring" aria-hidden="true" />}
       {state === "done" && (

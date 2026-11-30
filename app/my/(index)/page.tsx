@@ -56,6 +56,8 @@ import { loadActivityStats } from "@/lib/me/milestone-stats";
 import { FollowedAuthorsNotes } from "../FollowedAuthorsNotes";
 import { DeviceNotesCard } from "../DeviceNotesCard";
 import { signupHref } from "@/lib/nav/start-steps";
+import { isWebPushConfigured } from "@/lib/push/vapid";
+import { PushOffLine } from "../PushOffLine";
 
 /* 마이 허브 — 프로필·활동 요약·임장노트·관심·구독·포인트를 한 화면에.
    [1006] 이 파일은 **로더**만이다: 실데이터(서버)를 읽어 MyHubData(평범한 JSON)로 만들고
@@ -456,6 +458,8 @@ export default async function MyPage() {
   return (
     <>
       <ShellTitle>마이</ShellTitle>
+      {/* [1219 · 38] 앱 알림이 꺼져 있을 때만 맨 위 한 줄 → 설정 › 알림(클라이언트 · 마운트 뒤 · 서버 푸시가 켜진 배포에서만) */}
+      <PushOffLine configured={isWebPushConfigured()} />
       {milestone && <MilestonePopup {...milestone} />}
       {/* [1122 · 마이 정리] 격자 밖에 전폭으로 붙던 세 칸(저장한 글 · 팔로우 새 노트 · 내 분석)을 2열 격자 안으로 —
           왼쪽(활동) 끝 = 저장한 글 · 팔로우 / 오른쪽(관리) = 내 분석이 "더 보기" 위. 화면이 한 덩어리로 읽힌다 */}

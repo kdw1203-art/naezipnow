@@ -67,7 +67,8 @@ test("지도 — 열리는 길 없던 상세 팝업 제거(selectedId · 탭 · 
     assert.ok(!mc.includes(gone), `남은 죽은 코드: ${gone}`);
   }
   assert.ok(mc.split("\n").length < 5800, `줄 수 ${mc.split("\n").length} — 전 6,208`);
-  assert.match(mc, /selected: d\.id === infoId,/);
+  /* [1219 · 34] 열린 시트의 단지 + 지도 검색으로 고른 단지(isEmphasized — lib/map/search-pick) */
+  assert.match(mc, /selected: isEmphasized\(d\.id, infoId, pickId\),/);
   assert.match(mc, /const mdSidebarOpen = !infoComplex && panelOpen;/);
   assert.match(mc, /\{infoComplex && \(\s*<ComplexInfoPanel/);
 });

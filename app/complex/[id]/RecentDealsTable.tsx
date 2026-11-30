@@ -20,6 +20,7 @@ export function RecentDealsTable({
   failed = false,
   historyHref = null,
   collapsed = false,
+  band = null,
 }: {
   rows: readonly RecentDealRow[];
   /** 기간 안 매매 건수(해제 제외) — 모르면 null */
@@ -32,7 +33,17 @@ export function RecentDealsTable({
   historyHref?: string | null;
   /** [1213 간결 · 33] 그래프가 위에 있으면 표는 접어 둔다(머리 한 줄 = 펼치기 하나 · 한 단). 그래프가 없으면 펼친 채 */
   collapsed?: boolean;
+  /** [1219 · 31] "내 평형만" 거름 — 거래 가장 많은 타입(그래프 기본 타입과 같은 키)과 그 타입의 최근 6건(같은 재료 · 같은 순서) */
+  band?: { key: number; rows: readonly RecentDealRow[] } | null;
 }) {
+  /* [1219 · 31] "내 평형만" — JS 없이 체크 상자 하나(group-has-[:checked]/deals)로 거른다(첫 로드 JS 0 · 라우트 상한 435KB).
+     그래프의 타입 고르기는 따로 받는 청크 안의 상태라 이 서버 표가 읽을 수 없다 — 그래서 거래 가장 많은 타입(= 그래프가 처음 여는 타입)으로
+     거르고 그 이름을 단추에 적는다(내 평형만 · 84㎡). 켜면 그 타입의 최근 6건(폰 · PC 같은 수): 표의 10건 가운데 그 타입 줄 앞 6개 +
+     모자라면 더 이른 그 타입 거래(band.rows 뒤쪽 — 표 10건보다 모두 이르다)를 이어 붙인다. 전부 같은 타입이면 단추를 두지 않는다. */
+  const bandMatch = band ? rows.filter((r) => r.typeM2 === band.key).length : 0;
+  const showBand = band != null && band.rows.length > 0 && rows.some((r) => r.typeM2 !== band.key);
+  const bandExtras = showBand && band ? band.rows.slice(Math.min(bandMatch, band.rows.length)) : [];
+  let matchSeen = 0;
   const head = (
     <>
       <h2 id="recent-deals-title" className="t-section text-ink">
@@ -41,7 +52,17 @@ export function RecentDealsTable({
       {/* [1054] 표에는 해제 신고 행(취소선)이 함께 실리는데 머리는 "해제 제외"라고만 적혀 어긋났다 — 건수에만 (해제 제외)를 붙이고
           해제 행이 있으면 그 사실을 적는다 */}
       <span className="t-caption text-text-3 tabular-nums">
-        매매 · 전체 타입
+        매매 ·{" "}
+        {showBand && band ? (
+          <>
+            <span className="group-has-[:checked]/deals:hidden">전체 타입</span>
+            <span className="hidden group-has-[:checked]/deals:inline">
+              <AreaText unitM2={band.key} /> 최근 {band.rows.length}건
+            </span>
+          </>
+        ) : (
+          "전체 타입"
+        )}
         {total != null ? ` · ${total.toLocaleString("ko-KR")}건(해제 제외)` : ""}
         {rows.some((r) => r.cancelled) ? " · 해제 신고는 취소선" : ""}
       </span>
@@ -54,6 +75,17 @@ export function RecentDealsTable({
           {failed ? "실거래 불러오기 실패 · 잠시 후 다시" : "아직 신고된 매매 실거래 없음"}
         </p>
       ) : (
+        <>
+        {showBand && band && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+            {/* [1219 · 31] 토글 하나 — 켜짐은 한지 면(그래프 타입 탭과 같은 꼴 · 채움 파랑 아님) */}
+            <label className="press inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-full border border-line bg-surface px-3 t-sub font-bold text-text-2 has-[:checked]:border-brand-hanji-ink has-[:checked]:bg-brand-hanji has-[:checked]:text-brand-hanji-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary">
+              <input type="checkbox" className="sr-only" />
+              내 평형만 · <AreaText unitM2={band.key} />
+            </label>
+            <span className="t-caption text-text-3">거래 가장 많은 타입</span>
+          </div>
+        )}
         <div className="-mx-1 mt-2 overflow-x-auto px-1">
           <table className="w-full min-w-[300px] border-collapse t-body">
             <thead>
@@ -66,13 +98,26 @@ export function RecentDealsTable({
               </tr>
             </thead>
             <tbody>
-              {rows.map((r, i) => {
+              {[...rows, ...bandExtras].map((r, i) => {
                 const muted = r.cancelled ? "text-text-3" : "text-text-1";
+                /* [1219 · 31] 켜면: 그 타입 앞 6줄만(폰에서 접혀 있던 줄도 편다) · 나머지 줄은 숨김 · 이어 붙인 줄은 켤 때만.
+                   group-has 쪽 규칙이 max-md:hidden · hidden 보다 선택자 무게가 커서(0,2,0 > 0,1,0) 켜면 그쪽이 이긴다 */
+                const extra = i >= rows.length;
+                const m = showBand && !extra && band && r.typeM2 === band.key ? matchSeen++ : -1;
+                const bandCls = !showBand
+                  ? ""
+                  : extra
+                    ? " hidden group-has-[:checked]/deals:table-row"
+                    : m < 0 || m >= 6
+                      ? " group-has-[:checked]/deals:hidden"
+                      : i >= 6
+                        ? " group-has-[:checked]/deals:max-md:table-row"
+                        : "";
                 return (
                   <tr
                     key={`${r.ym}-${r.day ?? 0}-${r.man}-${r.typeM2 ?? 0}-${r.floor ?? 0}-${i}`}
                     /* [1036 · 밀도] 폰은 6줄까지 — 나머지는 "전체 N건"으로(데스크톱 10줄 그대로) */
-                    className={`border-b border-divider last:border-0${i >= 6 ? " max-md:hidden" : ""}`}
+                    className={`border-b border-divider last:border-0${i >= 6 ? " max-md:hidden" : ""}${bandCls}`}
                   >
                     <td className={`whitespace-nowrap py-2 pr-2 tabular-nums ${muted}`}>{dealDateLabel(r.ym, r.day)}</td>
                     <td className={`whitespace-nowrap py-2 pr-2 tabular-nums ${muted}`}>
@@ -113,6 +158,7 @@ export function RecentDealsTable({
             </tbody>
           </table>
         </div>
+        </>
       )}
       {rows.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -135,7 +181,7 @@ export function RecentDealsTable({
   /* [1213 간결 · 33] 그래프가 먼저 · 표는 머리 한 줄(펼치기) 뒤로 — 접힘 안에 다른 접힘은 없다(기준 줄은 푸터로 간다 · Fineprint) */
   if (collapsed && rows.length > 0) {
     return (
-      <details className="group card rise-in-1 mt-3 rounded-2xl px-4 py-3.5 max-md:px-3.5 max-md:py-3" data-recent-deals="">
+      <details className="group card rise-in-1 mt-3 rounded-2xl px-4 py-3.5 max-md:px-3.5 max-md:py-3 group/deals" data-recent-deals="">
         <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
           <span className="flex flex-wrap items-baseline gap-x-2">{head}</span>
           <span aria-hidden="true" className="t-body text-text-3 transition-transform group-open:rotate-90">
@@ -147,7 +193,7 @@ export function RecentDealsTable({
     );
   }
   return (
-    <section aria-labelledby="recent-deals-title" className="card rise-in-1 mt-3 rounded-2xl px-4 py-3.5 max-md:px-3.5 max-md:py-3">
+    <section aria-labelledby="recent-deals-title" className="card rise-in-1 mt-3 rounded-2xl px-4 py-3.5 max-md:px-3.5 max-md:py-3 group/deals">
       <div className="flex flex-wrap items-center justify-between gap-2">{head}</div>
       {body}
     </section>

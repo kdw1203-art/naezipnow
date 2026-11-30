@@ -20,6 +20,7 @@ import { AttendanceButton } from "./points/AttendanceButton";
 import { ColumnBars } from "@/app/components/viz/ColumnBars";
 import type { MyActivity } from "@/lib/me/my-activity";
 import { ProfileEditSheet } from "./ProfileEditSheet";
+import { InitialAvatar } from "./InitialAvatar";
 import { usagePeriodFor, usagePeriodNote, type UsagePeriod } from "@/lib/subscriptions/usage-period";
 
 /**
@@ -305,7 +306,6 @@ export function MyHubView({
     usage,
     activity,
   } = data;
-  const initial = name.slice(0, 1).toUpperCase();
   const levels = noteRegions.length > 0 ? computeRegionLevels(noteRegions.map((region) => ({ region }))) : [];
   const levelSummary = levels.length > 0 ? regionLevelSummary(levels) : null;
   const cards = hubCards(summary);
@@ -316,23 +316,8 @@ export function MyHubView({
       <section aria-label="내 프로필" className="rise-in lg-glass flex flex-col gap-4 rounded-lg p-5 max-md:gap-3 max-md:p-3.5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            {avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                loading="lazy"
-                decoding="async"
-                src={avatarUrl}
-                alt=""
-                className="h-12 w-12 shrink-0 rounded-full object-cover"
-              />
-            ) : (
-              <span
-                aria-hidden="true"
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-soft t-section text-primary"
-              >
-                {initial}
-              </span>
-            )}
+            {/* [1219 · 37] 사진 없으면 이름 첫 글자 원 — 설정 › 프로필 · 전문가 머리와 같은 InitialAvatar */}
+            <InitialAvatar name={name} src={avatarUrl} />
             <div className="flex min-w-0 flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="truncate t-section text-ink">{name}님</span>

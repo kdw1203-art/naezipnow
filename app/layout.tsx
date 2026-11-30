@@ -1,6 +1,8 @@
 import { DEFAULT_DESKTOP_ORIGIN } from "@/lib/platform-shell";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+/* [1219 · 43–50] 이 회차 전역 동작(포커스 링 한 벌 · 한 손 모드) — globals.css 다음에 */
+import "./behaviors-1219.css";
 import { SwRegister } from "./components/SwRegister";
 import { InstallPrompt } from "./components/InstallPrompt";
 import { AdSenseLoader } from "./components/AdSenseLoader";
@@ -9,6 +11,7 @@ import { BackToTop } from "./components/BackToTop";
 import { SideAdRails } from "./components/ads/SideAdRails";
 import { OfflineBanner } from "./components/OfflineBanner";
 import { FONT_LG_SCRIPT } from "./components/font-size-pref";
+import { REACH_SCRIPT } from "@/lib/client/reach-mode";
 import { BasicInfoGate } from "./components/account/BasicInfoGate";
 import { OneLineFit } from "./components/OneLineFit";
 import { ADSENSE_EXCLUDED_PATH_PREFIXES, getAdSenseClient } from "@/lib/ads/adsense-policy";
@@ -214,6 +217,8 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: AD_FREE_SCRIPT }} />
         {/* [1218 · 49] 글자 크게(nz_font_lg=1) — 그리기 전에 html[data-font="lg"] · 글자가 한 번 커지며 흔들리지 않게(app/components/font-size-pref) */}
         <script dangerouslySetInnerHTML={{ __html: FONT_LG_SCRIPT }} />
+        {/* [1219 · 50] 한 손 모드(html[data-reach="1"]) — 글자 크게와 같은 모양 · 머리줄이 그려진 뒤 한 번 내려오지 않게 그리기 전에 */}
+        <script dangerouslySetInnerHTML={{ __html: REACH_SCRIPT }} />
         {/* [1104 · 속도] 입력 중 표식(html[data-nz-typing]) — 위 TYPING_SCRIPT 주석. 첫 포커스보다 먼저 리스너가 있어야 해서 head 에 둔다 */}
         <script dangerouslySetInnerHTML={{ __html: TYPING_SCRIPT }} />
         {/* [969 · 16] 폰트 원점 3 → 0. 여기 있던 G7 preconnect/dns-prefetch(cdn.jsdelivr.net)

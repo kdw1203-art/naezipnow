@@ -61,7 +61,7 @@ export function BackToTop() {
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2.4"
+        strokeWidth="1.8" /* [1219 · 7] */
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"

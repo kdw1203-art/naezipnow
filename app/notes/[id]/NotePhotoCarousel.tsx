@@ -33,7 +33,7 @@ type Props = {
 };
 
 /* [968 · 17] srcset 선택 힌트 — 무대는 본문 칼럼(모바일 전폭, lg 는 1240 − 400 사이드바
-   − 여백 ≈ 760px), 썸네일은 74px 고정이라 가장 작은 변환(384w)만 받는다. 예전엔 무대·
+   − 여백 ≈ 760px), 썸네일은 74px 고정이라 가장 작은 변환(384w)만 받는다([1219 · 20] 썸네일은 이제 전체화면 보기 안에만). 예전엔 무대·
    썸네일·팝업 전부 1600px 원본을 그대로 받았다 — 10장 노트면 썸네일만으로 원본 10장. */
 const STAGE_SIZES = "(max-width: 1023px) 100vw, 760px";
 const THUMB_SIZES = "74px";
@@ -55,7 +55,6 @@ export function NotePhotoCarousel({ photos, label = "현장 사진", roles, capt
      (변환 → 원본 → 실패). 변환 실패를 곧장 "실패" 로 적으면 멀쩡한 원본까지 숨긴다. */
   const [rawOnly, setRawOnly] = useState<Record<number, boolean>>({});
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const railRef = useRef<HTMLDivElement | null>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   /* [968 · 35] 팝업이 떠 있는 동안 배경 스크롤 잠금 — body.style.overflow 는 iOS Safari 가
@@ -70,14 +69,7 @@ export function NotePhotoCarousel({ photos, label = "현장 사진", roles, capt
     [total],
   );
 
-  // 활성 썸네일이 레일 밖으로 나가면 따라 스크롤시킨다. 안 그러면 5장째부터
-  // "지금 몇 번째인지" 를 볼 수 없다.
-  useEffect(() => {
-    const rail = railRef.current;
-    if (!rail) return;
-    const el = rail.querySelector<HTMLElement>(`[data-thumb="${idx}"]`);
-    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [idx]);
+  /* [1219 · 20] 썸네일 레일이 점 표시로 바뀌어 "활성 썸네일 따라 스크롤"(scrollIntoView)은 걷었다 — 점은 한 줄에 다 보인다 */
 
   /* [1006] 전체화면의 문서 전역 키(Esc·←→)는 NotePhotoLightbox 가 떠 있는 동안 그쪽이 잡는다.
      평소엔 무대에 포커스가 있을 때만(stageKey). */
@@ -277,45 +269,27 @@ export function NotePhotoCarousel({ photos, label = "현장 사진", roles, capt
         </p>
       )}
 
-      {/* ── 썸네일 레일 ──────────────────────────────────────── */}
+      {/* ── 장 표시 점 ──────────────────────────────────────── */}
+      {/* [1219 · 20] 무대 아래 74px 썸네일 줄(5칸씩 보이던 레일) → 점 표시. 몇 번째인지는 무대의 "n / total" 이 그대로 말한다.
+          점 하나 = 그 장으로 가는 단추(누를 자리 24px · 보이는 점 6px, 지금 장은 길게). 썸네일은 전체화면 보기 안에만 남는다. */}
       {total > 1 && (
-        <div
-          ref={railRef}
-          /* [968 · 27] 가로 레일 — 당겨서 새로고침과 겹치지 않게 */
-          data-ptr-ignore=""
-          className="flex w-full min-w-0 gap-1.5 overflow-x-auto pb-1"
-        >
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-center gap-0.5" aria-label={`${label} 장 고르기`} role="group">
           {photos.map((p, i) => (
             <button
               key={`${p}-${i}`}
               type="button"
-              data-thumb={i}
+              data-dot={i}
               onClick={() => setIdx(i)}
               aria-label={`${i + 1}번째 사진 보기`}
               aria-current={i === idx ? "true" : undefined}
-              className={`h-[52px] w-[74px] shrink-0 overflow-hidden rounded-lg border-2 bg-bg transition ${
-                i === idx
-                  ? "border-[var(--brand-red)] opacity-100"
-                  : "border-transparent opacity-60 hover:opacity-100"
-              }`}
+              className="inline-flex h-6 min-w-6 items-center justify-center"
             >
-              {failed[i] ? (
-                <span className="flex h-full w-full items-center justify-center bg-bg t-caption font-bold text-text-3">
-                  실패
-                </span>
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={rawOnly[i] ? "raw" : "opt"}
-                  /* [968 · 17] 74px 썸네일에 1600px 원본을 받던 것 → 384w 변환 */
-                  {...imgSrcProps(i, THUMB_SIZES)}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  onError={() => onImgError(i)}
-                  className="h-full w-full object-cover"
-                />
-              )}
+              <span
+                aria-hidden="true"
+                className={`block h-1.5 rounded-full transition-all ${
+                  i === idx ? "w-4 bg-[var(--brand-red)]" : failed[i] ? "w-1.5 bg-danger/50" : "w-1.5 bg-line-strong"
+                }`}
+              />
             </button>
           ))}
         </div>

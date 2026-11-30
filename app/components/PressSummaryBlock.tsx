@@ -31,7 +31,7 @@ export function PressSummaryBlock({
 
   return (
     <section className="card mb-6 p-[var(--pad-card)]">
-      <h2 className="t-body font-bold text-ink">언론 인용용 요약</h2>
+      <h2 className="t-section text-ink" /* [1219 · 6] 섹션 제목 한 크기 */>언론 인용용 요약</h2>
       <p className="mt-1 t-sub leading-[1.6] text-text-3">
         기사·리포트에 그대로 옮겨 쓰실 수 있도록 정리했습니다 · {asOfLabel}
       </p>

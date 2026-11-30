@@ -159,11 +159,13 @@ test("배포 막힘 — 노트 상세의 댓글·음성 도구·가입 배너를
 });
 
 test("단지·지역 화면 시간 초과 — 서버 렌더 오류면 한 번만 저절로 다시(2분에 한 번)", () => {
+  /* [1219 · 46] 단지 · 지역(2.5초)만 → 모든 오류 화면 · 1.5초 · 같은 주소 2분에 한 번 — 규칙은 공용 훅(lib/client/auto-retry)으로 옮겼다 */
   const e = code("app/error.tsx");
-  assert.match(e, /\^\\\/\(complex\|region\)\\\//);
-  assert.match(e, /router\.refresh\(\);\s*reset\(\);/);
-  assert.match(e, /Date\.now\(\) - last < 120_000/);
-  assert.match(e, /if \(!error\?\.digest\) return;/);
+  assert.match(e, /useAutoRetryOnce\(error, reset, \(\) => router\.refresh\(\)\)/);
+  const hook = code("lib/client/auto-retry.ts");
+  assert.match(hook, /fns\.current\.refresh\?\.\(\);\s*fns\.current\.reset\(\);/);
+  assert.match(hook, /if \(now - last < AUTO_RETRY_WINDOW_MS\) return false;/);
+  assert.match(hook, /export const AUTO_RETRY_WINDOW_MS = 120_000;/);
 });
 
 test("폰 광고 — load 뒤 첫 입력 또는 6초 뒤(데스크톱은 그대로 즉시)", () => {

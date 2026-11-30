@@ -4,6 +4,7 @@
    ② 내 최근 노트 3편(로그인 · /api/inspection/notes/mine)
    을 보인다. 처음 온 사람에게는 아무것도 그리지 않는다(첫 화면 그대로). 쓰다 만 노트는 ResumeDraftPopup 이 맡는다. */
 import { useEffect, useState } from "react";
+import { scoreBandClass } from "@/lib/format/score-band";
 import Link from "@/app/components/IntentLink";
 import { useRecentComplexes } from "@/app/components/RecentComplexes";
 import { getSessionLite } from "@/lib/client/session-lite";
@@ -87,7 +88,8 @@ export function HomeMine() {
                       <span className="absolute inset-0 flex items-center justify-center p-2 text-center t-caption font-bold text-text-2">{n.headline || n.title}</span>
                     )}
                     {typeof n.score === "number" ? (
-                      <span className="absolute bottom-1 right-1 rounded-md bg-surface px-1.5 py-0.5 t-caption font-bold tabular-nums text-text-2">
+                      /* [1219 · 2] 점수 구간 색 */
+                      <span className={`absolute bottom-1 right-1 rounded-md px-1.5 py-0.5 t-caption font-bold tabular-nums ${scoreBandClass(n.score)}`}>
                         {n.score}점
                       </span>
                     ) : null}

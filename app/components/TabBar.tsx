@@ -1,12 +1,14 @@
 "use client";
 /* [1022 · 정렬·글씨·테마] 지시 4 — 임의 px(text-[NNpx]·text-xs) → 램프 유틸(t-caption/t-sub/t-body/t-section/t-title) · 이모지 아이콘 식별자 → 선 아이콘 이름. 구조·데이터 변경 없음. */
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Icon } from "./Icon";
 import { useTabBarCompact } from "@/lib/client/use-scroll-state";
 import { tabBarActive } from "@/lib/client/shell-gates";
+import { QUICK_NOTE_HOLD_MS, QUICK_NOTE_MOVE_PX, isPlainClick, isSameTabPath, scrollToTop } from "@/lib/client/tab-tap";
 
 /** 균형 5슬롯(2-＋-2) — ＋가 정중앙에 오도록 재배치(2026-07-21 리디자인).
  *  홈·지도·기록(＋)·동네·마이. 통일 라인 아이콘 사용.
@@ -93,6 +95,55 @@ export function TabBar() {
   const intent = (href: string) => () => router.prefetch(href);
   const isActive = (tab: (typeof TABS)[number]) => tabBarActive(tab.href, pathname, tab.extra, tab.except);
 
+  /* [1219 · 44] "기록" 길게(500ms) → 마지막 단지로 바로 노트 쓰기(lib/client/tab-gestures quickNoteHref). 누른 채 10px 넘게 움직이면 취소(스크롤).
+     길게 눌러 이동했으면 뒤따르는 click 은 삼킨다 · 다음 누름에서 표식을 지운다(click 이 안 오는 기기도 있다). */
+  const hold = useRef<{ t: number; x: number; y: number; fired: boolean }>({ t: 0, x: 0, y: 0, fired: false });
+  const holdEnd = () => window.clearTimeout(hold.current.t);
+  useEffect(() => holdEnd, []);
+  const quickNote = {
+    onPointerDown: (e: ReactPointerEvent) => {
+      holdEnd();
+      hold.current = {
+        x: e.clientX,
+        y: e.clientY,
+        fired: false,
+        t: window.setTimeout(() => {
+          hold.current.fired = true;
+          /* [1219 · 번들] 길게 누른 순간에만 받는다 — 주소 고르기(저장소 파싱) · 진동은 모든 화면 첫 로드에서 뺀다(탭바는 어디에나 실린다) */
+          void Promise.all([import("@/lib/client/tab-gestures"), import("@/lib/client/haptics")])
+            .then(([g, h]) => {
+              h.tapHaptic();
+              router.push(g.readQuickNoteHref());
+            })
+            .catch(() => router.push("/notes/new"));
+        }, QUICK_NOTE_HOLD_MS),
+      };
+    },
+    onPointerMove: (e: ReactPointerEvent) => {
+      const h = hold.current;
+      if (Math.abs(e.clientX - h.x) > QUICK_NOTE_MOVE_PX || Math.abs(e.clientY - h.y) > QUICK_NOTE_MOVE_PX) holdEnd();
+    },
+    onPointerUp: holdEnd,
+    onPointerCancel: holdEnd,
+    onPointerLeave: holdEnd,
+    /* 안드로이드 길게 누르기 메뉴는 이 링크에서만 막는다 — iOS 링크 미리보기는 아래 style(-webkit-touch-callout) */
+    onContextMenu: (e: ReactMouseEvent) => e.preventDefault(),
+    style: { WebkitTouchCallout: "none" } as const,
+  };
+
+  /* [1219 · 43] 지금 화면의 탭을 다시 누르면 이동하지 않고 맨 위로(움직임 줄이기면 바로). 하위 화면(/notes/123)에서는 탭 첫 화면으로 — 예전 그대로 */
+  const onTabClick = (tab: (typeof TABS)[number]) => (e: ReactMouseEvent) => {
+    if (tab.center && hold.current.fired) {
+      hold.current.fired = false;
+      e.preventDefault();
+      return;
+    }
+    if (isSameTabPath(tab.href, pathname) && isPlainClick(e)) {
+      e.preventDefault();
+      scrollToTop();
+    }
+  };
+
   /* [968 · 12] 접기 판정은 공용 스크롤 상태(리스너 하나·rAF)에서 받는다 — 규칙(아래로
      8px 이상 + 160px 아래면 접고, 위로 8px 이상이면 즉시 펼침)은 lib/client/
      use-scroll-state 의 순수 함수 nextTabBarCompact 그대로다. */
@@ -124,6 +175,8 @@ export function TabBar() {
               onTouchStart={intent(tab.href)}
               onPointerEnter={intent(tab.href)}
               onFocus={intent(tab.href)}
+              onClick={onTabClick(tab)}
+              {...(tab.center ? quickNote : null)}
               aria-current={isActive(tab) ? "page" : undefined}
               /* [968 · 34] 탭 한 칸 = py 6 + 아이콘 20 + 간격 2 + 글자 12 + py 6 = 46px
                  (예전 py-1 은 42px 로 44px 터치 하한 미달). 바는 4px 자라 56px —

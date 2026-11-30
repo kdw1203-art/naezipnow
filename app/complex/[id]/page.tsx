@@ -69,6 +69,8 @@ import {
 } from "@/lib/complex/dong";
 import { kstParts } from "@/lib/format/kst";
 import { shortYm } from "@/lib/format/short";
+import { floorLabel } from "@/lib/complex/deal-format";
+import { areaTypeKey } from "@/lib/market/tx-extremes";
 /* [967 · 16] 억/만 표기·전월비·행 변환은 클라이언트 필터(면적대·정렬)와 같은
    구현을 써야 하므로 lib 로 옮겼다 — 이 파일 안의 사본을 지웠다. */
 import { ALL_BANDS, formatManwon, toHubTrades, toHubTradeWire, tradeDeltaBases, type HubTradeWire } from "@/lib/complex/hub-trades";
@@ -98,6 +100,7 @@ import {
   ComplexHubTabs,
   CompareTrayButton,
   WatchlistButton,
+  WatchAlertHint,
   type HubTrade,
   type HubNote,
   type HubListing,
@@ -1551,6 +1554,20 @@ export default async function ComplexHubPage({
   const thisYear = nowYmV2.slice(0, 4);
   const dealsThisYear = thisYear ? dealsForV2.filter((d) => d.ym.startsWith(thisYear)).length : 0;
   const median3 = repType && nowYmV2 ? recentMedian(dealsForV2, nowYmV2, 3, repType.key) : null;
+  /* [1219 · 31] 표의 "내 평형만" — 거래 가장 많은 타입(그래프 기본 타입)의 최근 6건. 표와 같은 재료(해제 행 포함 · 같은 순서) */
+  const tableBand = repType
+    ? {
+        key: Number(repType.key),
+        rows: recentDealRows(
+          (dealsWithCancelled ? applyDealMarks(dealsWithCancelled, dealMarks) : dealsForV2).filter(
+            (d) => areaTypeKey(d.area) === repType.key,
+          ),
+          6,
+        ),
+      }
+    : null;
+  /* [1219 · 27 · 30] 최근 실거래가 한 줄(위에 붙는 한 줄 · PC 레일 요약 카드) — 머리 사실 줄과 같은 한 건(latestDeal) */
+  const latestPrice = latestDeal ? formatEokMan(latestDeal.man) : null;
   const railStats: RailStat[] = [];
   /* [1101 · 같은 사실 한 번] 레일 첫 칸 "최근 실거래 · ㎡ / 값 / 날짜 · 층"은 뺐다 — 바로 옆 그래프 머리(최근 실거래 · 날짜 · 층 · 값)와
      그 아래 표 첫 줄이 같은 한 건을 이미 말한다(운영 고덕국제신도시금호어울림 3억 9,900만이 한 화면에 세 번). 레일은 그래프에 없는 값만. */
@@ -1722,6 +1739,10 @@ export default async function ComplexHubPage({
             </p>
           }
         />
+        {/* [1219 · 28] 관심 등록 뒤 한 줄 권유(가격 알림 · 로그인 · 단지마다 한 번) — 붙은 뒤에만 선다 */}
+        <WatchAlertHint complexId={v.id} />
+        {/* [1219 · 27] 머리 끝 표식 — 이 줄이 화면 위로 지나가면 위에 단지명 · 최근가 한 줄이 붙는다(ComplexMiniBar) */}
+        <div id="complex-head-end" aria-hidden="true" />
         {headNote && <FooterNote label="실거래">{headNote}</FooterNote>}
 
         {/* [1024] 개요 스트립 8칸 — K-apt(세대·동·준공·주차/세대·승강기·난방·건설사·관리). 없는 값은 "—" */}
@@ -1756,6 +1777,8 @@ export default async function ComplexHubPage({
             historyHref={v.txHref ?? null}
             /* [1213 간결 · 33] 그래프가 먼저 — 그래프가 있으면 표는 머리 한 줄(펼치기) 뒤로 */
             collapsed={Boolean(trend)}
+            /* [1219 · 31] "내 평형만" 토글 하나(거래 가장 많은 타입) */
+            band={txFailed ? null : tableBand}
           />
 
           {/* [1024] 전세가율 · 갭 — 같은 재료(complex-facts 6개월 중앙값, 전 타입) */}
@@ -1988,6 +2011,18 @@ export default async function ComplexHubPage({
           name={v.name}
           region={v.dong}
           noteHref={noteHref}
+          /* [1219 · 30] 레일 맨 위에 붙는 요약 — 최근 실거래가 한 줄 + 노트 쓰기 */
+          latest={
+            latestDeal && latestPrice
+              ? {
+                  price: latestPrice,
+                  typeM2: latestDeal.typeM2,
+                  sub: `${shortYm(latestDeal.ym)}${latestDeal.day ? `.${String(latestDeal.day).padStart(2, "0")}` : ""}${
+                    latestDeal.floor != null ? ` · ${floorLabel(latestDeal.floor)}` : ""
+                  }`,
+                }
+              : null
+          }
           askingHref={showAsking ? "#asking-check" : null}
           nearby={v.nearby}
           pairs={pairLinks}
@@ -2011,6 +2046,8 @@ export default async function ComplexHubPage({
         analysisHref={analysisHref}
         askingHref={showAsking ? "#asking-check" : undefined}
         sentinelIds={["complex-actions-bottom"]}
+        /* [1219 · 27] 머리를 지나면 위에 붙는 한 줄 — 같은 때 따로 받는다(첫 로드 JS 밖) */
+        mini={{ name: v.name, price: latestPrice, typeM2: latestDeal?.typeM2 ?? null, sentinelId: "complex-head-end", hideWhileId: "tx-trend" }}
       />
     </>
   );

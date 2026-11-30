@@ -1,0 +1,30 @@
+/* ============================================================
+   [1219 · 43–50] 전역 동작 — app/layout.tsx 가 globals.css 다음에 싣는다.
+   globals.css 와 따로 두는 이유: 이 회차의 전역 동작(포커스 링 · 한 손 모드)을 한곳에서 보고 걷을 수 있게.
+   ============================================================ */
+
+/* [1219 · 48] 키보드 포커스 링 한 벌 — 2px 주 색 · 2px 띄움.
+   base 레이어 + :where() 로 특이성 0: 자기 포커스 모양을 일부러 정한 컴포넌트(.tile · .field-focus · outline-none 유틸 …)가
+   언제나 이긴다. 레이어 밖에 두면 특이성과 무관하게 utilities 를 이겨 링이 두 겹으로 뜬다(970 · A-27 과 같은 이유).
+   globals.css 의 base :focus-visible 규칙과 같은 값이다 — 이 회차에 걸린 역할 요소(switch · tab · tabindex)까지 한 모양을 적어 둔다. */
+@layer base {
+  :where(a, button, input, select, textarea, summary, [tabindex], [role="button"], [role="switch"], [role="tab"]):where(:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+/* [1219 · 50] 한 손 모드(html[data-reach="1"] · 전체 메뉴 스위치 · lib/client/reach-mode) — 폰에서만 머리줄을 화면 1/3 쯤으로 내린다.
+   transform 만 쓴다: 문서 흐름은 그대로(리플로우 없음) · 비는 위쪽 띠는 .site-header 의 pointer-events:none 으로 본문에 넘어간다.
+   전역 "아래쪽 두 번 탭" 손짓은 두지 않는다 — 화면 확대(더블 탭 줌)와 겹친다. */
+@media (max-width: 767px) {
+  html[data-reach="1"] .site-header {
+    transform: translateY(28vh);
+    transition: transform 0.2s ease-out;
+  }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  html[data-reach="1"] .site-header {
+    transition: none;
+  }
+}

@@ -21,6 +21,8 @@ import {
   type UnitType,
 } from "@/lib/notes/unit-detail";
 import { unitTypeSubline } from "@/lib/notes/unit-detail-lines";
+/* [1219 · 17] 자판 "다음" — Enter 로 다음 칸(면적 → 동 → 층) */
+import { focusNextOnEnter } from "@/lib/notes/enter-next";
 
 /** 같은 단지 실거래는 한 번만(단지를 바꿨다 돌아와도) */
 const tradesCache = new Map<string, Promise<UnitType[] | null>>();
@@ -92,7 +94,7 @@ export function NoteUnitPick({ complexId, unit, onUnit, floorplanCount, onAddFlo
   const set = (patch: Partial<NoteUnit>) => onUnit({ ...unit, ...patch });
 
   return (
-    <section aria-label="임장한 타입" className="card rise-in-2 flex flex-col gap-3 rounded-2xl p-4 max-md:p-3.5">
+    <section data-enter-scope aria-label="임장한 타입" className="card rise-in-2 flex flex-col gap-3 rounded-2xl p-4 max-md:p-3.5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="t-body font-bold text-ink">임장한 타입</h2>
         <span className="t-caption text-text-3">단지 안 어느 집인지</span>
@@ -148,6 +150,8 @@ export function NoteUnitPick({ complexId, unit, onUnit, floorplanCount, onAddFlo
               id="note-unit-area"
               type="number"
               inputMode="decimal"
+              /* [1219 · 18] 소수 둘째 자리까지(84.97㎡) */
+              pattern="[0-9]*[.]?[0-9]*"
               min={10}
               max={999}
               step="0.01"
@@ -157,7 +161,8 @@ export function NoteUnitPick({ complexId, unit, onUnit, floorplanCount, onAddFlo
                 if (!e.target.value) set({ areaM2: null, areaLabel: null });
                 else if (Number.isFinite(v) && v > 0 && v < 1000) set({ areaM2: v, areaLabel: areaTypeLabel(v) });
               }}
-              enterKeyHint="done"
+              enterKeyHint="next"
+              onKeyDown={focusNextOnEnter}
               aria-label="전용면적(㎡)"
               className="w-28 min-h-10 rounded-lg border border-line bg-surface px-2.5 py-1.5 t-sub t-num text-text-1 outline-none"
             />
@@ -182,6 +187,7 @@ export function NoteUnitPick({ complexId, unit, onUnit, floorplanCount, onAddFlo
             maxLength={12}
             onChange={(e) => set({ dong: e.target.value.trim().slice(0, 12) || null })}
             enterKeyHint="next"
+            onKeyDown={focusNextOnEnter}
             className="min-h-10 rounded-lg border border-line bg-surface px-2.5 py-1.5 t-sub text-text-1 outline-none"
           />
         </label>
@@ -190,6 +196,8 @@ export function NoteUnitPick({ complexId, unit, onUnit, floorplanCount, onAddFlo
           <input
             type="number"
             inputMode="numeric"
+            /* [1219 · 18] 지하층은 음수(-1) */
+            pattern="-?[0-9]*"
             min={-5}
             max={99}
             value={unit.floor ?? ""}

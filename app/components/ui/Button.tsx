@@ -55,10 +55,11 @@ export type ButtonProps = ButtonAsButton | ButtonAsLink;
 const BASE =
   "press tap-ripple inline-flex items-center justify-center gap-1.5 rounded-xl font-bold no-underline text-center transition-colors disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-text)] disabled:border-[var(--disabled-bg)] disabled:shadow-none disabled:pointer-events-none";
 
+/* [1219 · 4] 높이 3단(40 / 44 / 52) — .btn-h-* 는 globals.css 의 최소 높이(px 고정 · PC 간격 눈금과 무관) */
 const SIZES: Record<ButtonSize, string> = {
-  sm: "px-3 py-1.5 t-sub",
-  md: "px-4 py-2.5 t-body",
-  lg: "px-5 py-3 t-section",
+  sm: "btn-h-sm px-3 py-1.5 t-sub",
+  md: "btn-h-md px-4 py-2.5 t-body",
+  lg: "btn-h-lg px-5 py-3 t-section",
 };
 
 const VARIANTS: Record<ButtonVariant, string> = {
