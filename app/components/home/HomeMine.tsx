@@ -45,11 +45,13 @@ export function HomeMine() {
   if (recent.length === 0 && (!mine || mine.length === 0)) return null;
 
   return (
-    <section aria-label="이어서 쓰기" className="card mt-3 flex flex-col gap-3 rounded-2xl p-[var(--pad-card)] md:mt-4">
+    /* [1226] 소유자 PC 캡처 "정리정돈" — 흰 카드 안 작은 제목 · 큰 썸네일(PC 3칸 = 한 장 300px)이 아래 공개 임장노트(6칸)와 꼴이 달랐다.
+       카드 틀을 걷고 공개 임장노트와 같은 꼴: 제목 t-section · 썸네일 폰 3칸 · PC 6칸 */
+    <section aria-label="이어서 쓰기" className="mt-3 flex flex-col gap-3 md:mt-4">
       {recent.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <h2 className="m-0 t-sub font-bold text-text-2">최근 본 단지로 쓰기</h2>
-          <div className="scroll-x-hidden-bar flex gap-2 overflow-x-auto">
+          <h2 className="m-0 px-1 t-section text-ink">최근 본 단지로 쓰기</h2>
+          <div className="scroll-x-hidden-bar flex gap-2 overflow-x-auto px-1">
             {recent.map((c) => (
               <Link
                 key={c.id}
@@ -65,14 +67,14 @@ export function HomeMine() {
       )}
       {mine && mine.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="m-0 t-sub font-bold text-text-2">내 최근 노트</h2>
+          <div className="flex items-baseline justify-between gap-2 px-1">
+            <h2 className="m-0 t-section text-ink">내 최근 노트</h2>
             <Link href="/notes?tab=mine" prefetch={false} className="tap-line t-sub font-bold text-text-2 no-underline">
               전체 ›
             </Link>
           </div>
           {/* [1218 · 5] 글 세 줄 → 정사각 썸네일 셋(공개 임장노트 격자와 같은 꼴). 커버가 없으면 무채 칸 + 노트 제목 · 아래 한 줄은 단지 이름 */}
-          <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0">
+          <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 md:grid-cols-6 md:gap-3">
             {mine.map((n) => (
               <li key={n.id} className="min-w-0">
                 <Link
@@ -83,7 +85,7 @@ export function HomeMine() {
                 >
                   <span className="relative block aspect-square w-full overflow-hidden rounded-xl bg-divider" aria-hidden="true">
                     {n.coverUrl ? (
-                      <CoverImage src={n.coverUrl} alt="" sizes="(min-width: 768px) 200px, 33vw" imgClassName="absolute inset-0 h-full w-full object-cover" />
+                      <CoverImage src={n.coverUrl} alt="" sizes="(min-width: 768px) 150px, 33vw" imgClassName="absolute inset-0 h-full w-full object-cover" />
                     ) : (
                       <span className="absolute inset-0 flex items-center justify-center p-2 text-center t-caption font-bold text-text-2">{n.headline || n.title}</span>
                     )}

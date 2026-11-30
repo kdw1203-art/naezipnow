@@ -73,3 +73,14 @@ test("[1225] 지역 칩 — 서울 · 경기·인천 · 지방 · CSS 거르개 
   assert.match(mig, /primary key \(kind, area, rank\)/);
   assert.match(mig, /delete from ops\.home_deal_cards where rank > 20;/);
 });
+
+test("[1226] 홈 정리정돈(PC) — 노트 쓰기 한 줄 · 내 최근 노트 6칸 · 같은 제목 꼴", () => {
+  const nss = code("app/components/home/NoteStartSearch.tsx");
+  assert.match(nss, /<div className="flex flex-col gap-2\.5 md:flex-row md:flex-wrap md:items-center md:gap-3">/);
+  assert.match(nss, /md:min-w-0 md:flex-1/);
+  assert.doesNotMatch(code("app/page.tsx"), /md:max-w-\[560px\]/);
+  const mine = code("app/components/home/HomeMine.tsx");
+  assert.match(mine, /<section aria-label="이어서 쓰기" className="mt-3 flex flex-col gap-3 md:mt-4">/);
+  assert.match(mine, /<h2 className="m-0 t-section text-ink">내 최근 노트<\/h2>/);
+  assert.match(mine, /md:grid-cols-6/);
+});

@@ -60,7 +60,8 @@ test("[1218 · 4] 제안 0건(조회 끝) → '이름으로 바로 쓰기' 한 �
 
 test("[1218 · 5] 내 최근 노트 = 정사각 썸네일 셋(coverUrl · 없으면 무채 칸) · 전체 ›", () => {
   const src = strip(read("app/components/home/HomeMine.tsx"));
-  assert.match(src, /<ul className="m-0 grid list-none grid-cols-3 gap-2 p-0">/);
+  /* [1226] 소유자 PC 캡처 "정리정돈" — PC 는 공개 임장노트와 같은 6칸(한 장이 300px 로 커지던 것) */
+  assert.match(src, /<ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 md:grid-cols-6 md:gap-3">/);
   assert.match(src, /relative block aspect-square w-full overflow-hidden rounded-xl bg-divider/);
   assert.match(src, /\{n\.coverUrl \? \(\s*<CoverImage src=\{n\.coverUrl\}/);
   assert.match(src, /href="\/notes\?tab=mine"[^>]*>\s*전체 ›/);

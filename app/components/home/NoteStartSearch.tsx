@@ -94,7 +94,9 @@ export function NoteStartSearch({ tone = "light" }: { tone?: "light" | "dark" } 
   }, [q]);
 
   return (
-    <div className="flex flex-col gap-2.5">
+    /* [1226] 소유자 PC 캡처 "정리정돈" — 폭 전체 카드 안에 검색 · 단추가 가운데 좁게(560px) 몰려 좌우가 비었다.
+       PC 는 한 줄: 검색칸(늘어남) · 임장노트 쓰기 · 내 노트(글 링크). 제안 목록은 그 아래 한 줄을 다 쓴다(md:basis-full · order-last). 폰은 세로 그대로 */
+    <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-3">
       <form
         role="search"
         aria-label="다녀온 단지 찾기"
@@ -104,7 +106,7 @@ export function NoteStartSearch({ tone = "light" }: { tone?: "light" | "dark" } 
           homeFunnel("home_note_cta", { via: "enter", named: Boolean(name) });
           router.push(name ? noteNewHref({ name }) : "/notes/new");
         }}
-        className="flex items-center gap-2 rounded-2xl border border-line bg-surface px-3.5"
+        className="flex items-center gap-2 rounded-2xl border border-line bg-surface px-3.5 md:min-w-0 md:flex-1"
       >
         <Icon name="search" size={20} className="shrink-0 text-text-3" />
         <input
@@ -122,13 +124,13 @@ export function NoteStartSearch({ tone = "light" }: { tone?: "light" | "dark" } 
           href={noteNewHref({ name: doneQ })}
           prefetch={false}
           onClick={() => homeFunnel("home_note_pick", { complex: false })}
-          className="press flex min-h-[48px] items-center rounded-2xl bg-surface px-3.5 t-sub font-bold text-primary no-underline"
+          className="press flex min-h-[48px] items-center rounded-2xl bg-surface px-3.5 t-sub font-bold text-primary no-underline md:order-last md:basis-full"
         >
           <span className="truncate">‘{doneQ}’ 이름으로 바로 쓰기 ›</span>
         </Link>
       )}
       {items.length > 0 && (
-        <ul className="m-0 flex list-none flex-col rounded-2xl bg-surface px-2.5 py-1 p-0" aria-label="단지 고르기">
+        <ul className="m-0 flex list-none flex-col rounded-2xl bg-surface px-2.5 py-1 p-0 md:order-last md:basis-full" aria-label="단지 고르기">
           {items.map((c) => (
             <li key={c.id}>
               <Link
@@ -152,13 +154,13 @@ export function NoteStartSearch({ tone = "light" }: { tone?: "light" | "dark" } 
         href={q.trim() ? noteNewHref({ name: q.trim() }) : "/notes/new"}
         prefetch={false}
         onClick={() => homeFunnel("home_note_cta", { via: "button", named: Boolean(q.trim()) })}
-        className="btn-primary inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl t-body font-bold no-underline"
+        className="btn-primary inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl t-body font-bold no-underline md:shrink-0 md:px-6"
       >
         <Icon name="notebook-pen" size={20} />
         임장노트 쓰기
       </Link>
       {/* [1218 · 2] 링크 셋(내 노트 · 템플릿 · 임장 가이드) → 하나. 템플릿은 임장노트 목록(/notes)이 잇는다 */}
-      <div className={`flex items-center justify-center t-sub ${dark ? "text-on-dark-muted" : ""}`}>
+      <div className={`flex items-center justify-center t-sub md:shrink-0 ${dark ? "text-on-dark-muted" : ""}`}>
         {returning ? (
           <Link href="/notes?tab=mine" prefetch={false} className={`tap-line font-bold no-underline ${dark ? "text-on-dark" : "text-text-2"}`}>
             내 노트
