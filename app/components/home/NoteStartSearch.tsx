@@ -7,8 +7,6 @@ import { useRouter } from "next/navigation";
 import Link from "@/app/components/IntentLink";
 import { Icon } from "@/app/components/Icon";
 import type { ComplexPreview } from "@/lib/search/complex-preview";
-import { useRecentComplexes } from "@/app/components/RecentComplexes";
-import { getSessionLite } from "@/lib/client/session-lite";
 
 const MAX = 5;
 
@@ -43,22 +41,7 @@ export function NoteStartSearch({ tone = "light" }: { tone?: "light" | "dark" } 
   /* [1218 · 4] 제안 조회가 끝난 검색어 — 끝났는데 비었을 때만 "이름으로 바로 쓰기" 한 줄(조회 중 깜빡임 없게) */
   const [doneQ, setDoneQ] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /* [1218 · 2] 아래 링크 한 줄 — 처음 온 사람 = 임장 가이드 · 다시 온 사람(세션 · 최근 본 단지) = 내 노트.
-     서버 · 첫 그림은 늘 "처음 온 사람"(useRecentComplexes 첫 값 [] · returning false) → 마운트 뒤에만 바뀐다(하이드레이션 어긋남 없음) */
-  const { items: recents } = useRecentComplexes(true);
-  const [authed, setAuthed] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    getSessionLite()
-      .then((s) => {
-        if (alive && s?.user) setAuthed(true);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
-  const returning = authed || recents.length > 0;
+  /* [1227] 아래 링크(내 노트 · 임장 가이드)는 "임장노트" 제목 줄 오른쪽으로 옮겼다 — app/components/home/HomeNoteHeadLink */
 
   useEffect(() => {
     const query = q.trim();
@@ -154,23 +137,12 @@ export function NoteStartSearch({ tone = "light" }: { tone?: "light" | "dark" } 
         href={q.trim() ? noteNewHref({ name: q.trim() }) : "/notes/new"}
         prefetch={false}
         onClick={() => homeFunnel("home_note_cta", { via: "button", named: Boolean(q.trim()) })}
-        className="btn-primary inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl t-body font-bold no-underline md:shrink-0 md:px-6"
+        /* [1227] 소유자 "임장노트 쓰기의 파란색이 테마랑 안 맞아" — 채움 파랑 → 브랜드 네이비(로고 · 머리 회원가입과 같은 면 · 다크는 한지색 면) */
+        className={`${dark ? "bg-surface text-ink" : "btn-navy"} inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl t-body font-bold no-underline md:shrink-0 md:px-6`}
       >
         <Icon name="notebook-pen" size={20} />
         임장노트 쓰기
       </Link>
-      {/* [1218 · 2] 링크 셋(내 노트 · 템플릿 · 임장 가이드) → 하나. 템플릿은 임장노트 목록(/notes)이 잇는다 */}
-      <div className={`flex items-center justify-center t-sub md:shrink-0 ${dark ? "text-on-dark-muted" : ""}`}>
-        {returning ? (
-          <Link href="/notes?tab=mine" prefetch={false} className={`tap-line font-bold no-underline ${dark ? "text-on-dark" : "text-text-2"}`}>
-            내 노트
-          </Link>
-        ) : (
-          <Link href="/imjang" prefetch={false} className={`tap-line font-bold no-underline ${dark ? "text-on-dark" : "text-text-2"}`}>
-            임장 가이드
-          </Link>
-        )}
-      </div>
     </div>
   );
 }

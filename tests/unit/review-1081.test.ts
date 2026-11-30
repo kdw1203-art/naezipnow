@@ -258,7 +258,7 @@ test("내부 링크 — 임장 가이드 → 지역(#15) · 리포트 지역 링
   /* [1113] 지역 링크(/region)는 검색 띠의 바로 보기 칩이 맡는다(같은 이름 두 줄 → 한 줄) */
   /* [1216] 검색 띠째 홈에서 걷혔다 — 지역 링크는 지도 · 머리 메뉴가 맡는다 */
   assert.doesNotMatch(home, /href: `\/region\/\$\{encodeURIComponent\(r\.id\)\}`/);
-  assert.match(read("app/components/home/NoteStartSearch.tsx"), /href="\/imjang"/);
+  assert.match(read("app/components/home/HomeNoteHeadLink.tsx"), /href="\/imjang"/); /* [1227] 임장 가이드 링크는 제목 줄 오른쪽 */
 });
 
 test("카카오톡 공유(#23) — 키 이름 둘 다 · 키 없으면 안 그림 · 단지·리포트에 꽂힘 · CSP", () => {
