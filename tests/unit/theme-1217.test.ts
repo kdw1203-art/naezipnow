@@ -10,7 +10,8 @@ const strip = (s: string) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\
 test("[1217] 머리줄 — 세이프에어리어 아래 8px 더 · 홈에서도 검색칸을 감추지 않는다", () => {
   const h = strip(read("app/components/Header.tsx"));
   /* [1223] 소유자 캡처 "위쪽 공간이 비어 보인다" — 세이프에어리어 아래 8 → 4px · 탭 14 → 10px(바깥 띠는 바탕색) */
-  assert.match(h, /paddingTop: "max\(10px, calc\(env\(safe-area-inset-top, 0px\) \+ 4px\)\)"/);
+  /* [1229 · 상태바] 설치 앱(iOS 26) 알약 윗변이 시스템 흐림에 들어 흐렸다 — 4 → 14px(탭은 10px 그대로) */
+  assert.match(h, /paddingTop: "max\(10px, calc\(env\(safe-area-inset-top, 0px\) \+ 14px\)\)"/);
   assert.doesNotMatch(h, /hideHeaderSearch|pastHero/);
   assert.match(h, /<div className="hidden lg:block">\s*<HeaderSearch \/>/);
 });
