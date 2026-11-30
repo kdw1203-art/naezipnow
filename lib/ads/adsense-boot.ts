@@ -29,7 +29,10 @@ export const ADSENSE_IDLE_TIMEOUT_MS = 4000;
  * (Google FundingChoices 724ms + DoubleClick 577ms 가 첫 화면 직후 주 스레드를 잡았다 · 전송 ≈300KB).
  * 폰 광고 칸은 첫 화면 아래(피드 사이)라 첫 입력 뒤에 붙어도 보이는 시점은 같다.
  */
-export const ADSENSE_MOBILE_DELAY_MS = 20_000;
+export const ADSENSE_MOBILE_DELAY_MS = 8_000;
+/* [1230 · 조회수 집계] 20초 → 8초. 애드센스는 광고 코드가 실린 화면만 "페이지 조회"로 센다 — 폰에서 손대지 않고 20초 안에
+   나간 방문은 조회도 노출도 0이었다. 첫 스크롤·터치에 바로 붙는 규칙은 그대로라 대부분은 종전과 같고, 손대지 않고 읽는
+   사람만 8초 뒤에 붙는다(1085 실측의 6초보다는 늦춰 하이드레이션 구간과 겹침을 줄인다). */
 /* [1085 · 속도] 6초 → 20초. 운영 Lighthouse 폰(2026-10-22 · 홈): 광고 스크립트가 붙으면 TBT 1,798ms · 막으면 794ms —
    6초 타이머가 첫 화면이 아직 하이드레이션·지연 조각을 그리는 구간에 겹쳤다(FundingChoices 268ms · DoubleClick 250ms 긴 작업).
    폰 광고 칸은 첫 화면 아래(피드 사이)라 첫 스크롤·터치(ADSENSE_WAKE_EVENTS)에 바로 붙는 규칙은 그대로 — 사람이 보는

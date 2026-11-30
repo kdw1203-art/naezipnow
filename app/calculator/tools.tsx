@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { BrokerageFeeCalc } from "./BrokerageFeeCalc";
 import { GapRatio, JeonseWolse, RentalYield } from "./realestate-tools";
+import { AcquisitionTaxCalc, ContributionCalc, SubscriptionScoreCalc } from "./buyer-tools";
 
 /* ============================================================
    [992] 계산기 4종의 단일 출처 — 예전엔 페이지 파일 넷이 같은 셸(PageShell · CalculatorNav ·
@@ -10,7 +11,14 @@ import { GapRatio, JeonseWolse, RentalYield } from "./realestate-tools";
    있어 별도 페이지로 남는다.
    ============================================================ */
 
-export type CalculatorToolId = "brokerage" | "jeonse-monthly" | "gap" | "rental-yield";
+export type CalculatorToolId =
+  | "brokerage"
+  | "jeonse-monthly"
+  | "gap"
+  | "rental-yield"
+  | "acquisition-tax"
+  | "subscription-score"
+  | "contribution";
 
 export type CalculatorTool = {
   id: CalculatorToolId;
@@ -95,6 +103,49 @@ export const CALCULATOR_TOOLS: readonly CalculatorTool[] = [
       </>
     ),
     render: () => <RentalYield />,
+  },
+  /* [1230] 집 살 때 계산 셋 — "취득세 계산기"·"청약 가점 계산기"·"재건축 분담금 계산" 은 각자 검색량이 큰 별개 질의 */
+  {
+    id: "acquisition-tax",
+    label: "취득세 계산기",
+    title: "주택 취득세 계산기 — 2026 세율·다주택 중과·생애최초 감면",
+    description:
+      "취득가액, 주택 수, 조정대상지역, 전용면적, 생애최초 여부로 취득세·지방교육세·농어촌특별세를 나눠 계산합니다. 다주택 8%·12% 중과까지 반영.",
+    ogSub: "취득세 · 지방교육세 · 농특세 한 번에",
+    intro: (
+      <>
+        취득세율 <b className="text-ink">1~3% · 다주택 8%·12%</b> · 생애최초 200만원 감면
+      </>
+    ),
+    render: () => <AcquisitionTaxCalc />,
+  },
+  {
+    id: "subscription-score",
+    label: "청약 가점 계산기",
+    title: "청약 가점 계산기 — 무주택기간·부양가족·통장 84점",
+    description:
+      "무주택 기간, 부양가족 수, 청약통장 가입 기간을 넣으면 민영주택 청약 가점(84점 만점)을 항목별로 계산합니다.",
+    ogSub: "84점 만점 · 항목별 점수",
+    intro: (
+      <>
+        가점 = <b className="text-ink">무주택기간 32점 + 부양가족 35점 + 청약통장 17점</b> · 주택공급에 관한 규칙 별표 1
+      </>
+    ),
+    render: () => <SubscriptionScoreCalc />,
+  },
+  {
+    id: "contribution",
+    label: "분담금 계산기",
+    title: "재건축·재개발 분담금 계산기 — 권리가액·비례율",
+    description:
+      "종전자산 감정평가액과 비례율로 권리가액을 구하고, 조합원 분양가와 비교해 내야 할 분담금 또는 돌려받을 환급금을 계산합니다.",
+    ogSub: "권리가액 · 비례율 · 분담금",
+    intro: (
+      <>
+        <b className="text-ink">분담금</b> = 조합원 분양가 − 권리가액 · <b className="text-ink">권리가액</b> = 종전자산 평가액 × 비례율
+      </>
+    ),
+    render: () => <ContributionCalc />,
   },
 ];
 

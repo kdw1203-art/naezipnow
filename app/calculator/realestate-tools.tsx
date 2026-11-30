@@ -30,7 +30,7 @@ type Tool = (typeof TOOLS)[number]["value"];
 /* ---------- 공통 유틸 ---------- */
 
 /** 입력 문자열 → 숫자 (비어있거나 파싱 불가 시 0) */
-function num(s: string): number {
+export function num(s: string): number {
   const n = parseFloat(s.replace(/,/g, ""));
   return Number.isFinite(n) ? n : 0;
 }
@@ -42,7 +42,7 @@ function pct(x: number, digits = 2): string {
 
 /* ---------- 공통 컴포넌트 ---------- */
 
-function Field({
+export function Field({
   label,
   explain,
   value,
@@ -98,7 +98,7 @@ function Field({
 }
 
 /** 다크 결과 패널 안의 보조 행 */
-function ResultRow({
+export function ResultRow({
   label,
   value,
   tone = "text-ai-text",
@@ -116,7 +116,7 @@ function ResultRow({
 }
 
 /** 다크 결과 패널 — 결론 한 줄 → 큰 숫자 → 보조 행 → 식(패널 밖 각주) */
-function ResultPanel({
+export function ResultPanel({
   conclusion,
   primaryLabel,
   primaryValue,
@@ -146,7 +146,7 @@ function ResultPanel({
   );
 }
 
-function ToolCard({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+export function ToolCard({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
     <div className="card flex flex-col gap-3 rounded-3xl p-[18px] max-md:p-3.5">
       <div className="flex items-baseline justify-between gap-2">
@@ -159,7 +159,7 @@ function ToolCard({ title, subtitle, children }: { title: string; subtitle: stri
 }
 
 /** 칸 아래 금액 읽기 — 0 이하·빈칸이면 없음 */
-function manHint(s: string): string | null {
+export function manHint(s: string): string | null {
   const v = num(s);
   return v > 0 ? manwonText(v) : null;
 }
