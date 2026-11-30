@@ -7,6 +7,8 @@ import { howToJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
 import { CalculatorNav } from "../CalculatorNav";
 import { CalculatorExplainer } from "../CalculatorExplainer";
 import { CALCULATOR_TOOLS, findCalculatorTool } from "../tools";
+import Link from "@/app/components/IntentLink";
+import { calculatorExplainer } from "@/lib/calculator/explainers";
 
 /* [992] 계산기 4종 — 한 파일. 표(../tools.tsx)에 없는 id(구 Vite 앱의 /calculator/tax·investment
    등 색인된 옛 주소 포함)는 대출 계산기(/calculator)로 보낸다 — 예전엔 redirect-map 에 넷을
@@ -52,6 +54,26 @@ export default async function CalculatorToolPage({ params }: { params: Promise<{
           )}
         </p>
         <div className="rise-in-1">{t.render()}</div>
+        {/* [1231] 결과 바로 아래 "이어서" — 계산을 마친 사람이 다음 화면으로 가는 길(예전엔 맨 아래 "관련"까지 내려가야 보였다).
+            링크는 본문(lib/calculator/explainers)의 관련 목록 앞 셋 — 같은 출처라 따로 관리할 표가 없다. */}
+        {(() => {
+          const next = calculatorExplainer(t.id)?.related.slice(0, 3) ?? [];
+          if (next.length === 0) return null;
+          return (
+            <nav aria-label="이어서 볼 화면" className="mt-3 flex flex-wrap items-center gap-1.5">
+              <span className="t-sub font-semibold text-text-3">이어서</span>
+              {next.map((r) => (
+                <Link
+                  key={r.href}
+                  href={r.href}
+                  className="chip press shrink-0 border border-line bg-surface px-3 py-1.5 t-sub font-semibold text-text-2 no-underline"
+                >
+                  {r.label} ›
+                </Link>
+              ))}
+            </nav>
+          );
+        })()}
         {/* [1081 · #13] 계산 방법·예시·확인 사항·관련 — 검색엔진이 읽는 본문 */}
         <CalculatorExplainer id={t.id} />
 
