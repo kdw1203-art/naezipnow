@@ -11,11 +11,13 @@
  *   - 면적: 실거래 전용면적 구간(market_agg.tx_band_complex_mv) — 20평대 = 60㎡ 미만 · 30평대(국평) = 60~85㎡ ·
  *           40평대 = 85~135㎡ · 50평 이상 = 102㎡ 이상 · "84㎡" 는 그 값이 든 구간. "그 면적 거래가 있는 단지" 라는 뜻이다.
  *   - 가격: 평균 매매 실거래가(면적 조건이 있으면 그 면적의 평균) — "10억 이하 · 5억 이상 · 5~10억 · 10억대 · 9억5천"
+ *           [1229 · C8] 말 읽기는 lib/search/price-query(안팎 · 미만/초과 · 대 초반 · 15억5000 · 약/최대/최소)
  *   - 순서: 거래 많은 순(기본) · 신축순 · 저렴한 순 · 비싼 순 · 세대수 많은 순
  *   - 아직 걸러 낼 자료가 없는 말(역세권 · 학군 · 한강뷰 …)은 **적용하지 않고** "반영 안 함" 칩으로만 보여 준다.
  *   - 전세·월세가 섞이면 가격은 매매가로 거르지 않는다(다른 값이다).
  * 서버에서만 부른다(클라이언트는 결과의 chips 만 그린다) — 번들에 싣지 않는다.
  */
+import { PRICE_RULES } from "./price-query";
 
 export type AreaBand = "under-60" | "60-85" | "85-102" | "102-135" | "over-135";
 export type SortKey = "trades" | "new" | "price_asc" | "price_desc" | "households";
@@ -88,17 +90,6 @@ function bandForM2(m2: number): AreaBand {
   return "over-135";
 }
 
-/** "10" · "9.5" · (억, 천) → 만원 */
-function eokToManwon(eok: string, cheon?: string): number {
-  const v = Number(eok) * 10000 + (cheon ? Number(cheon) * 1000 : 0);
-  return Math.round(v);
-}
-
-function fmtEok(manwon: number): string {
-  const eok = manwon / 10000;
-  return Number.isInteger(eok) ? `${eok}억` : `${eok.toFixed(1).replace(/\.0$/, "")}억`;
-}
-
 const KOR_NUM: Record<string, number> = { 천: 1000, 이천: 2000, 삼천: 3000, 오천: 5000, 만: 10000 };
 
 /** 걸러 낼 자료가 없는 조건어 — 적용하지 않고 알려만 준다 */
@@ -143,58 +134,23 @@ type Rule = {
   apply: (m: RegExpExecArray, out: ParsedIntent, y: number, ctx: { rent: boolean }) => boolean;
 };
 
-const NUM = "(\\d+(?:\\.\\d+)?)";
-
 const RULES: Rule[] = [
-  /* ── 가격 ── (전세·월세가 섞이면 매매가로 거르지 않는다 — 규칙은 소비하되 적용하지 않는다) */
-  {
-    // 5~10억 · 5억~10억 · 5-10억
-    re: new RegExp(`${NUM}\\s*억?\\s*[~\\-]\\s*${NUM}\\s*억(?:\\s*(?:원|사이|대))?`, "g"),
-    apply: (m, o, _y, ctx) => {
-      const a = eokToManwon(m[1]);
-      const b = eokToManwon(m[2]);
-      if (!(a > 0 && b > 0)) return false;
-      const lo = Math.min(a, b);
-      const hi = Math.max(a, b);
-      if (ctx.rent) return unsupported(o, m[0], `${fmtEok(lo)}~${fmtEok(hi)}(매매가로만 걸러요)`);
-      o.minPrice = lo;
-      o.maxPrice = hi;
-      o.chips.push({ key: "price", label: `평균 매매 ${fmtEok(lo)}~${fmtEok(hi)}`, token: m[0] });
-      return true;
-    },
-  },
-  {
-    // 10억 이하 · 9억5천 미만 · 15억 이상 · 10억대 · 10억
-    re: new RegExp(
-      `${NUM}\\s*억(?:\\s*(\\d)\\s*천(?:만)?)?(?:\\s*원)?(?:\\s*(이하|미만|아래|까지|안쪽|이내|이상|초과|넘는|넘게|부터|대))?`,
-      "g",
-    ),
-    apply: (m, o, _y, ctx) => {
-      const v = eokToManwon(m[1], m[2]);
-      if (!(v > 0)) return false;
-      const q = m[3] ?? "";
-      if (ctx.rent) return unsupported(o, m[0], `${m[0].replace(/\s+/g, " ")}(매매가로만 걸러요)`);
-      if (/이하|미만|아래|까지|안쪽|이내/.test(q)) {
-        o.maxPrice = v;
-        o.chips.push({ key: "price", label: `평균 매매 ${fmtEok(v)} 이하`, token: m[0] });
-      } else if (/이상|초과|넘는|넘게|부터/.test(q)) {
-        o.minPrice = v;
-        o.chips.push({ key: "price", label: `평균 매매 ${fmtEok(v)} 이상`, token: m[0] });
-      } else if (q === "대") {
-        const eok = v / 10000;
-        const span = eok >= 10 && Number.isInteger(eok) && eok % 10 === 0 ? 100000 : 10000;
-        o.minPrice = v;
-        o.maxPrice = v + span - 1;
-        o.chips.push({ key: "price", label: `평균 매매 ${fmtEok(v)}대`, token: m[0] });
-      } else {
-        /* 그냥 "10억" — 그 값 안팎(±10%) */
-        o.minPrice = Math.round(v * 0.9);
-        o.maxPrice = Math.round(v * 1.1);
-        o.chips.push({ key: "price", label: `평균 매매 ${fmtEok(o.minPrice)}~${fmtEok(o.maxPrice)}`, token: m[0] });
-      }
-      return true;
-    },
-  },
+  /* ── 가격 ── [1229 · C8] 해석은 lib/search/price-query 한 곳(범위 → 한 값 순). 전세·월세가 섞이면 매매가로 거르지 않는다 —
+     규칙은 소비하되 적용하지 않는다. 가격 말이 둘이면("20억 이상 30억 이하") 정해진 끝끼리 겹친다. */
+  ...PRICE_RULES.map(
+    (r): Rule => ({
+      re: r.re,
+      apply: (m, o, _y, ctx) => {
+        const p = r.read(m);
+        if (!p) return false;
+        if (ctx.rent) return unsupported(o, m[0], `${p.label}(매매가로만 걸러요)`);
+        if (p.minManwon != null) o.minPrice = p.minManwon;
+        if (p.maxManwon != null) o.maxPrice = p.maxManwon;
+        o.chips.push({ key: "price", label: `평균 매매 ${p.label}`, token: m[0] });
+        return true;
+      },
+    }),
+  ),
   /* ── 면적 ── */
   {
     // 84㎡ · 59m2 · 114제곱미터

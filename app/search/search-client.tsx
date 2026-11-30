@@ -15,6 +15,7 @@ import { complexNoteHref } from "@/lib/search/note-href";
 import { useSettledSearchQuery } from "@/lib/search/settle";
 import { complexHrefFromId } from "@/lib/seo/complex-slug";
 import { trackPlatformEvent } from "@/lib/platform-events-client";
+import { searchOutcome } from "@/lib/search/search-outcome";
 import { useScrollRestore } from "@/lib/client/use-scroll-restore";
 import { formatKrwManwon } from "@/lib/format/krw";
 import { newsHref, storyHref } from "@/lib/town/post-href";
@@ -376,19 +377,35 @@ export function SearchClient() {
            "찾았는데 없었다"는 사실 자체가 확장 우선순위 데이터다.
            [1008 · 리뷰 B] 단지가 '비슷한 이름'(오타 추정)뿐이면 그것도 무결과로 센다 — metadata.fuzzyOnly=true 로
            따로 적는다(예전엔 결과 있음으로 세어 "결과 없음 82%" 개선 수치가 부풀 수 있었다). */
-        const others =
-          (json.listings?.length ?? 0) +
-          (json.notes?.length ?? 0) +
-          (json.stories?.length ?? 0) +
-          (json.news?.length ?? 0);
-        const complexesAll = json.complexes?.length ?? 0;
-        const complexesSure = (json.complexes ?? []).filter((c) => !c.fuzzy).length;
-        if (complexesSure + others === 0 && (!json.failed || json.failed.length === 0)) {
+        /* [1229 · C9] "혹시 이 단지?"(suggestions) 나 비슷한 이름 단지 줄을 보여 준 검색은 search_no_result 가 아니다 —
+           사용자는 후보를 봤다. 그때는 search_fuzzy_result 로 따로 센다(무엇을 보였는지는 lib/search/search-outcome).
+           1008 의 metadata.fuzzyOnly 는 이 이벤트로 옮겼다 — search_no_result 는 이제 정말 아무것도 못 본 검색만이다. */
+        const fuzzyComplexes = (json.complexes ?? []).filter((c) => c.fuzzy).length;
+        const suggestionCount = Array.isArray(json.suggestions) ? json.suggestions.length : 0;
+        const outcome = searchOutcome({
+          sureComplexes: (json.complexes?.length ?? 0) - fuzzyComplexes,
+          fuzzyComplexes,
+          suggestions: suggestionCount,
+          others:
+            (json.listings?.length ?? 0) +
+            (json.notes?.length ?? 0) +
+            (json.stories?.length ?? 0) +
+            (json.news?.length ?? 0),
+          failed: json.failed?.length ?? 0,
+        });
+        if (outcome === "none") {
           trackPlatformEvent({
             eventName: "search_no_result",
             source: "client",
             campaign: "funnel",
-            metadata: { query: query.slice(0, 80), fuzzyOnly: complexesAll > 0 },
+            metadata: { query: query.slice(0, 80) },
+          });
+        } else if (outcome === "fuzzy") {
+          trackPlatformEvent({
+            eventName: "search_fuzzy_result",
+            source: "client",
+            campaign: "funnel",
+            metadata: { query: query.slice(0, 80), fuzzyComplexes, suggestions: suggestionCount },
           });
         }
       } catch {
