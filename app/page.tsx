@@ -12,6 +12,7 @@ import { scoreBandClass } from "@/lib/format/score-band";
 import { CoverImage } from "./components/CoverImage";
 import { NoteStartSearch } from "./components/home/NoteStartSearch";
 import { HomeMine } from "./components/home/HomeMine";
+import { HomeNoteHeadLink } from "./components/home/HomeNoteHeadLink";
 import { HomeInstall } from "./components/home/HomeInstall";
 import { loadHomeNotes } from "@/lib/newui/home-data";
 import { formatCount } from "@/lib/newui/home-coverage";
@@ -101,9 +102,13 @@ export default async function Home() {
         <section aria-labelledby="home-note-h" className="flex flex-col gap-2">
           <div className="page-head flex items-baseline justify-between gap-2 px-1">
             <h2 id="home-note-h" className="m-0 t-title text-ink">임장노트</h2>
-            {data.publicNotesTotal ? (
-              <span className="t-sub font-bold tabular-nums text-text-3">공개 {formatCount(data.publicNotesTotal)}편</span>
-            ) : null}
+            {/* [1227] 내 노트 · 임장 가이드 링크를 제목 줄 오른쪽으로(다른 칸의 "전체 ›" 자리) */}
+            <span className="flex items-baseline gap-3">
+              {data.publicNotesTotal ? (
+                <span className="t-sub font-bold tabular-nums text-text-3">공개 {formatCount(data.publicNotesTotal)}편</span>
+              ) : null}
+              <HomeNoteHeadLink />
+            </span>
           </div>
           {/* [1218 · 1] 세 걸음 열(md 오른쪽 240px)을 걷어 카드는 검색 · 단추 한 덩이 — PC 에서도 가운데 폭을 좁혀 늘어지지 않게 */}
           {/* [1226] 가운데 560px 상자를 걷었다 — PC 는 카드 폭 전체에 한 줄(NoteStartSearch) */}

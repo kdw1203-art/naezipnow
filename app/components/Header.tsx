@@ -218,13 +218,16 @@ export function Header() {
             폰 헤더엔 이 버튼이 없어 폰은 전과 같다. (마이크로 인터랙션: 리프트 + 글로우 유지)
             [1073] PC 글자 단계를 올리자(본문 13 → 14) 1024px 에서 "노트  쓰기"가 두 줄로 접혔다 — 한 줄 고정 · 줄지 않음.
             남는 폭은 가운데 검색칸(flex-1 min-w-0)이 내준다. */}
-        <Link
-          href="/notes/new"
-          prefetch={false}
-          className="btn-outline btn-cta press hidden shrink-0 whitespace-nowrap px-3 py-[9px] t-body transition-transform hover:-translate-y-0.5 hover:[box-shadow:var(--shadow-glow)] md:block lg:px-4"
-        >
-          노트 쓰기
-        </Link>
+        {/* [1227] 소유자 "노트 쓰기 중복" — 홈은 본문 첫 판이 노트 쓰기라 머리 단추를 감춘다(다른 화면은 그대로) */}
+        {pathname !== "/" && (
+          <Link
+            href="/notes/new"
+            prefetch={false}
+            className="btn-outline btn-cta press hidden shrink-0 whitespace-nowrap px-3 py-[9px] t-body transition-transform hover:-translate-y-0.5 hover:[box-shadow:var(--shadow-glow)] md:block lg:px-4"
+          >
+            노트 쓰기
+          </Link>
+        )}
 
         {/* 세션 영역 — 로그인 시 아바타+플랜 배지+드롭다운 / 비로그인 시 로그인 링크 */}
         <HeaderAuth />

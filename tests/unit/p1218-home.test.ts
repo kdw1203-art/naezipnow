@@ -18,12 +18,15 @@ test("[1218 · 1] 홈 노트 카드 — 쓰는 순서 목록 없음 · 검색 �
 });
 
 test("[1218 · 2] 검색 아래 링크 하나 — 처음 온 사람 임장 가이드 · 다시 온 사람 내 노트 · 첫 그림은 고정", () => {
-  const src = strip(read("app/components/home/NoteStartSearch.tsx"));
+  /* [1227] 소유자 "내 노트 위치가 이상해" — 링크는 노트 쓰기 카드 아래에서 "임장노트" 제목 줄 오른쪽(HomeNoteHeadLink)으로 옮겼다. 규칙은 그대로 */
+  const src = strip(read("app/components/home/HomeNoteHeadLink.tsx"));
+  assert.match(strip(read("app/page.tsx")), /<HomeNoteHeadLink \/>/);
+  assert.doesNotMatch(strip(read("app/components/home/NoteStartSearch.tsx")), /href="\/imjang"|내 노트/);
   assert.match(src, /import \{ useRecentComplexes \} from "@\/app\/components\/RecentComplexes";/);
   assert.match(src, /import \{ getSessionLite \} from "@\/lib\/client\/session-lite";/);
   assert.match(src, /const \[authed, setAuthed\] = useState\(false\);/, "서버 · 첫 그림은 비로그인 기본값");
   assert.match(src, /const returning = authed \|\| recents\.length > 0;/);
-  assert.match(src, /\{returning \? \(\s*<Link href="\/notes\?tab=mine"[\s\S]*?내 노트[\s\S]*?\) : \(\s*<Link href="\/imjang"[\s\S]*?임장 가이드/);
+  assert.match(src, /returning \? \(\s*<Link href="\/notes\?tab=mine"[\s\S]*?내 노트[\s\S]*?\) : \(\s*<Link href="\/imjang"[\s\S]*?임장 가이드/);
   assert.doesNotMatch(src, /href="\/notes\/templates"/);
   /* 링크 사이 점(·) 구분자가 없다 — 한 줄 하나 */
   assert.doesNotMatch(src, /<span aria-hidden="true"[^>]*>·<\/span>/);
