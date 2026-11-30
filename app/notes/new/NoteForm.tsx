@@ -26,7 +26,6 @@ import { useRouter } from "next/navigation";
 import { Icon } from "@/app/components/Icon";
 import { NoteLocationSearch, type NoteLocation } from "./NoteLocationSearch";
 import type { NoteDraft as AiNoteDraft } from "@/lib/ai/note-draft-core";
-import { FieldCaptureConsentNotice } from "@/components/inspection/field-capture-consent";
 import {
   CARRY_OVER_KEY,
   NOTE_STEPS,
@@ -198,6 +197,11 @@ const ComplexGlance = nextDynamic(() => import("./ComplexGlance").then((m) => m.
 
 /* [1032 · 임장노트 1단계] 지도에서 고르기(1단계 위치 카드 아래) · 임장한 타입(단지 자료 아래, 단지 id 있을 때) ·
    세부 기록(2단계) — 셋 다 지연 조각. 지도 SDK 는 NaverMapLazy 가 다시 지연한다. 상태(unit·fieldDetail·photoRoles)는 여기(NoteForm). */
+/* [1218 · 11 · 번들] 개인정보 고지 전문은 이제 3단계 화면에만 — 첫 화면(30초 노트)에 안 쓰므로 지연 조각(작성 화면 첫 로드 예산 470KB) */
+const FieldCaptureConsentNotice = nextDynamic(
+  () => import("@/components/inspection/field-capture-consent").then((m) => m.FieldCaptureConsentNotice),
+  { ssr: false, loading: () => null },
+);
 const NoteMapPick = nextDynamic(() => import("./NoteMapPick").then((m) => m.NoteMapPick), {
   ssr: false,
   loading: () => <div className="h-[46px] animate-pulse rounded-lg bg-surface" />,

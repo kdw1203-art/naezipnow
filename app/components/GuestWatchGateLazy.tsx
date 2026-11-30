@@ -3,7 +3,7 @@
    GuestWatchGate 의 첫 렌더와 같은 마크업이다. 단지 화면 첫 로드 예산(435KB)을 넘기지 않으려고 조각을 따로 둔다. */
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 
-type GateProps = { complexId: string; complexName: string; children: ReactNode };
+type GateProps = { complexId: string; complexName: string; children: ReactNode; icon?: boolean };
 
 export function GuestWatchGateLazy(props: GateProps) {
   const [Gate, setGate] = useState<ComponentType<GateProps> | null>(null);

@@ -1689,7 +1689,7 @@ export default async function ComplexHubPage({
               {/* [1218 · 26] 머리 단추 = 아이콘 둘(관심 · 공유 · 이름은 aria-label) — "더보기"(카카오톡 · 거리뷰)를 걷었다.
                   카카오톡은 폰 "공유"의 시스템 공유 시트가 같은 길 · 거리뷰는 위치 지도 카드 "크게 보기" 옆. */}
               {/* [1215 · 49] 비로그인도 관심 단지 3곳까지 이 기기에 — 로그인이면 원래 단추 그대로 */}
-              <GuestWatchGate complexId={v.id} complexName={v.name}>
+              <GuestWatchGate complexId={v.id} complexName={v.name} icon>
                 <WatchlistButton complexId={v.id} complexName={v.name} variant="icon" />
               </GuestWatchGate>
               {/* [1046] 공유 링크에 출처 표시 — 관리자 트래픽의 '공유 유입'과 가입 채널('공유 링크')이 이 값을 센다.
