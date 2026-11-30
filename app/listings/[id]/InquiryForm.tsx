@@ -39,7 +39,7 @@ export function InquiryForm({
   if (phase === "done") {
     return (
       <div className="rounded-xl bg-success-soft px-4 py-3 t-body font-bold text-success">
-        문의를 남겼어요. 등록자가 확인하면 남겨 주신 연락처로 회신할 수 있어요.
+        문의 접수 · 등록자가 남긴 연락처로 회신
       </div>
     );
   }
@@ -126,7 +126,7 @@ export function InquiryForm({
       </div>
       {error && <span className="t-sub font-bold text-danger">{error}</span>}
       <p className="t-sub leading-[1.6] text-text-3">
-        문의는 등록자(개업공인중개사)에게 전달돼요. 내집나우는 중개 당사자가 아니에요.
+        등록 중개사에게 전달 · 내집나우는 중개 당사자 아님
       </p>
     </div>
   );

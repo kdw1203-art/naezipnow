@@ -185,8 +185,7 @@ function CheckoutSummary({
               <Link href="/subscription" className="font-bold text-primary underline">
                 월간·연간 정기결제
               </Link>
-              가 하루 기준으로 더 저렴해요 — 그건 카드 등록형이라 해지 전까지 자동
-              갱신됩니다.
+              가 하루 기준 더 저렴 · 카드 등록형이라 해지 전까지 자동 갱신
             </span>
           </>
         ) : (
@@ -772,7 +771,7 @@ export function CheckoutClient() {
       )}
       {isTossTestEnv() && (
         <p className="rounded-xl bg-[rgba(245,158,11,.12)] px-3.5 py-2.5 t-sub font-bold text-warning">
-          테스트 결제 환경 — 승인이 가상으로 이루어져 실제 금액이 청구되지 않아요.
+          테스트 결제 환경 · 가상 승인(실제 청구 없음)
         </p>
       )}
 
@@ -836,12 +835,11 @@ export function CheckoutClient() {
             <p className="t-body font-bold text-ink">계정 없이 바로 결제하기</p>
             {phase.widget === "shown" ? (
               <p className="t-sub text-text-2">
-                위 <span className="font-bold text-ink">결제 방법</span>에서 고른 수단으로 결제(토스페이먼츠 결제창) · 카드번호·계좌는 결제창에서만 입력 · 내집나우 서버에 안 남음
+                위 <span className="font-bold text-ink">결제 방법</span>에서 고른 수단 · 카드번호·계좌는 토스페이먼츠 결제창에서만
               </p>
             ) : (
               <p className="t-sub text-text-2">
-                <span className="font-bold text-ink">신용카드 · 체크카드</span>(토스페이먼츠 결제창)로
-                결제합니다. 카드번호는 결제창에서만 입력하고 내집나우 서버에는 남지 않아요.
+                <span className="font-bold text-ink">신용카드 · 체크카드</span>(토스페이먼츠 결제창) · 카드번호는 결제창에서만(서버에 안 남음)
               </p>
             )}
             <button
@@ -882,7 +880,7 @@ export function CheckoutClient() {
               />
             </label>
             <p className="t-sub text-text-3">
-              이메일 = 영수증 발송 · 같은 이메일로 가입·로그인 시 이용권 자동 연결 · 비우면 결제 후 받을 주소 확인
+              영수증 · 같은 이메일로 가입 시 이용권 연결 · 비우면 결제 후 입력
             </p>
             <Link
               href={phase.loginHref}

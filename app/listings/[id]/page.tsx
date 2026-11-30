@@ -372,7 +372,7 @@ export default async function ListingDetailPage({
           {stale && (
             /* [1063] 배지("확인 필요")가 말한 뒤의 설명 문장 — 접기 뒤로(문장은 그대로) */
             <Fineprint label="확인 필요">
-              마지막 갱신 이후 시간이 지난 매물입니다. 정보가 유효한지 등록자에게 확인해 주세요.
+              갱신 후 오래된 매물 · 유효 여부는 등록자에게 확인
             </Fineprint>
           )}
 
@@ -491,7 +491,7 @@ export default async function ListingDetailPage({
                   ))}
                 </ul>
               )}
-              <Fineprint>국토교통부 실거래가 · 같은 단지·면적대 최근 거래 기준 · 호가는 등록자가 적은 값</Fineprint>
+              <Fineprint>국토교통부 실거래가 · 같은 단지·면적대 최근 거래 · 호가는 등록자 값</Fineprint>
               <Link
                 href={txHref ?? "/complex/browse"}
                 className="inline-flex min-h-[24px] w-fit items-center t-body font-bold text-primary"
@@ -560,8 +560,8 @@ export default async function ListingDetailPage({
 
       {/* 법적 고지 — 접지 않는다(광고 매체·책임 고지는 눌러야 보이면 안 된다). 글자만 램프로. */}
       <div className="mt-8 rounded-xl bg-[rgba(0,0,0,.03)] px-4 py-3 t-sub leading-[1.7] text-text-3">
-        <p className="m-0">내집나우는 광고 매체이며 중개하지 않음 · 중개는 매물을 등록한 개업공인중개사가 수행</p>
-        <p className="m-0">정보 정확성·권리관계 책임은 등록자 · 검수는 형식 요건 확인일 뿐 진위 보증 아님</p>
+        <p className="m-0">내집나우는 광고 매체 · 중개는 등록한 개업공인중개사</p>
+        <p className="m-0">정보·권리관계 책임은 등록자 · 검수는 형식 확인(진위 보증 아님)</p>
       </div>
     </>
   );

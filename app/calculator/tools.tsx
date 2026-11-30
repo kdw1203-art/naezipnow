@@ -63,8 +63,7 @@ export const CALCULATOR_TOOLS: readonly CalculatorTool[] = [
     ogSub: "전세 ↔ 월세 환산 · 전환율 조정",
     intro: (
       <>
-        월세 = (전세보증금 − 월세보증금) × <b className="text-ink">전환율</b> ÷ 12. 계약 중 전환은 주택임대차보호법의
-        상한(연 10%와 기준금리 + 2%p 중 낮은 쪽) 이내.
+        월세 = (전세보증금 − 월세보증금) × <b className="text-ink">전환율</b> ÷ 12 · 상한 = 연 10%·기준금리+2%p 중 낮은 쪽
       </>
     ),
     render: () => <JeonseWolse />,
@@ -78,8 +77,7 @@ export const CALCULATOR_TOOLS: readonly CalculatorTool[] = [
     ogSub: "갭(실투자금)과 전세가율을 한 번에",
     intro: (
       <>
-        <b className="text-ink">갭(실투자금)</b> = 매매가 − 전세가 · <b className="text-ink">전세가율</b> = 전세가 ÷ 매매가.
-        갭이 작을수록 초기 자금은 적게 들지만, 전세가가 내리면 그만큼 돌려줄 돈이 필요합니다.
+        <b className="text-ink">갭(실투자금)</b> = 매매가 − 전세가 · <b className="text-ink">전세가율</b> = 전세가 ÷ 매매가
       </>
     ),
     render: () => <GapRatio />,
@@ -93,8 +91,7 @@ export const CALCULATOR_TOOLS: readonly CalculatorTool[] = [
     ogSub: "실투자금 기준 연 수익률",
     intro: (
       <>
-        연 수익률 = <b className="text-ink">(연 월세 수입) ÷ (실투자금)</b>. 실투자금 = 매매가 − 보증금(대출이 있으면 −
-        대출금). 세금·관리비·공실은 제외.
+        연 수익률 = <b className="text-ink">(연 월세 수입) ÷ (실투자금)</b> · 실투자금 = 매매가 − 보증금(− 대출금) · 세금·공실 제외
       </>
     ),
     render: () => <RentalYield />,

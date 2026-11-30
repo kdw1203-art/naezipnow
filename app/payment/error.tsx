@@ -14,7 +14,7 @@ export default function Error({
     <AreaError
       area="payment"
       title="결제 결과 화면에 문제가 생겼어요"
-      desc="결제 자체는 결제창에서 처리됐어요. 이용권이 켜졌는지는 마이 페이지에서 바로 확인할 수 있고, 결제 내역은 구독 관리에 남아요."
+      desc="결제는 결제창에서 처리됨 · 이용권은 마이, 내역은 구독 관리에서 확인"
       error={error}
       reset={reset}
       links={[{ href: "/my", label: "마이에서 플랜 확인" }, { href: "/subscription#billing", label: "결제 내역" }]}

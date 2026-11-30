@@ -428,7 +428,7 @@ export default async function ExpertDetailPage({
               )}
               <div className="flex items-start gap-2">
                 <Icon name="check" size={14} className="mt-0.5 shrink-0 text-success" />
-                <span>연락처·계좌 교환과 플랫폼 밖 결제 유도는 자동 차단·신고 대상 (운영정책 §5)</span>
+                <span>연락처·계좌 교환 · 외부 결제 유도 차단</span>
               </div>
             </div>
             <Link href="/legal/expert" className="self-start t-sub font-bold text-primary no-underline">
@@ -460,7 +460,7 @@ export default async function ExpertDetailPage({
 
         {/* [1213 간결] 면책 줄은 푸터로 · 명사 한 줄 */}
         <FooterNote label="상담" as="p" className="mt-4 text-center t-caption text-text-3">
-          답변 = 전문가 개인 의견 · 내집나우는 상담 당사자 아님 · 전화번호·계좌 기재 금지
+          답변 = 전문가 개인 의견 · 내집나우는 당사자 아님
         </FooterNote>
       </div>
     </ShellNarrow>

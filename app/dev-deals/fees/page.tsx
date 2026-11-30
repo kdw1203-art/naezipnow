@@ -91,7 +91,7 @@ export default function DevFeesPage() {
           </table>
         </div>
         <p className="mt-3 t-sub leading-[1.7] text-text-2">
-          <b>소개·문의는 무료</b> · 수수료는 <b>매칭 성사 시에만</b> 부과 · 요율은 기준값(규모·구조·리스크별 협의) · 50억 미만은 성사 시 협의
+          <b>소개·문의는 무료</b> · 수수료는 <b>매칭 성사 시에만</b> 부과 · 요율은 기준값(규모별 협의) · 50억 미만 별도 협의
         </p>
       </section>
 

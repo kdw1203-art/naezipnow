@@ -347,7 +347,7 @@ export function CommentForm({
       )}
       {!compact && (
         <p className="px-1 t-caption leading-[1.5] text-text-3">
-          로그인 후 등록돼요 · 첫 댓글은 +20P · 개인정보(전화번호·계좌)는 적지 마세요
+          로그인 후 등록 · 첫 댓글 +20P · 전화번호·계좌 금지
         </p>
       )}
     </form>

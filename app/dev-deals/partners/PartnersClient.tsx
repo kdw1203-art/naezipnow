@@ -144,8 +144,7 @@ export function PartnersClient({
 
       {truncated && (
         <p className="rise-in-1 mb-3 t-sub leading-[1.6] text-text-3">
-          등록 업체가 조회 상한에 도달해 일부가 잘렸을 수 있어요 — 유형별 수가
-          실제보다 적게 보일 수 있습니다.
+          조회 상한 도달 · 유형별 수가 실제보다 적을 수 있음
         </p>
       )}
 

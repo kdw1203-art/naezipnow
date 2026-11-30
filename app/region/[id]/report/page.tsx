@@ -60,7 +60,7 @@ export default async function RegionReportIndexPage({
       <RegionTabs id={id} current="report" className="rise-in mt-2" />
       {/* [1015 · 규칙 B·D] 기능 설명 문단 → 사실 한 줄 */}
       <p className="rise-in-1 mt-1.5 max-w-[640px] t-sub text-text-3">
-        매월 1일 이후 직전 달 스냅샷 고정 · 거래량·평균가·중앙값·상위 실거래·가격지수
+        매월 1일 직전 달 고정 · 거래량·평균가·중앙값·지수
       </p>
 
       <div className="rise-in-1 mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">

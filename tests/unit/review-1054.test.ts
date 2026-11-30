@@ -286,7 +286,8 @@ test("D8 오류·빈 상태·권유 문구", () => {
 
 test("D8 자료 조사 노트 그림 = '자료' · 최근 실거래 머리 · 재개발 평단가 억 단위", () => {
   const notes = read("app/notes/notes-feed-client.tsx");
-  assert.match(notes, /\{n\.lab \? "자료" : "사진"\} \{n\.photoCount\}/);
+  /* [1218 · 16] Lab 은 "자료" 한 낱말(장수 없음) */
+  assert.match(notes, /\{n\.lab \? "자료" : `사진 \$\{n\.photoCount\}`\}/);
   assert.match(read("app/notes/[id]/(index)/page.tsx"), /label=\{v\.lab \? "자료 이미지" : "현장 사진"\}/);
   const deals = read("app/complex/[id]/RecentDealsTable.tsx");
   assert.match(deals, /건\(해제 제외\)/);

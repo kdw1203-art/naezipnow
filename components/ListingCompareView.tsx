@@ -137,8 +137,7 @@ export function ListingCompareView({
         <Icon name="scale" size={30} className="text-text-3" />
         <div className="text-[15px] font-bold text-ink">비교함이 비어 있어요</div>
         <p className="max-w-[420px] text-[13px] leading-[1.7] text-text-3">
-          매물 목록에서 <b className="text-ink">비교 담기</b>로 2~3개를 담으면 가격·면적·
-          실거래 대비를 나란히 비교할 수 있어요.
+          매물 목록에서 <b className="text-ink">비교 담기</b>로 2~3개 · 나란히 비교
         </p>
         <Link href="/listings" className="btn-primary btn-md">
           매물 목록으로
@@ -328,8 +327,7 @@ export function ListingCompareView({
       </div>
 
       <p className="text-[12px] leading-[1.7] text-text-3">
-        실거래 대비는 같은 단지·면적대의 국토부 실거래(매매) 최근 중위가보다 호가가 몇 % 높은지·낮은지이며(±3% 안은
-        &lsquo;실거래 수준&rsquo;), 실거래가 있는 매매 매물에만 표시돼요.
+        실거래 대비 = 단지·면적대 최근 중위가 대비 · ±3% 안은 ‘수준’
       </p>
     </div>
   );

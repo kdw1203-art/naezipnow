@@ -1,5 +1,6 @@
 "use client";
 
+import { FooterNote } from "@/app/components/FooterNote";
 import { useState } from "react";
 import Link from "@/app/components/IntentLink";
 import { useRouter } from "next/navigation";
@@ -70,8 +71,9 @@ function PerformanceTab({ stats }: { stats: CreatorStats }) {
 
       {/* 협찬 라벨 원칙 */}
       <div className="rise-in-3 rounded-lg bg-primary-soft px-4 py-[10px] t-sub font-bold text-primary">
-        협찬·제공 받은 임장은 &quot;광고&quot; 라벨 필수 · 미표시 확인 시 노출 제한
+        협찬·제공 임장은 &quot;광고&quot; 라벨 필수
       </div>
+      <FooterNote label="협찬 라벨">미표시 확인 시 노출 제한</FooterNote>
     </div>
   );
 }
@@ -132,7 +134,7 @@ function SellReportForm({
       <div>
         <div className="t-body font-bold text-ink">유료 리포트 판매 등록</div>
         <div className="mt-[2px] t-sub text-text-3">
-          비공개 노트 1건 = 유료 리포트 1건(구매자 열람) · 100P~100,000P · 공개 노트는 판매 불가
+          비공개 노트 1건 = 리포트 1건 · 100P~100,000P
         </div>
       </div>
 
@@ -160,7 +162,7 @@ function SellReportForm({
         </label>
       ) : (
         <p className="rounded-lg bg-bg px-3 py-2 t-sub text-text-3">
-          판매 가능한 비공개 노트 없음 · 공개 노트는 무료 열람이라 판매 대상 아님
+          판매 가능한 비공개 노트 없음 · 공개 노트는 판매 불가
         </p>
       )}
 
@@ -264,10 +266,11 @@ function MonetizationTab({
           </span>
         </div>
         <div className="mt-2 t-sub text-on-dark-muted">
-          구매 시 구매자 포인트가 차감되고 구매 기록이 남음 · 크리에이터에게는 구매 알림만 · 포인트 적립·정산·현금 전환 없음
+          포인트 차감 · 구매 알림만 · 포인트 적립·정산·현금 전환 없음
           <br />
-          구매는 리포트 상세 직접 링크(아래 목록) · 자료실 목록은 보관 상태라 노출 없음
+          구매는 리포트 상세 직접 링크(아래 목록)
         </div>
+        <FooterNote label="유료 리포트">구매 기록 남음 · 자료실 목록은 보관(노출 없음)</FooterNote>
       </div>
 
       {/* 등록 리포트 목록 */}

@@ -97,8 +97,7 @@ export function GuestClaimForm({
         이용권을 받을 이메일
       </label>
       <p className="t-sub leading-[1.6] text-text-3">
-        결제는 끝났어요. 이메일을 알려 주시면 이 결제에 7일 이용권을 연결해 드려요. 영수증도 같은
-        주소로 보내드립니다.
+        이메일을 남기면 이 결제에 7일 이용권 연결 · 영수증도 같은 주소로
       </p>
       <input
         id="guest-claim-email"

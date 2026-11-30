@@ -292,7 +292,7 @@ export default async function SubscriptionPage() {
         </h1>
         {/* [1015] 권유형 부제("선택하세요") → 사실 한 줄 */}
         <p className="t-body text-text-2">
-          임장노트 · 지도 · 실거래는 무료. 유료 플랜은 AI 분석의 깊이와 월 한도가 다릅니다.
+          임장노트 · 지도 · 실거래 무료 · 유료는 AI 분석 깊이·월 한도
         </p>
         {/* [1007] 로그인한 사람에게만 — 세션 판정 뒤 클라이언트가 붙인다 */}
         <CurrentPlanBadge />

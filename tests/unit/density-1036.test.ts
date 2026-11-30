@@ -29,7 +29,8 @@ test("[1036] 단지 허브 — 요약은 첫 문장만 본문, 나머지는 접�
 test("[1036] 허브 카드들 — 범례·표 기준·면적대 기준·계산식·관리비 내역은 Fineprint · 폰 최근 실거래 6줄", () => {
   assert.match(read("app/complex/[id]/TxTrendSection.tsx"), /<Fineprint label="범례 · 기준">/);
   assert.match(read("app/complex/[id]/TxTrendSection.tsx"), /신고 집계 중 · 계약 후 30일 내 신고/);
-  assert.match(read("app/complex/[id]/RecentDealsTable.tsx"), /<Fineprint>국토교통부 실거래가 · 신고가 = 타입별 기간 내 최고가/);
+  /* [1218 · 문구] 소유자 승인 단순화(11-30) — "기간 내" 덧말 뺌 */
+  assert.match(read("app/complex/[id]/RecentDealsTable.tsx"), /<Fineprint>국토교통부 실거래가 · 신고가 = 타입별 최고가/);
   assert.match(read("app/complex/[id]/RecentDealsTable.tsx"), /i >= 6 \? " max-md:hidden" : ""/);
   assert.match(read("app/complex/[id]/ComplexAreaBands.tsx"), /<Fineprint className="mt-1 px-1">/);
   assert.match(read("app/complex/[id]/JeonseGapCards.tsx"), /<Fineprint label="계산">/);

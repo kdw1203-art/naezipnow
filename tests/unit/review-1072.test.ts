@@ -133,7 +133,8 @@ test("D5 접힘 — 근거·출처 + 자세히 보기는 카드 하나 · 접힘
 test("D6 면책 — 문장·마커 그대로 · 선 + 작은 글씨 + 72자 폭", () => {
   assert.equal((page.match(/data-ai-compliance="notice"/g) ?? []).length, 1);
   assert.match(page, /data-ai-compliance="notice"\s+className="px-4 t-caption text-text-3 max-md:px-3.5"/);
-  for (const w of ["투자 권유·수익 보장·법률·세무", "최종 판단과 책임은 이용자 본인에게 있습니다", "[AI 서술]"]) assert.ok(page.includes(w), w);
+  /* [1218 · 문구] 소유자 승인 단순화(11-30) — 면책은 한 줄("투자 권유 아님 · 판단·책임은 본인"), 자문 아님 조항은 푸터 각주로 */
+  for (const w of ["투자 권유 아님", "판단·책임은 본인", "수익 보장·법률·세무 자문 아님", "[AI 서술]"]) assert.ok(page.includes(w), w);
   assert.doesNotMatch(page, /rounded-lg bg-bg px-4 py-3 t-sub text-text-3/);
 });
 

@@ -322,7 +322,7 @@ export function AiNoteAnalysisCard({
           </div>
           {state.result.cached && (
             <div className="t-caption font-bold text-text-3">
-              노트 내용이 그대로라 저장된 분석을 다시 표시. 새로 하려면 &quot;다시 분석하기&quot;.
+              노트 변경 없음 · 저장된 분석 표시
             </div>
           )}
           {state.result.mode === "rule" && (

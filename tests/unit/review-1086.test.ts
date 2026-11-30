@@ -205,8 +205,11 @@ test("A6 공개 노트 벽 — 하루 3편 · 하루 한 번 닫기 · 닫은 �
 
 test("A7 공개 노트 카카오톡 공유 — 공개일 때만 · 노트 상세 번들 밖(지연 청크)", () => {
   const page = read("app/notes/[id]/(index)/page.tsx");
-  assert.match(page, /\{realNote\.isPublic && \(\s*<NoteKakaoShare/);
-  assert.match(page, /utm_source=kakao&utm_medium=note/);
+  /* [1218 · 20] 카카오톡은 "공유" 메뉴(NoteShareMenu) 안 — 공개 노트에서만 메뉴가 선다(비공개는 공개 전환 안내) */
+  const actions = read("app/notes/[id]/note-actions.tsx");
+  assert.match(actions, /\{isPublic \? \(\s*(\{\/\*[\s\S]*?\*\/\}\s*)?<NoteShareMenu/);
+  assert.match(actions, /utm_source=kakao&utm_medium=note/);
+  assert.match(read("app/notes/[id]/NoteShareMenu.tsx"), /<NoteKakaoShareLazy/);
   assert.doesNotMatch(page, /from "@\/app\/components\/KakaoShareButton"/, "페이지가 직접 import 하지 않는다");
   assert.match(read("app/notes/[id]/NoteLazyParts.tsx"), /nextDynamic\(\(\) => import\("@\/app\/components\/KakaoShareButton"\)/);
 });

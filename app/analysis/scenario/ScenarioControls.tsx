@@ -247,7 +247,7 @@ export function ScenarioControls(p: ScenarioControlsProps) {
                 </button>
               </div>
             )}
-            <div className="mt-1.5 t-caption text-text-3">실제 대출 금리 = 기준금리 + 가산금리(신용·LTV·상품별) · 위 값은 참고용</div>
+            <div className="mt-1.5 t-caption text-text-3">실제 금리 = 기준금리 + 가산금리 · 참고용</div>
           </div>
         )}
 

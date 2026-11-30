@@ -368,7 +368,7 @@ export default async function MySubscriptionPage() {
           <h2 id="timeline-title" className="t-section text-ink">구독 이력</h2>
           {events.length === 0 ? (
             <p className="rounded-xl bg-bg px-4 py-5 text-center t-sub text-text-3">
-              아직 자동결제 이력이 없어요. 카드를 등록하면 등록·결제·변경 기록이 여기에 남아요.
+              자동결제 이력 없음 · 카드 등록 후 등록·결제·변경 기록
             </p>
           ) : (
             <ol className="relative flex flex-col gap-0 border-l border-line pl-4">
@@ -399,8 +399,7 @@ export default async function MySubscriptionPage() {
           <h2 id="policy-title" className="t-section text-ink">환불·해지 규정 요약</h2>
           <ul className="flex list-disc flex-col gap-1.5 pl-4 t-sub text-text-2">
             <li>
-              <b className="text-ink">자동결제 해지</b>는 위 자동결제 관리에서 즉시 — 다음 결제일부터 청구되지 않고,
-              이미 결제한 기간은 만료일까지 그대로 이용돼요.
+              <b className="text-ink">자동결제 해지</b>는 위에서 즉시 · 다음 결제일부터 미청구 · 만료일까지 이용
             </li>
             <li>
               <b className="text-ink">환불(청약철회)</b>은 결제 후 7일 이내 전액 — 결제 내역의 <b>환불·문의</b>로 접수하면
@@ -415,7 +414,7 @@ export default async function MySubscriptionPage() {
               <b>영수증 요청</b>으로 고객센터가 발급해 드려요.
             </li>
             <li>
-              단건 이용권(주간권 등)은 자동 반복청구가 없어 해지할 것이 없고, 만료 뒤 무료 플랜으로 돌아가요.
+              단건 이용권(주간권 등)은 자동 청구 없음 · 만료 뒤 무료 플랜
             </li>
             <li>
               결제수단·안전 안내는{" "}

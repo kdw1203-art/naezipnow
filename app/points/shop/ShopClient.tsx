@@ -140,7 +140,7 @@ export function ShopClient({ initialBalance }: { initialBalance: number }) {
 
       {/* [1057] "환불되지 않는다"가 더는 전부 사실이 아니다 — 효과 적용 실패 시엔 자동 환불 · 재구매는 남은 기간 뒤에 이어 붙는다 */}
       <p className="rise-in-2 px-1 t-sub leading-[1.6] text-text-3">
-        즉시 적용 · 적용 실패 시에만 자동 환불(그 외 환불 없음) · 다시 사면 남은 기간 뒤에 이어 붙음
+        즉시 적용 · 실패 시에만 자동 환불 · 재구매는 남은 기간 뒤에 연장
       </p>
     </div>
   );

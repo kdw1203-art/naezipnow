@@ -23,6 +23,7 @@ export function ComplexNearby({
   pairs = [],
   label,
   max = 8,
+  shown = 3,
   dense = false,
 }: {
   nearby: readonly NearbyRow[];
@@ -30,6 +31,8 @@ export function ComplexNearby({
   /** "관양동 다른 단지" · "동안구" — 머리 오른쪽 */
   label: string;
   max?: number;
+  /** [1218 · 32] 처음 보이는 줄 수 — 나머지는 "+N곳" 한 단 펼침(JS 없는 details · 접기 안에 접기 없음) */
+  shown?: number;
   /** 레일(340px) — 줄 간격을 조금 좁힌다 */
   dense?: boolean;
 }) {
@@ -38,38 +41,52 @@ export function ComplexNearby({
   const pairByName = new Map(pairs.map((p) => [p.other, p] as const));
   const shownNames = new Set(rows.map((r) => r.name));
   const restPairs = pairs.filter((p) => !shownNames.has(p.other));
+  const row = (n: NearbyRow) => {
+    const pair = pairByName.get(n.name);
+    const facts = [n.meta, typeof n.recent === "number" && n.recent > 0 ? `6개월 ${n.recent.toLocaleString("ko-KR")}건` : null]
+      .filter(Boolean)
+      .join(" · ");
+    return (
+      <li key={n.id} className={`flex items-center gap-2 ${dense ? "py-1.5" : "py-2"}`}>
+        <Link href={complexHrefFromId(n.id)} className="press flex min-h-10 min-w-0 flex-1 flex-col justify-center no-underline">
+          <span className="truncate t-body font-bold text-ink">{n.name}</span>
+          {facts ? <span className="truncate t-caption text-text-3 tabular-nums">{facts}</span> : null}
+        </Link>
+        {pair ? (
+          <Link
+            href={pair.href}
+            title={`${n.name}와 비교 · 두 단지 최근 12개월 매매 ${pair.pairTradeCount.toLocaleString("ko-KR")}건`}
+            className="tile inline-flex min-h-10 shrink-0 items-center rounded-full border border-border px-3 t-sub font-bold text-ink no-underline md:min-h-8"
+          >
+            비교
+          </Link>
+        ) : (
+          <span aria-hidden="true" className="shrink-0 t-body text-text-3">
+            ›
+          </span>
+        )}
+      </li>
+    );
+  };
+  /* [1218 · 32] 여덟 줄 → 세 줄 + "+5곳" 한 단(펼치면 같은 꼴 줄이 이어진다 · 단추는 빠진다) */
+  const head = rows.slice(0, shown);
+  const more = rows.slice(shown);
   return (
     <>
-      {rows.length > 0 && (
+      {head.length > 0 && (
         <ul className="lq-panel m-0 flex list-none flex-col divide-y p-0" data-tone="plain">
-          {rows.map((n) => {
-            const pair = pairByName.get(n.name);
-            const facts = [n.meta, typeof n.recent === "number" && n.recent > 0 ? `6개월 ${n.recent.toLocaleString("ko-KR")}건` : null]
-              .filter(Boolean)
-              .join(" · ");
-            return (
-              <li key={n.id} className={`flex items-center gap-2 ${dense ? "py-1.5" : "py-2"}`}>
-                <Link href={complexHrefFromId(n.id)} className="press flex min-h-10 min-w-0 flex-1 flex-col justify-center no-underline">
-                  <span className="truncate t-body font-bold text-ink">{n.name}</span>
-                  {facts ? <span className="truncate t-caption text-text-3 tabular-nums">{facts}</span> : null}
-                </Link>
-                {pair ? (
-                  <Link
-                    href={pair.href}
-                    title={`${n.name}와 비교 · 두 단지 최근 12개월 매매 ${pair.pairTradeCount.toLocaleString("ko-KR")}건`}
-                    className="tile inline-flex min-h-10 shrink-0 items-center rounded-full border border-border px-3 t-sub font-bold text-ink no-underline md:min-h-8"
-                  >
-                    비교
-                  </Link>
-                ) : (
-                  <span aria-hidden="true" className="shrink-0 t-body text-text-3">
-                    ›
-                  </span>
-                )}
-              </li>
-            );
-          })}
+          {head.map(row)}
         </ul>
+      )}
+      {more.length > 0 && (
+        <details className="group" data-nearby-more="">
+          <summary className="press inline-flex min-h-10 cursor-pointer list-none items-center px-1 t-sub font-bold text-primary group-open:hidden md:min-h-8 [&::-webkit-details-marker]:hidden">
+            +{more.length}곳
+          </summary>
+          <ul className="lq-panel m-0 flex list-none flex-col divide-y border-t border-line p-0" data-tone="plain">
+            {more.map(row)}
+          </ul>
+        </details>
       )}
       {restPairs.length > 0 && (
         <div className={rows.length > 0 ? "mt-2" : ""}>

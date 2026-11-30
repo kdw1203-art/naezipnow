@@ -274,7 +274,8 @@ test("카카오톡 공유(#23) — 키 이름 둘 다 · 키 없으면 안 그�
   assert.match(btn, /navigator\.share/);
   assert.match(btn, /clipboard/);
   assert.doesNotMatch(btn, /!(?=[^=])[^<]*[가-힣]!/, "느낌표 없음");
-  assert.match(strip(read("app/complex/[id]/page.tsx")), /<KakaoShareButton[\s\S]*?utm_source=kakao/);
+  /* [1218 · 26] 단지 머리 "더보기"(카카오톡 · 거리뷰)를 걷었다 — 폰 "공유"의 시스템 공유 시트가 카카오톡을 연다. 리포트는 그대로 */
+  assert.doesNotMatch(strip(read("app/complex/[id]/page.tsx")), /<KakaoShareButton/);
   assert.match(strip(read("lib/admin/integrations.ts")), /NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY/);
 });
 

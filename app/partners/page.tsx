@@ -49,7 +49,7 @@ export default function PartnersPage() {
         </h1>
         <p className="mt-2 t-body leading-[1.7] text-text-2">
           {/* [1030 · 2차] 해요체 → 낱말 */}
-          실거래가를 보는 이웃에게 보유 매물 노출 · 중개는 제휴 중개사가 직접 · 내집나우는 광고 매체
+          이웃에게 보유 매물 노출 · 중개는 제휴 중개사 · 내집나우는 광고 매체
         </p>
         <p className="mt-2 t-body leading-[1.7] text-text-3">
           상담·리포트 판매용 전문가 인증(세무사·감정평가사 포함)은{" "}

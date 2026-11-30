@@ -325,7 +325,7 @@ export default async function ImjangRegionPage({
         {/* [992 · A1] 노트 템플릿(/notes/templates)·모임(/town/groups) 칩 제거 — 둘 다 보관(비노출) */}
       </section>
       <FooterNote as="p" className="t-caption leading-[1.6] text-text-3">
-        실거래 = 국토교통부 신고 기준(해제분 제외) · 매물 호가 아님 · 면적대 구간 집계라 지역 전체 신고분과 다를 수 있음
+        국토교통부 실거래(해제 제외) · 매물 호가 아님 · 면적대 집계
       </FooterNote>
       {/* [1015 · 규칙 G] 페이지 끝 광고 1 */}
       <AdZone placement="page_bottom" seed={7} plan={null} className="mt-6 max-md:mt-4" />

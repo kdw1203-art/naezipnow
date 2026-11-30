@@ -82,7 +82,8 @@ test("S4 노트 목록 표 — 제목이 굵게 · 단지 이름은 아랫줄", 
   /* [1215] 한 줄 목록(표)은 보기 전환과 함께 걷었다 — 피드 카드 제목이 굵게(t-section font-bold) */
   const c = read("app/notes/notes-feed-client.tsx");
   /* [1217 · 썸네일 목록] 썸네일 옆 행이라 한 단계 작게(t-body) — 굵게는 그대로 */
-  assert.match(c, /className="block min-w-0 t-body font-bold text-ink no-underline"/);
+  /* [1218 · 15] 제목은 카드 링크 안의 글자(span) */
+  assert.match(c, /<span className="block min-w-0 t-body font-bold text-ink">/);
 });
 
 test("S5 빈 블록 순서 — 동네 홈 · 동네 허브 · 홈", () => {

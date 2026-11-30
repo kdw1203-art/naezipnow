@@ -186,7 +186,7 @@ export function SignalBoard({
             );
           })}
         </ul>
-        <p className="mt-1.5">요인 점수 −2~+2 가중 평균 → 0~100(50 중립) · 점수 없는 요인 제외</p>
+        <p className="mt-1.5">−2~+2 가중 평균 → 0~100(50 중립) · 빈 요인 제외</p>
       </Fineprint>
       <p className="mt-0.5 t-caption text-text-3">
         매수·매도 권유 아님

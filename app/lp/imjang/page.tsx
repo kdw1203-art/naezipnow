@@ -53,7 +53,7 @@ export default async function ImjangLandingPage() {
         </h1>
         {/* [1015 · 규칙 D] 세 문장 나열 → 사실 한 줄 */}
         <p className="mx-auto mt-4 max-w-[560px] t-body text-text-2 max-md:mt-3">
-          임장노트 무료 · 로그인 없이 작성, 저장할 때 로그인 · 기록 옆에 국토교통부 실거래가
+          무료 · 로그인 없이 작성(저장 시 로그인) · 옆에 실거래가
         </p>
         <div className="mt-6 flex justify-center max-md:mt-4">
           <LpCta label={CTA_LABEL} />
@@ -66,7 +66,7 @@ export default async function ImjangLandingPage() {
         <div className="card p-[var(--pad-card)]">
           <div className="t-section text-ink">실거래가 옆에 기록</div>
           <p className="mt-1.5 t-sub text-text-2">
-            국토교통부 실거래가 공개시스템 신고분 기준의 단지·지역 실거래가. 매물 호가는 섞지 않고 해제 신고분은 제외.
+            국토교통부 신고분 단지·지역 실거래가 · 호가·해제분 제외
           </p>
           {(coverage.complexes !== null || coverage.regions !== null) && (
             <p className="mt-2 t-caption text-text-3">
@@ -101,7 +101,7 @@ export default async function ImjangLandingPage() {
         <div className="card p-[var(--pad-card)]">
           <div className="t-section text-ink">사실 우선</div>
           <p className="mt-1.5 t-sub text-text-2">
-            모든 수치에 기준 시점과 출처. 없는 데이터는 없다고, 조회 실패는 실패라고 표시.
+            모든 수치에 기준 시점·출처 · 없으면 없음, 실패는 실패
           </p>
           <FooterNote as="p" className="mt-2 t-caption text-text-3">집계 방법론: /methodology</FooterNote>
         </div>
@@ -126,7 +126,7 @@ export default async function ImjangLandingPage() {
           <LpCta label={CTA_LABEL} />
         </div>
         <FooterNote as="p" className="mt-4 text-center t-caption text-text-3">
-          실거래 수치는 국토교통부 신고 기반의 참고 자료이며 투자 권유가 아닙니다. 판단과 책임은 이용자에게 있습니다.
+          국토교통부 신고 기반 참고 자료 · 투자 권유 아님
         </FooterNote>
       </section>
     </PageShell>

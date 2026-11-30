@@ -308,7 +308,7 @@ function PriceTrend({ tx, name }: { tx: TxRow[]; name: string }) {
         defaultRange="all"
         height={150}
         ariaLabel={`${name} 월평균 실거래가 추이`}
-        footnote="국토교통부 실거래가(해제 신고 제외) · 월별 평균 · 면적 혼합 · 속 빈 점은 그 달 거래 1~2건"
+        footnote="국토교통부 실거래 · 월평균(면적 혼합) · 빈 점 = 1~2건"
       />
     </div>
   );
@@ -1028,7 +1028,7 @@ export function ComplexInfoPanel({
               {/* [1009 · C 리뷰] "최근 N개월"의 N 은 거래 있는 달 수였다 — 실제 계약월 범위로. 등락 기준은 줄마다 적는다 */}
               <SectionHead
                 title="월별 실거래"
-                sub={`${ymRangeShort(recent[recent.length - 1].yyyymm, recent[0].yyyymm)} · 합 ${dealSum}건 · 월평균(면적 혼합) · ${
+                sub={`${ymRangeShort(recent[recent.length - 1].yyyymm, recent[0].yyyymm)} · ${dealSum}건 · ${
                   recent.every((t) => {
                     const v = monthDeltaView(t.yyyymm, recentDeltas.get(t.yyyymm));
                     return v.basis === null || v.adjacent;

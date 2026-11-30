@@ -29,7 +29,8 @@ import {
   type InspectionNote,
 } from "@/lib/inspection/store-db";
 import { NotePhotoCarousel } from "../NotePhotoCarousel";
-import { NoteAudioToolsLazy as NoteAudioTools, NoteCommentsLazy as NoteComments, NoteKakaoShareLazy as NoteKakaoShare, NoteSoftWallLazy as NoteSoftWall } from "../NoteLazyParts";
+/* [1218 · 20] 카카오톡 공유는 상단 "공유" 메뉴(NoteShareMenu) 안으로 — 따로 선 단추는 걷었다 */
+import { NoteAudioToolsLazy as NoteAudioTools, NoteCommentsLazy as NoteComments, NoteSoftWallLazy as NoteSoftWall } from "../NoteLazyParts";
 import { safeAuth } from "@/lib/safe-auth";
 import { findPaidReportIdByNote } from "@/lib/reports/store-db";
 import { hasPurchased } from "@/lib/report-purchases/store-db";
@@ -64,7 +65,6 @@ import { complexHrefFromId } from "@/lib/seo/complex-slug";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { NoteMiniMap } from "../NoteMiniMap";
 import { NoteVerdictCard } from "../NoteVerdictCard";
-import type { RadarItem } from "@/app/components/viz/ScoreRadar";
 import { resolveComplexPrice } from "@/lib/market/complex-price";
 import { noteCoordsFromMetadata } from "@/lib/notes/note-coords";
 import type { NoteCommentView } from "../NoteComments";
@@ -87,6 +87,7 @@ import { fieldDetailFromMetadata, photoRolesFromMetadata, unitFromMetadata, unit
 import { fieldDetailLines } from "@/lib/notes/unit-detail-lines";
 import { buildRevisitDelta, revisitOfId, type RevisitDelta } from "@/lib/inspection/revisit";
 import { resolveNoteCover } from "@/lib/notes/cover/resolve";
+import { isAllowedCoverPhoto } from "@/lib/notes/cover/spec";
 /* [1026 · 노트 쓰기] 저장 직후(?saved=1 · 작성자) "저장 완료" 카드 — 이 파일은 그 카드를 놓는 자리만 바뀐다 */
 import { NoteSavedCard } from "../../new/NoteSavedCard";
 import { isSavedFlag } from "@/lib/notes/form-progress";
@@ -134,8 +135,7 @@ type NoteView = {
   /** 입력 축이 없으면 null — 0점을 "종합 점수"로 보여 주지 않는다 */
   totalScore: number | null;
   scoreBars: ScoreBar[];
-  /** [1038] 레이더용 5축 — 미입력 축은 null(꼭짓점 없음) */
-  radar: RadarItem[];
+  /* [1218 · 21] 레이더(5축)는 상세에서 걷었다 — 점수는 막대 + 총점 한 번 */
   /** [1038] 항목 평점 평균(5점 만점) — 규칙 요약 게이지·칩 */
   avgScore: number | null;
   scoredAxisCount: number;
@@ -262,7 +262,9 @@ function toView(n: InspectionNote, visitsOverride?: Visit[]): NoteView {
 
   const doneCount = n.checklist.filter((c) => c.done).length;
   const meta: string[] = [`방문 ${n.visitDate}`];
-  if (n.weather) meta.push(n.weather);
+  /* [1218 · 24] Lab 노트의 날씨 칸에 적힌 "자료 조사(현장 방문 아님)" 은 바로 앞 "자료 조사" 배지와 같은 말 — 뺀다 */
+  const directVisitBadge = Boolean(n.visitDate) && !isLabAuthor(n.authorLabel);
+  if (n.weather && (directVisitBadge || !/자료\s*조사|방문\s*아님/.test(n.weather))) meta.push(n.weather);
   /* [983] Lab 표기 7종을 하나로 — 저장값은 그대로 둔다(lib/notes/author-label)
      [1056 · B8] 작성자는 meta 줄에 섞지 않고 따로 — 사람 이름이면 /u/{이름} 링크를 단다(/u 로 들어오는
      링크가 사이트에 0개였다). Lab·마스킹·익명은 글자 그대로. */
@@ -352,7 +354,6 @@ function toView(n: InspectionNote, visitsOverride?: Visit[]): NoteView {
         value: Math.round(v * 20),
         bad: v <= 2,
       })),
-    radar: scoreEntries.map(([label, v], i) => ({ key: ["location", "school", "transport", "facility", "future"][i], label, score: v > 0 ? Math.round(v * 20) : null })),
     avgScore: scored ? Math.round(avg * 10) / 10 : null,
     checklistDone: doneCount,
     checklistTotal: n.checklist.length,
@@ -417,8 +418,14 @@ export async function generateMetadata({
     }
   }
 
-  /* [1012 · 썸네일] 고른 썸네일이 있으면 공유 카드 첫 장으로(정사각) — 없으면 지금 카드만 */
+  /* [1012 · 썸네일] 고른 썸네일이 있으면 공유 카드 다음 장으로(정사각) — 없으면 지금 카드만.
+     [1218 · 50] 첫 장(카카오 · 메신저 미리보기가 집는 og:image)은 썸네일 사진 + 점수 + 단지명이 든 노트 카드.
+     사진은 우리 스토리지 주소만(isAllowedCoverPhoto — OG 라우트가 한 번 더 거른다). 없으면 사진 없는 카드 그대로 */
   const cover = resolveNoteCover(note);
+  const ogPhoto = cover.photoUrl ?? note.photos.find((p) => isAllowedCoverPhoto(p)) ?? null;
+  if (ogPhoto) ogQuery.set("photo", ogPhoto);
+  if (note.aptName?.trim()) ogQuery.set("apt", note.aptName.trim());
+  if (isLabAuthor(note.authorLabel)) ogQuery.set("lab", "1");
   return {
     title,
     description,
@@ -434,15 +441,15 @@ export async function generateMetadata({
       publishedTime: note.createdAt,
       modifiedTime: note.updatedAt,
       images: [
-        ...(cover.template && cover.url
-          ? [{ url: cover.url, width: 720, height: 720, alt: `${note.title} 썸네일` }]
-          : []),
         {
           url: `/api/og/note?${ogQuery.toString()}`,
           width: 1200,
           height: 630,
           alt: `${note.title} 임장노트 카드`,
         },
+        ...(cover.template && cover.url
+          ? [{ url: cover.url, width: 720, height: 720, alt: `${note.title} 썸네일` }]
+          : []),
       ],
     },
   };
@@ -1004,23 +1011,16 @@ export default async function NoteDetailPage({
             <NoteSavedCount noteId={realNote.id} />
           </Suspense>
         )}
+        {/* [1086 · A7] 공개 노트 카카오톡 공유(키가 없으면 메뉴에 없다) — 노트는 가입 전 사람이 가장 많이 받는 링크다.
+            [1218 · 20] 보는 사람의 단추는 "저장" · "공유" 둘 — 카카오톡은 "공유" 메뉴(링크 복사 · 카카오톡) 안으로 */}
         <NoteDetailActions
           noteId={id}
           isOwner={isOwner}
           initialIsPublic={realNote.isPublic}
           noteTitle={realNote.title}
+          shareTitle={noteMetaTitle(noteDisplayTitle(realNote, unitFromMetadata(realNote.metadata)), realNote.region)}
+          shareDescription={(realNote.summary?.trim() || `${realNote.region} 임장노트 · 채광·소음·주차·교통 평가`).slice(0, 100)}
         />
-        {/* [1086 · A7] 공개 노트만 카카오톡 공유(키가 없으면 그리지 않는다) — 노트는 가입 전 사람이 가장 많이 받는 링크다 */}
-        {realNote.isPublic && (
-          <NoteKakaoShare
-            url={`/notes/${encodeURIComponent(realNote.id)}?utm_source=kakao&utm_medium=note`}
-            title={noteMetaTitle(noteDisplayTitle(realNote, unitFromMetadata(realNote.metadata)), realNote.region)}
-            description={(realNote.summary?.trim() || `${realNote.region} 임장노트 · 채광·소음·주차·교통 평가`).slice(0, 100)}
-            buttonTitle="노트 보기"
-            /* [1212] 옆 단추들(카드 보기 · 저장 · 공유 링크 · 지도에서 비교)과 같은 꼴 — 높이 40 · 옅은 파랑 · 둥근 모서리 8 */
-            className="!h-10 !rounded-lg !border-0 !bg-primary-soft !px-3.5 !text-primary"
-          />
-        )}
         {/* [993] "카드 덱"(/notes/[id]/deck) 버튼 제거 — 노트 출력 3종 중 card 만 남기고 보관(992)
             [1110] 노트 AI 실행 카드는 임장노트 분석 화면(/notes/analysis)에 */}
         {isOwner && !hasLlmAi && (
@@ -1031,7 +1031,7 @@ export default async function NoteDetailPage({
             노트 AI 분석
           </Link>
         )}
-        {/* [1217 · 상세 머리] "지도에서 비교"는 아래 다음 행동(NextActions)에 같은 링크가 있다 — 위 단추 줄에서 뺐다(두 번 말하지 않는다) */}
+        {/* [1217 · 상세 머리] "지도에서 비교"는 위 단추 줄에서 뺐다. [1218 · 25] 아래 다음 행동에서도 뺐다 — 판단 카드의 다음 행동(지역 보기)에 남는다 */}
       </div>
 
       {/* `1fr` 은 `minmax(auto, 1fr)` 이라 왼쪽 트랙이 min-content 아래로 안 줄었다.
@@ -1068,19 +1068,34 @@ export default async function NoteDetailPage({
               {v.oneLiner}
             </h1>
 
-            {/* ③ 직접 방문 배지 + 방문일·작성자 */}
+            {/* ③ 직접 방문 배지 + 방문일·작성자
+                [1218 · 24] 배지와 방문 메타(방문일 · 작성자)는 한 줄 — 둘을 한 덩어리(줄바꿈 없음 · 메타는 말줄임)로 묶었다 */}
             <div className="flex flex-wrap items-center gap-2 t-sub">
+              <span className="inline-flex min-w-0 max-w-full items-center gap-2">
               {v.directVisit ? (
                 /* [962] 도장 — "다녀왔다"는 흔적을 배지가 아니라 도장으로. 주홍 이중 테두리, 살짝 기운 각도 */
-                <span className="njn-stamp">
+                <span className="njn-stamp shrink-0">
                   <span className="dot" aria-hidden="true" />
                   직접 방문
                 </span>
               ) : (
-                <span className="rounded-md bg-bg chip-pad t-sub font-bold text-text-3">
+                <span className="shrink-0 rounded-md bg-bg chip-pad t-sub font-bold text-text-3">
                   자료 조사
                 </span>
               )}
+              <span className="min-w-0 truncate text-text-3">
+                {v.visitMeta} ·{" "}
+                {/* [1056 · B8] 작성자 — 사람이면 공개 프로필 링크(글자 모양은 종전과 같다) */}
+                {v.authorHref ? (
+                  <Link href={v.authorHref} className="tap-line text-text-3">
+                    {v.author}
+                  </Link>
+                ) : (
+                  v.author
+                )}
+              </span>
+              <ExpertBadge badge={authorExpertBadge} />
+              </span>
               {/* [1043 · 임장노트 참여] 독자 평가·댓글 수 — 있을 때만, 누르면 아래 평가·댓글 칸으로.
                   [1058 · C5] 평가 칩은 클라이언트 조각(NoteRatingChip) — 평가를 남기면 머리 숫자도 바로 바뀐다(nz:note-rating).
                   서버가 그리는 첫 글자는 ratingFact 와 같은 규칙(0명이면 없음). */}
@@ -1129,18 +1144,6 @@ export default async function NoteDetailPage({
                   />
                 </span>
               )}
-              <span className="text-text-3">
-                {v.visitMeta} ·{" "}
-                {/* [1056 · B8] 작성자 — 사람이면 공개 프로필 링크(글자 모양은 종전과 같다) */}
-                {v.authorHref ? (
-                  <Link href={v.authorHref} className="tap-line text-text-3">
-                    {v.author}
-                  </Link>
-                ) : (
-                  v.author
-                )}
-              </span>
-              <ExpertBadge badge={authorExpertBadge} />
               {/* [1015 · 규칙 C] "운영진 예시" 설명 배지는 뺐다 — visitMeta 끝의 작성자 이름이 이미
                   "내집나우 Lab"(displayAuthorLabel)이라 메타 줄의 이름만으로 구분된다. */}
             </div>
@@ -1154,7 +1157,6 @@ export default async function NoteDetailPage({
             totalScore={v.totalScore}
             scoredAxisCount={v.scoredAxisCount}
             weakestAxis={v.weakestAxis}
-            radar={v.radar}
             goodCount={v.goodPoints.filter((g) => g !== "기록 없음").length}
             cautionCount={v.cautionPoints.filter((c) => c !== "기록 없음").length}
             visitDate={realNote.visitDate}
@@ -1314,9 +1316,10 @@ export default async function NoteDetailPage({
             {/* [987 · 26] 다녀온 사람이 쓴 글 — 종이 면 위에 둔다. 이 화면에서 제일
                 귀한 글인데 예전에는 카드 안의 맨 <p> 였다(AI 요약만 제 면을 갖고
                 있었다). 면이 곧 출처 표시다 — 사유는 globals.css .note-paper 주석. */}
+            {/* [1218 · 23] 공책 줄 · 한지 면(.note-paper)은 걷었다 — 흰 카드 · 보통 줄 간격(t-body 램프 그대로) */}
             {v.body.trim() && (
-              <div className="note-paper t-body">
-                <div className="mb-1.5 t-caption font-bold opacity-70">
+              <div className="rounded-lg border border-line bg-surface p-3.5 t-body text-text-1">
+                <div className="mb-1.5 t-caption font-bold text-text-3">
                   {v.lab ? "본문 · 자료 조사" : "현장에서 적은 것"}
                 </div>
                 <p className="whitespace-pre-wrap">{v.body}</p>
@@ -1362,7 +1365,7 @@ export default async function NoteDetailPage({
                     /* "나중에 볼게요" 뒤에도 옛 요약이 새 것으로 읽히지 않게 — 무엇의 요약인지 적는다 */
                     <div className="flex flex-col gap-1.5">
                       <p className="t-caption text-text-3">
-                        아래는 수정 전 내용 기준 AI 정리. 새 정리는 이 노트를 다시 열면 반영.
+                        수정 전 기준 AI 정리 · 다시 열면 새로 반영
                       </p>
                       {aiSummaryPanel}
                     </div>
@@ -1719,35 +1722,30 @@ export default async function NoteDetailPage({
 
       {/* 15h-43 노트→AI→지도 루프: 다음 행동을 퍼널 순서로.
           [1015 · 규칙 J] primary 표식 없이 — 화면의 채움 파랑은 판단 카드의 다음 행동 하나 */}
-      <div className="mt-5 max-md:mt-3">
-        <NextActions
-          actions={[
-            ...(hasLlmAi
-              ? [
-                  { label: "지도에서 비교", href: mapCompareHref },
-                  {
-                    label: "심화 AI 분석",
-                    href: `/notes/analysis?noteId=${encodeURIComponent(id)}`,
-                  },
-                ]
-              : [
-                  {
-                    label: "AI 분석 실행",
-                    href: `/notes/analysis?noteId=${encodeURIComponent(id)}`,
-                  },
-                  { label: "지도에서 비교", href: mapCompareHref },
-                ]),
-            ...(complexHref
-              ? [{ label: "단지 보기", href: complexHref }]
+      {/* [1218 · 25] 다음 행동 4 → 2 — 보는 사람: 이 단지 노트 쓰기 · 단지 보기 / 작성자: AI 분석(실행 · 심화) · 단지 보기.
+          "지도에서 비교"는 뺐다(판단 카드 · 저장 직후 카드에 길이 남아 있다) */}
+      {(() => {
+        const bottomActions = [
+          ...(isOwner
+            ? [
+                {
+                  label: hasLlmAi ? "심화 AI 분석" : "AI 분석 실행",
+                  href: `/notes/analysis?noteId=${encodeURIComponent(id)}`,
+                },
+              ]
+            : aptForTools
+              ? /* [1217] 남의 노트를 본 사람 → 같은 단지 노트 쓰기(30초 노트 · 단지 미리 채움). 홈 NoteStartSearch 의 noteNewHref 와 같은 주소 꼴 */
+                [{ label: "이 단지 노트 쓰기", href: `/notes/new?${new URLSearchParams({ apt: aptForTools, region: realNote.region, ...(complexIdFromHref ? { complexId: complexIdFromHref } : {}) }).toString()}` }]
               : []),
-            /* [1217] 남의 노트를 본 사람 → 같은 단지 노트 쓰기(30초 노트 · 단지 미리 채움). 홈 NoteStartSearch 의 noteNewHref 와 같은 주소 꼴 */
-            ...(!isOwner && aptForTools
-              ? [{ label: "이 단지 노트 쓰기", href: `/notes/new?${new URLSearchParams({ apt: aptForTools, region: realNote.region, ...(complexIdFromHref ? { complexId: complexIdFromHref } : {}) }).toString()}` }]
-              : []),
-            /* [993] "이 단지 Q&A"(/qna) 제거 — Q&A 는 보관(비노출, 992) */
-          ]}
-        />
-      </div>
+          ...(complexHref ? [{ label: "단지 보기", href: complexHref }] : []),
+          /* [993] "이 단지 Q&A"(/qna) 제거 — Q&A 는 보관(비노출, 992) */
+        ];
+        return bottomActions.length > 0 ? (
+          <div className="mt-5 max-md:mt-3">
+            <NextActions actions={bottomActions} />
+          </div>
+        ) : null;
+      })()}
 
       {/* [3차] 같은 지역 다른 노트 + 지역 허브 연결 — 읽고 끝나는 상세를 순환로로 */}
       {realNote.isPublic && (

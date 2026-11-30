@@ -14,7 +14,7 @@ export default function Error({
     <AreaError
       area="subscription"
       title="구독 화면에 문제가 생겼어요"
-      desc="결제는 토스페이먼츠 결제창에서만 이루어져요 — 이 화면의 오류로 결제가 진행되거나 취소되지는 않아요."
+      desc="결제는 토스페이먼츠 결제창에서만 · 이 오류로 결제 변동 없음"
       error={error}
       reset={reset}
       links={[{ href: "/subscription", label: "구독 안내" }, { href: "/my", label: "마이" }]}

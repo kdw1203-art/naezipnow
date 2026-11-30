@@ -24,9 +24,6 @@ export function RegionRelativeView({ r, compact = false }: { r: RegionRelativeDa
   const dir = deltaDir(r.deltaPct);
   /* [1015 · 규칙 D] 결과 문장은 짧게(명사형) */
   const verdict = dir === "up" ? "높음" : "낮음";
-  const maxV = Math.max(r.complexPerM2Manwon, r.districtPerM2Manwon, 1);
-  const complexW = Math.min(100, Math.round((r.complexPerM2Manwon / maxV) * 100));
-  const districtW = Math.min(100, Math.round((r.districtPerM2Manwon / maxV) * 100));
   const period = ymLabel(r.period);
 
   return (
@@ -46,40 +43,20 @@ export function RegionRelativeView({ r, compact = false }: { r: RegionRelativeDa
           source={`국토교통부 실거래가 · 한국부동산원${period ? ` ${period}` : ""}`}
         />
       </h2>
-      <div className={`card flex flex-col gap-2.5 rounded-2xl ${compact ? "px-4 py-3.5 max-md:px-3.5 max-md:py-3" : "p-5 max-md:p-3.5"}`}>
-        <div className="flex flex-wrap items-baseline gap-x-2">
+      <div className={`card flex flex-col gap-1.5 rounded-2xl ${compact ? "px-4 py-3.5 max-md:px-3.5 max-md:py-3" : "p-5 max-md:p-3.5"}`}>
+        {/* [1218 · 33] 막대 둘(이 단지 · 지역 평균) → 문장 한 줄 "남양주시 평균보다 93% 높음 · ㎡당 1,180만". 지역 평균 값은 아래 작은 글 */}
+        <p className="m-0 flex flex-wrap items-baseline gap-x-1 t-body text-ink tabular-nums">
           {dir === "up" || dir === "down" ? (
             <>
-              <Delta pct={r.deltaPct} className="t-title" srContext={`${r.district} 평균보다`} />
-              <span className="t-sub text-text-2">
-                {r.district} 평균보다 {verdict}
-              </span>
+              <span>{r.district} 평균보다</span>
+              <Delta pct={r.deltaPct} className="font-bold" srContext={`${r.district} 평균보다`} />
+              <span className="font-bold">{verdict}</span>
             </>
           ) : (
-            <span className="t-section text-ink">{r.district} 평균과 비슷함</span>
+            <span className="font-bold">{r.district} 평균과 비슷함</span>
           )}
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <div>
-            <div className="mb-0.5 flex justify-between t-sub">
-              <span className="font-bold text-ink">이 단지</span>
-              <span className="tabular-nums text-ink">{r.complexPerM2Manwon.toLocaleString("ko-KR")}만/㎡</span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-line">
-              <span className="block h-full rounded-full bg-primary" style={{ width: `${complexW}%` }} />
-            </div>
-          </div>
-          <div>
-            <div className="mb-0.5 flex justify-between t-sub">
-              <span className="text-text-3">{r.district} 평균</span>
-              <span className="tabular-nums text-text-3">{r.districtPerM2Manwon.toLocaleString("ko-KR")}만/㎡</span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-line">
-              <span className="block h-full rounded-full bg-line-strong" style={{ width: `${districtW}%` }} />
-            </div>
-          </div>
-        </div>
+          <span className="text-text-2">· ㎡당 {r.complexPerM2Manwon.toLocaleString("ko-KR")}만</span>
+        </p>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 t-sub text-text-3">
           {r.saleChangePct != null && (
@@ -94,6 +71,9 @@ export function RegionRelativeView({ r, compact = false }: { r: RegionRelativeDa
               />
             </span>
           )}
+          <span className="tabular-nums">
+            {r.district} 평균 ㎡당 {r.districtPerM2Manwon.toLocaleString("ko-KR")}만
+          </span>
           {/* [1125 · 같은 사실 한 번] 구 전세가율 줄은 뺐다 — 결과 요약의 「지역 전세가율」이 같은 값이다(그쪽은 AI 진단과 같은 계산이라 남긴다) */}
           {period && <span>{period} 기준 · 한국부동산원</span>}
         </div>

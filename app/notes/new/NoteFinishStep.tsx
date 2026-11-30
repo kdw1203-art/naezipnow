@@ -198,7 +198,7 @@ export function NoteFinishStep(p: {
               내집나우 공식 소셜 소재 활용 동의 (선택)
             </span>
             <span className="mt-0.5 block t-sub text-text-3">
-              지역·단지명·요약·체감 점수를 공식 릴스·쇼츠 영상으로 게시하는 데 동의 · 노트 수정에서 언제든 철회(이후 미사용)
+              지역·단지·요약·점수 공식 릴스·쇼츠 게시 동의 · 언제든 철회
             </span>
           </span>
         </label>

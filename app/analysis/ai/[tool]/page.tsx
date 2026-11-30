@@ -154,11 +154,11 @@ export default async function AiToolPage({
           className="px-4 t-caption text-text-3 max-md:px-3.5"
         >
           {/* [1015 · 규칙 D] 어미만 다듬었다 — "투자 권유"·"책임" 등 면책 낱말은 그대로(check:ai-compliance) */}
-          [AI 서술] = AI 문장 · 투자 권유·수익 보장·법률·세무 자문 아님 · 최종 판단과 책임은 이용자 본인에게 있습니다
+          [AI 서술] = AI 문장 · 투자 권유 아님 · 판단·책임은 본인
         </p>
         {/* [1216 · 간결] 계산 출처 설명은 푸터 각주로 — 면책 낱말은 위 한 줄에 그대로 */}
         <FooterNote label="AI 분석" as="p" className="px-4 t-caption text-text-3 max-md:px-3.5">
-          숫자 = 공공데이터(국토교통부 실거래·전월세 신고 · 한국부동산원 · 청약홈) 자동 계산값 · 적거나 오래된 자료는 표기
+          수익 보장·법률·세무 자문 아님 · 숫자 = 공공데이터 자동 계산
         </FooterNote>
       </div>
     </>

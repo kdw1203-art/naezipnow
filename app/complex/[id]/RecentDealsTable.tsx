@@ -127,7 +127,7 @@ export function RecentDealsTable({
             )}
           </span>
           {/* [1036 · 밀도] 기준 한 줄은 접는다(글은 그대로) */}
-          <Fineprint>국토교통부 실거래가 · 신고가 = 타입별 기간 내 최고가 · 직거래·등기는 2026년 계약분부터 표시</Fineprint>
+          <Fineprint>국토교통부 실거래가 · 신고가 = 타입별 최고가 · 등기 2026년~</Fineprint>
         </div>
       )}
     </>

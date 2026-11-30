@@ -1,3 +1,4 @@
+import { FooterNote } from "@/app/components/FooterNote";
 import type { Metadata } from "next";
 import Link from "@/app/components/IntentLink";
 import { PageShell } from "@/app/components/PageShell";
@@ -189,7 +190,7 @@ export default function RegulationsGuidePage() {
         <SectionTabs tabs={HELP_TABS} current="/guides/regulations" label="도움말" />
         {/* 최신 수치 확인 안내 — 수치를 지어내지 않는다. [1015 · 규칙 B·C] 파란 안내 블록 → 사실 한 줄 */}
         <p className="rise-in -mt-1 t-sub text-text-2">
-          개념만 다룸 · 세율·한도·규제지역 지정은 수시로 바뀜 · 최신 수치는 국세청(홈택스)·국토교통부·청약홈(한국부동산원)
+          세율·한도·규제지역은 수시 변경 · 최신 수치는 홈택스·국토부·청약홈
         </p>
 
         {/* 개념 섹션 — 제도마다 접힌 행 목록(개요 + 용어 + 확인 방법) */}
@@ -210,7 +211,7 @@ export default function RegulationsGuidePage() {
         <div className="card rounded-2xl border-line p-5 max-md:p-3.5">
           <h2 className="t-body font-bold text-ink">투자 판단 안내</h2>
           <p className="measure mt-2 t-sub leading-[1.7] text-text-2">
-            제도 개념 안내 · 특정 주택 매수·매도·청약 권유나 수익 보장 아님 · 적용은 상황마다 다름 · 판단과 결과 책임은 본인
+            매수·매도·청약 권유나 수익 보장 아님 · 판단과 결과 책임은 본인
           </p>
         </div>
 
@@ -231,9 +232,9 @@ export default function RegulationsGuidePage() {
         </Link>
 
         {/* 공통 면책 — [1008 · J] 법률 서비스(법무사) 권고 없음 원칙(계약 가이드와 같은 문장) */}
-        <p className="px-1 pb-2 t-sub leading-[1.7] text-text-3">
-          일반 정보 · 법률·세무 자문 아님 · 실제 거래·신고·세금은 중개사무소·세무 전문가·관련 기관 확인
-        </p>
+        <FooterNote label="가이드" as="p" className="px-1 pb-2 t-sub leading-[1.7] text-text-3">
+          일반 정보 · 법률·세무 자문 아님 · 실제 거래는 전문가·기관 확인
+        </FooterNote>
       </div>
     </PageShell>
   );

@@ -169,7 +169,7 @@ export default async function SharedRunPage({
 
         {/* [1213 간결] 두 줄 고지 → 푸터 각주(글은 그대로) */}
         <FooterNote label="공유 결과" as="p" className="t-caption text-text-3">
-          실행 시점 결과 · 지금 자료와 다를 수 있음 · 공공데이터 자동 계산 참고값 · 투자 권유 아님
+          실행 시점 결과 · 자동 계산 참고값 · 투자 권유 아님
         </FooterNote>
 
         {/* [1109 · AI 분석 통폐합] 통합된 도구의 옛 결과 — "다시 계산"할 도구 화면이 없다. 같은 일을 하는 화면으로 보낸다(사실 한 줄) */}

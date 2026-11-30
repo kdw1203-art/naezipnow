@@ -174,8 +174,7 @@ export default async function QnaListPage() {
                 <section className="rise-in-4 card flex flex-col gap-1.5 p-[18px] max-md:p-3.5">
                   <h2 className="t-body font-bold text-ink">답변 안내</h2>
                   <p className="t-sub text-text-3">
-                    답변은 이용자 개인의 의견이며 정확성이 보장되지 않습니다. 투자·매매·임대차 등
-                    계약 판단과 그 책임은 본인에게 있습니다.
+                    이용자 개인 의견 · 정확성 보장 없음 · 계약 판단 책임은 본인
                   </p>
                 </section>
 

@@ -44,7 +44,7 @@ export default async function NotePrintPage({
       />
       <div className="no-print mb-4 flex items-center justify-between rounded-xl bg-[#f2f4f8] px-4 py-3">
         <span className="t-body font-bold">
-          인쇄 대화상자에서 &lsquo;PDF로 저장&rsquo;을 고르면 파일로 저장됩니다.
+          인쇄 창에서 ‘PDF로 저장’ 선택
         </span>
         <PrintButton />
       </div>

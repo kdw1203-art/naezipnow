@@ -28,19 +28,18 @@ export function AskingCheckToggle({ apiId }: { apiId: string }) {
 
   return (
     <>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="asking-check-body"
-        onClick={() => {
-          /* 해시를 지워 둬야 다음에 행동 줄의 "호가 점검"을 눌렀을 때 hashchange 가 다시 온다 */
-          if (open && location.hash === HASH) history.replaceState(history.state, "", location.pathname + location.search);
-          setOpen(!open);
-        }}
-        className="btn-soft min-h-10 shrink-0 rounded-xl px-3.5 t-sub"
-      >
-        {open ? "접기" : "열기"}
-      </button>
+      {/* [1218 · 30] 열기/접기 → "호가 넣기" 한 번 — 결과 한 줄은 머리(page.tsx)가 늘 보인다 · 연 뒤에는 단추가 빠진다(접기 없음) */}
+      {!open && (
+        <button
+          type="button"
+          aria-expanded={false}
+          aria-controls="asking-check-body"
+          onClick={() => setOpen(true)}
+          className="btn-soft min-h-11 shrink-0 rounded-xl px-3.5 t-sub"
+        >
+          호가 넣기
+        </button>
+      )}
       <div id="asking-check-body" className="basis-full">
         {open && <Panel apiId={apiId} />}
       </div>

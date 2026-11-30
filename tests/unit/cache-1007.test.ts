@@ -177,10 +177,12 @@ test("OG 이미지 라우트 전부 CDN 캐시 헤더를 싣는다", () => {
      내용 주소(쿼리가 곧 그림)인 카드는 OG_STATIC_CACHE_CONTROL(7일 + immutable),
      같은 URL 의 그림이 바뀌는 카드는 OG_DYNAMIC_CACHE_CONTROL 또는 자기 자리의 리터럴.
      이 테스트가 잠그는 것은 예나 지금이나 "모든 OG 라우트가 CDN 캐시 헤더를 싣는가" 다. */
-  const byConstant = ["route.tsx", "complex/route.tsx", "note/route.tsx", "listing/route.tsx", "invite/route.tsx"];
+  const byConstant = ["route.tsx", "complex/route.tsx", "listing/route.tsx", "invite/route.tsx"];
   for (const p of byConstant) {
     assert.match(read(`app/api/og/${p}`), /"Cache-Control": OG_STATIC_CACHE_CONTROL,/, p);
   }
+  /* [1218 · 50] 노트 카드는 썸네일 사진을 못 받았을 때만 하루(DYNAMIC) — 사진 없는 그림을 7일 굳히지 않는다 */
+  assert.match(read("app/api/og/note/route.tsx"), /"Cache-Control": photoMissing \? OG_DYNAMIC_CACHE_CONTROL : OG_STATIC_CACHE_CONTROL,/);
   assert.match(read("app/api/og/complex-trend/route.tsx"), /"Cache-Control": OG_DYNAMIC_CACHE_CONTROL,/);
   assert.match(
     read("app/api/og/market-card/route.tsx"),

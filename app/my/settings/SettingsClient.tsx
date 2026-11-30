@@ -42,9 +42,8 @@ const PushSubscribe = nextDynamic(() => import("@/components/PushSubscribe").the
 import { AccountFactsCards } from "./AccountFacts";
 
 /* 설정 — 진짜 설정만 유지, 네비게이션성 항목 제거.
-   섹션: 계정(프로필·비밀번호·테마·구독·연결된 로그인·가입일·데이터 내보내기·로그아웃·탈퇴) ·
-   표시·기록([1006] 면적 단위·노트 기본 공개·퀵 기록·투자자 역할 — RecordPrefsTab) ·
-   알림 · 개인정보.
+   섹션([1218 · 42] 세 묶음): 계정(프로필·비밀번호·구독·연결된 로그인·가입일·데이터 내보내기·개인정보·로그아웃·탈퇴) ·
+   알림 · 화면(테마 · [1006] 면적 단위·노트 기본 공개·퀵 기록·투자자 역할 — RecordPrefsTab).
    저장되는 토글만 실배선(/api/me/notification-prefs · /api/me/consents · /api/me/preferences),
    저장 API 없는 항목은 지어내지 않고 링크·정직한 안내로 대체. [1000] 데이터 내보내기는
    /api/me/export 로 실제 동작. */
@@ -68,14 +67,16 @@ export type NotifyChannels = {
   sms: boolean;
 };
 
-type TabKey = "account" | "record" | "notification" | "privacy";
+/* [1218 · 42] 네 탭(계정 · 표시·기록 · 알림 · 개인정보) → 세 묶음(계정 · 알림 · 화면). 항목·동작은 그대로, 묶음만 바꿨다.
+   계정 = 프로필 · 비밀번호 · 구독 · 연결된 로그인 · 내보내기 · 개인정보(선택 동의 · 노트 공개 범위 · 처리방침) · 로그아웃 · 탈퇴
+   알림 = 알림함 · 이메일 · 푸시 · 문자(그대로)
+   화면 = 화면 테마(계정에서 옮김) · 표시·기록 기본값(면적 단위 · 노트 기본 공개 · 퀵 기록 · 투자자 역할 — RecordPrefsTab) */
+type TabKey = "account" | "notification" | "display";
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: "account", label: "계정" },
-  /* [1006] 표시·기록 기본값 — 계정 탭에 얹으면 계정 탭이 화면 두 장을 넘어가서 따로 뗐다 */
-  { key: "record", label: "표시·기록" },
   { key: "notification", label: "알림" },
-  { key: "privacy", label: "개인정보" },
+  { key: "display", label: "화면" },
 ];
 
 /* /api/me/notification-prefs 의 실제 컬럼과 1:1 매핑 (마케팅은 개인정보 탭에서 별도 노출) */
@@ -626,7 +627,7 @@ function PrivacyTab({ prefsApi }: { prefsApi: PrefsApi }) {
       <div className="card flex flex-col gap-2 rounded-2xl p-4">
         <div className="t-body font-bold text-ink">노트 공개 범위</div>
         {/* [1213 간결] 세 줄 → 사실 나열 한 줄 */}
-        <p className="t-sub text-text-2">노트별 공개 설정 · 사진 위치정보(EXIF) 자동 삭제 · 글 · 인물 · 차량번호는 직접 확인</p>
+        <p className="t-sub text-text-2">노트별 공개 · 사진 EXIF 자동 삭제 · 인물·차량번호는 직접 확인</p>
         <Link href="/notes?mine=1" className="btn-soft btn-md mt-1 w-full no-underline">
           내 노트에서 공개 설정하기
         </Link>
@@ -792,21 +793,13 @@ function ProfileRows() {
 }
 
 /* ---------------- 계정 탭 ---------------- */
-function AccountTab({ guest, onGoPrivacy }: { guest: boolean; onGoPrivacy: () => void }) {
+function AccountTab({ guest, prefsApi }: { guest: boolean; prefsApi: PrefsApi }) {
   /* [970 · C-03] 이 화면은 정적(세션 없음)이라 비로그인에게도 비밀번호 변경·구독·로그아웃·
      회원탈퇴가 그대로 보였다(알림 탭만 401 로 GuestCard). 게스트면 계정 항목 대신
-     GuestCard — 화면 테마는 로그인과 무관하니 남긴다. */
-  if (guest) {
-    return (
-      <div className="flex flex-col gap-3">
-        <GuestCard />
-        <div className="card flex flex-col rounded-2xl px-4 py-1">
-          <div className="pb-1 pt-3 t-sub font-bold text-text-3">화면</div>
-          <ThemeRow />
-        </div>
-      </div>
-    );
-  }
+     GuestCard — [1218 · 42] 화면 테마는 「화면」 묶음으로 옮겼다(로그인과 무관, 거기서 그대로 고른다). */
+  if (guest) return <GuestCard />;
+  /* [1218 · 42] 예전 개인정보 탭은 이 묶음 아래(#privacy) — "선택 동의" 줄의 변경 단추는 탭 전환 대신 그 자리로 내린다 */
+  const onGoPrivacy = () => document.getElementById("privacy")?.scrollIntoView({ behavior: "smooth", block: "start" });
   return (
     <div className="flex flex-col gap-3">
       <ProfileRows />
@@ -816,7 +809,7 @@ function AccountTab({ guest, onGoPrivacy }: { guest: boolean; onGoPrivacy: () =>
         <div className="pb-1 pt-3 t-sub font-bold text-text-3">계정</div>
         {/* [1040] 비밀번호 찾기(메일 링크)로 보내던 줄 → 이 자리에서 바꾼다(지금 비밀번호 확인 · POST /api/me/password) */}
         <PasswordChangeRow />
-        <ThemeRow />
+        {/* [1218 · 42] 화면 테마 → 「화면」 묶음 */}
         {/* [1000] 구독 관리는 /my/subscription(현재 플랜·자동결제·해지·결제 내역) */}
         <Link
           href="/my/subscription"
@@ -836,8 +829,9 @@ function AccountTab({ guest, onGoPrivacy }: { guest: boolean; onGoPrivacy: () =>
         {/* [1213 간결] 포함 항목 목록은 푸터 각주로(글은 그대로) */}
         <p className="t-sub text-text-2">JSON 파일 하나 · 결제 비밀값 제외</p>
         <FooterNote label="내보내기 항목">
-          프로필 · 노트 요약 · 관심·저장·알림 · 포인트(최근 500건) · 결제·설정 · 내 집 마련 여정 · 사진·본문 제외
+          프로필 · 노트 요약 · 관심·저장·알림 · 포인트(최근 500건)
         </FooterNote>
+        <FooterNote label="내보내기 항목">결제·설정 · 내 집 마련 여정 · 사진·본문 제외</FooterNote>
         <a
           href="/api/me/export"
           download
@@ -846,6 +840,11 @@ function AccountTab({ guest, onGoPrivacy }: { guest: boolean; onGoPrivacy: () =>
           JSON으로 내려받기
         </a>
         <p className="t-caption text-text-3">10분에 3회까지</p>
+      </div>
+
+      {/* [1218 · 42] 개인정보(예전 탭) — 선택 동의 · 노트 공개 범위 · 처리방침 */}
+      <div id="privacy" className="scroll-mt-[72px]">
+        <PrivacyTab prefsApi={prefsApi} />
       </div>
 
       {/* 로그아웃 · 회원탈퇴 */}
@@ -920,8 +919,7 @@ function DeleteAccountSection() {
   if (done) {
     return (
       <div role="status" className="rounded-lg bg-primary-soft px-4 py-3 t-sub text-primary">
-        탈퇴 요청을 접수했어요. 개인정보는 <b>{done}</b> 이후 파기되며, 그 전에 취소하려면 가입
-        이메일로 고객센터에 알려 주세요. 잠시 후 로그아웃됩니다.
+        탈퇴 요청 접수 · 개인정보는 <b>{done}</b> 이후 파기 · 취소는 가입 이메일로 고객센터 · 곧 로그아웃
       </div>
     );
   }
@@ -953,8 +951,8 @@ function DeleteAccountSection() {
           개인정보는 {DELETE_GRACE_DAYS}일 뒤 파기됩니다. 그 사이 가입 이메일로 고객센터에
           알리면 취소할 수 있어요.
         </li>
-        <li>사용 중인 이용권의 남은 기간은 소멸합니다. 자동결제 구독은 먼저 해지해 주세요.</li>
-        <li>결제·환불 기록 등 법령상 보존 대상은 가명 처리해 정해진 기간 보관됩니다.</li>
+        <li>이용권 남은 기간 소멸 · 자동결제 구독은 먼저 해지</li>
+        <li>결제·환불 기록은 법령상 가명 처리 후 보관</li>
       </ul>
       <label className="flex flex-col gap-1 t-sub text-text-2">
         떠나는 이유를 알려 주시면 개선에 참고할게요 (선택)
@@ -1043,17 +1041,22 @@ export function SettingsClient({ channels }: { channels: NotifyChannels }) {
           ))}
         </div>
         <div className="rise-in-1">
-          {tab === "account" && (
-            <AccountTab guest={guest === true} onGoPrivacy={() => setTab("privacy")} />
-          )}
-          {tab === "record" &&
-            (guest === true ? (
-              <GuestCard />
-            ) : (
-              <RecordPrefsTab onGoNotification={() => setTab("notification")} />
-            ))}
+          {tab === "account" && <AccountTab guest={guest === true} prefsApi={prefsApi} />}
           {tab === "notification" && <NotificationTab channels={channels} prefsApi={prefsApi} />}
-          {tab === "privacy" && <PrivacyTab prefsApi={prefsApi} />}
+          {/* [1218 · 42] 화면 = 화면 테마 + 표시·기록 기본값(예전 두 곳) */}
+          {tab === "display" && (
+            <div className="flex flex-col gap-3">
+              <div className="card flex flex-col rounded-2xl px-4 py-1">
+                <div className="pb-1 pt-3 t-sub font-bold text-text-3">화면</div>
+                <ThemeRow />
+              </div>
+              {guest === true ? (
+                <GuestCard />
+              ) : (
+                <RecordPrefsTab onGoNotification={() => setTab("notification")} />
+              )}
+            </div>
+          )}
         </div>
       </div>
   );

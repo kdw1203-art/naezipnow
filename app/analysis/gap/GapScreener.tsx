@@ -369,7 +369,7 @@ export function GapScreener({
                 </>
               )}
             </div>
-            <p className="mt-2 t-sub text-text-3">갭이 작은 지역은 역전세·매매가·전세가 역전 위험도 함께 큼 · 안전하다는 뜻 아님</p>
+            <p className="mt-2 t-sub text-text-3">갭 작음 = 역전세 위험 큼 · 안전하다는 뜻 아님</p>
           </section>
 
           {/* 폰 — 다음 행동 카드(텍스트 링크 · 채움 파랑은 하단 바) */}

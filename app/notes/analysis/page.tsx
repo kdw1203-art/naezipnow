@@ -58,7 +58,7 @@ export default async function NotesAnalysisPage() {
         <PageHead
           icon="notebook-pen"
           title="임장노트 분석"
-          sub="내 노트 점수화 · 강점 · 약점 · 확인할 것 · 후보 단지 비교 · 에이전트"
+          sub="내 노트 점수화 · 후보 단지 비교 · 에이전트"
           subOnPhone
         />
 

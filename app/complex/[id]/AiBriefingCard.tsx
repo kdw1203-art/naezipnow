@@ -190,7 +190,7 @@ export function AiBriefingCard({
       )}
 
       <FooterNote as="p" className="t-caption text-text-3">
-        공개 데이터 기반 참고용이며, 투자 판단의 책임은 이용자 본인에게 있습니다.
+        공개 데이터 참고용 · 투자 판단 책임은 본인
       </FooterNote>
     </section>
   );

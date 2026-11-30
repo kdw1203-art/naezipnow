@@ -89,6 +89,11 @@ export function overviewChipText(c: { key: string; label: string; value: string;
   return `${c.label} ${c.value.replace(/,(?=\S)/g, ", ")}`;
 }
 
+/** [1218 · 28] 머리 사실 문장의 낱말 — 준공은 "2017년"(연차는 빼고) · 나머지는 칩 글 그대로("1,615세대") */
+export function headFactText(c: { key: string; label: string; value: string; note?: string }): string {
+  return c.key === "buildYear" ? `${c.value}년` : overviewChipText(c);
+}
+
 /* ── 달 산술 ─────────────────────────────────────────────────────────── */
 
 const YM = /^\d{6}$/;

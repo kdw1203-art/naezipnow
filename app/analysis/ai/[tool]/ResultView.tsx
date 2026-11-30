@@ -229,7 +229,7 @@ function ContractCard({ contract }: { contract: ContractCheck }) {
         </ul>
       </div>
       <FooterNote as="p" className="t-caption text-text-3">
-        일반 정보(법률 자문 아님). 전입신고·확정일자의 효력은 주택임대차보호법 제3조(대항력)·제3조의2(우선변제)에 따른다.
+        일반 정보(법률 자문 아님) · 주택임대차보호법 제3조·제3조의2
       </FooterNote>
     </SigFigure>
   );
@@ -322,7 +322,7 @@ function LoanCard({ loan }: { loan: LoanCalc | null }) {
           </p>
         </div>
       ) : (
-        <p className="t-sub text-text-2">내 조건에 보유 기간을 넣으면 그 기간 뒤 팔았을 때의 연 수익률(가정)도 계산.</p>
+        <p className="t-sub text-text-2">보유 기간을 넣으면 연 수익률(가정)도 계산</p>
       )}
       <p className="t-caption text-text-3">
         {loan.termAssumed ? "상환 기간을 비워 30년으로 계산했어요. " : ""}취득세·중개보수·보유세·임대료는 넣지 않았어요. 실제 부담은 더 커요.
@@ -602,15 +602,14 @@ function PriceFlowCard({
           />
           {series?.sparse && (
             <p className="rounded-lg bg-bg px-3 py-2 t-sub text-text-2">
-              거래가 적어 추이를 그리기 어려워요. 거래가 있었던 달만 점으로 찍었어요.
+              거래 적음 · 거래 있는 달만 점으로 표시
             </p>
           )}
           {scenario && (
             <p className="t-sub text-text-2">
               시나리오는{" "}
               {scenario.startKind === "input" ? "내가 넣은 기준 가격" : `최근 실거래 평균(${series?.label ?? "대표 평형"})`}{" "}
-              <b className="text-ink">{formatKrwWon(scenario.startKrw, { style: "short" })}</b>에서 출발한 <b className="text-ink">가정 계산</b>이에요. 예측이
-              아니에요. 규칙은 &lsquo;읽는 법&rsquo;에 있어요.
+              <b className="text-ink">{formatKrwWon(scenario.startKrw, { style: "short" })}</b>에서 출발한 <b className="text-ink">가정 계산</b> · 예측 아님
             </p>
           )}
           <FooterNote as="p" className="t-caption text-text-3 break-words">
@@ -1088,8 +1087,7 @@ export function ResultView({
           <p className="t-section font-bold text-ink">{result.error ?? "무료 AI 해설을 모두 사용했어요."}</p>
           <p className="t-body text-text-2">
             {/* [1004 · 리뷰] "한도 없이"는 사실이 아니다 — 주간권은 plan=pro 라 AI 분석 월 50회(access.ts ai_analysis) */}
-            플러스 주간권은 <b className="text-ink">1,100원으로 7일 동안</b> 이 도구 12종을 월 50회까지 쓸 수 있어요. 자동 갱신
-            없는 1회 결제예요.
+            플러스 주간권 <b className="text-ink">1,100원 · 7일</b> · 12종 월 50회 · 1회 결제
           </p>
           <Link
             href={weeklyPassCheckoutHref(typeof window !== "undefined" ? window.location.pathname + window.location.search : null)}
@@ -1135,7 +1133,7 @@ export function ResultView({
       )}
       {!running && result?.ok && result.askedLlm && !external && (
         <p className="rounded-lg bg-bg px-3.5 py-2.5 t-sub text-text-2">
-          AI 해설을 받지 못해 공공데이터 자동 계산 결과만 표시해요. 잠시 후 다시 시도해 주세요.
+          AI 해설 없이 자동 계산 결과만 표시
         </p>
       )}
     </>

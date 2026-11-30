@@ -1,3 +1,4 @@
+import { FooterNote } from "@/app/components/FooterNote";
 import { PageShell } from "../components/PageShell";
 import { GuestGate } from "@/app/components/GuestGate";
 import { safeAuth } from "@/lib/safe-auth";
@@ -28,8 +29,12 @@ export default async function AgentPage() {
         <h1 className="rise-in t-title text-ink">내집나우 AI 에이전트</h1>
         {/* [1030 · 2차] 해요체 → 낱말 · [1075] 설명 두 줄 → 사실 한 줄(AI 분석과의 비교 문장은 걷음 · 기준 범위는 남김) */}
         <p className="rise-in-1 mt-1 max-w-xl t-body text-text-2">
-          내 임장노트 · 국토교통부 실거래 <b>직접 조회</b> 후 답변 · 기억·추정 시세 없음 · 조회한 데이터 목록 표시 · 수도권 실거래 기준
+          내 임장노트 · 국토교통부 실거래 <b>직접 조회</b> 후 답변 · 기억·추정 시세 없음
         </p>
+        {/* [1218 · 문구] 조회 목록 표시는 채팅 빈 화면이 말한다(한 번) · 기준 범위는 푸터 */}
+        <FooterNote label="에이전트" as="p" className="mt-1 t-caption text-text-3">
+          수도권 실거래 기준
+        </FooterNote>
       </div>
 
       {signedIn ? (

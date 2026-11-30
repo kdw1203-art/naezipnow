@@ -260,7 +260,8 @@ test("A1 접근성 — aria-pressed · 단지 탭 · 시트 잠금/초점 · 토
   const hub = read("app/complex/[id]/hub-client.tsx");
   assert.match(hub, /id=\{`hub-tab-\$\{i\}`\}/);
   assert.match(hub, /aria-controls="hub-tabpanel"/);
-  assert.equal((hub.match(/id="hub-tabpanel" aria-labelledby=/g) ?? []).length, 5);
+  /* [1218 · 31] 탭 다섯 → 셋(요약 · 실거래 · 노트) */
+  assert.equal((hub.match(/id="hub-tabpanel" aria-labelledby=/g) ?? []).length, 3);
   assert.match(hub, /e\.key !== "ArrowRight" && e\.key !== "ArrowLeft"/);
   for (const f of ["app/components/soft-signup/SoftSignupProvider.tsx", "app/components/UpgradePaywall.tsx", "app/components/CoachmarkTour.tsx"]) {
     const src = read(f);

@@ -44,7 +44,7 @@ export default function ExpertApplyPage() {
         <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0 t-sub text-text-2">
           <li>승인일부터 프로 요금제 {EXPERT_FREE_PLAN_DAYS}일 무료 · 자동 결제 없음</li>
           <li>승인일부터 홍보 {PROMO_FREE_DAYS}일 무료 · 홍보 한 줄과 설명을 직접 작성</li>
-          <li>노출 자리 · 활동 지역의 지역 · 단지 화면 · 전문가 찾기 상단 · 홈 · 임장노트 · 동네 글 목록</li>
+          <li>노출 · 활동 지역 화면 · 전문가 찾기 · 홈 · 노트 · 동네</li>
           <li>
             {PROMO_FREE_DAYS}일 뒤 · 프로 요금제(월 {monthlyPrice("expert").toLocaleString("ko-KR")}원) 구독 중일 때만 홍보 노출
           </li>

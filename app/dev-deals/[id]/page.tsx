@@ -102,7 +102,7 @@ export default async function DevDealDetailPage({
           className="rise-in mb-4 rounded-xl px-4 py-2.5 t-sub leading-[1.6]"
           style={{ background: "var(--warning-soft)", color: "var(--warning)" }}
         >
-          예시 데이터입니다. 실제 등록된 개발물건이 아니며 서비스 화면 안내를 위한 샘플입니다.
+          예시 데이터 · 실제 등록된 개발물건 아님
         </div>
       )}
 
@@ -218,8 +218,7 @@ export default async function DevDealDetailPage({
               연락처 <b className="text-ink">{deal.contactMasked ?? "문의 시 공개"}</b>
             </div>
             <p className="mt-2 t-sub leading-[1.6] text-text-3">
-              연락처는 개인정보 보호를 위해 일부만 표시됩니다. 아래 참여 문의를 남기면
-              등록자에게 전달됩니다.
+              연락처는 일부만 표시 · 참여 문의는 등록자에게 전달
             </p>
           </section>
 

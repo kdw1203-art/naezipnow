@@ -1,3 +1,4 @@
+import { FooterNote } from "@/app/components/FooterNote";
 import type { Metadata } from "next";
 import { AdZone } from "@/app/components/ads/AdZone";
 import Link from "@/app/components/IntentLink";
@@ -226,9 +227,10 @@ export default async function GuidePage({
 
           {/* [961] 광고 공간 — 가이드 본문 끝 */}
           <AdZone placement="article_end" seed={1} plan={null} className="mt-8 max-md:mt-5" />
-          <p className="mt-6 t-caption leading-[1.7] text-text-3 max-md:mt-4">
-            일반 절차·개념 안내 · 특정 매물·투자 권유 아님 · 개별 사안은 중개사무소·세무 전문가·관련 기관 확인
-          </p>
+          {/* [1218 · 문구] 면책 한 줄은 푸터 각주로 */}
+          <FooterNote label="가이드" as="p" className="mt-6 t-caption leading-[1.7] text-text-3 max-md:mt-4">
+            일반 안내 · 매물·투자 권유 아님 · 개별 사안은 전문가·기관 확인
+          </FooterNote>
         </article>
 
         {/* [1015 · 규칙 F] 데스크톱 레일 — 목차 · 도구 · 관련 가이드 · 광고 1 */}

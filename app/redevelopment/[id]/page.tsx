@@ -299,7 +299,7 @@ export default async function RedevelopmentZonePage({
               </div>
             )}
             <FooterNote as="p" className="mt-2 t-caption text-text-3">
-              구역 좌표는 대표점 근사값 · 구역 경계와 일치하지 않음 · 매물 호가 아님 · 해제 신고분 제외
+              구역 좌표는 대표점 근사값 · 매물 호가 아님 · 해제 제외
             </FooterNote>
           </section>
         </div>
@@ -383,7 +383,7 @@ export default async function RedevelopmentZonePage({
 
           {/* [1213 간결] 기준 · 출처 줄은 푸터로(한 줄) */}
           <FooterNote label="기준 · 출처" as="p" className="px-1 t-caption leading-[1.6] text-text-3">
-            구역·단계 = 공개자료 참고값(최신 고시와 다를 수 있음) · 인가일 미확보 · 실거래 국토교통부
+            구역·단계 = 공개자료 참고값 · 실거래 국토교통부
           </FooterNote>
         </aside>
       </div>

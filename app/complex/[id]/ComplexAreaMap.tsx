@@ -4,6 +4,8 @@ import { FooterNote } from "@/app/components/FooterNote";
 import { useEffect, useMemo, useState } from "react";
 import Link from "@/app/components/IntentLink";
 import { NaverMap } from "@/components/map/NaverMapLazy";
+/* [1218 · 26] 거리뷰 단추 — 단지 머리 "더보기" 한 단에서 이 카드 "크게 보기" 옆으로(따로 받는 청크 · 누를 때 SDK) */
+import { RoadviewButtonLazy as RoadviewButton } from "@/components/map/RoadviewButtonLazy";
 import type { MapMarkerData } from "@/components/map/NaverMap";
 import { Icon } from "@/app/components/Icon";
 import {
@@ -353,6 +355,8 @@ export function ComplexAreaMap({
             크게 보기 ›
           </Link>
         </span>
+        {/* [1218 · 26] 거리뷰 — 펼친 판(basis-full)이 이 줄 아래 한 줄을 다 쓰게 줄의 직접 자식으로 */}
+        <RoadviewButton lat={lat} lng={lng} label={name} />
       </div>
       {/* [1213 간결] 기준 · 출처 줄은 푸터로(FooterNote · 푸터 없으면 제자리 p) */}
       <FooterNote label="위치" as="p" className="px-1 t-caption text-text-3">

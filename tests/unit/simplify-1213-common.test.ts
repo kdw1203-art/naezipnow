@@ -11,8 +11,10 @@ const read = (p: string) => readFileSync(p, "utf8");
 test("간결 게이트 — 접기 안 접기 · 70자 넘는 문장 · 같은 고지 두 번(FooterNote 안은 제외)을 센다", () => {
   assert.equal(measure("<details><summary>a</summary><details><summary>b</summary></details></details>").nest, 1);
   assert.equal(measure("<details><summary>a</summary></details><details></details>").nest, 0);
-  assert.equal(measure(`<p>${"가".repeat(71)}</p>`).long, 1);
-  assert.equal(measure(`<p>${"가".repeat(70)}</p>`).long, 0);
+  /* [1218] 소유자 "2줄 이상 설명 최소화" — 긴 문장 기준 70 → 40자 · 제네릭(useState<…>)은 글자로 세지 않는다 */
+  assert.equal(measure(`<p>${"가".repeat(41)}</p>`).long, 1);
+  assert.equal(measure(`<p>${"가".repeat(40)}</p>`).long, 0);
+  assert.equal(measure(`useState<string>("서울특별시가나다라마바사아자차카타파하가나다라마바사아자차카타파하"); const [a] = useState<`).long, 0);
   assert.equal(measure("<p>투자 권유 아님</p><p>투자 권유 아님</p>").dup, 1);
   assert.equal(measure("<p>투자 권유 아님</p><FooterNote>투자 권유 아님</FooterNote>").dup, 0);
   assert.equal(measure("{/* 투자 권유 투자 권유 */}<p>x</p>").dup, 0, "주석은 세지 않는다");

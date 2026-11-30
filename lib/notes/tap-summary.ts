@@ -51,3 +51,30 @@ export function noteSummaryForSave(memo: string, checks: Readonly<Record<string,
   const t = tapSummary(checks);
   return t || null;
 }
+
+/* ── [1218 · 7] 항목 탭 — 앞 5개만, 나머지 4개는 "+4 더 보기" ─────────────────── */
+
+/** 30초 노트에서 먼저 보이는 항목(사람들이 가장 많이 탭하는 다섯) */
+export const QUICK_CHECK_FIRST = ["채광", "소음", "주차", "교통", "학군"] as const;
+
+/** 처음엔 접혀 있는 나머지 — CHECK_ITEMS 순서 그대로 */
+export const QUICK_CHECK_MORE: readonly string[] = CHECK_ITEMS.filter((k) => !(QUICK_CHECK_FIRST as readonly string[]).includes(k));
+
+/** 펼쳤거나 숨은 항목에 이미 값이 있으면 전부(앞 5 → 나머지 4), 아니면 앞 5개만 */
+export function quickCheckKeys(checks: Readonly<Record<string, NoteLevel | string | undefined>>, expanded: boolean): string[] {
+  const open = expanded || QUICK_CHECK_MORE.some((k) => isNoteLevel(checks[k]));
+  return open ? [...QUICK_CHECK_FIRST, ...QUICK_CHECK_MORE] : [...QUICK_CHECK_FIRST];
+}
+
+/* ── [1218 · 8] 한 줄 칸 예시 — 별점에 따라 ─────────────────────────────── */
+
+export const MEMO_PLACEHOLDER_DEFAULT = "예: 남향이라 오후 채광 좋음. 뒤 도로 소음 약간";
+
+/** 별 0 → 기본 예시 · 1~2 → 아쉬운 점 · 3 → 무난 · 걸리는 점 · 4~5 → 좋았던 점 */
+export function memoPlaceholderForStars(stars: number): string {
+  const s = Number.isFinite(stars) ? Math.round(stars) : 0;
+  if (s <= 0) return MEMO_PLACEHOLDER_DEFAULT;
+  if (s <= 2) return "예: 아쉬운 점 한 줄 (소음 · 주차 등)";
+  if (s === 3) return "예: 무난한 점 · 걸리는 점 한 줄";
+  return "예: 좋았던 점 한 줄 (채광 · 동선 등)";
+}

@@ -268,7 +268,7 @@ export function CompareTable({
             6개월 = {windowText(win?.from6m, 6)} · 12개월 = {windowText(win?.from12m, 12)}
           </p>
           <FooterNote as="p" className="m-0 t-caption text-text-3">
-            국토교통부 실거래(해제 신고분 제외) · 면적 구분 없는 단순 평균 · “최저·최다” = 담긴 단지끼리 비교(판정 아님)
+            국토교통부 실거래 · 면적 혼합 평균 · 담긴 단지끼리 비교
           </FooterNote>
         </>
       ) : (

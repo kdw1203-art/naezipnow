@@ -35,7 +35,8 @@ test("1 · 브레드크럼 — 칩 셋 대신 작은 글 한 줄(지역 › 동 
 
 test("2 · 머리 사실 = 칩 하나 · 출처 · 시작 달 · 최근 계약은 푸터", () => {
   assert.doesNotMatch(page, /const headFacts = /);
-  assert.match(page, /`매매 \$\{dealsForV2\.length\.toLocaleString\("ko-KR"\)\}\$\{dealsCapped \? "\+" : ""\}\$\{rentHist \? ` · 전월세 \$\{rentHist\.totalCount\.toLocaleString\("ko-KR"\)\}` : ""\}`/);
+  /* [1218 · 28] 문장 꼴 — 건수 뒤 "건" */
+  assert.match(page, /`매매 \$\{dealsForV2\.length\.toLocaleString\("ko-KR"\)\}\$\{dealsCapped \? "\+" : ""\}건\$\{rentHist \? ` · 전월세 \$\{rentHist\.totalCount\.toLocaleString\("ko-KR"\)\}건` : ""\}`/);
   assert.match(page, /\{headNote && <FooterNote label="실거래">\{headNote\}<\/FooterNote>\}/);
   assert.match(page, /`국토교통부 실거래 \$\{shortYm\(trend\.firstYm\)\}부터`/, "달은 26.11 꼴");
   assert.doesNotMatch(page, /replace\(\/\\\.\/g, "-"\)/, "2026-10-31 꼴 날짜 없음");
@@ -52,7 +53,8 @@ test("3 · K-apt 값이 둘 이하면 제목 아래 칩 · 셋 이상이면 8칸
   assert.equal(compactOverviewCells({ households: null, building_count: null, build_year: null, parking_per_hh: null, heating: null, builder_name: null }, undefined, 2), null);
   assert.match(page, /\{!overviewChips && \(\s*<ComplexOverviewStrip/);
   assert.match(strip(read(`${D}/ComplexOverviewStrip.tsx`)), /return compactOverviewCells\(row, opts, OVERVIEW_COMPACT_MAX\);/);
-  assert.match(page, /\{overviewChipText\(c\)\}/);
+  /* [1218 · 28] 칩 → 사실 문장 한 줄(headFactText) */
+  assert.match(page, /\(overviewChips \?\? \[\]\)\.map\(headFactText\)/);
   assert.match(strip(read(`${D}/brief/page.tsx`)), /<ComplexOverviewStrip row=\{row\} \/>/, "브리핑은 그대로");
 });
 
@@ -104,9 +106,11 @@ test("8 · 하단 단추 줄 — 유리판 네 칸 없이 아이콘 단추 + 채
   const np = bar.slice(bar.indexOf("<Link\n          href={noteHref}"));
   assert.match(np, /노트 쓰기/);
   const hub = strip(read(`${D}/hub-client.tsx`));
-  const v = hub.slice(hub.indexOf('if (variant === "bar") {'), hub.indexOf("return (\n    <button", hub.indexOf('if (variant === "bar") {') + 30));
-  assert.match(v, /size-12/);
-  assert.doesNotMatch(v, /\{label\}\s*<\/button>/, "관심 칸 글 없음(이름은 aria-label · title)");
+  /* [1218 · 26] bar · icon 이 한 갈래(if (variant !== "default")) */
+  const v = hub.slice(hub.indexOf('if (variant !== "default") {'), hub.indexOf("return (\n    <button", hub.indexOf('if (variant !== "default") {') + 30));
+  /* [1218 · 27] 아이콘 아래 짧은 글 "관심" · 높이 48px(h-12) 그대로 */
+  assert.match(v, /h-12 min-w-12/);
+  assert.match(v, /\{bar && <span className="t-caption font-bold">관심<\/span>\}/);
   /* 31 · 스크롤 전에도 한가할 때 받는다(청크는 따로) */
   const lazy = strip(read(`${D}/MobileActionBarLazy.tsx`));
   assert.match(lazy, /requestIdleCallback\(arm, \{ timeout: 2500 \}\)/);

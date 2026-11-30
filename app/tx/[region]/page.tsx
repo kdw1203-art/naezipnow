@@ -292,7 +292,7 @@ export default async function TxRegionPage({
       )}
 
       <FooterNote as="p" className="mb-2 t-caption text-text-3">
-        거래 10건 미만 구간은 페이지를 만들지 않음 · 전용면적 기준 · 최근 달 건수는 신고 시차로 더 늘 수 있음
+        10건 미만 구간 제외 · 전용면적 · 최근 달은 늘 수 있음
       </FooterNote>
       {/* [961] 광고 공간 — 페이지 끝 */}
       <AdZone placement="page_bottom" seed={1} plan={null} className="mt-6 max-md:mt-4" />

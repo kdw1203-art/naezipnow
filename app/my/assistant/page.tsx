@@ -252,7 +252,7 @@ export default async function AssistantPage() {
                     <GhostRow n={2} />
                     <GhostRow n={3} />
                   </ul>
-                  <p className="mt-2 t-sub text-text-2">관심 단지를 담으면 단지마다 마지막 거래가와 30일 거래 선이 여기에 그려집니다</p>
+                  <p className="mt-2 t-sub text-text-2">관심 단지를 담으면 마지막 거래가 · 30일 거래 선 표시</p>
                 </>
               ) : (
                 <ul className="m-0 mt-1 flex list-none flex-col divide-y p-0" data-tone="plain">

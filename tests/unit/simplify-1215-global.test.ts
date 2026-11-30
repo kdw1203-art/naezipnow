@@ -43,10 +43,11 @@ test("39 헤더 — 회원가입은 채움 · 알약이 아닌 작은 글자 링
 test("40 탭바 — 기록은 바 안의 한 칸(돌출 · 원 · 그림자 없음) · 다른 탭과 같은 높이", () => {
   const t = strip(read("app/components/TabBar.tsx"));
   assert.doesNotMatch(t, /-mt-3\.5|njn-fab|h-\[44px\] w-\[44px\]/);
-  assert.match(t, /className="tabbar-write-tab relative flex flex-col items-center gap-\[2px\] py-1\.5 text-primary-strong"/);
-  assert.match(t, /className="tabbar-write press inline-flex h-5 w-9 items-center justify-center rounded-full leading-none"/);
+  /* [1218 · 43] 네이비 알약(.tabbar-write)도 걷었다 — 기록 칸은 다른 탭과 같은 한 모양(20px 아이콘 칸) · 라벨만 text-primary */
+  assert.doesNotMatch(t, /tabbar-write/);
+  assert.match(t, /isActive\(tab\) \|\| tab\.center \? "text-primary" : "text-text-2"/);
   assert.match(t, /grid grid-cols-5 items-stretch/);
-  assert.match(t, /\{ label: "기록", icon: "plus", href: "\/notes\/new", center: true \}/);
+  assert.match(t, /\{ label: "기록", icon: "square-plus", href: "\/notes\/new", center: true \}/);
   const tail = cssTail();
   assert.match(tail, /\.tabbar-write \{\s*background: var\(--brand-navy\);\s*color: var\(--on-dark\);/);
   assert.match(tail, /\.dark \.tabbar-write \{\s*background: var\(--on-dark\);\s*color: var\(--brand-navy\);/);

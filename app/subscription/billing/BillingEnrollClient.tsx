@@ -281,7 +281,7 @@ export function BillingEnrollClient() {
       )}
       {isTossTestEnv() && (
         <p className="rounded-xl bg-[rgba(245,158,11,.12)] px-3.5 py-2.5 t-sub font-bold text-warning">
-          테스트 환경 — 카드 등록·결제가 가상으로 이루어져 실제 금액이 청구되지 않아요.
+          테스트 환경 · 가상 등록·결제(실제 청구 없음)
         </p>
       )}
 
@@ -395,13 +395,12 @@ export function BillingEnrollClient() {
             <p className="mt-1 t-sub text-text-3">
               {params?.cardChange ? (
                 <>
-                  기존 카드 대체 · 추가 결제 없이 다음 결제일부터 청구 · 멈춘 구독은 즉시 재개 · 카드번호는 토스페이먼츠에만
+                  기존 카드 대체 · 추가 결제 없음 · 멈춘 구독 즉시 재개
                 </>
               ) : (
                 <>
-                  카드를 등록하면 첫 결제가 바로 진행되고, 이후 같은 금액이{" "}
-                  {billingLabel === "연간" ? "매년" : "매달"} 자동으로 결제돼요. 카드 정보는
-                  토스페이먼츠에만 저장되며 내집나우 서버에는 카드번호가 남지 않아요.
+                  등록 즉시 첫 결제 · 이후{" "}
+                  {billingLabel === "연간" ? "매년" : "매달"} 같은 금액 자동결제 · 카드번호는 토스페이먼츠에만
                 </>
               )}
             </p>

@@ -31,6 +31,7 @@ import { rawQrSvg } from "@/lib/brief/qr";
 import { BRIEF_SAMPLE, PRO_CONCLUSION, PRO_RESULT_LINES, PRO_STEPS } from "@/lib/brief/sample";
 import { KeywordChips } from "@/app/components/compact/KeywordChips";
 import { Fineprint } from "@/app/components/Fineprint";
+import { FooterNote } from "@/app/components/FooterNote";
 import { OfficeLeadForm } from "@/app/widget/OfficeLeadForm";
 import { ProBriefPicker } from "./ProBriefPicker";
 import { BriefSample } from "./BriefSample";
@@ -110,10 +111,12 @@ export default async function ProPage() {
       <PageHead
         icon="briefcase"
         title={TITLE}
-        sub="브리핑 리포트 · 홈페이지 위젯 · 관심 단지 알림. 국토교통부 실거래 기준 · 무료 · 베타 · 로그인 없이 브리핑 인쇄"
+        sub="브리핑 리포트 · 홈페이지 위젯 · 관심 단지 알림 · 무료 · 베타"
         subOnPhone
         actions={<div className="max-lg:hidden">{cta}</div>}
       />
+      {/* [1218 · 문구] 머리 한 줄에서 뺀 기준 · 로그인 없이 인쇄는 브리핑 카드 「자세히」가 말한다 */}
+      <FooterNote label="중개사 도구">국토교통부 실거래 기준</FooterNote>
       {/* [1215 · 9] 제휴 묶음 탭(중개사 · 프로 · 크리에이터 · 개발자) */}
       <SectionTabs tabs={PARTNER_TABS} current="/pro" label="제휴" />
 
@@ -146,7 +149,7 @@ export default async function ProPage() {
             <ResultLine text={PRO_RESULT_LINES.brief} />
             {/* [1062 · 글 줄이기] 설명 두 줄은 "자세히" 뒤로 — 늘 보이는 것은 이름과 결과 값뿐이다(문구 그대로) */}
             <Fineprint inline className="mt-1.5" label="자세히">
-              <p className="m-0">단지 개요 · 타입별 최근 실거래 · 전세가율 · 주의 사항을 A4 1장으로 인쇄</p>
+              <p className="m-0">단지 개요 · 타입별 실거래 · 전세가율 · 주의 사항 · A4 1장</p>
               <p className="m-0 mt-1">로그인 없이 · 사무소명·연락처는 이 기기에만 저장</p>
             </Fineprint>
             <a href={`#${SEARCH_ID}`} className="btn-secondary btn-md press mt-2 w-full no-underline">
@@ -157,8 +160,8 @@ export default async function ProPage() {
             <CardHead id="pro-widget" icon="grid-3x3" title="위젯 퍼가기" />
             <ResultLine text={PRO_RESULT_LINES.widget} />
             <Fineprint inline className="mt-1.5" label="자세히">
-              <p className="m-0">단지 화면 맨 끝 &quot;데이터 출처&quot;의 퍼가기 카드에서 코드 복사 · 사무소 홈페이지에 실거래 표 삽입</p>
-              <p className="m-0 mt-1">실거래 갱신 시 반영 · 출처 표기 포함</p>
+              <p className="m-0">단지 화면 끝 「데이터 출처」 퍼가기 카드에서 코드 복사</p>
+              <p className="m-0 mt-1">사무소 홈페이지에 실거래 표 · 갱신 시 반영 · 출처 표기</p>
             </Fineprint>
             <Link href="/complex/browse" className="btn-secondary btn-md press mt-2 w-full no-underline">
               단지 찾기
@@ -192,7 +195,7 @@ export default async function ProPage() {
             <OfficeLeadForm
               subjectPrefix="[중개사·임대인]"
               topics={PRO_TOPICS}
-              footnote="입력하신 정보는 문의 답변에만 사용됩니다. 브리핑 리포트·위젯은 문의 없이 쓸 수 있습니다."
+              footnote="입력 정보는 문의 답변에만 사용 · 브리핑·위젯은 문의 없이 사용"
             />
           </div>
         </details>

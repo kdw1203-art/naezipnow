@@ -304,7 +304,7 @@ export default async function RegionMonthlyReportPage({
           </HScroll>
           </div>
           <FooterNote as="p" className="t-caption mt-1.5 px-1 text-text-3">
-            국토교통부 실거래 신고 기준(취소 신고 제외) · 신고 기한이 계약 후 30일이라 이후 추가·정정될 수 있음
+            신고 기한 30일 · 이후 추가·정정될 수 있음
           </FooterNote>
         </section>
       )}
@@ -341,9 +341,9 @@ export default async function RegionMonthlyReportPage({
         </Link>
       </div>
 
-      <p className="mt-6 t-sub text-text-3">
-        출처 · 국토교통부 실거래가 공개시스템(신고 기준) · 한국부동산원 매매가격지수 · 산술 정리 · 투자 권유 아님
-      </p>
+      <FooterNote label="출처" as="p" className="mt-6 t-sub text-text-3">
+        국토교통부 실거래(취소 제외) · 한국부동산원 지수 · 투자 권유 아님
+      </FooterNote>
     </PageShell>
   );
 }

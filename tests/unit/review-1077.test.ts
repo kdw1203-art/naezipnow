@@ -55,9 +55,11 @@ test("R3 빈 상태 벽 — 노트 쓰기 한 줄 · 진열대 죽은 단추 없
   const cr = read("app/creators/page.tsx");
   assert.doesNotMatch(cr, /title: "요율은 한 곳에서"/);
   assert.match(cr, /<div className="mb-8 grid gap-3 sm:grid-cols-2">/);
-  /* [1216] 머리 한 줄로 — 수익 미보장 문장은 그대로 */
-  assert.match(cr, /수익을 약속하지 않습니다\(보상 방식은 아래 고지\)/);
-  assert.match(cr, /<li>· 현재 크리에이터 정산·포인트 적립·현금 전환 없음\(흐름은 아래 FAQ\)\.<\/li>/);
+  /* [1216] 머리 한 줄로 — 수익 미보장 문장은 그대로
+     [1218 · 문구] 머리의 수익 미보장 문장은 고지사항 첫 줄과 같은 사실이라 고지 한 곳에만 · 고지 줄도 한 줄로 */
+  assert.match(cr, /<li>· 판매 수익 규모는 보장하지도, 전망으로 제시하지도 않습니다\.<\/li>/);
+  assert.doesNotMatch(cr, /수익을 약속하지 않습니다/);
+  assert.match(cr, /<li>· 크리에이터 정산·포인트 적립·현금 전환 없음\(흐름은 FAQ\)<\/li>/);
   assert.equal((cr.match(/현금 전환/g) ?? []).length, 2, "고지 한 줄 + FAQ 하나");
 });
 

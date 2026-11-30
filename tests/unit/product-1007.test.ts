@@ -300,17 +300,19 @@ test("404 — JS 없는 검색 폼(/search?q=)·인기 경로 5곳·홈 링크, 
   const src = read("app/components/NotFoundBody.tsx");
   assert.match(src, /<form\s+action="\/search"\s+method="get"/);
   assert.match(src, /name="q"/);
-  for (const href of ["/", "/map", "/complex/browse", "/tx", "/town/news", "/town", "/notes"]) {
-    assert.ok(src.includes(`"${href}"`), `404 에 ${href} 링크`);
+  /* [1218 · 45] 소유자 "검색 + 홈으로만" — 지도 열기 · 인기 경로 칩 다섯은 걷었다(통합 검색이 그 목적지를 찾는다) */
+  assert.ok(src.includes('href="/"'), "404 에 홈 링크");
+  const body = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
+  for (const href of ["/map", "/complex/browse", "/tx", "/town/news", "/town", "/notes"]) {
+    assert.ok(!body.includes(`"${href}"`), `404 에 ${href} 링크 없음`);
   }
   /* 주석은 코드가 아니다 — 주석을 지운 소스로 dynamic API 사용 여부를 본다 */
   const code = shell.replace(/\/\*[\s\S]*?\*\//g, "");
   assert.doesNotMatch(code, /cookies\(|headers\(|searchParams|"use client"/);
   assert.doesNotMatch(src.replace(/\/\*[\s\S]*?\*\//g, ""), /cookies\(|headers\(|searchParams/);
   assert.doesNotMatch(code, /실거래 시세|내 임장노트/, "시세 표현·잘못된 라벨이 남아 있다");
-  assert.match(src, /뉴스룸/);
-  /* 칩·버튼은 40px */
-  assert.match(src, /min-h-10 items-center rounded-full/);
+  /* [1218 · 45] 칩은 없다 — 남은 단추(홈으로)는 40px */
+  assert.match(src, /inline-flex min-h-10 items-center rounded-lg/);
 });
 
 /* ---------- 9. 뉴스룸 라벨 통일 ---------- */

@@ -4,7 +4,7 @@
    · ② "더 보기" 실패는 같은 버튼이 "다시 시도" · ② 내 노트 조회 실패 카드에 다시 시도(loadMine) · ② 폰 격자 타일은 판단 배지 하나만.
    [1022 · 정렬·글씨·테마] 지시 4 — 머리 한 모양(PageHead) · 램프 글자 · 흰 카드 테마 · 사실 문장. 자세한 사유는 본문의 [1022 · 정렬·글씨·테마] 주석. */
 
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ExpertBadge } from "@/app/components/ExpertBadge";
 import { seedGradient as seedFace } from "@/lib/town/shared";
 import Link from "@/app/components/IntentLink";
@@ -100,15 +100,11 @@ function Chevron({ dir }: { dir: "left" | "right" }) {
 /* [1215 · 18] 대표 사진 한 장 — [1017] 두 장 나란히(펼친 책) + 좌우 버튼 + "1–2 / 8" 쪽수를 걷었다(소유자 "중복은 하나로").
    [1217 · 썸네일 목록] 소유자 "메인 임장노트는 썸네일로" — 목록도 같은 꼴: 4:3 큰 사진(카드 하나가 화면 절반) → 왼쪽 정사각 썸네일.
    한 화면에 노트 1.5편 → 6편 이상. 대표 = 표지(없으면 첫 실사진) · 잘라 채움(홈 썸네일과 같은 object-cover). 장수 배지("자료 N" · "사진 N")는 썸네일 왼쪽 아래 작게. */
-function PostMedia({ n, priority, href }: { n: FeedNote; priority: boolean; href: string }) {
+/* [1218 · 15] 카드 전체가 링크 하나(PostCard) — 썸네일은 링크가 아니라 그 안의 그림(겹친 <a> 금지) */
+function PostMedia({ n, priority }: { n: FeedNote; priority: boolean }) {
   const src = n.coverUrl ?? (n.photos ?? []).find(Boolean) ?? null;
   return (
-    <Link
-      href={href}
-      aria-label={`${n.title} 노트 보기`}
-      tabIndex={-1}
-      className="press relative block aspect-square w-24 shrink-0 overflow-hidden rounded-xl bg-divider md:w-28"
-    >
+    <span className="relative block aspect-square w-24 shrink-0 overflow-hidden rounded-xl bg-divider md:w-28">
       <CoverImage
         src={src}
         alt={`${n.title} ${n.lab ? "커버 자료" : "커버 사진"}`}
@@ -125,13 +121,14 @@ function PostMedia({ n, priority, href }: { n: FeedNote; priority: boolean; href
           </div>
         }
       />
-      {/* [1054 · D8] 자료 조사 노트(lab)의 그림은 현장 사진이 아니라 카드 · 차트 — "자료 N"(썸네일 아래 작은 배지로 남긴다) */}
+      {/* [1054 · D8] 자료 조사 노트(lab)의 그림은 현장 사진이 아니라 카드 · 차트.
+          [1218 · 16] Lab 은 "자료" 한 낱말(장수 없음) — 실사진 노트만 "사진 N" */}
       {!n.isExample && (n.photoCount ?? 0) >= 2 && (
         <span className="absolute bottom-1 left-1 rounded-md bg-brand-navy/80 px-1.5 py-0.5 t-caption font-bold tabular-nums text-on-dark">
-          {n.lab ? "자료" : "사진"} {n.photoCount}
+          {n.lab ? "자료" : `사진 ${n.photoCount}`}
         </span>
       )}
-    </Link>
+    </span>
   );
 }
 
@@ -139,21 +136,28 @@ function PostMedia({ n, priority, href }: { n: FeedNote; priority: boolean; href
 function PostCard({ n, priority = false }: { n: FeedNote; priority?: boolean }) {
   const detailHref = noteHref(n);
   return (
-    <article className="mx-auto flex w-full max-w-[468px] gap-3 rounded-2xl border border-line bg-surface p-2.5 md:max-w-none">
+    <article className="mx-auto w-full max-w-[468px] md:max-w-none">
       {/* [1189 · 단순하게] 카드 = 제목 + 점수 · 한 줄(작성자 · 시각 · 지역 · 단지 보기) · 사진.
           [1213 간결 · 44] 카드 = 사진 · 제목 · 점수만 — 발췌 · 배지 줄은 상세에. 작성자 · 시각 한 줄과 단지 링크는 남긴다.
-          [1217 · 썸네일 목록] 사진은 왼쪽 썸네일(PostMedia) · 오른쪽에 제목 두 줄 · 한 줄 · 점수. 그림자는 걷었다(테두리 하나) */}
-      <PostMedia n={n} priority={priority} href={detailHref} />
+          [1217 · 썸네일 목록] 사진은 왼쪽 썸네일(PostMedia) · 오른쪽에 제목 두 줄 · 한 줄 · 점수. 그림자는 걷었다(테두리 하나)
+          [1218 · 15] "단지 보기 ›" 링크는 걷었다 — 카드 전체가 노트로 가는 링크 하나(단지는 노트 상세에서) */}
+      <Link
+        href={detailHref}
+        aria-label={`${n.title} 노트 보기`}
+        className="press flex gap-3 rounded-2xl border border-line bg-surface p-2.5 text-ink no-underline"
+      >
+      <PostMedia n={n} priority={priority} />
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-1 py-0.5">
-        <Link href={detailHref} className="block min-w-0 t-body font-bold text-ink no-underline">
+        <span className="block min-w-0 t-body font-bold text-ink">
           <span className="line-clamp-2">{n.title}</span>
-        </Link>
+        </span>
         <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 t-caption text-text-3">
           <span className="truncate">
             {n.author}
             {n.meta ? ` · ${n.meta}` : ""}
           </span>
-          <ExpertBadge badge={n.authorBadge} />
+          {/* [1218 · 15] 카드가 링크라 마크는 링크 없는 꼴(겹친 <a> 금지) */}
+          <ExpertBadge badge={n.authorBadge} link={false} />
           {n.isExample && <ExampleBadge />}
         </div>
         <div className="flex items-center justify-between gap-2">
@@ -162,13 +166,9 @@ function PostCard({ n, priority = false }: { n: FeedNote; priority?: boolean }) 
           ) : (
             <span />
           )}
-          {n.complexHref && (
-            <Link href={n.complexHref} className="tap-line t-caption font-bold text-text-2 no-underline">
-              단지 보기 ›
-            </Link>
-          )}
         </div>
       </div>
+      </Link>
     </article>
   );
 }
@@ -243,7 +243,10 @@ function LeftRail({
   regions,
   regionPick,
   onRegion,
+  hideWrite = false,
 }: {
+  /** [1218 · 18] 내 노트 0건 — 가운데 "30초 노트 쓰기" 가 이 화면의 채움 단추 하나라 레일 쓰기 단추를 감춘다 */
+  hideWrite?: boolean;
   loggedIn: boolean | null;
   mine: boolean;
   hasBestMonth: boolean;
@@ -257,11 +260,13 @@ function LeftRail({
   void onTab;
   return (
     <aside className="hidden lg:flex lg:flex-col lg:gap-3 lg:sticky lg:top-[76px] lg:self-start" aria-label="임장노트 바로가기">
+      {!hideWrite && (
       <div className="flex flex-col gap-2">
         <Link href="/notes/new" className="btn-primary btn-cta flex min-h-[44px] items-center justify-center rounded-xl t-body no-underline">
           노트 쓰기
         </Link>
       </div>
+      )}
       <nav className="card flex flex-col gap-0.5 rounded-2xl p-2">
         {/* [1189] "공개 노트 · 내 노트"는 머리의 전환 단추와 같은 것이라 걷었다 · "현장 퀵 기록"은 이 목록 한 줄로 */}
         <Link href="/notes/new?quick=1" className={RAIL_LINK}>
@@ -494,6 +499,8 @@ export function NotesFeedClient({
   /* [1006] useMemo — 아래 mineFilterOptions 의 의존성이라 렌더마다 새 배열이면 매번 다시 센다 */
   const allNotes = useMemo(() => (extra.length > 0 ? [...notes, ...extra] : notes), [notes, extra]);
   const exampleOnly = allNotes.length > 0 && allNotes.every((n) => n.isExample);
+  /* [1218 · 18] 내 노트를 다 받았는데 0건(실패 아님) */
+  const mineEmpty = mine && mineState.status === "ok" && allNotes.length === 0;
   /* [966] 상세 → 뒤로가기 스크롤 복원. 노트는 서버가 내려준 props 라 첫 렌더에 이미
      그려져 있다(ready) — 타일은 정사각 고정 비율이라 사진이 늦게 와도 높이가 안 변한다([1018] 3:4 → 1:1, 표지가 720 정사각이라 양옆이 잘렸다). */
   useScrollRestore(useScrollRestoreKey(), notes.length > 0);
@@ -599,6 +606,32 @@ export function NotesFeedClient({
     }
   };
 
+  /* [1218 · 17] 목록 끝 자동 이어 보기 — 센티널(목록 아래 1px)이 화면 600px 앞에 들어오면 먼저 손에 든 카드를 10장 더 펴고,
+     다 폈으면 다음 페이지를 받는다. 실패 · 끝 · 받는 중에는 멈춘다(실패 뒤에는 "다시 시도" 단추가 남는다).
+     IntersectionObserver 가 없는 브라우저는 아래 "더 보기" 단추가 그대로 일한다. */
+  const canGrowCap = !mineGroups && visible.length > feedCap;
+  const canFetchMore = !mine && !activeLoadError && hasMore && !reachedEnd && allNotes.length > 0 && visible.length <= feedCap;
+  const autoMoreRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    autoMoreRef.current = () => {
+      if (canGrowCap) setFeedCap((c) => c + FEED_STEP);
+      else if (canFetchMore && !loadingMore && !moreError) void loadMore();
+    };
+  });
+  const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!sentinel || typeof IntersectionObserver === "undefined") return;
+    /* 카드 수가 바뀔 때마다 다시 단다 — 늘어난 뒤에도 센티널이 아직 보이면 첫 관찰 콜백이 한 번 더 이어 준다 */
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) autoMoreRef.current();
+      },
+      { rootMargin: "0px 0px 600px 0px" },
+    );
+    io.observe(sentinel);
+    return () => io.disconnect();
+  }, [sentinel, feedCap, allNotes.length, moreError]);
+
   return (
     /* [1093 · 개편] 셸(PageShell)은 app/notes/(index)/layout.tsx 한 벌 — 클라이언트 조각이 셸을 그리면 헤더 · 옆 메뉴 · 푸터가 클라이언트 번들에
        들어가고 화면 안 이동 때 다시 그려졌다. 여기는 안쪽(3단 격자)만 */
@@ -615,6 +648,7 @@ export function NotesFeedClient({
         regions={mine ? [] : railRegions}
         regionPick={regionPick}
         onRegion={setRegionPick}
+        hideWrite={mineEmpty}
       />
       {/* [1015 · 규칙 E] 폰 섹션 간격 gap-4 → gap-3 */}
       <div className="flex w-full flex-col gap-3 md:gap-4 lg:mx-auto lg:max-w-[640px]">
@@ -793,6 +827,13 @@ export function NotesFeedClient({
                 >
                   검색어 지우기
                 </button>
+                {/* [1218 · 19] 0건 검색어 = 아직 아무도 안 쓴 단지 — 그 이름으로 첫 노트 쓰기(작성 화면이 ?apt= 를 단지 칸에 채운다) */}
+                <Link
+                  href={`/notes/new?${new URLSearchParams({ apt: query.trim() }).toString()}`}
+                  className="tap-line t-sub font-bold text-primary no-underline"
+                >
+                  ‘{query.trim()}’ 노트 첫 번째로 쓰기 ›
+                </Link>
               </div>
             ) : mineActive ? (
               /* [1006] 내 노트 — 필터가 걸러 낸 0건. 다음 행동은 "쓰기"가 아니라 "필터 지우기"다 */
@@ -830,20 +871,20 @@ export function NotesFeedClient({
           ) : activeLoadError ? (
             /* [1054] 조회 실패로 0건이면 위 실패 고지만 — "공개된 임장노트 없음"을 같이 적으면 둘이 서로 어긋난다 */
             null
+          ) : mine ? (
+            /* [1218 · 18] 내 노트 0건 — 할 일은 하나: 바로 아래 쓰기 줄이 채움 단추 "30초 노트 쓰기" 하나로 바뀐다(모든 폭 · 레일 쓰기 단추는 감춘다) */
+            <EmptyState
+              icon="file-text"
+              title="작성한 임장노트 없음"
+              desc="비공개 노트까지 여기에 모임"
+              className="w-full"
+            />
           ) : (
             <div className="flex flex-col items-center gap-2">
               <EmptyState
                 icon="file-text"
-                title={
-                  mine
-                    ? "작성한 임장노트 없음"
-                    : "공개된 임장노트 없음"
-                }
-                desc={
-                  mine
-                    ? "비공개 노트까지 여기에 모임"
-                    : "예시로 채우지 않음 · 첫 노트 쓰기 또는 지도에서 단지 보기"
-                }
+                title="공개된 임장노트 없음"
+                desc="예시로 채우지 않음 · 첫 노트 쓰기 또는 지도에서 단지 보기"
                 action={{ label: "임장노트 쓰기", href: "/notes/new" }}
                 className="w-full"
               />
@@ -916,6 +957,9 @@ export function NotesFeedClient({
           </div>
         )}
 
+        {/* [1218 · 17] 자동 이어 보기 센티널 — 더 펼 카드나 받을 페이지가 있을 때만 */}
+        {(canGrowCap || (canFetchMore && !moreError)) && <div ref={setSentinel} aria-hidden="true" className="h-px w-full" />}
+
         {/* [1015 · 규칙 G] 광고 — 목록이 끝난 뒤 한 곳(폰·데스크톱 같은 자리). 첫 화면·스토리 줄·격자 사이에는 없다.
             공개 목록에 노트가 있을 때만(빈 화면·오류 화면에 광고를 두지 않는다). */}
         {!mine && !activeLoadError && visible.length > 0 && ad}
@@ -924,19 +968,22 @@ export function NotesFeedClient({
             [1005] 퀵 기록은 이제 진짜 한 화면 플로우(/notes/new?quick=1). 두 버튼 모두 램프
             글자(t-section/t-body)·높이 52px 로 맞추고, 손으로 적은 브랜드 블루 그림자는
             .btn-cta(--shadow-cta 토큰)로 바꿨다 — 다크·테마 변형에서도 맞는다. */}
-        <div className="rise-in-2 mx-auto flex w-full max-w-[468px] gap-2 md:hidden">
+        {/* [1218 · 18] 내 노트 0건이면 이 줄이 그 화면의 단추 하나 — "30초 노트 쓰기"(모든 폭), 퀵 기록은 감춘다 */}
+        <div className={`rise-in-2 mx-auto flex w-full max-w-[468px] gap-2 ${mineEmpty ? "" : "md:hidden"}`}>
           <Link
             href="/notes/new"
             className="btn-primary btn-cta flex min-h-[52px] flex-1 items-center justify-center rounded-2xl px-4 py-3 text-center t-section no-underline"
           >
-            노트 쓰기
+            {mineEmpty ? "30초 노트 쓰기" : "노트 쓰기"}
           </Link>
+          {!mineEmpty && (
           <Link
             href="/notes/new?quick=1"
             className="flex min-h-[52px] flex-1 items-center justify-center rounded-2xl border-[1.5px] border-dashed border-line-strong bg-surface px-4 py-3 text-center t-body font-bold text-text-1 no-underline"
           >
             현장 퀵 기록
           </Link>
+          )}
         </div>
         {/* [1215 · 16] 폰 · 태블릿 — 임장 가이드는 목록 끝 작은 글자 링크 하나(lg+ 는 왼쪽 레일) */}
         {visible.length > 0 && (

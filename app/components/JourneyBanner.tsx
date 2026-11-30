@@ -162,7 +162,7 @@ export function JourneyBanner() {
         <div className="flex items-baseline justify-between gap-2">
           <div className="t-body font-bold text-ink">지금 단계</div>
           <p className="hidden t-sub text-text-3 sm:block">
-            임장(臨場) = 현장에서 직접 확인 — 기록 → AI 정리 → 지도 비교 순서
+            임장 = 현장 확인 · 기록 → AI 정리 → 지도 비교
           </p>
         </div>
         <div className="flex items-stretch gap-0">

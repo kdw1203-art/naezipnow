@@ -281,7 +281,7 @@ export function ListingForm() {
         </p>
         {!detailFieldsSaved && (
           <p className="rounded-xl bg-bg px-3 py-2.5 t-sub leading-[1.6] text-text-2">
-            기본 정보(거래유형·가격·위치)만 저장 · 방·화장실·주차·건물유형은 아직 저장 안 됨
+            거래유형·가격·위치만 저장 · 방·화장실·주차·건물유형 미저장
           </p>
         )}
         <div className="flex flex-wrap gap-2">
@@ -745,7 +745,7 @@ export function ListingForm() {
           required
         />
         <span>
-          허위·과장 매물 아님 · 정보 정확성 책임이 본인에게 있음을 확인 · 집주인 매물은 소유 확인(등기부등본 등) 협조
+          허위·과장 매물 아님 · 정확성 책임 본인 · 집주인은 소유 확인
         </span>
       </label>
 

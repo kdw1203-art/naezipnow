@@ -9,7 +9,7 @@ import { formatKstDate } from "@/lib/format/kst";
  * [1006] 설정 › 계정 — 연결된 로그인 수단 · 가입일 · 동의 갱신일.
  * GET /api/me/account 의 사실만 그린다. "연결 안 됨" 은 회색(text-text-3), 연결됨은 잉크색 +
  * 날짜(열이 있을 때만). 지금 이 세션이 열린 수단에는 "지금 로그인 중" 을 붙인다.
- * 동의 상태의 **변경**은 개인정보 탭(같은 화면) — onGoPrivacy 로 탭을 바꾼다.
+ * 동의 상태의 **변경**은 같은 「계정」 묶음 아래 개인정보 칸 — onGoPrivacy 가 그 자리로 내린다([1218 · 42]).
  */
 type Phase = "loading" | "ready" | "error";
 
@@ -109,7 +109,8 @@ export function AccountFactsCards({ onGoPrivacy }: { onGoPrivacy: () => void }) 
                 onClick={onGoPrivacy}
                 className="inline-flex min-h-10 shrink-0 items-center px-1.5 t-sub font-semibold text-primary"
               >
-                개인정보 탭에서 변경 ›
+                {/* [1218 · 42] 개인정보는 탭이 아니라 같은 「계정」 묶음 아래 */}
+                아래에서 변경 ›
               </button>
             </div>
             <div className="flex items-center justify-between gap-3 py-3">

@@ -2,6 +2,7 @@
    말줄임되지 않게 nz-wrap 예외를 달아 둔 자리였다. [1062] 그 설명이 접힌 FAQ 의 답(FaqCompact · li > p.t-sub)으로
    옮겨 갔으므로, 같은 예외가 globals.css 의 `.faq-compact` 쪽에 있어야 한다(globals.css 는 이번 묶음 다른 축 소유 —
    여기서 고치지 않고 보고한다). 칸 min-w-0 은 표·접기가 대신 받는다. */
+import { FooterNote } from "@/app/components/FooterNote";
 import type { Metadata } from "next";
 import Link from "@/app/components/IntentLink";
 import { PageShell } from "@/app/components/PageShell";
@@ -236,7 +237,7 @@ export default function ContractGuidePage() {
         <section className="rise-in-1 card rounded-2xl p-5 max-md:p-3.5 md:p-6">
           <h2 className="t-section font-bold text-ink">표준계약서 핵심 조항</h2>
           <p className="measure mt-2 t-sub leading-[1.7] text-text-2">
-            국토교통부 표준임대차·표준매매 계약서 기준 · 당사자·목적물 표시(등기부 일치) 먼저 확인
+            국토교통부 표준계약서 기준 · 당사자·목적물(등기부 일치) 먼저
           </p>
           <div className="mt-4 grid gap-5 max-md:mt-3 max-md:gap-4 sm:grid-cols-2">
             <div>
@@ -262,7 +263,7 @@ export default function ContractGuidePage() {
         <section className="rise-in-2">
           <h2 className="t-section font-bold text-ink">자주 쓰는 특약 예시</h2>
           <p className="measure mt-2 t-sub leading-[1.7] text-text-2">
-            특약은 표준 조항으로 담기 어려운 개별 약속을 적는 부분. 아래는 참고용 예시 표현이며 실제 문구는 상황에 맞게 조정.
+            표준 조항 밖의 개별 약속 · 예시 문구는 상황에 맞게 조정
           </p>
           <FaqCompact
             className="mt-3"
@@ -321,9 +322,9 @@ export default function ContractGuidePage() {
         </Link>
 
         {/* 공통 면책 */}
-        <p className="px-1 pb-2 t-sub leading-[1.7] text-text-3">
-          일반 정보 · 법률·세무 자문 아님 · 실제 거래·신고·세금은 중개사무소·세무 전문가·관련 기관 확인
-        </p>
+        <FooterNote label="가이드" as="p" className="px-1 pb-2 t-sub leading-[1.7] text-text-3">
+          일반 정보 · 법률·세무 자문 아님 · 실제 거래는 전문가·기관 확인
+        </FooterNote>
       </div>
     </PageShell>
   );

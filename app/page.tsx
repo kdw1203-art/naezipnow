@@ -12,7 +12,6 @@ import { CoverImage } from "./components/CoverImage";
 import { NoteStartSearch } from "./components/home/NoteStartSearch";
 import { HomeMine } from "./components/home/HomeMine";
 import { HomeInstall } from "./components/home/HomeInstall";
-import { Icon } from "./components/Icon";
 import { loadHomeNotes } from "@/lib/newui/home-data";
 import { formatCount } from "@/lib/newui/home-coverage";
 import type { Metadata } from "next";
@@ -60,12 +59,8 @@ export const metadata: Metadata = {
 /* G10 / 사실 우선: 예시 폴백(가짜 시세·노트·글·모임·리포트)은 쓰지 않는다.
    데이터가 없으면 없다고 말하고, 채우는 행동(CTA)으로 안내한다. */
 
-/* [1216] 노트 쓰는 세 걸음 — 글 대신 아이콘 + 두 낱말 */
-const HOME_NOTE_STEPS = [
-  { icon: "pin", label: "단지 고르기" },
-  { icon: "camera", label: "사진 · 체크" },
-  { icon: "star", label: "점수 · 한 줄" },
-] as const;
+/* [1218 · 1] 노트 카드의 "쓰는 순서"(단지 고르기 · 사진 · 체크 · 점수 · 한 줄) 장식 목록은 걷었다 — 누를 수 없는 줄이라 카드만 길었다.
+   쓰는 순서는 노트 쓰기 화면이 단계로 보여 준다. */
 
 /* [1029 · 2] 낱말 꼴 — 문장 둘을 "무엇 = 누가·어떻게"로 접었다 */
 const LAB_NOTES_CAPTION = "Lab 노트 = 편집부 정리(실거래·통계) · 이웃 노트 = 올라온 순";
@@ -94,7 +89,7 @@ export default async function Home() {
 
         {/* ① 노트 쓰기 — [1217 · 테마 통일] 소유자 2026-11-29 "홈에서부터 내정보까지 화면 테마가 맞도록" → 흰 바탕으로 통일(소유자 선택).
             남색 판(1216)을 걷고 다른 탭 화면과 같은 꼴: 머리 = 제목(t-title) + 오른쪽 사실 한 줄(PageHead 와 같은 줄) · 본문 = 흰 카드.
-            채움 파랑은 "임장노트 쓰기" 하나. PC = 왼쪽 검색 · 단추 | 오른쪽 세 걸음 · 폰 = 위아래, 세 걸음은 아이콘 한 줄 */}
+            채움 파랑은 "임장노트 쓰기" 하나. [1218 · 1] 세 걸음은 걷었다 — 폰 · PC 모두 검색 · 단추 한 덩이 */}
         <section aria-labelledby="home-note-h" className="flex flex-col gap-2">
           <div className="page-head flex items-baseline justify-between gap-2 px-1">
             <h2 id="home-note-h" className="m-0 t-title text-ink">임장노트</h2>
@@ -102,21 +97,11 @@ export default async function Home() {
               <span className="t-sub font-bold tabular-nums text-text-3">공개 {formatCount(data.publicNotesTotal)}편</span>
             ) : null}
           </div>
-          <div className="card rounded-2xl p-[var(--pad-card)] md:grid md:grid-cols-[minmax(0,1fr)_240px] md:items-center md:gap-8 md:p-6">
-            <NoteStartSearch />
-            <ol aria-label="쓰는 순서" className="m-0 mt-3.5 grid list-none grid-cols-3 gap-2 border-t border-divider p-0 pt-3 md:mt-0 md:flex md:flex-col md:gap-4 md:border-l md:border-t-0 md:pl-8 md:pt-0">
-              {HOME_NOTE_STEPS.map((st, i) => (
-                <li key={st.label} className="flex flex-col items-center gap-1 text-center md:flex-row md:gap-3 md:text-left">
-                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary md:h-10 md:w-10" aria-hidden="true">
-                    <Icon name={st.icon} size={20} />
-                  </span>
-                  <span className="flex flex-col">
-                    <span className="hidden t-caption font-bold text-text-3 md:inline">{i + 1}</span>
-                    <span className="t-sub font-bold text-text-1">{st.label}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
+          {/* [1218 · 1] 세 걸음 열(md 오른쪽 240px)을 걷어 카드는 검색 · 단추 한 덩이 — PC 에서도 가운데 폭을 좁혀 늘어지지 않게 */}
+          <div className="card rounded-2xl p-[var(--pad-card)] md:p-6">
+            <div className="md:mx-auto md:max-w-[560px]">
+              <NoteStartSearch />
+            </div>
           </div>
         </section>
 
@@ -142,7 +127,8 @@ export default async function Home() {
             )
           ) : (
             /* [1216] 소유자 "메인 임장노트는 썸네일로" — 노트가 고른 썸네일(정사각 · resolveNoteCover)을 자르지 않고 정사각 그대로.
-               폰 3열 × 2줄 · PC 6칸 한 줄. 썸네일 안에 제목이 그려져 있어(템플릿) 아래는 지역 · 점수 한 줄만 */
+               폰 3열 × 2줄 · PC 6칸 한 줄. 썸네일 안에 제목이 그려져 있어(템플릿) 아래는 단지 이름 한 줄만.
+               [1218 · 3] 썸네일 아래 지역 → 단지 이름(n.aptName · 한 줄 말줄임) — 어느 단지 노트인지가 먼저. 지역은 aria-label 에 남긴다 */
             <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 md:grid-cols-6 md:gap-3">
               {notes.slice(0, 6).map((n) => (
                 <li key={n.id} className="min-w-0">
@@ -157,7 +143,7 @@ export default async function Home() {
                         {n.score}
                       </span>
                     </span>
-                    <span className="truncate px-0.5 t-caption text-text-3">{n.region}</span>
+                    <span className="truncate px-0.5 t-caption font-bold text-text-2">{n.aptName}</span>
                   </Link>
                 </li>
               ))}

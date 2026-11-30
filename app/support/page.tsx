@@ -341,7 +341,7 @@ export default async function SupportPage() {
             <section id="ads" aria-labelledby="ads-title" className="card flex scroll-mt-24 flex-col gap-2 rounded-2xl p-5">
               <h2 id="ads-title" className="t-body font-bold text-ink">광고 문의</h2>
               <div className="t-sub leading-[1.6] text-text-2">
-                광고 지면 소개서(위치·단가)를 메일로 보내드립니다. 도배·낚시성 광고는 싣지 않습니다.
+                광고 소개서(위치·단가) 메일 발송 · 도배·낚시성 광고 불가
               </div>
               {/* 내려줄 미디어킷 파일이 없다 — 실제 동작인 "메일로 요청"에 맞춘다. */}
               <a

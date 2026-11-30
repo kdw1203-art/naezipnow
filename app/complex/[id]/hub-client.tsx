@@ -35,7 +35,7 @@ const PriceTab = nextDynamic(() => import("./PriceTab").then((m) => m.PriceTab),
   loading: () => tabFallback,
 });
 
-/* 시안 23b — 단지 허브 탭 5개(요약·노트·매물·시세·내 기록) 전환 서브컴포넌트 */
+/* 시안 23b — 단지 허브 탭 전환 서브컴포넌트 · [1218 · 31] 탭 셋(요약 · 실거래 · 노트) */
 
 /* [967 · 16] HubTrade 는 lib/complex/hub-trades.ts 로 옮겼다(서버 변환·클라이언트
    필터가 같은 타입을 본다). 기존 임포터(page.tsx)를 위해 재수출한다. */
@@ -157,8 +157,8 @@ export function WatchlistButton({
   complexName: string;
   /** [962] 네이비 히어로 위에서는 한지 글자 */
   tone?: "light" | "dark";
-  /** [967 · 17] "bar" = 모바일 하단 액션 바의 둥근 아이콘 단추([1215 · 8]). */
-  variant?: "default" | "bar";
+  /** [967 · 17] "bar" = 모바일 하단 액션 바의 단추([1215 · 8] · [1218 · 27] 아이콘 + 글) · [1218 · 26] "icon" = 단지 머리의 아이콘 단추 */
+  variant?: "default" | "bar" | "icon";
 }) {
   const { promptSignup } = useSoftSignup();
   const { handleUpgradeResponse } = useUpgradePaywall();
@@ -306,8 +306,10 @@ export function WatchlistButton({
   );
   const label = busy ? "저장 중…" : watching ? "관심 단지" : "관심 등록";
 
-  if (variant === "bar") {
-    /* [1215 · 8] 하단 단추 줄의 둥근 아이콘 단추(48px) — 이름은 aria-label · title(글 칸을 걷었다) */
+  if (variant !== "default") {
+    /* [1215 · 8] 하단 단추 줄의 단추(48px) · [1218 · 27] 아이콘 아래 짧은 글 "관심"(아이콘만으로는 뜻을 몰랐다) ·
+       [1218 · 26] "icon" = 단지 머리의 둥근 아이콘 단추(44px · 이름은 aria-label · title) */
+    const bar = variant === "bar";
     return (
       <button
         type="button"
@@ -317,11 +319,12 @@ export function WatchlistButton({
         aria-busy={busy}
         aria-label={watching ? "관심 단지에서 빼기" : "관심 단지로 저장"}
         title={label}
-        className={`press glass inline-flex size-12 shrink-0 items-center justify-center rounded-full shadow-[var(--shadow-md)] disabled:opacity-60 ${
-          watching ? "text-brand-red" : "text-text-1"
-        }`}
+        className={`press inline-flex shrink-0 items-center justify-center disabled:opacity-60 ${
+          bar ? "glass h-12 min-w-12 flex-col gap-0.5 rounded-2xl px-2 shadow-[var(--shadow-md)]" : "size-11 rounded-full border border-line bg-surface"
+        } ${watching ? "text-brand-red" : "text-text-1"}`}
       >
-        {heart(20)}
+        {heart(18)}
+        {bar && <span className="t-caption font-bold">관심</span>}
       </button>
     );
   }
@@ -355,7 +358,9 @@ export function WatchlistButton({
    둔다(공유·북마크 호환). */
 /* [1009 · C] "시세" → "실거래" — 이 탭의 숫자는 전부 국토부 실거래 신고분이다(단지 단위 시세 원천 없음, 표기 표준).
    주소 id(price)는 그대로라 공유·북마크(?tab=price)는 계속 이 탭을 연다. */
-const TABS = ["요약", "이야기", "매물", "실거래", "내 기록"] as const;
+/* [1218 · 31] 탭 다섯 → 셋(요약 · 실거래 · 노트). 이야기(동네이야기 글) + 내 기록(내 임장노트) = 노트 · 매물은 요약 아래(등록 매물이 있을 때만 카드).
+   예전 주소(?tab=listings · ?tab=mine)는 그 내용이 옮겨 간 탭을 연다(TAB_ALIASES). */
+const TABS = ["요약", "실거래", "노트"] as const;
 type Tab = (typeof TABS)[number];
 const DEFAULT_TAB: Tab = "요약";
 
@@ -363,15 +368,15 @@ const DEFAULT_TAB: Tab = "요약";
    퍼센트 인코딩된 한글이 실리지 않게). 모르는 값·없음 → 기본 탭. */
 const TAB_IDS: Record<Tab, string> = {
   요약: "summary",
-  이야기: "notes",
-  매물: "listings",
   실거래: "price",
-  "내 기록": "mine",
+  노트: "notes",
 };
+/* [1218 · 31] 걷은 탭의 예전 id → 옮겨 간 탭(공유 · 북마크 호환) */
+const TAB_ALIASES: Record<string, Tab> = { listings: "요약", mine: "노트" };
 
 function tabFromId(id: string | null): Tab {
   if (!id) return DEFAULT_TAB;
-  return TABS.find((t) => TAB_IDS[t] === id) ?? DEFAULT_TAB;
+  return TABS.find((t) => TAB_IDS[t] === id) ?? TAB_ALIASES[id] ?? DEFAULT_TAB;
 }
 
 /** 현재 주소의 ?tab= 을 읽는다 — 마운트 뒤에만 부른다(프리렌더 HTML 은 기본 탭) */
@@ -498,7 +503,7 @@ export function ComplexHubTabs({
        `.fold [class^="rise-in"]`). 탭 줄·기본 탭 본문은 첫 화면 안에 있어 지연 리빌이
        LCP 후보의 표시를 늦추기만 한다. 다른 탭 본문도 같은 자리에 뜨므로 함께 끈다. */
     <div className="fold flex flex-col gap-3">
-      {/* 탭 칩 5개 — [967 · 14] tablist/tab 의미론 + 선택 상태.
+      {/* 탭 칩([1218 · 31] 셋) — [967 · 14] tablist/tab 의미론 + 선택 상태.
           [968 · 34] `chip` — 보이는 높이(≈37px)는 그대로 두고 터치 기기에서만 히트 영역을
           44px 로 넓힌다(globals.css `button.chip::after`, pointer: coarse). `.chip` 이
           font-weight 600 을 강제하므로 선택 탭의 700 은 `font-bold!` 로 지킨다. */}
@@ -559,7 +564,7 @@ export function ComplexHubTabs({
                     </div>
                   ))}
                 </dl>
-                <FooterNote label="요약">국토교통부 실거래 · 공공데이터 기준 · 투자 권유 아님 · 현장 확인 후 판단</FooterNote>
+                <FooterNote label="요약">국토교통부 실거래 · 투자 권유 아님 · 현장 확인 후 판단</FooterNote>
               </>
             ) : (
               <>
@@ -645,12 +650,73 @@ export function ComplexHubTabs({
               ))}
             </div>
           )}
+          {/* [1218 · 31] 매물 탭 → 요약 아래 카드(등록 매물이 있을 때만 — 없으면 빈 카드를 세우지 않는다) */}
+          {listings.length > 0 && (
+            <div className="flex flex-col gap-2.5">
+              <div className="px-1 text-xs font-bold text-text-3">{listingsLabel}</div>
+              {listings.map((l) => (
+                <div
+                  key={l.id}
+                  /* [1012 · 규칙 9] 끌어올린 매물의 파란 테두리·빨간 배지 제거 — 나우블루는 CTA·링크 전용, 배지는 사실 명사만.
+                     끌어올림은 정렬 순서로만 드러난다(store-db 가 boost_until 순으로 준다 — l.urgent 는 화면에 쓰지 않는다). */
+                  className="card flex flex-col gap-1.5 rounded-2xl px-[15px] py-3.5"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded-md bg-bg chip-pad t-sub font-medium text-text-2">
+                      {l.badge}
+                    </span>
+                    <span className="t-body font-bold text-ink">{l.price}</span>
+                    {l.priceNote && (
+                      <span className="text-xs font-bold text-primary">{l.priceNote}</span>
+                    )}
+                  </div>
+                  <div className="text-xs text-text-2">{l.meta}</div>
+                  <div className="t-sub text-text-3">{l.agent}</div>
+                </div>
+              ))}
+              {/* 예전엔 맨 /map — 단지 맥락이 통째로 사라져 전국 지도가 떴다 */}
+              <Link
+                href={complexId ? `/map?complexId=${encodeURIComponent(complexId)}` : "/map"}
+                className="btn-soft rounded-xl p-3 text-center t-body"
+              >
+                {complexName ?? "이 단지"} 주변 매물 지도에서 보기
+              </Link>
+            </div>
+          )}
         </div>
       )}
 
-      {/* ===== 이야기 (동네이야기 글) ===== */}
-      {tab === "이야기" && (
+      {/* ===== 시세 ===== [968 · 4] 본문은 PriceTab.tsx(동적 청크) — 필터·정렬·전체 표 */}
+      {tab === "실거래" && (
         <div className="rise-in-3 flex flex-col gap-2.5" id="hub-tabpanel" aria-labelledby={`hub-tab-${TABS.indexOf(tab)}`} role="tabpanel">
+          <PriceTab
+            trades={trades}
+            deals={deals}
+            latestAvgManwon={latestAvgManwon}
+            complexName={complexName}
+            priceChart={priceChart}
+            region={priceRegion}
+            loanRegion={loanRegion}
+          />
+        </div>
+      )}
+
+      {/* ===== 노트 ===== [1218 · 31] 내 기록(내 임장노트 · [967 · 15] 탭이 열릴 때 클라이언트가 읽는다) → 단지 이야기(동네이야기 글) */}
+      {tab === "노트" && (
+        <div className="rise-in-3 flex flex-col gap-2.5" id="hub-tabpanel" aria-labelledby={`hub-tab-${TABS.indexOf(tab)}`} role="tabpanel">
+          {complexId ? (
+            <MyRecordsTab
+              complexId={complexId}
+              altComplexId={altComplexId}
+              complexName={complexName ?? "이 단지"}
+              noteHref={noteHref ?? "/notes/new"}
+            />
+          ) : (
+            <div className="card rounded-lg px-[15px] py-6 text-center t-body text-text-3">
+              이 단지의 기록은 단지 id 가 있어야 찾을 수 있어요
+            </div>
+          )}
+          <div className="px-1 pt-1 t-sub font-bold text-text-2">단지 이야기</div>
           {notes.length === 0 && (
             <div className="card rounded-lg px-[15px] py-6 text-center t-body text-text-3">
               {notesFailed ? (
@@ -690,79 +756,6 @@ export function ComplexHubTabs({
           <Link href="/town" className="btn-soft rounded-xl p-3 text-center t-body">
             동네이야기 모두 보기
           </Link>
-        </div>
-      )}
-
-      {/* ===== 매물 ===== */}
-      {tab === "매물" && (
-        <div className="rise-in-3 flex flex-col gap-2.5" id="hub-tabpanel" aria-labelledby={`hub-tab-${TABS.indexOf(tab)}`} role="tabpanel">
-          <div className="px-1 text-xs font-bold text-text-3">{listingsLabel}</div>
-          {listings.length === 0 && (
-            /* [1012 · 규칙 6] "확인해 보세요" → 사실만(다음 행동은 아래 버튼) */
-            <div className="card rounded-lg px-[15px] py-6 text-center t-body text-text-3">
-              {complexName ?? "이 단지"}에 등록된 실매물 없음
-            </div>
-          )}
-          {listings.map((l) => (
-            <div
-              key={l.id}
-              /* [1012 · 규칙 9] 끌어올린 매물의 파란 테두리·빨간 배지 제거 — 나우블루는 CTA·링크 전용, 배지는 사실 명사만.
-                 끌어올림은 정렬 순서로만 드러난다(store-db 가 boost_until 순으로 준다 — l.urgent 는 화면에 쓰지 않는다). */
-              className="card flex flex-col gap-1.5 rounded-2xl px-[15px] py-3.5"
-            >
-              <div className="flex items-center gap-1.5">
-                <span className="rounded-md bg-bg chip-pad t-sub font-medium text-text-2">
-                  {l.badge}
-                </span>
-                <span className="t-body font-bold text-ink">{l.price}</span>
-                {l.priceNote && (
-                  <span className="text-xs font-bold text-primary">{l.priceNote}</span>
-                )}
-              </div>
-              <div className="text-xs text-text-2">{l.meta}</div>
-              <div className="t-sub text-text-3">{l.agent}</div>
-            </div>
-          ))}
-          {/* 예전엔 맨 /map — 단지 맥락이 통째로 사라져 전국 지도가 떴다 */}
-          <Link
-            href={complexId ? `/map?complexId=${encodeURIComponent(complexId)}` : "/map"}
-            className="btn-soft rounded-xl p-3 text-center t-body"
-          >
-            {complexName ?? "이 단지"} 주변 매물 지도에서 보기
-          </Link>
-        </div>
-      )}
-
-      {/* ===== 시세 ===== [968 · 4] 본문은 PriceTab.tsx(동적 청크) — 필터·정렬·전체 표 */}
-      {tab === "실거래" && (
-        <div className="rise-in-3 flex flex-col gap-2.5" id="hub-tabpanel" aria-labelledby={`hub-tab-${TABS.indexOf(tab)}`} role="tabpanel">
-          <PriceTab
-            trades={trades}
-            deals={deals}
-            latestAvgManwon={latestAvgManwon}
-            complexName={complexName}
-            priceChart={priceChart}
-            region={priceRegion}
-            loanRegion={loanRegion}
-          />
-        </div>
-      )}
-
-      {/* ===== 내 기록 ===== [967 · 15] 실데이터 — 탭이 열릴 때 클라이언트가 읽는다 */}
-      {tab === "내 기록" && (
-        <div className="rise-in-3 flex flex-col gap-2.5" id="hub-tabpanel" aria-labelledby={`hub-tab-${TABS.indexOf(tab)}`} role="tabpanel">
-          {complexId ? (
-            <MyRecordsTab
-              complexId={complexId}
-              altComplexId={altComplexId}
-              complexName={complexName ?? "이 단지"}
-              noteHref={noteHref ?? "/notes/new"}
-            />
-          ) : (
-            <div className="card rounded-lg px-[15px] py-6 text-center t-body text-text-3">
-              이 단지의 기록은 단지 id 가 있어야 찾을 수 있어요
-            </div>
-          )}
         </div>
       )}
     </div>

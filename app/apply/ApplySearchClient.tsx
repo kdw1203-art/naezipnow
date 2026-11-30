@@ -658,7 +658,7 @@ export function ApplySearchClient({ initial }: Props) {
                               ))}
                             </div>
                             <div className="mt-1.5 t-caption text-text-3">
-                              경쟁률 = 접수 ÷ 공급 · 접수가 공급보다 적으면 &lsquo;미달&rsquo;
+                              경쟁률 = 접수 ÷ 공급 · 1 미만은 ‘미달’
                             </div>
                           </div>
                         )}

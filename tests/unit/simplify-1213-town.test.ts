@@ -82,7 +82,8 @@ test("48 · 공매 폰 목록 — 한 줄(D-day · 이름 · 마감일 · 지역
   assert.match(a, /dayShort: shortDay\(a\.bidEnd, now\),/);
   assert.match(a, /<AuctionLine key=\{c\.key\} c=\{c\} \/>/);
   /* 같은 출처 줄 두 번(폰 · PC) → 한 번 */
-  assert.equal((a.match(/마감 임박순 · 출처 · 한국자산관리공사 온비드\(공공데이터포털\) · 매일 자동 갱신/g) ?? []).length, 1);
+  /* [1218 · 문구] 소유자 승인 단순화(11-30) — "(공공데이터포털)" · "자동" 덧말 뺌, 한 번만은 그대로 */
+  assert.equal((a.match(/마감 임박순 · 출처 한국자산관리공사 온비드 · 매일 갱신/g) ?? []).length, 1);
   assert.doesNotMatch(a, /참고용 정보이며 권리분석/);
 });
 

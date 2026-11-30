@@ -170,8 +170,7 @@ export function ConsultButton({
               {status === "sending" ? "신청 중…" : "상담 신청하기"}
             </button>
             <p className="t-caption text-text-3">
-              개인정보(전화번호·계좌)는 적지 마세요 · 플랫폼 밖 결제 유도는 신고 대상입니다 ·
-              플러스 월 2회 · 프로 월 10회
+              전화번호·계좌 기재 금지 · 플러스 월 2회 · 프로 월 10회
             </p>
           </div>
         )}

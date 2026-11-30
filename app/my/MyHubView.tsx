@@ -29,7 +29,7 @@ import { usagePeriodFor, usagePeriodNote, type UsagePeriod } from "@/lib/subscri
  * 눈으로 확인하려면 목 데이터로 이 컴포넌트만 렌더할 수 있어야 한다(scratchpad 의
  * 임시 스크립트가 react-dom/server 로 그린다). 앱 안에 목 경로를 두지 않는다.
  *
- * 구성(위→아래, 데스크톱은 2열): 프로필+활동 요약 → 다음 할 일 1개 → [좌] 최근 본 단지 ·
+ * 구성(위→아래, 데스크톱은 2열): 프로필+숫자 칸 셋([1218 · 40] 내 노트 · 관심 단지 · 포인트) → 다음 할 일 1개 → [좌] 최근 본 단지 ·
  * 내 임장노트 · 관심(단지·노트·알림 세 줄) · 구매 리포트 · 전문가 / [우] 구독 · 포인트 · 더 보기.
  * 빈 상태 그림(EmptyState)은 내 임장노트 한 곳만 — 나머지 빈 섹션은 한 줄 + 링크.
  * 조회 실패는 빈 상태와 절대 섞지 않는다(SectionState.kind === "error").
@@ -59,7 +59,7 @@ export type MyHubData = {
   isAdminViewer: boolean;
   paid: boolean;
   profileInitial: { name: string | null; primaryRegion: string | null };
-  /** 활동 요약 5칸(노트·관심 단지·저장 노트·AI 분석·포인트) */
+  /** 활동 요약(노트·관심 단지·저장 노트·AI 분석·포인트) — [1218 · 40] 첫 화면은 그중 셋(HUB_CARDS)만 그린다 */
   summary: ActivitySummaryItem[];
   ledger: Loaded<number>;
   nextStep: NextStep | null;
@@ -154,6 +154,22 @@ function UsageTable({ rows }: { rows: NonNullable<MyHubData["usage"]> }) {
       </tbody>
     </table>
   );
+}
+
+/* [1218 · 40] 첫 화면 숫자 칸은 셋만 — 내 노트 · 관심 단지 · 포인트. 저장 노트는 아래 「관심」 판, AI 분석은 「내 분석」 줄,
+   알림 · 저장 조건(예전 두 칸)은 「더 보기」 목록 맨 위(개수 배지)로 내렸다 — 기능은 그대로, 위에서 같은 말을 두 번 하지 않는다. */
+const HUB_CARDS: ReadonlyArray<{ key: ActivitySummaryItem["key"]; label: string; href: string }> = [
+  { key: "notes", label: "내 노트", href: "/notes?tab=mine" },
+  { key: "watchlist", label: "관심 단지", href: "/my/watchlist" },
+  { key: "points", label: "포인트", href: "/my/points" },
+];
+
+/** [1218 · 40] 요약(5칸) → 첫 화면 숫자 칸 셋(이름 · 주소는 여기서 정한다). 요약에 없는 칸은 건너뛴다. */
+export function hubCards(summary: readonly ActivitySummaryItem[]): ActivitySummaryItem[] {
+  return HUB_CARDS.flatMap((c) => {
+    const s = summary.find((x) => x.key === c.key);
+    return s ? [{ ...s, label: c.label, href: c.href }] : [];
+  });
 }
 
 /* 메뉴 행 묶음 — [1015 · 규칙 I] 리퀴드 판 한 장(lq-panel) + 톤(포인트 = mint · 도구 메뉴 = blue) */
@@ -292,6 +308,7 @@ export function MyHubView({
   const initial = name.slice(0, 1).toUpperCase();
   const levels = noteRegions.length > 0 ? computeRegionLevels(noteRegions.map((region) => ({ region }))) : [];
   const levelSummary = levels.length > 0 ? regionLevelSummary(levels) : null;
+  const cards = hubCards(summary);
 
   return (
     <div className="mx-auto flex max-w-[1040px] flex-col gap-4 max-md:gap-3">
@@ -338,9 +355,10 @@ export function MyHubView({
 
         <div className="lg-hairline" />
 
-        {/* 활동 요약 한 줄 — 숫자는 사실(조회 실패는 "—", 0 은 0) */}
-        <nav aria-label="내 활동 요약" className="grid grid-cols-5 overflow-hidden rounded-xl bg-surface/70">
-          {summary.map((s, i) => (
+        {/* 활동 요약 한 줄 — 숫자는 사실(조회 실패는 "—", 0 은 0)
+            [1218 · 40] 다섯 칸 → 세 칸(내 노트 · 관심 단지 · 포인트). 칸이 넓어져 숫자는 램프 t-section 한 크기 */}
+        <nav aria-label="내 활동 요약" className="grid grid-cols-3 overflow-hidden rounded-xl bg-surface/70">
+          {cards.map((s, i) => (
             <Link
               key={s.key}
               href={s.href}
@@ -349,8 +367,7 @@ export function MyHubView({
                 i > 0 ? "border-l border-divider" : ""
               }`}
             >
-              {/* 390px 에서 한 칸이 ~70px — "12,500P" 같은 값은 15px 로, sm 부터 19px(램프 안) */}
-              <span className={`t-num text-[15px] sm:text-[19px] ${s.failed ? "text-text-3" : "text-ink"}`}>
+              <span className={`t-num t-section ${s.failed ? "text-text-3" : "text-ink"}`}>
                 {s.value}
               </span>
               <span className="t-caption text-text-3">{s.label}</span>
@@ -359,52 +376,21 @@ export function MyHubView({
         </nav>
         {/* [1009 · T] 불러오지 못한 칸의 설명을 title= 말풍선(휴대폰에선 안 보임) 대신 한 줄 글로 — "—"가 0 이 아니라는 것
             [1028 · 제안 3] 오류 문구 표준 — "A 가 아니라 B" 대비 구문을 걷고 못 불러온 칸 이름만 말한다 */}
-        {summary.some((x) => x.failed) && (
+        {cards.some((x) => x.failed) && (
           <span className="t-caption text-text-3">
-            {summary
+            {cards
               .filter((x) => x.failed)
               .map((x) => x.label)
               .join("·")}
             {" "}칸 불러오기 실패 · 잠시 후 다시
           </span>
         )}
-        {!ledger.ok && !summary.some((x) => x.failed) && (
+        {!ledger.ok && !cards.some((x) => x.failed) && (
           <span className="t-caption text-text-3">
 포인트 잔액 불러오기 실패 · 잠시 후 다시
           </span>
         )}
-        {/* [1213 간결 · 9] 알림 · 저장 조건 — 첫 화면에서 바로(예전 설정 → 알림 → 저장 조건 4탭). 메뉴 이름 + 개수 배지 */}
-        <nav aria-label="알림 · 저장 조건" className="grid grid-cols-2 gap-2">
-          {[
-            {
-              label: "알림",
-              href: "/notifications",
-              badge: alerts.kind === "items" ? String(alerts.items.length) : alerts.kind === "empty" ? "0" : null,
-            },
-            {
-              label: "저장 조건",
-              href: "/my/watchlist?tab=searches",
-              badge: savedSearchCount?.ok ? String(savedSearchCount.value) : null,
-            },
-          ].map((q) => (
-            <Link
-              key={q.href}
-              href={q.href}
-              className="press flex min-h-[44px] items-center justify-between gap-2 rounded-xl bg-surface/70 px-3.5 no-underline"
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <Icon name={q.label === "알림" ? "bell" : "bookmark"} size={16} />
-                <span className="truncate t-body font-bold text-ink">{q.label}</span>
-              </span>
-              <span className="flex shrink-0 items-center gap-1.5">
-                {q.badge !== null && (
-                  <span className="rounded-full bg-primary-soft chip-pad t-caption font-bold tabular-nums text-primary">{q.badge}</span>
-                )}
-                <span className="text-text-3" aria-hidden="true">›</span>
-              </span>
-            </Link>
-          ))}
-        </nav>
+        {/* [1213 간결 · 9 → 1218 · 40] 알림 · 저장 조건 두 칸은 「더 보기」 목록 맨 위 두 줄(개수 배지 그대로)로 내렸다 */}
         {/* [1209] "지갑 전체 보기 ›" 는 위 포인트 칸과 같은 곳(/my/points)이라 걷었다 — 출석 단추만 */}
         <div className="flex sm:justify-end">
           <div className="w-full sm:w-auto sm:min-w-[220px]">
@@ -675,7 +661,7 @@ export function MyHubView({
                       </span>
                     )}
                   </span>
-                  {/* [1213 간결 · 9] "관리 ›" 링크는 첫 화면 알림 칸과 같은 곳이라 걷었다 */}
+                  {/* [1213 간결 · 9] "관리 ›" 링크는 알림 줄(지금은 「더 보기」 맨 위 · 1218 · 40)과 같은 곳이라 걷었다 */}
                 </div>
                 {alerts.kind === "items" && (
                   <div className="flex flex-wrap gap-2">
@@ -905,6 +891,17 @@ export function MyHubView({
             <MenuRows
               tone="blue"
               items={[
+                /* [1218 · 40] 첫 화면에서 내려온 두 줄 — 이름 + 개수 배지(못 읽으면 배지 없이) */
+                {
+                  label: "알림",
+                  href: "/notifications",
+                  badge: alerts.kind === "items" ? String(alerts.items.length) : alerts.kind === "empty" ? "0" : null,
+                },
+                {
+                  label: "저장 조건",
+                  href: "/my/watchlist?tab=searches",
+                  badge: savedSearchCount?.ok ? String(savedSearchCount.value) : null,
+                },
                 { label: "설정", href: "/my/settings" },
                 { label: "내 문의 내역", href: "/my/support" },
                 { label: "고객센터", href: "/support" },

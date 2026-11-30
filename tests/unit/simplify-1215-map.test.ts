@@ -64,7 +64,8 @@ test("14 · 30 · 지도 실패 → 목록으로 저절로 · 지도 ⇄ 목록�
   assert.match(map, /onFallbackChange=\{setMapFallback\}/);
   const fallback = map.slice(map.indexOf("const gradientFallback = ("), map.indexOf("const gradientFallback = (") + 1500);
   assert.doesNotMatch(fallback, /목록으로 보기/, "실패 화면의 목록 칩 없음(아래 단추 하나)");
-  assert.equal((map.match(/setMobileView\(\(v\) => \(v === "map" \? "list" : "map"\)\)/g) ?? []).length, 1, "토글은 한 곳");
+  /* [1218 · 34] 토글이 고른 보기를 기억(nz_map_view)하느라 updater 대신 next 를 계산한다 — 여전히 한 곳 */
+  assert.equal((map.match(/const next = mobileView === "map" \? "list" : "map";/g) ?? []).length, 1, "토글은 한 곳");
   assert.match(map, /\{mobileView === "map" \? "목록 보기" : "지도 보기"\}/);
   const naver = strip(read("components/map/NaverMap.tsx"));
   assert.match(naver, /onFallbackChange\?\.\(error !== ""\);/);

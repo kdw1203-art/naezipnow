@@ -67,7 +67,7 @@ export default async function NotesMarketPage() {
         <PageHead
           icon="store"
           title="임장 리포트 진열대"
-          sub="기준 충족 공개 노트의 진열 · 판매는 결제 오픈 후 · 전문은 지금 각 노트에서 무료"
+          sub="판매는 결제 오픈 후 · 지금은 전문 무료"
           subOnPhone
           actions={
             <span className="chip border border-line bg-surface px-2.5 py-1 t-sub font-bold text-text-2">

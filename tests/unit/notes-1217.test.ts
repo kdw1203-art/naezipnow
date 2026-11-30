@@ -35,14 +35,18 @@ test("[1217] 노트 쓰기 — 저장 요약 · 퀵 화면 별점 · 항목 탭 
   const s = f.indexOf("{quickMode && !isEdit && !deviceSaved && (");
   const quick = f.slice(s, f.indexOf("{!quickMode && (", s));
   assert.match(quick, /onClick=\{\(\) => setSatisfaction\(satisfactionFromStars\(n, satisfaction\)\)\}/);
-  assert.match(quick, /CHECK_KEYS\.map\(\(item\)/);
+  /* [1218 · 7] 앞 5개 + "+4 더 보기" — 같은 9개(CHECK_KEYS)를 quickCheckKeys 가 고른다 */
+  assert.match(quick, /quickCheckKeys\(checks, checksMore\)\.map\(\(item\)/);
   assert.match(quick, /로그인 없이 저장 · 나머지는 나중에/);
   assert.doesNotMatch(quick, /renderUnitPick\(\)/, "타입 카드는 자세히 적기로");
+  /* [1218 · 13] 패널은 지연 조각(QuickDeviceSaved) — 같은 문구 · 같은 손잡이를 props 로 */
   const p = f.slice(f.indexOf("{quickMode && !isEdit && deviceSaved && ("), s);
-  assert.match(p, /이 기기에 저장됨/);
-  assert.match(p, /<ActionButton state="idle" onClick=\{openSaveSignup\}/, "채움 있는 단추");
+  const panel = strip(read("app/notes/new/QuickDeviceSaved.tsx"));
+  assert.match(panel, /이 기기에 저장됨/);
+  assert.match(panel, /<ActionButton state="idle" onClick=\{p\.onSignup\}/, "채움 있는 단추");
+  assert.match(p, /onSignup=\{openSaveSignup\}/);
   assert.match(f, /\{needLogin && !deviceSaved && \(/, "로그인 안내 띠는 패널과 겹치지 않게");
-  assert.match(p, /onClick=\{\(\) => setDeviceSaved\(false\)\}/);
+  assert.match(p, /onContinue=\{\(\) => setDeviceSaved\(false\)\}/);
   const i = f.indexOf("if (res.status === 401) {");
   const seg = f.slice(i, i + 700);
   assert.match(seg, /if \(quickMode\) \{\s*setDeviceSaved\(true\);\s*noteFunnel\("note_save_device"\);/);
@@ -55,7 +59,8 @@ test("[1217 · C] AI 초안 — 30초 노트 화면에서 단지를 고르면 �
   const s = f.indexOf("{quickMode && !isEdit && !deviceSaved && (");
   const quick = f.slice(s, f.indexOf("{!quickMode && (", s));
   assert.match(quick, /\{loc\.region\.trim\(\) \? \(\s*<AiDraftPanel[\s\S]*?onLoginNeeded=\{openAiSignup\}[\s\S]*?onApply=\{applyAiDraft\}/);
-  assert.ok(quick.indexOf("renderPhotoStrip()") < quick.indexOf("<AiDraftPanel") && quick.indexOf("<AiDraftPanel") < quick.indexOf("CHECK_KEYS.map"));
+  /* [1218 · 7] 항목 탭 = quickCheckKeys(…).map */
+  assert.ok(quick.indexOf("renderPhotoStrip()") < quick.indexOf("<AiDraftPanel") && quick.indexOf("<AiDraftPanel") < quick.indexOf("quickCheckKeys(checks, checksMore).map"));
   assert.equal((f.match(/action: "note_ai_draft"/g) ?? []).length, 1, "가입 안내 인자는 한 곳(openAiSignup)");
 });
 
@@ -67,13 +72,15 @@ test("[1217] 원룸 · 오피스텔 전월세(/rent) — 자료 0행이라 관�
 test("[1217] 노트 목록 썸네일 행 · 노트 상세 머리 단추 줄이기 · 이 단지 노트 쓰기", () => {
   const feed = strip(read("app/notes/notes-feed-client.tsx"));
   const card = feed.slice(feed.indexOf("function PostCard("), feed.indexOf("function RoundGroupCard("));
-  assert.match(card, /<PostMedia n=\{n\} priority=\{priority\} href=\{detailHref\} \/>/);
+  /* [1218 · 15] 썸네일은 카드 링크 안의 그림(href 없음) */
+  assert.match(card, /<PostMedia n=\{n\} priority=\{priority\} \/>/);
   assert.match(feed, /aspect-square w-24 shrink-0/);
   const page = strip(read("app/notes/[id]/(index)/page.tsx"));
   const top = page.slice(page.indexOf("<NoteDetailActions"), page.indexOf("lg:grid-cols-[minmax(0,1fr)_340px]"));
-  assert.doesNotMatch(top, /지도에서 비교/, "위 단추 줄에서 뺐다(아래 다음 행동에 있다)");
+  assert.doesNotMatch(top, /label: "지도에서 비교"/, "위 단추 줄에서 뺐다([1218 · 25] 아래 다음 행동에서도 뺐다)");
   assert.match(page, /label: "이 단지 노트 쓰기", href: `\/notes\/new\?\$\{new URLSearchParams\(/);
-  assert.match(page, /!isOwner && aptForTools/);
+  /* [1218 · 25] 다음 행동 2칸 — 보는 사람은 이 단지 노트 쓰기(apt 있을 때) */
+  assert.match(page, /: aptForTools\s*\?/);
   const actions = strip(read("app/notes/[id]/note-actions.tsx"));
   assert.doesNotMatch(actions, /카드 보기/);
 });

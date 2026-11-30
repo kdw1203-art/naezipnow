@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import Link from "@/app/components/IntentLink";
 import { Icon } from "@/app/components/Icon";
 import type { ComplexPreview } from "@/lib/search/complex-preview";
+import { useRecentComplexes } from "@/app/components/RecentComplexes";
+import { getSessionLite } from "@/lib/client/session-lite";
 
 const MAX = 5;
 
@@ -38,13 +40,32 @@ export function NoteStartSearch({ tone = "light" }: { tone?: "light" | "dark" } 
   const router = useRouter();
   const [q, setQ] = useState("");
   const [items, setItems] = useState<ComplexPreview[]>([]);
+  /* [1218 · 4] 제안 조회가 끝난 검색어 — 끝났는데 비었을 때만 "이름으로 바로 쓰기" 한 줄(조회 중 깜빡임 없게) */
+  const [doneQ, setDoneQ] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /* [1218 · 2] 아래 링크 한 줄 — 처음 온 사람 = 임장 가이드 · 다시 온 사람(세션 · 최근 본 단지) = 내 노트.
+     서버 · 첫 그림은 늘 "처음 온 사람"(useRecentComplexes 첫 값 [] · returning false) → 마운트 뒤에만 바뀐다(하이드레이션 어긋남 없음) */
+  const { items: recents } = useRecentComplexes(true);
+  const [authed, setAuthed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    getSessionLite()
+      .then((s) => {
+        if (alive && s?.user) setAuthed(true);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const returning = authed || recents.length > 0;
 
   useEffect(() => {
     const query = q.trim();
     if (timer.current) clearTimeout(timer.current);
     if (query.length < 2) {
       setItems([]);
+      setDoneQ("");
       return;
     }
     homeFunnel("home_note_search");
@@ -56,9 +77,14 @@ export function NoteStartSearch({ tone = "light" }: { tone?: "light" | "dark" } 
           const list = [...(j?.complexes ?? []), ...(j?.suggestions ?? [])];
           const seen = new Set<string>();
           setItems(list.filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true))).slice(0, MAX));
+          setDoneQ(query);
         })
-        .catch(() => {
-          /* 제안을 못 받으면 이름만으로 쓰기 */
+        .catch((e: unknown) => {
+          /* 제안을 못 받으면 이름만으로 쓰기 — 끊긴 조회(다음 글자)는 "끝남"으로 치지 않는다 */
+          if ((e as { name?: string })?.name !== "AbortError") {
+            setItems([]);
+            setDoneQ(query);
+          }
         });
     }, 250);
     return () => {
@@ -90,6 +116,17 @@ export function NoteStartSearch({ tone = "light" }: { tone?: "light" | "dark" } 
           className="min-h-[52px] min-w-0 flex-1 bg-transparent t-body text-ink outline-none placeholder:text-text-3"
         />
       </form>
+      {/* [1218 · 4] 2자 이상 · 조회 끝 · 제안 0 → 친 이름 그대로 쓰기 한 줄(막다른 빈칸 대신) */}
+      {items.length === 0 && doneQ.length >= 2 && doneQ === q.trim() && (
+        <Link
+          href={noteNewHref({ name: doneQ })}
+          prefetch={false}
+          onClick={() => homeFunnel("home_note_pick", { complex: false })}
+          className="press flex min-h-[48px] items-center rounded-2xl bg-surface px-3.5 t-sub font-bold text-primary no-underline"
+        >
+          <span className="truncate">‘{doneQ}’ 이름으로 바로 쓰기 ›</span>
+        </Link>
+      )}
       {items.length > 0 && (
         <ul className="m-0 flex list-none flex-col rounded-2xl bg-surface px-2.5 py-1 p-0" aria-label="단지 고르기">
           {items.map((c) => (
@@ -119,18 +156,17 @@ export function NoteStartSearch({ tone = "light" }: { tone?: "light" | "dark" } 
         <Icon name="notebook-pen" size={20} />
         임장노트 쓰기
       </Link>
-      <div className={`flex items-center justify-center gap-4 t-sub ${dark ? "text-on-dark-muted" : ""}`}>
-        <Link href="/notes?tab=mine" prefetch={false} className={`tap-line font-bold no-underline ${dark ? "text-on-dark" : "text-text-2"}`}>
-          내 노트
-        </Link>
-        <span aria-hidden="true" className={dark ? "text-on-dark-muted" : "text-text-3"}>·</span>
-        <Link href="/notes/templates" prefetch={false} className={`tap-line font-bold no-underline ${dark ? "text-on-dark" : "text-text-2"}`}>
-          템플릿
-        </Link>
-        <span aria-hidden="true" className={dark ? "text-on-dark-muted" : "text-text-3"}>·</span>
-        <Link href="/imjang" prefetch={false} className={`tap-line font-bold no-underline ${dark ? "text-on-dark" : "text-text-2"}`}>
-          임장 가이드
-        </Link>
+      {/* [1218 · 2] 링크 셋(내 노트 · 템플릿 · 임장 가이드) → 하나. 템플릿은 임장노트 목록(/notes)이 잇는다 */}
+      <div className={`flex items-center justify-center t-sub ${dark ? "text-on-dark-muted" : ""}`}>
+        {returning ? (
+          <Link href="/notes?tab=mine" prefetch={false} className={`tap-line font-bold no-underline ${dark ? "text-on-dark" : "text-text-2"}`}>
+            내 노트
+          </Link>
+        ) : (
+          <Link href="/imjang" prefetch={false} className={`tap-line font-bold no-underline ${dark ? "text-on-dark" : "text-text-2"}`}>
+            임장 가이드
+          </Link>
+        )}
       </div>
     </div>
   );

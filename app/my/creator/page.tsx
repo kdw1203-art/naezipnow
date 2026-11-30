@@ -97,7 +97,7 @@ export default async function CreatorDashboardPage() {
             </div>
             {/* [1058 · C6] 자격(공개 노트 1건 또는 전문가 인증)과 판매 대상(비공개 노트)을 따로 적는다 */}
             <p className="max-w-[420px] t-body text-text-3">
-              조건: 공개 임장노트 1건 이상 또는 전문가 인증 · 판매 대상: 비공개 노트 · 정산 없음(구매 알림만)
+              조건: 공개 노트 1건 또는 전문가 인증 · 판매 대상: 비공개 노트
             </p>
             <div className="flex flex-col gap-2 md:flex-row">
               <Link href="/notes/new" className="btn-primary btn-md no-underline">

@@ -61,7 +61,9 @@ test("[1216] NoteStartSearch — 단지 고르면 /notes/new?apt=&region=&comple
   assert.match(src, /href=\{noteNewHref\(c\)\}/);
   assert.match(src, /fetch\(`\/api\/search\/unified\?q=\$\{encodeURIComponent\(query\)\}`/);
   assert.match(src, />\s*임장노트 쓰기\s*</);
-  for (const href of ["/notes?tab=mine", "/notes/templates", "/imjang"]) assert.ok(src.includes(`href="${href}"`), href);
+  /* [1218 · 2] 소유자 승인 — 아래 링크 셋 → 하나(처음 온 사람 = 임장 가이드 · 다시 온 사람 = 내 노트). 템플릿 링크는 홈에서 빠졌다 */
+  for (const href of ["/notes?tab=mine", "/imjang"]) assert.ok(src.includes(`href="${href}"`), href);
+  assert.ok(!src.includes(`href="/notes/templates"`), "[1218 · 2] 템플릿 링크 없음");
   /* 목적지 화면이 실재한다 */
   for (const f of ["app/notes/new/page.tsx", "app/notes/templates/page.tsx", "app/imjang/(index)/page.tsx", "app/api/search/unified/route.ts"]) {
     assert.ok(existsSync(new URL(`../../${f}`, import.meta.url)), f);
@@ -89,8 +91,9 @@ test("[1216 · 디자인] 홈 머리 = 남색 판(지역 머리와 같은 꼴) �
   assert.doesNotMatch(page, /bg-brand-navy/);
   assert.match(page, /<h2 id="home-note-h" className="m-0 t-title text-ink">임장노트<\/h2>/);
   assert.match(page, /<NoteStartSearch \/>/);
-  assert.match(page, /\{ icon: "pin", label: "단지 고르기" \},/);
-  assert.match(page, /aria-label="쓰는 순서"/);
+  /* [1218 · 1] 소유자 승인 — 장식용 "쓰는 순서" 세 걸음(누를 수 없음)은 걷었다. 카드는 검색 · 단추 한 덩이 */
+  assert.doesNotMatch(page, /HOME_NOTE_STEPS/);
+  assert.doesNotMatch(page, /aria-label="쓰는 순서"/);
   assert.match(readFileSync("app/components/home/NoteStartSearch.tsx", "utf8"), /const dark = tone === "dark";/);
 });
 

@@ -1081,7 +1081,7 @@ export default async function RegionHubPage({
             unit="건"
             label={`${name} 면적대별 거래 건수 · 중앙값`}
           />
-          <Fineprint className="mt-2">표본 5건 미만 면적대 제외 · 중앙값 기준 · 단지·층·연식별 차이 있음</Fineprint>
+          <Fineprint className="mt-2">5건 미만 면적대 제외 · 중앙값 기준</Fineprint>
         </section>
       )}
 
@@ -1209,7 +1209,7 @@ export default async function RegionHubPage({
             ))}
           </ul>
           {/* [1063] 기준 한 줄 → 접기 뒤(낱말 그대로) */}
-          <Fineprint className="mt-3">진행 단계는 공개 고시·언론 공개정보 기준 참고값 · 확정 일정·조건은 조합·지자체 공고</Fineprint>
+          <Fineprint className="mt-3">단계 = 공개 고시·언론 참고값 · 확정은 조합·지자체</Fineprint>
           <Link
             href="/redevelopment"
             className="mt-2 inline-flex min-h-[24px] items-center t-sub font-bold text-primary"

@@ -59,7 +59,7 @@ export default function PaymentMethodsPage() {
           결제 수단 안내
         </h1>
         <p className="rise-in-1 mt-2 t-body leading-[1.75] text-text-2">
-          이용권 결제 = 각 결제사 결제창 · 카드번호 등 결제정보는 결제사가 처리(내집나우 서버에 저장 안 함)
+          결제사 결제창에서 결제 · 카드 정보는 내집나우 서버에 저장 안 함
         </p>
 
         {/* [1003] 결론을 맨 위로 — 이 페이지에 오는 사람(심사역·구매자)이 확인하려는 것은
@@ -78,7 +78,7 @@ export default function PaymentMethodsPage() {
             </span>
           </div>
           <p className="t-body leading-[1.75] text-text-2">
-            국내 신용·체크카드 · 토스페이먼츠 결제창(일반결제)에서 입력 · 카드 정보는 토스페이먼츠가 처리(서버 저장 안 함)
+            국내 신용·체크카드 · 토스페이먼츠 결제창(일반결제)에서 입력
           </p>
           {cardOpen && (
             <Link
@@ -101,7 +101,7 @@ export default function PaymentMethodsPage() {
           /* 결제 레일이 하나도 열려 있지 않은 상태를 "없음"이라고 정직하게 적는다 —
              빈 목록 자리에 예시 수단을 그려 넣으면 그 순간 고지가 거짓이 된다. */
           <p className="mt-2 t-body text-text-2">
-            현재 열려 있는 결제수단이 없습니다. 결제가 열리면 이 페이지에 표시됩니다.
+            열린 결제수단 없음 · 열리면 여기에 표시
           </p>
         ) : (
           <ul className="mt-3 flex flex-col gap-2.5">
@@ -161,7 +161,7 @@ export default function PaymentMethodsPage() {
             >
               구독 관리
             </Link>
-            에서 언제든 해지할 수 있고, 해지하면 다음 결제일부터 청구되지 않습니다.
+            에서 언제든 해지 · 해지하면 다음 결제일부터 미청구
           </li>
         </ul>
 

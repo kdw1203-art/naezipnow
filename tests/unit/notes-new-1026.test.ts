@@ -284,16 +284,16 @@ test("NotePreviewCard — 사진 최대 3 · 없으면 회색 견본 · 단지 �
   assert.ok(src.includes('"bg-success-soft text-success"') && src.includes('"bg-primary-soft text-primary"') && src.includes('"bg-warning-soft text-warning"'));
 });
 
-test("저장 완료 카드 — 공개일 때만 채움 파랑 '공유하기'(ShareLinkButton), 비공개는 '공개로 바꾸기' · 결정 카드 · 같은 단지", () => {
+/* [1218 · 9] 저장 완료 카드의 다음 행동은 둘만 — 같은 단지 다시 쓰기(채움 파랑 하나) · 다른 단지 쓰기.
+   공유 · 공개로 바꾸기 · 결정 카드 · 같은 단지 다른 노트는 상세 본문에 있다(카드에서 뺐다) */
+test("저장 완료 카드 — [1218] 같은 단지 다시 쓰기 · 다른 단지 쓰기 둘만 · 채움 파랑 하나", () => {
   const src = code("app/notes/new/NoteSavedCard.tsx");
   assert.equal((src.match(/\bbtn-primary\b/g) ?? []).length, 1, "채움 파랑 하나");
-  assert.match(src, /\{isPublic \? \(\s*<ShareLinkButton/);
-  assert.ok(src.includes('label="공유하기"'));
-  assert.ok(src.includes("공개로 바꾸기"));
-  assert.ok(src.includes('JSON.stringify({ isPublic: true })'), "상세의 전환과 같은 PATCH");
-  assert.ok(src.includes("addToCompareTray(p.complex)") && src.includes('const DECIDE_HREF = "/decide"'), "결정 카드 = 이 기기 비교함");
-  assert.ok(src.includes("결정 카드에 담기"));
-  assert.ok(src.includes("{p.sameComplex.label}"));
+  assert.ok(src.includes("같은 단지 다시 쓰기") && src.includes("다른 단지 쓰기"));
+  assert.ok(src.includes('export const NEW_NOTE_HREF = "/notes/new";'));
+  assert.match(src, /\{p\.complex && \(\s*<Link href=\{sameComplexNewHref\(p\.complex\)\}/, "단지를 알 때만");
+  assert.doesNotMatch(src, /ShareLinkButton|addToCompareTray|결정 카드에 담기/, "다음 행동 둘만");
+  assert.equal((src.match(/<Link /g) ?? []).length, 2, "링크 둘");
   assert.ok(src.includes('className="t-title font-bold text-ink"') || src.includes("t-title font-bold text-ink"), "결론 = t-title 굵게");
 });
 

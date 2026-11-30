@@ -75,7 +75,10 @@ test("Q3 제목 한 줄 — 전문가 · 참여 · 지역 h2 · 시장 온도 ·
 
 test("Q4 설명 덜기 — 에이전트 한 줄 · 지역 머리 출처 한 줄", () => {
   const ag = read("app/agent/page.tsx");
-  assert.match(ag, /내 임장노트 · 국토교통부 실거래 <b>직접 조회<\/b> 후 답변 · 기억·추정 시세 없음 · 조회한 데이터 목록 표시 · 수도권 실거래 기준/);
+  /* [1218 · 문구] 머리 = 조회 후 답변 · 추정 없음 한 줄 · 범위(수도권)는 푸터 각주 · 조회 목록 표시는 채팅 빈 화면 한 곳 */
+  assert.match(ag, /내 임장노트 · 국토교통부 실거래 <b>직접 조회<\/b> 후 답변 · 기억·추정 시세 없음\n/);
+  assert.match(ag, /<FooterNote label="에이전트"[^>]*>\s*수도권 실거래 기준\s*<\/FooterNote>/);
+  assert.match(read("app/agent/AgentChat.tsx"), /읽은 데이터는 답변 아래/);
   assert.doesNotMatch(ag, /에이전트는 여러 데이터를 검색·조합해/);
   const h = read("app/region/[id]/RegionHero.tsx");
   assert.doesNotMatch(h, /아래 숫자는 국토교통부 실거래 신고/);

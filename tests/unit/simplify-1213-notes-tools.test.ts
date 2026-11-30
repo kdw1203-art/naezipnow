@@ -35,9 +35,10 @@ test("44 · 노트 카드 — 사진 · 제목 · 점수(발췌 · 배지 줄은
   assert.ok(card.length > 100);
   assert.doesNotMatch(card, /n\.excerpt/);
   assert.doesNotMatch(card, /<NoteBadges n=\{n\} \/>/);
-  assert.match(card, /<Link href=\{detailHref\}/);
+  /* [1218 · 15] 카드 전체가 링크 하나 */
+  assert.match(card, /<Link\s+href=\{detailHref\}/);
   assert.match(card, /\{n\.score\}점/);
-  assert.match(card, /<PostMedia n=\{n\} priority=\{priority\} href=\{detailHref\} \/>/);
+  assert.match(card, /<PostMedia n=\{n\} priority=\{priority\} \/>/);
 });
 
 test("45 · 노트 쓰기 — 단계는 번호 + 이름만 · 체크 칸은 개수만", () => {
@@ -55,7 +56,8 @@ test("46 · 노트 상세 — 판단 한 줄 + 점수 막대 · 링(ScoreRing) �
   assert.match(c, /aria-label=\{scoreText\}/);
   assert.match(c, /style=\{\{ width: `\$\{Math\.max\(0, Math\.min\(100, p\.totalScore\)\)\}%` \}\}/);
   assert.match(c, /<FooterNote label="기록 점수">/);
-  assert.match(c, /<ScoreRadar items=\{p\.radar\} \/>/, "축 점수(레이더)는 그대로");
+  /* [1218 · 21] 레이더도 걷었다 — 점수는 막대 + 총점 한 번 */
+  assert.doesNotMatch(c, /<ScoreRadar/, "레이더 없음");
   /* 띠 칩(점수) · 캡션(점수 · 기준) · 링이 같은 점수를 세 번 말하던 자리 */
   assert.equal((c.match(/scoreText/g) ?? []).length, 2, "정의 + 막대 aria 한 곳");
   const page = read("app/notes/[id]/(index)/page.tsx");
@@ -104,11 +106,12 @@ test("8 · 대출 계산기 — 결과 숫자 셋(월 상환 · 총이자 · 필
 test("9 · 49 · 마이 첫 화면 — 알림 · 저장 조건 바로가기(배지) · 메뉴 설명 줄 없음", () => {
   const hub = read("app/my/MyHubView.tsx");
   const c = strip(hub);
-  assert.match(c, /<nav aria-label="알림 · 저장 조건"/);
+  /* [1218] 첫 화면 두 칸(알림 · 저장 조건) → 「더 보기」 목록 맨 위 두 줄(배지 그대로) — 첫 화면은 숫자 칸 셋만(1218 · 40) */
+  assert.doesNotMatch(c, /<nav aria-label="알림 · 저장 조건"/);
   assert.match(c, /href: "\/notifications"/);
   assert.match(c, /href: "\/my\/watchlist\?tab=searches"/);
-  /* 프로필 판(첫 화면) 안 — 출석 단추보다 위 */
-  assert.ok(c.indexOf('aria-label="알림 · 저장 조건"') < c.indexOf("<AttendanceButton"));
+  const more = c.slice(c.indexOf('<SectionHead title="더 보기" />'));
+  assert.ok(more.indexOf('label: "알림"') > 0 && more.indexOf('label: "알림"') < more.indexOf('label: "설정"'), "더 보기 맨 위");
   assert.doesNotMatch(c, /desc: "/, "메뉴 = 이름 + 배지");
   assert.match(c, /badge: "200P"/);
   assert.match(c, /badge: "300P"/);

@@ -236,7 +236,7 @@ export function RegionPicker({
             )}
             {!busy && !failed && list.length === 0 && (
               <div role="status" className="px-4 py-3 t-sub text-text-3">
-일치하는 시·군·구 없음 · 시·구 이름(예: 마포구 · 청주 · 창원)으로 다시 찾기
+일치하는 시·군·구 없음 · 예: 마포구 · 청주
               </div>
             )}
             <div id={`${inputId}-listbox`} role="listbox" aria-label="지역 선택지">

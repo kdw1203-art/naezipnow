@@ -154,10 +154,9 @@ export function PriceTrendPanel({
         ranges={ranges}
         defaultRange="all"
         ariaLabel={`${complexName} ${caption} 월평균 실거래가 추이`}
-        footnote={`국토교통부 실거래가(해제 신고 제외) · ${caption} 월평균 · 속 빈 점은 그 달 거래 1~2건 · 최근 1~2개월은 신고 중일 수 있어요${
-          /* [1009 · C 리뷰] 예전 문구 "가장 오래된 달은 일부만 읽었어요"는 사실과 달랐다 — 그 달은 그래프에서 뺀다(대표가 비교 기준도 같이) */
-          truncated ? " · 읽기 상한에 걸려 일부만 읽힌 가장 이른 달은 뺐어요" : ""
-        }`}
+        /* [1009 · C 리뷰] 읽기 상한에 걸려 일부만 읽힌 가장 이른 달은 그래프에서 뺀다(대표가 비교 기준도 같이)
+           [1218 · 간결] 출처(국토교통부 실거래)는 같은 화면 최근 실거래 각주와 겹쳐 한 번만 */
+        footnote={[`${caption} 월평균 · 빈 점 = 1~2건 · 최근 달 신고 중`, truncated ? "첫 달 일부 제외" : null].filter(Boolean).join(" · ")}
       />
     </section>
   );

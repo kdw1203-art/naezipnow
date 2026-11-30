@@ -1,5 +1,6 @@
 /* [1023 · 동네 ①] 질문 카드의 단지명·지역 배지 → 링크(단지 허브는 행에 complexId 가 있을 때만 · 지역은 카탈로그 매핑이 있을 때만).
    오른쪽 "이 단지의 다른 기록" 의 공개 노트 링크는 지역 매핑이 있으면 /notes 대신 그 동네 홈(공개 임장노트 묶음) — /notes 에 검색 파라미터가 없다. */
+import { FooterNote } from "@/app/components/FooterNote";
 import { cache } from "react";
 import { AdZone } from "@/app/components/ads/AdZone";
 import { regionIdForName } from "@/lib/region/catalog";
@@ -137,7 +138,7 @@ export default async function QnaDetailPage({
         <TownCategoryNav stick />
         <div className={`${QNA_THEME_CLASS} card rise-in flex flex-col items-start gap-3`}>
           <p className="t-body text-text-2">
-            요청하신 질문을 찾을 수 없어요. 이미 삭제되었거나 잘못된 주소일 수 있어요.
+            질문 없음 · 삭제됐거나 잘못된 주소
           </p>
           <Link href="/qna" className="btn-primary press">
             목록으로 돌아가기
@@ -260,10 +261,10 @@ export default async function QnaDetailPage({
         <AnswerForm questionId={id} isSample={question.isSample} />
       </div>
 
-      <p className="mt-6 t-sub text-text-3">
-        ※ 답변은 이용자 개인의 의견이며 정확성이 보장되지 않습니다. 투자·계약 판단과 그 책임은
-        본인에게 있습니다.
-      </p>
+      {/* [1218 · 문구] 답변 면책은 푸터 각주로 */}
+      <FooterNote label="답변" as="p" className="mt-6 t-sub text-text-3">
+        이용자 개인 의견 · 정확성 보장 없음 · 투자·계약 판단 책임은 본인
+      </FooterNote>
     </>
   );
 

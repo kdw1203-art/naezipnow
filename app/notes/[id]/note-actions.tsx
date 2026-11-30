@@ -5,7 +5,7 @@ import Link from "@/app/components/IntentLink";
 import { useRouter } from "next/navigation";
 import { loginHrefWithNext } from "@/lib/auth/auth-ux";
 import { useToast } from "../../components/toast/use-toast";
-import { ShareLinkButton } from "../../components/ShareLinkButton";
+import { NoteShareMenu } from "./NoteShareMenu";
 import { NoteSaveButton } from "./NoteSaveButton";
 
 /* 노트 상세 실동작 액션 (더미 버튼 제거)
@@ -26,12 +26,17 @@ export function NoteDetailActions({
   isOwner,
   initialIsPublic,
   noteTitle,
+  shareTitle,
+  shareDescription = "",
 }: {
   noteId: string;
   isOwner: boolean;
   initialIsPublic: boolean;
   /** [1059] 저장 목록에 적을 제목 */
   noteTitle?: string;
+  /** [1218 · 20] 공유 시트 · 카카오 카드 제목/설명 — 없으면 noteTitle */
+  shareTitle?: string;
+  shareDescription?: string;
 }) {
   const router = useRouter();
   const { showToast } = useToast();
@@ -155,8 +160,15 @@ export function NoteDetailActions({
           {busy ? "전환 중…" : isPublic ? "비공개로 전환" : "공개로 전환"}
         </button>
       )}
+      {/* [1218 · 20] 공유는 단추 하나 — 시스템 시트 먼저, 없으면 작은 메뉴(링크 복사 · 카카오톡) */}
       {isPublic ? (
-        <ShareLinkButton url={shareUrl} label="공유 링크" variant="text" className={shareClass} />
+        <NoteShareMenu
+          url={shareUrl}
+          kakaoUrl={`/notes/${encodeURIComponent(noteId)}?utm_source=kakao&utm_medium=note`}
+          title={shareTitle ?? noteTitle ?? ""}
+          description={shareDescription}
+          className={shareClass}
+        />
       ) : (
         /* 비공개 — 시트·복사 대신 공개 전환 안내만(받아도 못 여는 링크는 만들지 않는다).
            [1009 · T] 토스트는 한 줄(390px 에서 잘리던 34자 문장 → 짧게) + 소유자에겐 바로 "공개로 전환" */
@@ -170,7 +182,7 @@ export function NoteDetailActions({
           }
           className={shareClass}
         >
-          공유 링크
+          공유
         </button>
       )}
       {/* [967 · 3] 삭제 — 소유자만. 확인 단계는 버튼 줄 안에서 펼친다(모달·confirm 없이). */}

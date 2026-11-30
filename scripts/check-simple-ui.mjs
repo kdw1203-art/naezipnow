@@ -4,7 +4,7 @@
  *
  * 화면 파일(app/**\/*.tsx · 관리자 · API · 법률 문서 제외)에서 세 가지를 센다:
  *   nest  — 접기(<details>) 안의 접기 · 팝업(PopupSheet) 안의 팝업 (2겹 이상)
- *   long  — 화면에 그대로 찍히는 한국어 문장 70자 초과
+ *   long  — 화면에 그대로 찍히는 한국어 문장 40자 초과([1218] 70 → 40)
  *   dup   — 같은 파일에 고지 문구("투자 권유" · "매물 호가 아님" · "해제 신고" · "참고용")가 두 번 이상(FooterNote 안은 제외)
  *
  * 한 번에 다 고칠 수 없어 래칫으로 둔다(check-type-ramp 와 같은 방식):
@@ -21,7 +21,8 @@ const ROOT = process.cwd();
 const BASELINE = join(ROOT, "scripts", "simple-ui-baseline.json");
 const SKIP_DIRS = new Set(["node_modules", ".next", ".git", "public", "coverage"]);
 const SKIP_PREFIX = ["app/admin", "app/api", "app/ops", "app/legal", "app/terms", "app/privacy", "app/methodology", "app/data-sources", "app/developers"];
-const LONG = 70;
+/* [1218] 소유자 "2줄 이상 설명은 최소화 · 푸터로" — 폰 두 줄(약 40자)부터 긴 문장으로 센다(예전 70) */
+const LONG = 40;
 const DUP_PHRASES = ["투자 권유", "매물 호가 아님", "해제 신고", "참고용"];
 
 function walk(dir, out = []) {
@@ -60,6 +61,8 @@ export function countLong(src) {
   let n = 0;
   for (const m of src.matchAll(/>([^<>{}]+)</g)) {
     const t = m[1].replace(/\s+/g, " ").trim();
+    /* [1218] 제네릭(useState<…>) · 비교식(a < b) 사이를 글자로 잘못 잡지 않는다 — 화면 문장에는 ; = => 가 없다 */
+    if (/;|=>|\buseState\b|\s=\s/.test(t)) continue;
     if (/[가-힣]/.test(t) && [...t].length > LONG) n += 1;
   }
   return n;
@@ -109,7 +112,7 @@ function main() {
     for (const k of ["nest", "long", "dup"]) if (m[k] > b[k]) worse.push(`  ✗ ${f} — ${k} ${b[k]} → ${m[k]}`);
   }
   if (worse.length) {
-    console.error("[check-simple-ui] 간결 규칙 이탈이 늘었습니다 (접기 안 접기 · 70자 넘는 문장 · 같은 고지 두 번)");
+    console.error("[check-simple-ui] 간결 규칙 이탈이 늘었습니다 (접기 안 접기 · 40자 넘는 문장 · 같은 고지 두 번)");
     console.error(worse.join("\n"));
     console.error("  문장은 한 줄로 · 고지는 <FooterNote> 로 · 접기는 한 겹만. 의도한 증가라면 --write 로 baseline 을 갱신합니다.");
     process.exit(1);

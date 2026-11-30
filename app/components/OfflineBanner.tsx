@@ -57,7 +57,7 @@ export function OfflineBanner() {
       role="status"
       aria-live="polite"
       data-noprint
-      className="offline-banner fixed z-[60] flex items-center gap-2 rounded-full bg-brand-hanji px-3.5 py-2 t-sub font-bold text-brand-hanji-ink shadow-[var(--shadow-md)]"
+      className="offline-banner fixed z-[60] flex max-w-full items-center gap-2 whitespace-nowrap rounded-full bg-brand-hanji px-3 py-2 t-sub font-bold text-brand-hanji-ink shadow-[var(--shadow-md)]"
       style={{ bottom: "calc(var(--nz-tabbar-offset) + 8px)" }}
     >
       <span
@@ -68,8 +68,10 @@ export function OfflineBanner() {
           두 줄로 접혔다. 짧게(~212px), 해요체로 — 감사안 "연결되면 이어집니다"는 합니다체라
           규칙에 맞춰 바꿨다. nowrap 은 안 건다: 360px 폭에서는 넘치느니 접히는 게 낫다.
           [1028 · 제안 12] 줄표 → 가운뎃점(상태 · 사실). 글자 수는 그대로라 폭도 그대로다. */}
-      <span className="min-w-0">
-        {phase === "offline" ? "오프라인 · 연결되면 이어져요" : "다시 연결됐어요"}
+      {/* [1218 · 48] 끊김 한 줄 = "지금 쓰는 노트는 어떻게 되나"에 바로 답한다(노트 쓰기 화면은 이 기기에 임시저장 — NoteForm 자동 저장).
+          한 줄 고정(nowrap) · 좁은 폭(360px)에서는 말줄임. 새 띠를 따로 만들지 않고 이 전역 띠 하나를 고쳤다. */}
+      <span className="min-w-0 truncate">
+        {phase === "offline" ? "오프라인 · 쓰는 노트는 이 기기에 저장" : "다시 연결됐어요"}
       </span>
     </div>
   );

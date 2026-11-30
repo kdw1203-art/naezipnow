@@ -7,14 +7,8 @@
 import Link from "@/app/components/IntentLink";
 import { Icon } from "./Icon";
 
-/** 봇·옛 링크가 가장 많이 닿는 목적지 — 라벨은 그 화면이 실제로 하는 일 */
-const POPULAR_PATHS = [
-  { href: "/complex/browse", label: "단지 찾기", primary: true },
-  { href: "/tx", label: "지역 실거래" },
-  { href: "/town/news", label: "뉴스룸" },
-  { href: "/town", label: "동네이야기" },
-  { href: "/notes", label: "공개 임장노트" },
-] as const;
+/* [1218 · 45] 소유자 "404 는 검색 + 홈으로만" — 지도 열기 단추 · 인기 경로 칩 다섯(단지 찾기 · 지역 실거래 · 뉴스룸 · 동네이야기 · 공개 임장노트)을 걷었다.
+   통합 검색(/search?q=)이 그 다섯 목적지를 다 찾고, 머리줄 · 탭바 · 푸터가 같은 길을 잇는다(막다른 길 아님). */
 
 export default function NotFoundBody() {
   return (
@@ -58,36 +52,13 @@ export default function NotFoundBody() {
         </button>
       </form>
 
-      {/* [1015 · 규칙 J] 채움 파랑은 검색 버튼 하나 — "홈으로"는 지도 열기와 같은 외곽선 */}
-      <div className="rise-in-3 flex gap-2">
-        <Link
-          href="/"
-          className="inline-flex min-h-10 items-center rounded-lg border border-line bg-surface px-[22px] py-3 t-body font-bold text-text-1 no-underline"
-        >
-          홈으로
-        </Link>
-        <Link
-          href="/map"
-          className="inline-flex min-h-10 items-center rounded-lg border border-line bg-surface px-[22px] py-3 t-body font-bold text-text-1 no-underline"
-        >
-          지도 열기
-        </Link>
-      </div>
-
-      {/* 인기 경로 — 40px 칩. 라벨은 목적지가 실제로 하는 일 그대로. */}
-      <nav aria-label="자주 찾는 곳" className="rise-in-4 mt-1 flex flex-wrap justify-center gap-1.5">
-        {POPULAR_PATHS.map((p) => (
-          <Link
-            key={p.href}
-            href={p.href}
-            className={`inline-flex min-h-10 items-center rounded-full px-[13px] t-sub font-bold no-underline ${
-              "primary" in p && p.primary ? "bg-primary-soft text-primary" : "bg-bg text-text-1"
-            }`}
-          >
-            {p.label}
-          </Link>
-        ))}
-      </nav>
+      {/* [1015 · 규칙 J] 채움 파랑은 검색 버튼 하나 — "홈으로"는 외곽선 */}
+      <Link
+        href="/"
+        className="rise-in-3 inline-flex min-h-10 items-center rounded-lg border border-line bg-surface px-[22px] py-3 t-body font-bold text-text-1 no-underline"
+      >
+        홈으로
+      </Link>
     </main>
   );
 }
