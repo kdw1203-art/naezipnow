@@ -38,6 +38,7 @@ function parseRow(o: Record<string, unknown>): DealCardRow | null {
     prevMaxMan: toMan(o.prev_max_krw),
     monthMedianMan: toMan(o.month_median_krw),
     trades30d: num(o.trades_30d),
+    guGroup: o.gu_group === "gn3" || o.gu_group === "mys" || o.gu_group === "ndg" || o.gu_group === "etc" ? o.gu_group : null,
   };
 }
 
@@ -56,7 +57,7 @@ const loadDealCardsCached = unstable_cache(
     const computedAt = typeof list[0]?.computed_at === "string" ? (list[0].computed_at as string) : null;
     return { rows, computedAt, failed: false };
   },
-  ["home-deal-cards-v2"],
+  ["home-deal-cards-v3"],
   { revalidate: 3600 },
 );
 

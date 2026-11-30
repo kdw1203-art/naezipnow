@@ -49,7 +49,8 @@ test("탭마다 배지 · 비교 줄 — 없는 값은 줄을 만들지 않는�
 test("화면 — /today 탭 셋 · 홈 미리보기 · 캐시 표 마이그레이션", () => {
   assert.deepEqual(DEAL_CARD_TABS.map((t) => t.label), ["거래 많은", "최근 실거래", "신고가"]);
   const page = code("app/today/page.tsx");
-  assert.match(page, /<TodayTabs tabs=\{DEAL_CARD_TABS\} areas=\{DEAL_CARD_AREAS\} panels=\{panels\} \/>/);
+  /* [1229 · B5] 서울 구 묶음 칩(gus) 추가 */
+  assert.match(page, /<TodayTabs tabs=\{DEAL_CARD_TABS\} areas=\{DEAL_CARD_AREAS\} gus=\{DEAL_CARD_GUS\} panels=\{panels\} \/>/);
   assert.match(page, /export const revalidate = 3600;/);
   const home = code("app/page.tsx");
   assert.match(home, /href="\/today"/);
@@ -65,7 +66,8 @@ test("[1225] 지역 칩 — 서울 · 경기·인천 · 지방 · CSS 거르개 
   assert.deepEqual(DEAL_CARD_AREAS.map((a) => a.label), ["서울", "경기·인천", "지방"]);
   const css = readFileSync("app/globals.css", "utf8");
   for (const a of ["seoul", "metro", "other"]) assert.ok(css.includes(`.deal-area-scope[data-area-filter="${a}"] [data-area]:not([data-area="${a}"])`), a);
-  assert.match(code("app/components/deals/DealCard.tsx"), /<li className="min-w-0" data-area=\{v\.area\}>/);
+  /* [1229 · B5] 서울 카드에 구 묶음 · 순위 20 안 표시 */
+  assert.match(code("app/components/deals/DealCard.tsx"), /<li className="min-w-0" data-area=\{v\.area\} data-gu=\{v\.gu \?\? undefined\} data-top=\{v\.top \? "" : undefined\}>/);
   assert.match(code("app/today/TodayTabs.tsx"), /className="deal-area-scope" data-area-filter=\{area\}/);
   assert.match(code("app/page.tsx"), /r\.kind === "new_high" && r\.area === "seoul"/);
   assert.match(readFileSync("app/components/nav-data.ts", "utf8"), /\{ label: "오늘의 실거래", href: "\/today" \}/);
@@ -93,4 +95,46 @@ test("[1228] 단추 색 — 채움 · 테두리 단추를 브랜드 면으로(�
   assert.match(blk, /\.tool-scope \{\s*--on-primary-fill: var\(--on-dark\);\s*--btn-line: var\(--primary\);/);
   assert.match(blk, /\.btn-outline \{\s*border-color: var\(--btn-line\);\s*color: var\(--btn-line\);/);
   assert.match(blk, /:is\(a, button\)\.bg-primary\.text-white/);
+});
+
+test("[1229] 머리 '노트 쓰기' — 홈 · 공개 노트 · 작성 화면에서는 감춘다(본문 단추와 중복)", () => {
+  const src = readFileSync(new URL("../../app/components/Header.tsx", import.meta.url), "utf8");
+  assert.match(src, /const HIDE_HEADER_WRITE = new Set\(\["\/", "\/notes", "\/notes\/new"\]\);/);
+  assert.match(src, /\{!HIDE_HEADER_WRITE\.has\(pathname \?\? ""\) && \(\s*<Link\s+href="\/notes\/new"/);
+});
+
+test("[1229 · B5 · B6] 서울 구 묶음 칩 · 카드 → 단지 실거래 탭", async () => {
+  const { DEAL_CARD_GUS, dealCardHref } = await import("../../lib/market/deal-cards-view");
+  assert.deepEqual(DEAL_CARD_GUS.map((g) => g.label), ["강남3구", "마용성", "노도강", "그 외"]);
+  const base = { kind: "latest" as const, area: "seoul" as const, rank: 25, regionName: "서울 송파구", complexName: "헬리오시티", areaM2: 84.9, floor: 12, priceMan: 230000, contractYm: "202611", contractDay: 20, prevPriceMan: null, prevMaxMan: null, monthMedianMan: null, trades30d: 3, guGroup: "gn3" as const };
+  const v = toDealCardView(base);
+  assert.equal(v.gu, "gn3");
+  assert.equal(v.top, false, "서울 순위 20 밖 = 서울 전체 칩에는 안 보임");
+  assert.match(v.href, /\?tab=price$/);
+  assert.equal(toDealCardView({ ...base, area: "metro", rank: 3 }).gu, null);
+  assert.equal(dealCardHref("", ""), "/complex");
+  const css = readFileSync("app/globals.css", "utf8");
+  assert.ok(css.includes('.deal-area-scope[data-gu-filter="all"] [data-gu]:not([data-gu="all"]):not([data-top])'));
+  for (const g of ["gn3", "mys", "ndg", "etc"]) assert.ok(css.includes(`.deal-area-scope[data-gu-filter="${g}"] [data-gu]:not([data-gu="${g}"])`), g);
+  const tabs = code("app/today/TodayTabs.tsx");
+  assert.match(tabs, /data-gu-filter=\{area === "seoul" \? gu : "all"\}/);
+  assert.match(tabs, /\{area === "seoul" && gus\.length > 0 && \(/);
+  const mig = readFileSync("supabase/migrations/20261130120000_home_deal_cards_gu_group.sql", "utf8");
+  assert.match(mig, /delete from ops\.home_deal_cards where rank > 20 and \(group_rank is null or group_rank > 20\);/);
+  assert.match(code("lib/market/deal-cards.ts"), /"home-deal-cards-v3"/);
+});
+
+test("[1229 · A2] 단지 머리 배지 — 이 단지가 신고가 · 거래 많은 표에 들 때만", async () => {
+  const { complexDealSignals } = await import("../../lib/market/deal-cards-view");
+  const row = { kind: "new_high" as const, area: "seoul" as const, rank: 2, regionName: "서울 송파구", complexName: "헬리오시티", areaM2: 84.9, floor: 12, priceMan: 235000, contractYm: "202611", contractDay: 7, prevPriceMan: null, prevMaxMan: 230000, monthMedianMan: null, trades30d: 9 };
+  const rows = [row, { ...row, kind: "busy" as const, rank: 3 }, { ...row, complexName: "다른단지" }];
+  const s = complexDealSignals(rows, "서울 송파구", "헬리오시티");
+  assert.deepEqual(s.map((x) => x.label), ["역대 최고가 23억 5,000 · 26.11.07 · 85㎡", "30일 거래 9건 · 서울 3위"]);
+  assert.equal(s[0].href, "/today?tab=new_high&area=seoul");
+  assert.deepEqual(complexDealSignals(rows, "서울 강남구", "헬리오시티"), [], "다른 지역 같은 이름은 아님");
+  /* 단지 화면(7일 ISR)에서 1시간 캐시를 읽지 않는다 — 화면 밖 API 로 */
+  const page = readFileSync("app/complex/[id]/page.tsx", "utf8");
+  assert.match(page, /<ComplexDealBadges complexId=\{complexId\} \/>/);
+  assert.doesNotMatch(page, /loadDealCards/);
+  assert.match(readFileSync("app/api/deal-signals/route.ts", "utf8"), /complexDealSignals\(rows, key\.region, key\.name\)/);
 });

@@ -84,7 +84,8 @@ export function AreaBandsView({ bands, compact = false }: { bands: readonly Area
               >
                 <span
                   aria-hidden="true"
-                  className="absolute inset-y-0 rounded-full bg-primary/35"
+                  /* [1229 · E13] 최저~최고 띠 — 파랑 대신 잉크(최근 점은 진한 잉크 그대로) */
+                  className="absolute inset-y-0 rounded-full bg-ink/20"
                   style={{ left: `${left}%`, width: `${Math.max(2, right - left)}%` }}
                 />
                 <span

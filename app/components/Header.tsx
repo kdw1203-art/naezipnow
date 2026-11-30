@@ -16,6 +16,9 @@ import { useScrolledPast } from "@/lib/client/use-scroll-state";
  *  NAV 데이터는 nav-data.ts 공유 (데스크탑 GNB · 모바일 전체 메뉴 동기화) */
 
 /** 글래스 플로팅 GNB — 데스크탑은 메뉴+검색+CTA, 모바일은 로고+아이콘 */
+/* [1229] 머리 "노트 쓰기"를 감추는 화면 — 본문에 같은 단추가 이미 있거나(홈 · 공개 노트) 그 화면이 쓰기 자체(작성) */
+const HIDE_HEADER_WRITE = new Set(["/", "/notes", "/notes/new"]);
+
 export function Header() {
   const pathname = usePathname();
   /* [1044] 대분류 활성은 "가장 긴 접두 하나"(nav-data navGroupOf) — 뉴스(/town/news)가 동네(/town)에서 떨어져 나와
@@ -218,8 +221,9 @@ export function Header() {
             폰 헤더엔 이 버튼이 없어 폰은 전과 같다. (마이크로 인터랙션: 리프트 + 글로우 유지)
             [1073] PC 글자 단계를 올리자(본문 13 → 14) 1024px 에서 "노트  쓰기"가 두 줄로 접혔다 — 한 줄 고정 · 줄지 않음.
             남는 폭은 가운데 검색칸(flex-1 min-w-0)이 내준다. */}
-        {/* [1227] 소유자 "노트 쓰기 중복" — 홈은 본문 첫 판이 노트 쓰기라 머리 단추를 감춘다(다른 화면은 그대로) */}
-        {pathname !== "/" && (
+        {/* [1227] 소유자 "노트 쓰기 중복" — 홈은 본문 첫 판이 노트 쓰기라 머리 단추를 감춘다(다른 화면은 그대로)
+            [1229] 같은 중복 — 공개 노트(/notes)는 왼쪽 레일 채움 "노트 쓰기", 작성 화면(/notes/new)은 이미 쓰는 중이라 감춘다 */}
+        {!HIDE_HEADER_WRITE.has(pathname ?? "") && (
           <Link
             href="/notes/new"
             prefetch={false}

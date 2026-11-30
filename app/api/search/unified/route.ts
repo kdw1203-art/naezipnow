@@ -13,6 +13,7 @@ import { getClientIp, keyRateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { recordSearchQuery } from "@/lib/search/query-stats";
 import { expandComplexAlias, normalizeSearchQuery } from "@/lib/search/normalize-query";
 import { FUZZY_SCORE_FLOOR, FUZZY_SUGGEST_MAX, fuzzyNameScore, rankFuzzySuggestions, suggestQueryVariants } from "@/lib/search/fuzzy-suggest";
+import { searchOutcome } from "@/lib/search/search-outcome";
 import { isStoryPost } from "@/lib/town/post-href";
 import {
   intentInfo,
@@ -495,16 +496,18 @@ export async function GET(req: Request) {
      ② 단지가 '비슷한 이름'(오타 추정)뿐이고 다른 그룹도 0건이면 그것도 무결과다 — fuzzy_only=true 로 따로 적는다
         (예전엔 결과 있음으로 셌다 — "결과 없음 82%" 개선 수치가 부풀지 않게). fuzzy_only 열은
         20260921003100 초안(미적용)이 더한다 — 적용 전에는 그 줄만 조용히 실패한다(PGRST204). */
-  const fuzzyOnly =
-    !allEmpty &&
-    failed.length === 0 &&
-    complexes.rows.length > 0 &&
-    complexes.rows.every((c) => c.fuzzy === true) &&
-    listings.rows.length === 0 &&
-    notes.rows.length === 0 &&
-    stories.rows.length === 0 &&
-    news.rows.length === 0;
-  if ((allEmpty || fuzzyOnly) && !complexPartial && sb && q.length >= 2 && q.length <= 40) {
+  /* [1229 · C9] "혹시 이 단지?"(suggested) 를 보여 준 0건도 예전엔 fuzzy_only=false 로 적혔다 — 사용자는 후보를 봤다.
+     무엇을 보였는지는 lib/search/search-outcome 한 곳에서 가른다(화면의 search_no_result 와 같은 규칙):
+     none = 아무것도 못 봄 · fuzzy = 비슷한 이름(단지 줄 배지 또는 suggestions)만 봄. */
+  const outcome = searchOutcome({
+    sureComplexes: complexes.rows.filter((c) => c.fuzzy !== true).length,
+    fuzzyComplexes: complexes.rows.filter((c) => c.fuzzy === true).length,
+    suggestions: suggested.rows.length,
+    others: listings.rows.length + notes.rows.length + stories.rows.length + news.rows.length,
+    failed: failed.length,
+  });
+  const fuzzyOnly = outcome === "fuzzy";
+  if ((outcome === "none" || fuzzyOnly) && !complexPartial && sb && q.length >= 2 && q.length <= 40) {
     void sb
       .from("search_zero_results")
       .insert(fuzzyOnly ? { query: q, fuzzy_only: true } : { query: q })

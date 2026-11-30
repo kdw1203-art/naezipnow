@@ -112,53 +112,41 @@ export default async function TownExpertsPage() {
       {/* [1184 · 통폐합] 소유자(2026-11-15): "여기도 중복된 내용들 정리". 같은 사실이 두세 번 나오던 것을 한 번씩으로:
           인증 전문가 수(머리 · 소개 · 목록 → 목록 한 곳) · 분야 목록(칩 줄 · 12줄 판 → 칩 줄 + 누르면 창) ·
           전문가 등록(머리 단추 · 아래 판 단추 → 머리 단추 + 링크 한 줄) · FAQ(낱말 칩 + 답 → 답). */}
-      <section className="rise-in card mb-4 flex flex-col gap-2 rounded-2xl px-4 py-3 max-md:mb-3">
-        <nav className="flex flex-wrap gap-1.5" aria-label="분야별 전문가">
-          {typeCounts
-            .filter((t) => t.id !== "other")
-            .map((t) => (
-              <Link
-                key={t.id}
-                href={`/town/experts/c/${t.id}`}
-                className="chip inline-flex min-h-[40px] items-center border border-line bg-surface px-2.5 t-sub font-bold text-text-2 no-underline md:min-h-[32px]"
-              >
-                {t.label}
-                {t.count > 0 && <span className="ml-1 t-num font-medium text-primary">{t.count}</span>}
-              </Link>
-            ))}
-        </nav>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 t-sub text-text-2">
-          {avgRating !== null && (
-            <span>
-              평균 후기 평점 <b className="t-num text-ink">{avgRating.toFixed(1)}</b> · 후기{" "}
-              <b className="t-num text-ink">{reviewed.reduce((n, e) => n + e.reviews, 0).toLocaleString("ko-KR")}</b>건
-            </span>
-          )}
-          {answered > 0 && (
-            <span>
-              누적 상담 답변 <b className="t-num text-ink">{answered.toLocaleString("ko-KR")}</b>건
-            </span>
-          )}
-          <PopupSheet title="분야별 안내 · 자격 확인 기관" className="tap-line t-sub font-bold text-primary" trigger="분야별 안내 · 자격 확인 기관 ›">
-            <ul className="m-0 flex list-none flex-col divide-y divide-line p-0" data-tone="plain">
-              {typeCounts
-                .filter((t) => t.id !== "other")
-                .map((t) => (
-                  <li key={t.id} className="py-2">
-                    <span className="flex items-baseline justify-between gap-3">
-                      <b className="t-body text-ink">{t.label}</b>
-                      <span className="shrink-0 t-caption text-text-3">{t.count > 0 ? `인증 ${t.count}명` : "모집 중"}</span>
-                    </span>
-                    <span className="mt-0.5 block t-sub text-text-2">
-                      {t.desc}
-                      {t.source ? ` · 자격 확인 · ${t.source.label}` : ""}
-                    </span>
-                  </li>
-                ))}
-            </ul>
-          </PopupSheet>
-        </div>
-      </section>
+      {/* [1229 · 중복] 소유자 "중복 정리" — 맨 위 분야 칩 판(13칸 · 대부분 0명)이 바로 아래 목록의 "모든 자격" 거르개와 같은 일을 했다.
+          칩 판을 걷고 한 줄(평점 · 답변 · 분야별 안내)만 남긴다. 분야 화면(/town/experts/c/[type]) 링크는 "분야별 안내" 창 안으로(닫혀 있어도 DOM 에 있다) */}
+      <div className="rise-in mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 t-sub text-text-2">
+        {avgRating !== null && (
+          <span>
+            평균 후기 평점 <b className="t-num text-ink">{avgRating.toFixed(1)}</b> · 후기{" "}
+            <b className="t-num text-ink">{reviewed.reduce((n, e) => n + e.reviews, 0).toLocaleString("ko-KR")}</b>건
+          </span>
+        )}
+        {answered > 0 && (
+          <span>
+            누적 상담 답변 <b className="t-num text-ink">{answered.toLocaleString("ko-KR")}</b>건
+          </span>
+        )}
+        <PopupSheet title="분야별 안내 · 자격 확인 기관" className="tap-line t-sub font-bold text-ink" trigger="분야별 안내 · 자격 확인 기관 ›">
+          <ul className="m-0 flex list-none flex-col divide-y divide-line p-0" data-tone="plain">
+            {typeCounts
+              .filter((t) => t.id !== "other")
+              .map((t) => (
+                <li key={t.id} className="py-2">
+                  <span className="flex items-baseline justify-between gap-3">
+                    <Link href={`/town/experts/c/${t.id}`} className="t-body font-bold text-ink no-underline">
+                      {t.label} ›
+                    </Link>
+                    <span className="shrink-0 t-caption text-text-3">{t.count > 0 ? `인증 ${t.count}명` : "모집 중"}</span>
+                  </span>
+                  <span className="mt-0.5 block t-sub text-text-2">
+                    {t.desc}
+                    {t.source ? ` · 자격 확인 · ${t.source.label}` : ""}
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </PopupSheet>
+      </div>
 
       {/* ---------- 목록 ---------- */}
       <div id="experts" className="scroll-mt-24">

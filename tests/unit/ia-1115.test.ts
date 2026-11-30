@@ -105,7 +105,8 @@ test("[1118] 월간 리포트 · 단지 목록 — 달력 칸(서버 조각) · 
   assert.match(h, /신고 중/);
   const t = strip(read("app/components/ComplexSummaryTable.tsx"));
   assert.match(t, /<ol className="m-0 flex list-none flex-col p-0">/);
-  assert.match(t, /ranked && i < 3 \? "text-primary" : "text-text-3"/);
+  /* [1229 · E13] 상위 3위 숫자 파랑 → 잉크(장식 파랑을 테마로) */
+  assert.match(t, /ranked && i < 3 \? "text-ink" : "text-text-3"/);
   assert.match(t, /12개월 \{s\.txCount12m\.toLocaleString\("ko-KR"\)\}건/);
   assert.doesNotMatch(t, /<table/);
   const b = strip(read("app/complex/browse/page.tsx"));

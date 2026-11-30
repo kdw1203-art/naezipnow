@@ -8,7 +8,7 @@ import { Footer } from "@/app/components/Footer";
 import { FooterNote } from "@/app/components/FooterNote";
 import { PageHead } from "@/app/components/PageHead";
 import { DealCardGrid } from "@/app/components/deals/DealCard";
-import { DEAL_CARD_AREAS, DEAL_CARD_TABS, loadDealCards, toDealCardView } from "@/lib/market/deal-cards";
+import { DEAL_CARD_AREAS, DEAL_CARD_GUS, DEAL_CARD_TABS, loadDealCards, toDealCardView } from "@/lib/market/deal-cards";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { TodayTabs } from "./TodayTabs";
 
@@ -29,12 +29,19 @@ export default async function TodayPage() {
   for (const t of DEAL_CARD_TABS) {
     const cards = rows.filter((r) => r.kind === t.kind).map((r) => toDealCardView(r, now));
     /* [1225] 지역마다 빈 줄 — 칩으로 고른 지역에 카드가 없을 때만 보인다(globals .deal-area-scope 가 data-area 로 거른다) */
-    const emptyAreas = DEAL_CARD_AREAS.filter((a) => !cards.some((c) => c.area === a.area));
+    const emptyAreas = DEAL_CARD_AREAS.filter((a) => !cards.some((c) => c.area === a.area && c.top));
+    /* [1229 · B5] 서울 구 묶음마다 빈 줄 — 구 칩으로 고른 묶음에 카드가 없을 때만 보인다 */
+    const emptyGus = DEAL_CARD_GUS.filter((g) => !cards.some((c) => c.gu === g.gu));
     panels[t.kind] = (
       <>
         {cards.length > 0 && <DealCardGrid cards={cards} />}
         {emptyAreas.map((a) => (
-          <p key={a.area} data-area={a.area} className="m-0 px-1 py-6 text-center t-sub text-text-3">
+          <p key={a.area} data-area={a.area} data-gu={a.area === "seoul" ? "all" : undefined} className="m-0 px-1 py-6 text-center t-sub text-text-3">
+            {failed ? "불러오기 실패 · 잠시 후 다시" : "해당 거래 없음"}
+          </p>
+        ))}
+        {emptyGus.map((g) => (
+          <p key={g.gu} data-area="seoul" data-gu={g.gu} className="m-0 px-1 py-6 text-center t-sub text-text-3">
             {failed ? "불러오기 실패 · 잠시 후 다시" : "해당 거래 없음"}
           </p>
         ))}
@@ -48,7 +55,7 @@ export default async function TodayPage() {
       <DesktopSideNav />
       <main id="main-content" className="mx-auto w-full max-w-[960px] flex-1 px-3.5 pb-6 pt-3.5 md:px-5 md:pb-16 md:pt-5">
         <PageHead title="오늘의 실거래" className="mb-2 md:mb-3" />
-        <TodayTabs tabs={DEAL_CARD_TABS} areas={DEAL_CARD_AREAS} panels={panels} />
+        <TodayTabs tabs={DEAL_CARD_TABS} areas={DEAL_CARD_AREAS} gus={DEAL_CARD_GUS} panels={panels} />
         <FooterNote label="오늘의 실거래">
           {"국토교통부 매매 신고 · 직거래 제외 · 6시간마다 갱신"}
           <br />

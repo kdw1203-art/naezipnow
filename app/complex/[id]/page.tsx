@@ -166,6 +166,7 @@ import {
   AI_SUMMARY_SELECTOR,
 } from "@/lib/seo/citable-summary";
 import { seoAlternates } from "@/lib/seo/alternates";
+import { ComplexDealBadges } from "./ComplexDealBadges";
 /* [1218 · 26] 거리뷰 단추는 위치 지도 카드(ComplexAreaMap · 따로 받는 청크) "크게 보기" 옆으로 — 머리 "더보기"를 걷었다 */
 import {
   listApprovedListings,
@@ -1796,7 +1797,9 @@ export default async function ComplexHubPage({
             </>
           }
           facts={
-            /* [1218 · 28] 사실 문장 한 줄(세대 · 준공 · 거래 건수) + 끝에 비교 조합 작은 글 링크 — 예전 칩 셋 */
+            /* [1218 · 28] 사실 문장 한 줄(세대 · 준공 · 거래 건수) + 끝에 비교 조합 작은 글 링크 — 예전 칩 셋
+               [1229 · A2] 아래 배지 한 줄 — 이 단지가 오늘의 실거래 신고가 · 거래 많은 표에 들 때만(화면 밖 API · ComplexDealBadges) */
+            <>
             <p className="m-0 t-sub text-text-2 tabular-nums">
               {headFactLine}
               {topPair && (
@@ -1813,6 +1816,8 @@ export default async function ComplexHubPage({
                 </>
               )}
             </p>
+            <ComplexDealBadges complexId={complexId} />
+            </>
           }
         />
         {/* [1219 · 28] 관심 등록 뒤 한 줄 권유(가격 알림 · 로그인 · 단지마다 한 번) — 붙은 뒤에만 선다 */}

@@ -48,7 +48,8 @@ export function TxRegionGroups({ groups, maxTx }: { groups: TxSidoGroupWire[]; m
                   {maxTx > 0 && (
                     <span aria-hidden className="block h-[3px] overflow-hidden rounded-full bg-bg">
                       <span
-                        className="block h-full rounded-full bg-primary/45"
+                        /* [1229 · E13] 비율 막대 — 파랑 대신 잉크 */
+                        className="block h-full rounded-full bg-ink/40"
                         style={{ width: `${Math.max(3, Math.round((txCount / maxTx) * 100))}%` }}
                       />
                     </span>

@@ -52,7 +52,8 @@ test("Q2 어두운 요약 판 삭제 — 공매 · 입주 물량(머리 숫자�
 test("Q3 제목 한 줄 — 전문가 · 참여 · 지역 h2 · 시장 온도 · 입찰마감", () => {
   const e = read("app/town/experts/page.tsx");
   assert.match(e, /href=\{`\/town\/experts\/c\/\$\{t\.id\}`\}/);
-  assert.match(e, /className="chip inline-flex min-h-\[40px\] items-center border border-line bg-surface px-2\.5 t-sub font-bold text-text-2 no-underline md:min-h-\[32px\]"/);
+  /* [1229 · 중복] 소유자 "중복 정리" — 분야 칩 판은 목록의 자격 거르개와 같은 일이라 걷었다. 분야 화면 링크는 "분야별 안내" 창 안 */
+  assert.doesNotMatch(e, /aria-label="분야별 전문가"/);
   assert.doesNotMatch(e, /KeywordChips/);
   assert.doesNotMatch(e, /개인 · 개인사업자 · 법인 모두/);
 

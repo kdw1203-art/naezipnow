@@ -25,3 +25,7 @@ export const SCORE_BAND_CLASS: Record<ScoreBand, string> = {
 export function scoreBandClass(score: number): string {
   return SCORE_BAND_CLASS[scoreBand(score)];
 }
+
+/** [1229 · 테마] 소유자 "테마 정리정돈" — 썸네일 위 점수 칩은 구간 색(초록 · 노랑 · 주황)이 커버 그림과 겹쳐 어지러웠다.
+    썸네일 위는 한 꼴(흰 면 · 잉크 글자). 구간 색은 목록 · 상세의 ScoreBadge 가 그대로 쓴다 */
+export const THUMB_SCORE_CLASS = "bg-surface text-ink ring-1 ring-line";

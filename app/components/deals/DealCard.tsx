@@ -5,16 +5,19 @@ import { Icon } from "@/app/components/Icon";
 import type { DealCardView } from "@/lib/market/deal-cards";
 
 const TONE = { up: "text-up", down: "text-down", flat: "text-text-3" } as const;
+/* [1229 · E13] 배지(신고가 · N)는 장식 — 하락 파랑 면(bg-down-soft) + 파랑 글자 대신 테마(바탕 면 + 잉크). 등락 색(TONE)은 의미라 그대로 */
+const BADGE = "bg-bg font-bold text-ink";
 
 export function DealCard({ v }: { v: DealCardView }) {
   return (
-    <li className="min-w-0" data-area={v.area}>
+    /* [1229 · B5] 서울 카드는 구 묶음(data-gu) · 서울 순위 20 안(data-top) — 오늘의 실거래 구 칩이 CSS 로 거른다 */
+    <li className="min-w-0" data-area={v.area} data-gu={v.gu ?? undefined} data-top={v.top ? "" : undefined}>
       <Link
         href={v.href}
         prefetch={false}
         className="press flex h-full flex-col items-center gap-1 rounded-2xl bg-surface px-3 py-4 text-center no-underline shadow-[0_1px_2px_rgba(15,23,42,.06)] ring-1 ring-line md:px-4 md:py-5"
       >
-        <span className="rounded-lg bg-down-soft px-2.5 py-1 t-caption font-bold text-primary">{v.badge}</span>
+        <span className={`rounded-lg px-2.5 py-1 t-caption ${BADGE}`}>{v.badge}</span>
         <span className="mt-1.5 inline-flex items-center gap-1 t-sub text-text-2">
           <Icon name="house" size={14} />
           {v.district}
@@ -34,7 +37,7 @@ export function DealCard({ v }: { v: DealCardView }) {
         <span className="mt-auto inline-flex items-center gap-1.5 pt-2 t-caption tabular-nums text-text-3">
           {v.date}
           {v.isNew ? (
-            <span className="rounded bg-down-soft px-1 t-caption font-bold text-primary" aria-label="새 거래">
+            <span className={`rounded px-1 t-caption ${BADGE}`} aria-label="새 거래">
               N
             </span>
           ) : null}
