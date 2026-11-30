@@ -41,9 +41,20 @@ declare global {
 export function Ga4GtagLoader() {
   const { state } = useCookieConsent();
   const pathname = usePathname();
-  const enabled = GA4_ID !== "" && state.status === "decided" && state.consent.analytics;
+  /* [1230 · 조회수 집계] 동의 모드 v2(고급형).
+     예전엔 "모두 허용"을 누른 사람만 gtag 를 실었다 — 배너를 그냥 지나친 방문자(대다수)는 GA4 에 한 건도 안 잡혀,
+     애드센스와 연결한 GA4 의 페이지별 조회수·수익 보고가 실제보다 크게 적었다.
+     이제 세 갈래다:
+       · 아직 고르지 않음(undecided) → gtag 를 싣되 analytics_storage=denied — 쿠키 없이 익명 핑만 간다(구글이 모델링해 집계).
+       · 허용(granted)              → analytics_storage=granted · 구글 광고 태그(AW) config 도 이때만.
+       · 거절(refused)              → 종전대로 아무것도 싣지 않는다(명시적으로 거절한 사람에게는 요청도 안 보낸다).
+     ad_storage·ad_user_data·ad_personalization 은 건드리지 않는다 — 여기서 denied 를 걸면 같은 페이지의 애드센스가
+     비개인 맞춤 광고로 바뀌어 단가가 떨어진다(애드센스는 이 동의 배너와 무관하게 종전대로 동작). */
+  const granted = state.status === "decided" && state.consent.analytics;
+  const refused = state.status === "decided" && !state.consent.analytics;
+  const enabled = GA4_ID !== "" && (state.status === "undecided" || granted) && !refused;
 
-  // 최초 로드 (동의 시 1회)
+  // 최초 로드 (미결정·허용 시 1회)
   useEffect(() => {
     if (!enabled) return;
     /* 큐(dataLayer + gtag 껍데기)는 한 번만 만든다.
@@ -56,14 +67,14 @@ export function Ga4GtagLoader() {
       window.gtag = function gtag(...args: unknown[]) {
         window.dataLayer?.push(args);
       };
+      /* [1230] 동의 기본값은 config 보다 먼저 — 순서가 바뀌면 첫 핑이 쿠키를 쓴다 */
+      window.gtag("consent", "default", {
+        analytics_storage: granted ? "granted" : "denied",
+        wait_for_update: 500,
+      });
       window.gtag("js", new Date());
       // SPA 라우팅이라 page_view 는 아래 pathname effect 에서 수동 전송
       window.gtag("config", GA4_ID, { send_page_view: false, anonymize_ip: true });
-      /* 구글 광고 태그 — 같은 gtag 에 config 만 얹는다(리마케팅 모수 수집).
-         NEXT_PUBLIC_GOOGLE_ADS_ID(AW-…) 미설정이면 무동작. 동의 게이트는 이
-         로더 전체에 이미 걸려 있다 — 동의 없이는 이 줄까지 오지 않는다. */
-      const awId = googleAdsId();
-      if (awId) window.gtag("config", awId);
     }
 
     /* 최적화 18 — gtag/js 는 **한가할 때** 내려받는다.
@@ -93,7 +104,26 @@ export function Ga4GtagLoader() {
     }
     const id = window.setTimeout(load, 1200);
     return () => window.clearTimeout(id);
+    /* [1230] granted 는 첫 동의 기본값에만 쓴다 — 이후 바뀌면 아래 consent update effect 가 맡는다(여기서 다시 돌면 스크립트 재주입 판정만 반복) */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled]);
+
+  /* [1230] 동의 상태가 바뀌면 gtag 에 알린다. 허용으로 바뀐 순간부터 쿠키를 쓰고, 구글 광고 태그(리마케팅)는
+     허용한 사람에게만 얹는다 — NEXT_PUBLIC_GOOGLE_ADS_ID(AW-…) 미설정이면 무동작. */
+  useEffect(() => {
+    if (!window.gtag) return;
+    if (granted) {
+      window.gtag("consent", "update", { analytics_storage: "granted" });
+      const awId = googleAdsId();
+      if (awId) window.gtag("config", awId);
+    } else if (refused) {
+      /* [1230 · 리뷰] 미결정 중에 gtag 가 실린 뒤 거절하면, consent update 만으로는 다른 호출부(노트 저장·LP 버튼 등
+         window.gtag 존재로 판정)가 계속 쿠키 없는 이벤트 핑을 보낸다. 거절은 "요청 없음"이라 GA 를 끄고 진입점을 걷는다. */
+      window.gtag("consent", "update", { analytics_storage: "denied" });
+      (window as unknown as Record<string, unknown>)[`ga-disable-${GA4_ID}`] = true;
+      window.gtag = undefined;
+    }
+  }, [granted, refused, enabled]);
 
   // 라우트 변경마다 page_view
   useEffect(() => {
@@ -114,7 +144,8 @@ export function Ga4GtagLoader() {
      새로고침해도 구글 쪽에서 중복 전환으로 집계되지 않지만, 같은 세션의
      이벤트 재발사 자체도 sessionStorage 로 한 번 더 막는다. */
   useEffect(() => {
-    if (!enabled || !window.gtag || !pathname) return;
+    /* [1230] 전환(구매·가입)은 종전대로 허용한 사람만 — 광고 전환 핑이 같이 나간다 */
+    if (!granted || !window.gtag || !pathname) return;
     try {
       if (pathname === "/payment/success") {
         const sp = new URLSearchParams(window.location.search);
@@ -146,7 +177,7 @@ export function Ga4GtagLoader() {
       /* storage 접근 불가(프라이빗 모드 등) — 전환 집계는 광고 최적화용
          부가 신호라, 실패해도 화면 흐름에는 아무 영향을 주지 않는다. */
     }
-  }, [enabled, pathname]);
+  }, [granted, pathname]);
 
   return null;
 }

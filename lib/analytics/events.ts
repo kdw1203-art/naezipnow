@@ -2,7 +2,7 @@
  * [1007 · P2] GA4 맞춤 이벤트 — 동의 게이트 뒤에서만, 실패해도 흐름을 막지 않는다.
  *
  * 규칙(app/lp/imjang/LpCta.tsx 의 generate_lead 와 같다):
- *  - window.gtag 는 쿠키 동의 뒤 ga4-gtag-loader 가 만든다. 없으면 **아무 요청도 나가지 않는다**.
+ *  - window.gtag 는 ga4-gtag-loader 가 만든다(동의 또는 미결정 시 · [1230] 미결정은 쿠키 없는 동의 모드). 거절이면 없고, 없으면 **아무 요청도 나가지 않는다**.
  *  - 계측은 곁가지다 — 예외는 여기서 삼킨다(저장·이동을 늦추거나 막지 않는다).
  *  - 개인정보는 싣지 않는다(노트 id·이메일 금지). 파라미터는 종류·모드 같은 범주값만.
  *
@@ -19,7 +19,7 @@ type Gtag = (...args: unknown[]) => void;
 export const EVENT_NOTE_SAVED = "note_saved";
 export const EVENT_NEWSLETTER_OPT_IN = "newsletter_opt_in";
 
-/** 동의 뒤에만 존재하는 gtag — 없으면 null(요청 0) */
+/** 동의·미결정일 때만 존재하는 gtag(거절이면 걷힌다) — 없으면 null(요청 0) */
 function gtagOrNull(win: unknown = typeof window !== "undefined" ? window : undefined): Gtag | null {
   const g = (win as { gtag?: unknown } | undefined)?.gtag;
   return typeof g === "function" ? (g as Gtag) : null;
