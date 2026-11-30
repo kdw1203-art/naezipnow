@@ -106,10 +106,9 @@ export default async function Home() {
             ) : null}
           </div>
           {/* [1218 · 1] 세 걸음 열(md 오른쪽 240px)을 걷어 카드는 검색 · 단추 한 덩이 — PC 에서도 가운데 폭을 좁혀 늘어지지 않게 */}
-          <div className="card rounded-2xl p-[var(--pad-card)] md:p-6">
-            <div className="md:mx-auto md:max-w-[560px]">
-              <NoteStartSearch />
-            </div>
+          {/* [1226] 가운데 560px 상자를 걷었다 — PC 는 카드 폭 전체에 한 줄(NoteStartSearch) */}
+          <div className="card rounded-2xl p-[var(--pad-card)] md:p-5">
+            <NoteStartSearch />
           </div>
         </section>
 
