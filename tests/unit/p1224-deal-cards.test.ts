@@ -132,5 +132,9 @@ test("[1229 · A2] 단지 머리 배지 — 이 단지가 신고가 · 거래 �
   assert.deepEqual(s.map((x) => x.label), ["역대 최고가 23억 5,000 · 26.11.07 · 85㎡", "30일 거래 9건 · 서울 3위"]);
   assert.equal(s[0].href, "/today?tab=new_high&area=seoul");
   assert.deepEqual(complexDealSignals(rows, "서울 강남구", "헬리오시티"), [], "다른 지역 같은 이름은 아님");
-  assert.match(readFileSync("app/complex/[id]/page.tsx", "utf8"), /complexDealSignals\(dealRows, signalKey\.region, signalKey\.name\)/);
+  /* 단지 화면(7일 ISR)에서 1시간 캐시를 읽지 않는다 — 화면 밖 API 로 */
+  const page = readFileSync("app/complex/[id]/page.tsx", "utf8");
+  assert.match(page, /<ComplexDealBadges complexId=\{complexId\} \/>/);
+  assert.doesNotMatch(page, /loadDealCards/);
+  assert.match(readFileSync("app/api/deal-signals/route.ts", "utf8"), /complexDealSignals\(rows, key\.region, key\.name\)/);
 });

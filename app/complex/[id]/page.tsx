@@ -166,7 +166,7 @@ import {
   AI_SUMMARY_SELECTOR,
 } from "@/lib/seo/citable-summary";
 import { seoAlternates } from "@/lib/seo/alternates";
-import { complexDealSignals, loadDealCards } from "@/lib/market/deal-cards";
+import { ComplexDealBadges } from "./ComplexDealBadges";
 /* [1218 · 26] 거리뷰 단추는 위치 지도 카드(ComplexAreaMap · 따로 받는 청크) "크게 보기" 옆으로 — 머리 "더보기"를 걷었다 */
 import {
   listApprovedListings,
@@ -1381,8 +1381,6 @@ export default async function ComplexHubPage({
   const { id } = await params;
   /* [#51] 장식 슬러그 제거 — 아래 전 조회가 순수 id(base64·kapt)만 쓰게 한다 */
   const complexId = pureIdFromParam(decodeURIComponent(id));
-  /* [1229 · A2] 오늘의 실거래 표(신고가 · 거래 많은) — 캐시 한 벌(1시간) · 본문 조회와 나란히. 실패는 배지 없음 */
-  const dealsP = loadDealCards().catch(() => null);
   /* 신선도 라벨은 row 에 의존하지 않는다 — 본문 로드와 병렬로 받는다.
      (직렬이면 이 페이지의 3단 직렬 최악이 그만큼 더 길어진다.) */
   const [v, freshness, rowForFacts] = await Promise.all([
@@ -1695,9 +1693,6 @@ export default async function ComplexHubPage({
       : null;
 
   /* [1218 · 28] 머리 사실 = 문장 한 줄("1,615세대 · 2017년 · 매매 207건") — 칩 셋을 걷었다. 비교 조합은 줄 끝 작은 글 링크 */
-  const dealRows = (await dealsP)?.rows ?? [];
-  const signalKey = decodeComplexId(complexId);
-  const dealSignals = signalKey ? complexDealSignals(dealRows, signalKey.region, signalKey.name) : [];
   const headFactLine = [...(overviewChips ?? []).map(headFactText), headCount].join(" · ");
   /* [1218 · 30] 호가 점검 머리 한 줄 — 같은 면적대 최근 12개월(3건 미만이면 24개월) 매매의 건수 · 중앙값 · 범위. 서버 값(추가 조회 0) */
   const askingSummary = showAsking && !txFailed && nowYmV2 ? askingSummaryLine(dealsForV2, nowYmV2) : null;
@@ -1803,7 +1798,7 @@ export default async function ComplexHubPage({
           }
           facts={
             /* [1218 · 28] 사실 문장 한 줄(세대 · 준공 · 거래 건수) + 끝에 비교 조합 작은 글 링크 — 예전 칩 셋
-               [1229 · A2] 아래 배지 한 줄 — 이 단지가 오늘의 실거래 신고가 · 거래 많은 표에 들 때만(누르면 /today 그 탭) */
+               [1229 · A2] 아래 배지 한 줄 — 이 단지가 오늘의 실거래 신고가 · 거래 많은 표에 들 때만(화면 밖 API · ComplexDealBadges) */
             <>
             <p className="m-0 t-sub text-text-2 tabular-nums">
               {headFactLine}
@@ -1821,20 +1816,7 @@ export default async function ComplexHubPage({
                 </>
               )}
             </p>
-            {dealSignals.length > 0 && (
-              <p className="m-0 mt-1.5 flex flex-wrap gap-1.5">
-                {dealSignals.map((d) => (
-                  <Link
-                    key={d.kind}
-                    href={d.href}
-                    prefetch={false}
-                    className={`press rounded-lg px-2 py-0.5 t-caption font-bold tabular-nums no-underline ${d.kind === "new_high" ? "bg-up-soft text-up" : "bg-divider text-text-1"}`}
-                  >
-                    {d.label}
-                  </Link>
-                ))}
-              </p>
-            )}
+            <ComplexDealBadges complexId={complexId} />
             </>
           }
         />

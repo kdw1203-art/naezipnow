@@ -9274,6 +9274,7 @@ html.dark {
 .deal-area-scope[data-gu-filter="ndg"] [data-gu]:not([data-gu="ndg"]),
 .deal-area-scope[data-gu-filter="etc"] [data-gu]:not([data-gu="etc"]) {
   display: none;
+}
 
 /* ============================================================================================================
    [1229 · E14] 다크 모드 글자 · 연한 면 복구. [1203] 애플 블록의 :root 가 --ink · --text-1~3 · --primary-soft · --primary-strong 을

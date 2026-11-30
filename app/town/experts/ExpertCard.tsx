@@ -60,11 +60,13 @@ export function ExpertCard({ e, index }: { e: ExpertCardData; index: number }) {
      예전엔 이 값들이 맨 아래 지표 줄에 흩어져 있어 "누구인지"와 "믿을 만한지"가
      카드의 양 끝으로 갈라져 있었다. 위로 올리고, 아래 줄은 평점 별·상담료만 남긴다
      (같은 숫자를 두 번 적지 않는다). 없는 값은 토막째 빠진다(null 이면 줄도 없다). */
+  /* [1229 · 중복] 소유자 "중복 정리" — 이름 옆 "인증" 배지와 이 줄의 "인증 완료", 별 줄 "(4)"와 이 줄의 "후기 4건"이 같은 말이었다.
+     이 줄은 배지 · 별 줄이 말하지 않는 것(답변 수 · 응답)만 */
   const trust = expertTrustLine({
-    verified: e.verified,
+    verified: false,
     consultations: e.consultations,
     responseLabel: e.responseLabel,
-    reviews: e.reviews,
+    reviews: 0,
   });
 
   /* [1015] 숨고 고수 카드의 정보 순서(사진 · 이름 → 평점·리뷰 수 → 경력 → 고용 수)를 따른다(브리프 규칙 M):
