@@ -9,7 +9,8 @@ const strip = (s: string) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\
 
 test("[1217] 머리줄 — 세이프에어리어 아래 8px 더 · 홈에서도 검색칸을 감추지 않는다", () => {
   const h = strip(read("app/components/Header.tsx"));
-  assert.match(h, /paddingTop: "max\(14px, calc\(env\(safe-area-inset-top, 0px\) \+ 8px\)\)"/);
+  /* [1223] 소유자 캡처 "위쪽 공간이 비어 보인다" — 세이프에어리어 아래 8 → 4px · 탭 14 → 10px(바깥 띠는 바탕색) */
+  assert.match(h, /paddingTop: "max\(10px, calc\(env\(safe-area-inset-top, 0px\) \+ 4px\)\)"/);
   assert.doesNotMatch(h, /hideHeaderSearch|pastHero/);
   assert.match(h, /<div className="hidden lg:block">\s*<HeaderSearch \/>/);
 });

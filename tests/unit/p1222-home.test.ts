@@ -153,3 +153,12 @@ test("[1222 · 10] 임베드 — 두 위젯 모두 같은 부품 · 옛 문구 �
   assert.doesNotMatch(rg, /시세 전체 보기 ↗|지역 시세 열기 ↗|href="https:\/\/naezipnow\.com"/);
   for (const src of [cx, rg]) assert.match(src, /import \{ EmbedFullLink \} from "\.\.\/\.\.\/embed-link";/);
 });
+
+test("[1223] 머리 위 띠 · 탭바 네모 — 바깥 상자에 반투명 판을 깔지 않는다(안쪽 알약만 유리)", () => {
+  const css = read("app/globals.css");
+  const rule = css.slice(css.indexOf("@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {\n  body > header"), css.indexOf("/* 키보드 열림(입력 포커스) 시 하단 탭바 자동 숨김"));
+  assert.match(rule, /body > header:not\(\.site-header\),\s*header\.sticky:not\(\.site-header\),/);
+  assert.doesNotMatch(rule, /nav\.tabbar-autohide/, "탭바 바깥 nav(네모)에 판 없음 — 둥근 .tabbar-row 만 유리");
+  assert.match(css, /\.site-header \{\s*pointer-events: none;[\s\S]{0,200}background: var\(--bg\);/);
+  assert.match(read("app/components/Header.tsx"), /paddingTop: "max\(10px, calc\(env\(safe-area-inset-top, 0px\) \+ 4px\)\)"/);
+});
