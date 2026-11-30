@@ -84,3 +84,13 @@ test("[1226] 홈 정리정돈(PC) — 노트 쓰기 한 줄 · 내 최근 노트
   assert.match(mine, /<h2 className="m-0 t-section text-ink">내 최근 노트<\/h2>/);
   assert.match(mine, /md:grid-cols-6/);
 });
+
+test("[1228] 단추 색 — 채움 · 테두리 단추를 브랜드 면으로(다크는 뒤집음 · 도구 색은 그대로)", () => {
+  const css = readFileSync("app/globals.css", "utf8");
+  const blk = css.slice(css.lastIndexOf("[1228]"));
+  assert.match(blk, /:root \{\s*--primary-fill: var\(--brand-navy\);\s*--on-primary-fill: var\(--surface\);/);
+  assert.match(blk, /html\.dark \{\s*--primary-fill: var\(--ink\);\s*--on-primary-fill: var\(--surface\);/);
+  assert.match(blk, /\.tool-scope \{\s*--on-primary-fill: var\(--on-dark\);\s*--btn-line: var\(--primary\);/);
+  assert.match(blk, /\.btn-outline \{\s*border-color: var\(--btn-line\);\s*color: var\(--btn-line\);/);
+  assert.match(blk, /:is\(a, button\)\.bg-primary\.text-white/);
+});
