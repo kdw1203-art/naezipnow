@@ -42,7 +42,8 @@ test("임장노트 — [1215] 피드 하나(표 · 격자 펼침 걷음) · 카�
   const f = code("app/notes/notes-feed-client.tsx");
   /* [1215] 표 · 격자 보기를 걷어(피드 하나) 펼침(첫 누름 = 카드)도 함께 걷었다 — 카드가 곧 첫 화면이다 */
   assert.doesNotMatch(f, /function firstTapExpands\(|<GridTile|setOpenId|접기 ▴/);
-  assert.match(f, /<PostMedia n=\{n\} priority=\{priority\} href=\{detailHref\} \/>/);
+  /* [1218 · 15] 카드 전체가 노트 링크 하나 — 썸네일은 그 안의 그림 */
+  assert.match(f, /<PostMedia n=\{n\} priority=\{priority\} \/>/);
 });
 
 

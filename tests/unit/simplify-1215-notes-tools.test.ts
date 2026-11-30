@@ -36,7 +36,8 @@ test("16 · 임장 가이드 — 머리에 없음 · 빈 상태 · 목록 끝(lg
   assert.ok(head.length > 100);
   assert.doesNotMatch(head, /\/imjang/, "머리에서 내렸다");
   assert.ok((f.match(/href="\/imjang"/g) ?? []).length >= 3, "레일 · 빈 상태 · 목록 끝");
-  assert.match(f, /title=\{\s*mine\s*\?\s*"작성한 임장노트 없음"[\s\S]{0,600}<Link href="\/imjang"/, "빈 상태 바로 아래");
+  /* [1218 · 18] 내 노트 0건은 "30초 노트 쓰기" 하나 — 임장 가이드는 공개 빈 상태 바로 아래 */
+  assert.match(f, /title="공개된 임장노트 없음"[\s\S]{0,600}<Link href="\/imjang"/, "빈 상태 바로 아래");
   assert.match(f, /<p className="m-0 text-center t-caption lg:hidden">\s*<Link href="\/imjang"/);
 });
 
@@ -61,7 +62,8 @@ test("18 · 노트 카드 사진 — 대표 한 장 · 좌우 단추 · 쪽수 �
   /* [1217 · 썸네일 목록] 4:3 큰 사진 → 왼쪽 정사각 썸네일(홈과 같은 object-cover) · 장수 배지는 썸네일 위 작게 */
   assert.match(media, /aspect-square w-24/);
   assert.match(media, /object-cover/);
-  assert.match(media, /\{n\.lab \? "자료" : "사진"\} \{n\.photoCount\}/);
+  /* [1218 · 16] Lab 은 "자료"(장수 없음) · 실사진만 "사진 N" */
+  assert.match(media, /\{n\.lab \? "자료" : `사진 \$\{n\.photoCount\}`\}/);
   const card = f.slice(f.indexOf("function PostCard("), f.indexOf("function RoundGroupCard("));
   assert.ok(card.indexOf("<PostMedia") < card.indexOf("line-clamp-2"), "썸네일 왼쪽 · 제목 오른쪽");
   assert.doesNotMatch(card, /shadow-\[/, "테두리 하나");

@@ -69,13 +69,15 @@ test("[1217] 원룸 · 오피스텔 전월세(/rent) — 자료 0행이라 관�
 test("[1217] 노트 목록 썸네일 행 · 노트 상세 머리 단추 줄이기 · 이 단지 노트 쓰기", () => {
   const feed = strip(read("app/notes/notes-feed-client.tsx"));
   const card = feed.slice(feed.indexOf("function PostCard("), feed.indexOf("function RoundGroupCard("));
-  assert.match(card, /<PostMedia n=\{n\} priority=\{priority\} href=\{detailHref\} \/>/);
+  /* [1218 · 15] 썸네일은 카드 링크 안의 그림(href 없음) */
+  assert.match(card, /<PostMedia n=\{n\} priority=\{priority\} \/>/);
   assert.match(feed, /aspect-square w-24 shrink-0/);
   const page = strip(read("app/notes/[id]/(index)/page.tsx"));
   const top = page.slice(page.indexOf("<NoteDetailActions"), page.indexOf("lg:grid-cols-[minmax(0,1fr)_340px]"));
-  assert.doesNotMatch(top, /지도에서 비교/, "위 단추 줄에서 뺐다(아래 다음 행동에 있다)");
+  assert.doesNotMatch(top, /label: "지도에서 비교"/, "위 단추 줄에서 뺐다([1218 · 25] 아래 다음 행동에서도 뺐다)");
   assert.match(page, /label: "이 단지 노트 쓰기", href: `\/notes\/new\?\$\{new URLSearchParams\(/);
-  assert.match(page, /!isOwner && aptForTools/);
+  /* [1218 · 25] 다음 행동 2칸 — 보는 사람은 이 단지 노트 쓰기(apt 있을 때) */
+  assert.match(page, /: aptForTools\s*\?/);
   const actions = strip(read("app/notes/[id]/note-actions.tsx"));
   assert.doesNotMatch(actions, /카드 보기/);
 });

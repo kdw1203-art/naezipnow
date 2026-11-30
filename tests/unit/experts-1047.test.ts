@@ -157,7 +157,8 @@ test("인증 마크가 붙는 자리 — 동네이야기 글·댓글·피드 · 
     ["app/notes/[id]/(index)/page.tsx", /<ExpertBadge badge=\{authorExpertBadge\} \/>/],
     ["app/notes/[id]/NoteComments.tsx", /<ExpertBadge badge=\{c\.expertBadge\} \/>/],
     ["lib/inspection/note-comments.ts", /comments: await withBadges\(rows\)/],
-    ["app/notes/notes-feed-client.tsx", /<ExpertBadge badge=\{n\.authorBadge\} \/>/],
+    /* [1218 · 15] 카드가 링크라 링크 없는 마크(동네 피드와 같은 꼴) */
+    ["app/notes/notes-feed-client.tsx", /<ExpertBadge badge=\{n\.authorBadge\} link=\{false\} \/>/],
     ["app/u/[handle]/page.tsx", /<ExpertBadge badge=\{expertBadge\} \/>/],
     ["app/my/MyHubView.tsx", /<ExpertBadge badge=\{\{ expertId: expert\.expertId, text: expert\.badgeText \}\} \/>/],
   ];
