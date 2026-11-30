@@ -14,7 +14,7 @@ export { useToast };
 export type { ToastAction };
 
 /* 공용 토스트 (#42 · 961 브랜드 모션) — 동작 후 확인 피드백을 사이트 전역에서 일관되게.
-   스펙: 동시 1개 · 3초(액션 있으면 5초) · 모바일 탭바 위 · 액션 최대 1개.
+   스펙: 동시 1개 · 2초(액션 있으면 5초 · [1219 · 47]) · 모바일 탭바 위 · 액션 최대 1개.
    961: 네이비 면 + 한지 글자 + 앞의 숨쉬는 온점(모션 시스템 07). 액션은 링크(href)뿐
    아니라 **되돌리기 같은 콜백(onClick)** 도 받는다 — 삭제 같은 파괴적 동작에 확인 모달을
    띄우는 대신 흐름을 끊지 않고 되돌릴 길을 준다(인터랙션 라이브러리 06).
@@ -22,7 +22,9 @@ export type { ToastAction };
 
 type ToastState = { id: number; message: string; action?: ToastAction; leaving: boolean };
 
-const HOLD_MS = 3000;
+/* [1219 · 47] 글자만 있는 토스트는 2초(예전 3초) — 확인만 하면 되는 말이 화면을 오래 덮었다.
+   단추(되돌리기 · 보기)가 있는 토스트는 누를 시간이 필요해 5초 그대로. */
+const HOLD_MS = 2000;
 const HOLD_WITH_ACTION_MS = 5000;
 const LEAVE_MS = 200;
 
@@ -88,7 +90,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         aria-live="polite"
         aria-atomic="true"
         className="pointer-events-none fixed inset-x-0 z-[80] flex justify-center px-4"
-        style={{ bottom: "var(--nz-toast-bottom)" }}
+        /* [1219 · 47] 늘 같은 자리 — 탭바 바로 위(--nz-toast-bottom = 탭바 오프셋 + 20px · globals.css). 토큰이 없는 문서에서도 같은 자리로 떨어지게 기본값 */
+        style={{ bottom: "var(--nz-toast-bottom, calc(var(--nz-tabbar-offset, 68px) + 20px))" }}
       >
         {toast && (
           <div

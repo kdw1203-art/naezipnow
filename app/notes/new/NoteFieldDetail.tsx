@@ -10,12 +10,14 @@
 import { FIELD_CHOICE_GROUPS, FIELD_NUMBER_GROUPS } from "@/lib/notes/unit-detail";
 import type { FieldDetailLoose as FieldDetail } from "@/lib/notes/unit-core";
 import { formatKrwManwon } from "@/lib/format/krw";
+/* [1219 · 17] 자판 "다음" — 숫자 칸 → 가까운 역 → 들은 말(여러 줄 칸은 "완료") */
+import { focusNextOnEnter } from "@/lib/notes/enter-next";
 
 export function NoteFieldDetail({ value, onChange }: { value: FieldDetail; onChange: (next: FieldDetail) => void }) {
   const set = (patch: FieldDetail) => onChange({ ...value, ...patch });
   const filled = Object.keys(value).length;
   return (
-    <section aria-label="세부 기록" className="card flex flex-col gap-3 rounded-2xl p-4 max-md:p-3.5">
+    <section data-enter-scope aria-label="세부 기록" className="card flex flex-col gap-3 rounded-2xl p-4 max-md:p-3.5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="t-body font-bold text-ink">세부 기록</h2>
         <span className="t-caption t-num text-text-3">{filled > 0 ? `${filled}개 적음` : "측정값 · 선택"}</span>
@@ -49,6 +51,8 @@ export function NoteFieldDetail({ value, onChange }: { value: FieldDetail; onCha
               <input
                 type="number"
                 inputMode="numeric"
+                /* [1219 · 18] 분 · 초 · 만원 — 0 이상 정수 */
+                pattern="[0-9]*"
                 min={0}
                 max={g.max}
                 value={value[g.key] ?? ""}
@@ -56,7 +60,8 @@ export function NoteFieldDetail({ value, onChange }: { value: FieldDetail; onCha
                   const v = Number(e.target.value);
                   set({ [g.key]: e.target.value && Number.isFinite(v) && v >= 0 && v <= g.max ? v : undefined });
                 }}
-                enterKeyHint="done"
+                enterKeyHint="next"
+                onKeyDown={focusNextOnEnter}
                 aria-label={`${g.label}(${g.unit})`}
                 className="min-h-10 w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 t-sub t-num text-text-1 outline-none"
               />
@@ -75,7 +80,8 @@ export function NoteFieldDetail({ value, onChange }: { value: FieldDetail; onCha
             value={value.nearestStation ?? ""}
             maxLength={20}
             onChange={(e) => set({ nearestStation: e.target.value.slice(0, 20) || undefined })}
-            enterKeyHint="done"
+            enterKeyHint="next"
+            onKeyDown={focusNextOnEnter}
             aria-label="도보 분을 잰 역 이름"
             className="min-h-10 w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 t-sub text-text-1 outline-none"
           />

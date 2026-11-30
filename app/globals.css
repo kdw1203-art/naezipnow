@@ -927,7 +927,8 @@ html[data-nz-typing] body .tabbar-autohide {
   .glass-strong,
   .lg-glass,
   .lg-capsule {
-    background: rgba(255, 255, 255, 0.92);
+    /* [1219 · 10] 흰색 고정 → 표면 토큰(다크에서 흰 판이 뜨던 것) */
+    background: var(--surface);
   }
 }
 
@@ -1127,7 +1128,7 @@ html[data-nz-typing] body .tabbar-autohide {
     transform var(--dur-xs) var(--ease-out);
 }
 .btn-ghost:hover {
-  background: #eef1f6;
+  background: var(--divider); /* [1219 · 10] #eef1f6 고정 → 토큰(다크 대응) */
 }
 .btn-ghost:active {
   transform: scale(0.98);
@@ -1256,7 +1257,7 @@ html[data-nz-typing] body .tabbar-autohide {
     transform var(--dur-xs) var(--ease-out);
 }
 .icon-btn:hover {
-  background: #eef1f6;
+  background: var(--divider); /* [1219 · 10] #eef1f6 고정 → 토큰(다크 대응) */
 }
 .icon-btn:active {
   transform: scale(0.98);
@@ -1338,7 +1339,7 @@ html[data-nz-typing] body .tabbar-autohide {
 /* 다중선택 칩 = 9px 라운드 + 체크 */
 .chip-check {
   border-radius: 8px;
-  border: 1px solid #e2e7ee;
+  border: 1px solid var(--border-strong); /* [1219 · 10] #e2e7ee 고정 → 토큰 */
   background: var(--surface);
   color: var(--text-2);
   font-weight: 600;
@@ -1395,7 +1396,7 @@ html[data-nz-typing] body .tabbar-autohide {
 
 /* ---------- 15c 입력 필드 상태 ---------- */
 .input {
-  border: 1px solid #e2e7ee;
+  border: 1px solid var(--border-strong); /* [1219 · 10] #e2e7ee 고정 → 토큰 */
   border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
@@ -9113,5 +9114,101 @@ html[data-font="lg"] {
     --fs-display: calc(30px * 1.12);
     --fs-title: calc(22px * 1.12);
     --fs-section: calc(18px * 1.12);
+  }
+}
+
+/* ============================================================
+   [1219 · 시각 1–12] 소유자 승인 50건 중 시각 디자인 12건 — 버튼 높이 · 칩 한 모양 · 숫자 고정폭 · 사진 자리표시.
+   값은 전부 토큰 · px 높이(PC 간격 눈금 3.5px 와 무관하게 고정). 이 블록 뒤에는 6자리 색 · 그라데이션 · 숫자 글자 크기를 쓰지 않는다
+   (tests/unit/review-1093 가 [1093] 이동 진행바 뒤 꼬리를 그렇게 검사한다).
+   ============================================================ */
+
+/* [1219 · 4] 버튼 높이 3단 — 작게 40 · 보통 44 · 크게 52. 손가락(pointer: coarse)·마우스·폰 폭 어디서나 같은 높이.
+   예전: sm 32(폰 36) · md 40(폰 44) · lg 52(폰 48) — 같은 단추가 기기마다 키가 달랐다.
+   실행 바(.run-bar > .btn-lg 44)와 한 손 모드(48)는 자리 사정이라 더 센 선택자로 그대로 남는다.
+   <Button size> 는 .btn-h-* (최소 높이)로 같은 눈금을 받는다. */
+.btn-sm {
+  height: 40px;
+}
+.btn-md {
+  height: 44px;
+}
+.btn-lg {
+  height: 52px;
+}
+.btn-h-sm {
+  min-height: 40px;
+}
+.btn-h-md {
+  min-height: 44px;
+}
+.btn-h-lg {
+  min-height: 52px;
+}
+
+/* [1219 · 5] 칩 한 모양 — 높이 40 · 좌우 14px · 알약(999). 필터 칩(.chip)과 다중선택 칩(.chip-check)이 같은 꼴.
+   크기 클래스(.chip-pad · .chip-pad-tight)를 붙인 작은 상태 뱃지는 칩이 아니라 뺀다.
+   display 는 components 층에 둔다 — 호출부의 hidden · flex · md:hidden 같은 유틸리티가 그대로 이긴다. */
+@layer components {
+  .chip:not(.chip-pad, .chip-pad-tight),
+  .chip-check,
+  .chip-check-active {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+.chip:not(.chip-pad, .chip-pad-tight),
+.chip-check,
+.chip-check-active {
+  min-height: 40px;
+  padding-block: 0;
+  padding-inline: 14px;
+  border-radius: 999px;
+}
+[data-one-hand="on"] .chip:not(.chip-pad, .chip-pad-tight) {
+  min-height: 48px;
+}
+
+/* [1219 · 8] 숫자는 어디서나 고정폭 — 가격 · 점수 · 표 칸 · 날짜가 행마다 자릿수가 맞는다.
+   .t-num 은 이미 가진다. 글자(한글·영문) 모양은 바뀌지 않고 숫자 폭만 같아진다. */
+.won,
+.price-big,
+.score-badge,
+.kpi-v,
+[data-num],
+td,
+output,
+data,
+time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* [1219 · 3] 큰 가격(PriceBig) — "10억" 큰 글자 + " 8,250만" 한 단계 작은 글자, 한 덩어리로 줄바꿈하지 않는다 */
+.price-big {
+  white-space: nowrap;
+}
+.price-big-man {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* [1219 · 11] 사진 자리표시 — CoverImage 의 <img> 가 다 받기 전까지 옅은 중립 면이 숨쉬듯 밝아졌다 어두워진다.
+   다 받으면 클래스를 뗀다(투명 PNG 뒤에 면이 남지 않게). 움직임 줄이기면 면만 둔다. */
+.cover-ph {
+  background-color: var(--divider);
+  animation: coverPh 1.4s var(--ease-inout) infinite alternate;
+}
+@keyframes coverPh {
+  from {
+    background-color: var(--divider);
+  }
+  to {
+    background-color: var(--surface);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover-ph {
+    animation: none;
   }
 }

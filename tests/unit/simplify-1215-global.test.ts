@@ -118,7 +118,8 @@ test("15·16 빈 상태 한 줄 + 단추 하나(테두리) · 실패 한 모양 
   assert.match(e, /<Icon name="warning" size=\{16\} \/>/);
   /* 관리자 톤은 원인 원문을 읽어야 해 예전 블록 그대로 */
   assert.match(e, /\{cause && visibleCause\(cause, tone\) && <p className=\{CAUSE\[tone\]\}>\{cause\}<\/p>\}/);
-  assert.match(read("app/components/AreaError.tsx"), /retryLabel="다시"/);
+  /* [1219 · 46] 오류 화면 단추는 루트와 같은 "다시 시도" 하나 */
+  assert.match(read("app/components/AreaError.tsx"), /retryLabel="다시 시도"/);
 });
 
 test("18 아이콘 크기 두 단계 — 16 · 20(24 이상은 그림 자리라 그대로)", () => {

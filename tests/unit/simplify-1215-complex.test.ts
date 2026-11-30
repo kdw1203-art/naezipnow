@@ -109,8 +109,9 @@ test("8 · 하단 단추 줄 — 유리판 네 칸 없이 아이콘 단추 + 채
   /* [1218 · 26] bar · icon 이 한 갈래(if (variant !== "default")) */
   const v = hub.slice(hub.indexOf('if (variant !== "default") {'), hub.indexOf("return (\n    <button", hub.indexOf('if (variant !== "default") {') + 30));
   /* [1218 · 27] 아이콘 아래 짧은 글 "관심" · 높이 48px(h-12) 그대로 */
-  assert.match(v, /h-12 min-w-12/);
-  assert.match(v, /\{bar && <span className="t-caption font-bold">관심<\/span>\}/);
+  /* [1219 · 29] 48 → 52px(h-13) · 글은 한 줄(leading-none) */
+  assert.match(v, /h-13 min-w-13/);
+  assert.match(v, /\{bar && <span className="t-caption font-bold leading-none">관심<\/span>\}/);
   /* 31 · 스크롤 전에도 한가할 때 받는다(청크는 따로) */
   const lazy = strip(read(`${D}/MobileActionBarLazy.tsx`));
   assert.match(lazy, /requestIdleCallback\(arm, \{ timeout: 2500 \}\)/);

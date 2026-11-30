@@ -35,6 +35,19 @@ import { clearFreshSignup, peekFreshSignup } from "@/lib/analytics/fresh-signup"
    지역이 이미 있는 사람에겐 띠를 숨기고, 저장 뒤 next(기본 /my)로 돌아간다. 저장 실패는 503 — 머문다.
    ============================================================ */
 
+/** 종착지: 첫 임장노트(+ AI 의도) — NoteForm 이 from=welcome 이면 저장 후 지도로 이어간다.
+    [1219 · 42] 지역 없이 가는 길(첫 노트 쓰기)도 같은 주소 · 같은 표식(nz_onboarding_loop) */
+function firstNoteQuery(region: string | null): URLSearchParams {
+  const qs = new URLSearchParams({ from: "welcome", intent: "ai" });
+  if (region) qs.set("region", region);
+  try {
+    window.localStorage.setItem("nz_onboarding_loop", "note");
+  } catch {
+    /* ignore */
+  }
+  return qs;
+}
+
 /** 위저드 화면 진행 기록용 id — 퍼널 관측 전용 */
 const STEP_ID = "profile_region" as const;
 
@@ -122,6 +135,9 @@ export function WelcomeClient() {
      단추 이름이 "첫 노트 쓰러 가기"라 하던 일로 돌아가는 단추인지 알 수 없었다). 이어서 할 일을 사실 낱말로 보여 준다 */
   const resuming = !reentry && signupNext != null;
   const resumeLabel = resuming ? resumeLabelFor(signupNext) : null;
+  /* [1219 · 42] 방금 가입한 사람(재진입 아님 · 이어 갈 화면 없음)의 첫 화면 주 단추 = "첫 노트 쓰기"(/notes/new) 하나.
+     지역은 고르면 저장하고 가고, 안 골라도 바로 간다(지역은 나중에 마이 › 설정). 하던 화면(next · callbackUrl)이 있으면 그쪽이 먼저 */
+  const firstNote = !reentry && !resuming;
 
   /* 완료: 관심지역 알림 구독 + 개인화(지역만) 저장 → 첫 행동(임장노트 쓰기). 가입 흐름의 실패는 무시 —
      저장이 안 됐다고 첫 노트를 막을 이유가 없다. [1058] 재진입은 저장 결과를 본다 — 실패면 머문다. */
@@ -129,6 +145,14 @@ export function WelcomeClient() {
     if (busy) return;
     /* [1086 · A2] 지역 없이 끝내기는 하던 화면으로 돌아가는 사람만 — 지역은 나중에 마이 › 설정에서 */
     if (regions.length === 0) {
+      /* [1219 · 42] 첫 노트 — 지역 없이도 바로 노트 쓰기로 */
+      if (firstNote) {
+        trackPlatformEvent({ eventName: "welcome_finish", source: "welcome", campaign: "funnel", metadata: { funnel: "signup", regions: 0, reentry: false, resume: false } });
+        clearFreshSignup();
+        const qs = firstNoteQuery(null);
+        router.push(`/notes/new?${qs.toString()}`);
+        return;
+      }
       if (!resuming || !signupNext) return;
       trackPlatformEvent({ eventName: "welcome_finish", source: "welcome", campaign: "funnel", metadata: { funnel: "signup", regions: 0, reentry: false, resume: true } });
       clearFreshSignup();
@@ -181,16 +205,9 @@ export function WelcomeClient() {
       router.push(signupNext);
       return;
     }
-    // 종착지: 첫 임장노트(+ AI 의도) — NoteForm 이 from=welcome 이면 저장 후 지도로 이어간다.
-    const qs = new URLSearchParams({ from: "welcome", intent: "ai" });
-    if (regions[0]) qs.set("region", regions[0]);
-    try {
-      window.localStorage.setItem("nz_onboarding_loop", "note");
-    } catch {
-      /* ignore */
-    }
+    const qs = firstNoteQuery(regions[0] ?? null);
     router.push(`/notes/new?${qs.toString()}`);
-  }, [busy, regions, router, reentry, returnTo, signupNext, resuming]);
+  }, [busy, regions, router, reentry, returnTo, signupNext, resuming, firstNote]);
 
   if (!ready) {
     return (
@@ -213,7 +230,8 @@ export function WelcomeClient() {
           [1058] 지역이 이미 있는 사람(재진입)에게 "가입 3단계 중 3단계"는 사실이 아니다 — 숨긴다 */}
       {!reentry && <SignupSteps current={2} className="rise-in" />}
       {/* [1086 · A2] 하던 화면으로 돌아가는 사람은 아래 주 단추가 그 길이다(지역 없이도 열린다) — 건너뛰기 링크를 두 벌 두지 않는다 */}
-      <div className={`flex items-center justify-end ${resuming ? "hidden" : ""}`}>
+      {/* [1219 · 42] 방금 가입한 사람도 주 단추("첫 노트 쓰기")가 그 길이라 건너뛰기를 숨긴다 — 재진입만 "변경 없이 돌아가기" */}
+      <div className={`flex items-center justify-end ${resuming || firstNote ? "hidden" : ""}`}>
         {/* [970 · A-14] 건너뛰기도 next 가 있으면 그리로 */}
         <Link
           href={skipHref}
@@ -236,7 +254,7 @@ export function WelcomeClient() {
         {reentry ? "관심 지역 수정" : "관심 지역 선택"}
       </h1>
       <p className="rise-in-1 -mt-2 t-body text-text-2">
-        {resuming
+        {resuming || firstNote
           ? `선택 사항 · 전국 시·군·구에서 1~${MAX_REGIONS}곳. 나중에 마이 › 설정에서도 고를 수 있습니다.`
           : `전국 시·군·구에서 1~${MAX_REGIONS}곳. 고른 동네의 실거래·소식이 먼저 보입니다.`}
       </p>
@@ -257,7 +275,7 @@ export function WelcomeClient() {
       <button
         type="button"
         onClick={() => void finish()}
-        disabled={(regions.length === 0 && !resuming) || busy}
+        disabled={(regions.length === 0 && !resuming && !firstNote) || busy}
         className="btn-primary btn-cta rise-in-3 rounded-2xl p-[15px] text-center text-[15px] disabled:opacity-60"
       >
         {busy
@@ -266,11 +284,13 @@ export function WelcomeClient() {
             ? regions.length > 0
               ? `${regions.length}곳 저장 · 하던 화면으로`
               : "하던 화면으로"
-            : regions.length > 0
-              ? reentry
+            : firstNote
+              ? regions.length > 0
+                ? `${regions.length}곳 저장 · 첫 노트 쓰기`
+                : "첫 노트 쓰기"
+              : regions.length > 0
                 ? `${regions.length}곳 저장`
-                : `${regions.length}곳 선택 · 첫 노트 쓰러 가기`
-              : "지역을 선택해 주세요"}
+                : "지역을 선택해 주세요"}
       </button>
     </main>
   );

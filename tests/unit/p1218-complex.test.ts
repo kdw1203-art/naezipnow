@@ -34,14 +34,15 @@ test("26 · 머리 단추 = 아이콘 둘(관심 · 공유) · 더보기 없음 
 
 test("27 · 하단 단추 줄 — 아이콘 아래 짧은 글 · 48px 높이 · 이름은 그대로", () => {
   const bar = strip(read(`${D}/MobileActionBar.tsx`));
-  assert.match(bar, /h-12 min-w-12 shrink-0 flex-col/);
-  assert.match(bar, /<span className="t-caption font-bold">호가<\/span>/);
-  assert.match(bar, /<span className="t-caption font-bold">AI<\/span>/);
+  /* [1219 · 29] 48 → 52px(h-13) · 글은 한 줄(leading-none) */
+  assert.match(bar, /h-13 min-w-13 shrink-0 flex-col/);
+  assert.match(bar, /<span className="t-caption font-bold leading-none">호가<\/span>/);
+  assert.match(bar, /<span className="t-caption font-bold leading-none">AI<\/span>/);
   assert.match(bar, /aria-label="호가 점검"/);
   assert.match(bar, /aria-label="AI 분석"/);
   assert.equal((bar.match(/\bbtn-primary\b/g) ?? []).length, 1, "채움 하나(노트 쓰기)");
   const hub = strip(read(`${D}/hub-client.tsx`));
-  assert.match(hub, /\{bar && <span className="t-caption font-bold">관심<\/span>\}/);
+  assert.match(hub, /\{bar && <span className="t-caption font-bold leading-none">관심<\/span>\}/); // [1219 · 29]
 });
 
 test("28 · 머리 사실 = 문장 한 줄 + 비교 작은 글 링크", () => {

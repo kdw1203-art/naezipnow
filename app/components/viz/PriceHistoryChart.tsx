@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatKrwManwon, formatKrwWon } from "@/lib/format/krw";
 import { pctChange } from "@/lib/format/delta";
-import { Won } from "@/app/components/num/Won";
+import { PriceBig } from "@/app/components/PriceBig";
 import { Delta } from "@/app/components/num/Delta";
 import {
   FEW_TRADES,
@@ -184,7 +184,8 @@ export function PriceHistoryChart({
               {ymLong(shown.ym)} 월평균 · {what}
             </span>
             <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <Won manwon={shown.avgMan} className="t-title text-ink" />
+              {/* [1219 · 3] 억은 크게 · 만은 한 단계 작게 */}
+              <PriceBig manwon={shown.avgMan} size="title" unit="만원" className="text-ink" />
               {baseAvg != null && shownI !== base ? (
                 <>
                   <Delta

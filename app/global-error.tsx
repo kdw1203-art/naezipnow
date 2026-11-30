@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { readBuildMark, reportClientError } from "@/lib/client/error-report";
+import { useAutoRetryOnce } from "@/lib/client/auto-retry";
 
 /**
  * G10: 루트 레이아웃까지 깨졌을 때의 최후 바운더리.
@@ -39,6 +40,9 @@ export default function GlobalError({
     reportClientError(error, "global", "unknown global error");
   }, [error]);
 
+  /* [1219 · 46] 다른 오류 화면과 같은 한 번 자동 재시도(1.5초 · 같은 주소 2분에 한 번). 루트 레이아웃이 깨진 자리라 라우터에 기대지 않고 reset 만 */
+  const retrying = useAutoRetryOnce(error, reset);
+
   return (
     <html lang="ko">
       <body
@@ -65,7 +69,7 @@ export default function GlobalError({
           {/* [1028 · 제안 3·12] 제목은 해요체인데 아래 설명은 합니다체("로드되지 않았습니다")였다 —
               오류 문구 표준 한 벌("불러오기 실패" + "잠시 후 다시 시도해 주세요.")로 맞춘다 */}
           <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.5 }}>
-페이지 불러오기 실패
+            {retrying ? "다시 불러오는 중" : "페이지 불러오기 실패"}
           </div>
           {/* global-error 는 루트 레이아웃을 대체하므로 globals.css 도 토큰도 없다.
               색을 직접 적을 수밖에 없는데, 그러면 토큰을 고쳐도 여기만 남는다.
@@ -78,7 +82,7 @@ export default function GlobalError({
               color: "#656f7c",
             }}
           >
-            잠시 후 다시 시도해 주세요.
+            {retrying ? "잠시만 · 자동으로 한 번 더" : "잠시 후 다시 시도해 주세요."}
           </p>
           {error.digest && (
             <p

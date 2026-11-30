@@ -2,9 +2,11 @@
 /* [1022 · 정렬·글씨·테마] 지시 4 — 임의 px(text-[NNpx]·text-xs) → 램프 유틸(t-caption/t-sub/t-body/t-section/t-title) · 이모지 아이콘 식별자 → 선 아이콘 이름. 구조·데이터 변경 없음. */
 
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Link from "@/app/components/IntentLink";
 import { ErrorState } from "@/app/components/ui/EmptyState";
 import { reloadOnceOnChunkFailure, reportClientError } from "@/lib/client/error-report";
+import { useAutoRetryOnce } from "@/lib/client/auto-retry";
 
 /**
  * [992 · A7] 영역별 오류 경계의 공통 몸체.
@@ -45,15 +47,20 @@ export function AreaError({
     reportClientError(error, `route:${area}`);
   }, [error, area]);
 
+  /* [1219 · 46] 루트 오류 화면과 같은 규칙 — 첫 그림 뒤 1.5초에 한 번만 저절로 다시(같은 주소 2분에 한 번 · lib/client/auto-retry) */
+  const router = useRouter();
+  const retrying = useAutoRetryOnce(error, reset, () => router.refresh());
+
   const Body = inShell ? "div" : "main";
   return (
     <Body className="mx-auto flex min-h-[60vh] w-full max-w-[520px] flex-col items-center justify-center gap-4 px-6">
       <ErrorState
-        title={title}
-        desc={desc}
+        title={retrying ? "다시 불러오는 중" : title}
+        desc={retrying ? "잠시만 · 자동으로 한 번 더" : desc}
         cause={error.digest ? `오류 코드 ${error.digest}` : undefined}
         onRetry={reset}
-        retryLabel="다시"
+        /* [1219 · 46] 단추 하나 · 루트 오류 화면과 같은 "다시 시도" */
+        retryLabel="다시 시도"
         className="w-full"
       />
       <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 t-body">

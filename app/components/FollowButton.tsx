@@ -125,7 +125,7 @@ export function FollowButton({ handle }: { handle: string }) {
       {busy ? (
         <span className={`njn-ring ${following ? "njn-ring--ink" : ""}`} aria-hidden="true" />
       ) : following ? (
-        <Icon key={`f${pop}`} name="check" size={13} strokeWidth={2.6} className={pop ? "njn-pop-once" : ""} />
+        <Icon key={`f${pop}`} name="check" size={13} className={pop ? "njn-pop-once" : ""} />
       ) : null}
       {state === "loading" ? "…" : following ? "팔로잉" : "팔로우"}
     </button>

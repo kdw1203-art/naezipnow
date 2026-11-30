@@ -4,7 +4,7 @@
    · ② "더 보기" 실패는 같은 버튼이 "다시 시도" · ② 내 노트 조회 실패 카드에 다시 시도(loadMine) · ② 폰 격자 타일은 판단 배지 하나만.
    [1022 · 정렬·글씨·테마] 지시 4 — 머리 한 모양(PageHead) · 램프 글자 · 흰 카드 테마 · 사실 문장. 자세한 사유는 본문의 [1022 · 정렬·글씨·테마] 주석. */
 
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ExpertBadge } from "@/app/components/ExpertBadge";
 import { seedGradient as seedFace } from "@/lib/town/shared";
 import Link from "@/app/components/IntentLink";
@@ -28,6 +28,8 @@ import {
 import nextDynamic from "next/dynamic";
 import { filterNotesByQuery } from "@/lib/notes/feed-search";
 import { groupNoteRounds } from "@/lib/notes/round-groups";
+import { regionHasToken } from "./(index)/recent-region-chips";
+import { feedStateKey, parseFeedState, serializeFeedState } from "./(index)/feed-restore";
 
 /* 공개 임장노트 — 인스타그램형(스토리 줄 + 3열 그리드 ⇄ 피드 전환) */
 
@@ -56,6 +58,8 @@ const MineFilterBar = nextDynamic(() => import("./mine-filter-bar").then((m) => 
   ssr: false,
   loading: () => <div aria-hidden className="h-10" />,
 });
+/* [1219 · 24] 최근 본 지역 칩 — 최근 본 단지 훅(useRecentComplexes · 서버 병합 · 토스트)까지 싣는 조각이라 /notes 번들에 넣지 않는다 */
+const RecentRegionChips = nextDynamic(() => import("./(index)/RecentRegionChips").then((m) => m.RecentRegionChips), { ssr: false });
 /* [1215 · 보기 하나] 소유자 "중복은 하나로" — 보기 전환(피드 · 목록 · 격자)과 기억 열쇠(nz_notes_*_view_v2)를 걷었다. 보기는 피드 하나 */
 const FEED_STEP = 10;
 
@@ -136,7 +140,7 @@ function PostMedia({ n, priority }: { n: FeedNote; priority: boolean }) {
 function PostCard({ n, priority = false }: { n: FeedNote; priority?: boolean }) {
   const detailHref = noteHref(n);
   return (
-    <article className="mx-auto w-full max-w-[468px] md:max-w-none">
+    <article className="mx-auto h-full w-full max-w-[468px] md:max-w-none">
       {/* [1189 · 단순하게] 카드 = 제목 + 점수 · 한 줄(작성자 · 시각 · 지역 · 단지 보기) · 사진.
           [1213 간결 · 44] 카드 = 사진 · 제목 · 점수만 — 발췌 · 배지 줄은 상세에. 작성자 · 시각 한 줄과 단지 링크는 남긴다.
           [1217 · 썸네일 목록] 사진은 왼쪽 썸네일(PostMedia) · 오른쪽에 제목 두 줄 · 한 줄 · 점수. 그림자는 걷었다(테두리 하나)
@@ -144,7 +148,8 @@ function PostCard({ n, priority = false }: { n: FeedNote; priority?: boolean }) 
       <Link
         href={detailHref}
         aria-label={`${n.title} 노트 보기`}
-        className="press flex gap-3 rounded-2xl border border-line bg-surface p-2.5 text-ink no-underline"
+        /* [1219 · 26] h-full — 2열 격자에서 옆 칸과 높이를 맞춘다 */
+        className="press flex h-full gap-3 rounded-2xl border border-line bg-surface p-2.5 text-ink no-underline"
       >
       <PostMedia n={n} priority={priority} />
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-1 py-0.5">
@@ -503,7 +508,11 @@ export function NotesFeedClient({
   const mineEmpty = mine && mineState.status === "ok" && allNotes.length === 0;
   /* [966] 상세 → 뒤로가기 스크롤 복원. 노트는 서버가 내려준 props 라 첫 렌더에 이미
      그려져 있다(ready) — 타일은 정사각 고정 비율이라 사진이 늦게 와도 높이가 안 변한다([1018] 3:4 → 1:1, 표지가 720 정사각이라 양옆이 잘렸다). */
-  useScrollRestore(useScrollRestoreKey(), notes.length > 0);
+  /* [1219 · 25] 펴 둔 상태(카드 수 · "더 보기"로 받은 카드 · 정렬 칩 · 지역)도 같은 주소 키로 되살린다 — 그 뒤에 스크롤(feedRestored).
+     규칙 · 형식은 ./(index)/feed-restore(순수). 공개 목록만(내 노트는 한 번에 다 받는다). */
+  const scrollKey = useScrollRestoreKey();
+  const [feedRestored, setFeedRestored] = useState(false);
+  useScrollRestore(scrollKey, notes.length > 0 && feedRestored);
 
   /* [1006] 내 노트 뷰 — 정렬·판단·지역·기간(방문일) 필터. 규칙은 lib/notes/mine-filters(순수),
      칩은 실제로 있는 값만. 공개 피드는 종전 칩(최신·점수순·관심 지역) 그대로 — 남의 노트에
@@ -528,7 +537,11 @@ export function NotesFeedClient({
             : allNotes,
     [mine, allNotes, mineFilters, activeFilter],
   );
-  const regionFiltered = regionPick ? sorted.filter((n) => shortLabel(n) === regionPick) : sorted;
+  /* [1219 · 24] 지역 고르기 — 레일 라벨(마지막 낱말) 일치 + 노트 지역에 그 낱말이 있는가(최근 본 지역 칩 "송파구" 가 "서울 송파구 가락동" 을 잡는다) */
+  const regionFiltered = regionPick
+    ? sorted.filter((n) => shortLabel(n) === regionPick || regionHasToken(n.region, regionPick))
+    : sorted;
+  const noteRegions = useMemo(() => allNotes.map((n) => n.region), [allNotes]);
   /* [1023 · 임장노트 ①] 검색어는 지역 칩 뒤에 AND 로 — 둘 다 걸린 카드만 */
   const queryActive = query.trim().length > 0;
   const visible = queryActive ? filterNotesByQuery(regionFiltered, query) : regionFiltered;
@@ -605,6 +618,53 @@ export function NotesFeedClient({
       setLoadingMore(false);
     }
   };
+
+  /* [1219 · 25] 되살리기 — 마운트 한 번. 서버 첫 페이지(ISR)가 그사이 새로 났을 수 있어 받은 카드는 id 로 한 번 거른다 */
+  useEffect(() => {
+    try {
+      const key = feedStateKey(scrollKey);
+      const saved = wantsMineTab(window.location.search)
+        ? null
+        : parseFeedState<FeedNote>(window.sessionStorage.getItem(key), { minCap: FEED_STEP, filters: FILTERS });
+      if (saved) {
+        const seen = new Set(publicNotes.map((n) => n.id));
+        const fresh = saved.extra.filter((n) => !seen.has(n.id));
+        if (fresh.length > 0) setExtra(fresh);
+        setFeedCap(saved.cap);
+        if (saved.reachedEnd) setReachedEnd(true);
+        setFilter(saved.filter as Filter);
+        setRegionPick(saved.regionPick);
+      }
+      window.sessionStorage.removeItem(key);
+    } catch {
+      /* 저장소 차단 — 첫 화면 그대로 */
+    }
+    setFeedRestored(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  /* 남기기 — 최신 값은 ref 로, 떠날 때(pagehide · 언마운트) 한 번 쓴다. 언마운트 뒤 값을 읽지 않는 까닭은 useScrollRestore 주석과 같다 */
+  const feedSnap = useRef({ mine, cap: feedCap, extra, reachedEnd, filter: activeFilter as string, regionPick });
+  feedSnap.current = { mine, cap: feedCap, extra, reachedEnd, filter: activeFilter, regionPick };
+  const feedKeyRef = useRef(scrollKey);
+  feedKeyRef.current = scrollKey;
+  useLayoutEffect(() => {
+    const persist = () => {
+      const snap = feedSnap.current;
+      try {
+        const key = feedStateKey(feedKeyRef.current);
+        const raw = snap.mine ? null : serializeFeedState(snap, { cap: FEED_STEP, filter: FILTERS[0] });
+        if (raw) window.sessionStorage.setItem(key, raw);
+        else window.sessionStorage.removeItem(key);
+      } catch {
+        /* 저장소 가득 · 차단 — 되살리기만 못 한다 */
+      }
+    };
+    window.addEventListener("pagehide", persist);
+    return () => {
+      window.removeEventListener("pagehide", persist);
+      persist();
+    };
+  }, []);
 
   /* [1218 · 17] 목록 끝 자동 이어 보기 — 센티널(목록 아래 1px)이 화면 600px 앞에 들어오면 먼저 손에 든 카드를 10장 더 펴고,
      다 폈으면 다음 페이지를 받는다. 실패 · 끝 · 받는 중에는 멈춘다(실패 뒤에는 "다시 시도" 단추가 남는다).
@@ -779,6 +839,11 @@ export function NotesFeedClient({
         </div>
         )}
 
+        {/* [1219 · 24] 최근 본 지역 칩 한 줄(최대 3) — 누르면 그 지역만, 다시 누르면 전체. 공개 목록에서만 */}
+        {!mine && allNotes.length > 0 && (
+          <RecentRegionChips noteRegions={noteRegions} value={regionPick} onPick={setRegionPick} />
+        )}
+
         {/* [1125] 내 노트 방문 달력 — 최근 12개월 달별 방문 건수 */}
         {mine && allNotes.length > 0 && <MineVisitMonths visitDates={allNotes.map((n) => n.visitDate)} />}
 
@@ -897,7 +962,8 @@ export function NotesFeedClient({
         ) : (
           <>
             {/* [1215 · 17] 보기는 피드 하나 — 격자 · 목록(표)과 그 펼침(첫 누름 = 카드)은 걷었다. 첫 카드만 priority(LCP 후보) */}
-            <div className="flex flex-col gap-2.5">
+            {/* [1219 · 26] PC(md+) 는 같은 줄 카드 2열 격자 — 폰은 한 열 그대로. 홍보 칸 · 더 보기 단추는 두 칸을 다 쓴다 */}
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
               {mineGroups
                 ? /* [1023 · 임장노트 ①] 내 노트 — 같은 단지 2건 이상은 묶음 카드(접힘), 나머지는 낱장 */
                   mineGroups.map((g, i) =>
@@ -911,7 +977,7 @@ export function NotesFeedClient({
                     <Fragment key={n.id}>
                       <PostCard n={n} priority={i === 0} />
                       {/* [1145] 목록 사이 전문가 홍보 한 칸 — 공개 목록의 세 번째 글 뒤(내 노트 보기에는 넣지 않는다) */}
-                      {promo && !mine && i === PROMO_AFTER_INDEX ? <div>{promo}</div> : null}
+                      {promo && !mine && i === PROMO_AFTER_INDEX ? <div className="md:col-span-2">{promo}</div> : null}
                     </Fragment>
                   ))}
               {/* [1186] 피드는 10장씩 — 피드를 기본으로 한 뒤 폰 화면이 13,573px 였다(운영 실측 2026-11-15 · 카드 30장) */}
@@ -919,7 +985,7 @@ export function NotesFeedClient({
                 <button
                   type="button"
                   onClick={() => setFeedCap((c) => c + FEED_STEP)}
-                  className="btn-soft self-center px-5 py-2.5 t-body font-bold"
+                  className="btn-soft justify-self-center px-5 py-2.5 t-body font-bold md:col-span-2"
                 >
                   더 보기 · {(visible.length - feedCap).toLocaleString("ko-KR")}건
                 </button>

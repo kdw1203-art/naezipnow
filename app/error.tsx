@@ -1,10 +1,11 @@
 "use client";
 
-import { startTransition, useEffect, useState } from "react";
+import { useEffect } from "react";
 import Link from "@/app/components/IntentLink";
 import { useRouter } from "next/navigation";
 import { ErrorState } from "@/app/components/ui/EmptyState";
 import { reportClientError } from "@/lib/client/error-report";
+import { useAutoRetryOnce } from "@/lib/client/auto-retry";
 
 /**
  * G10: 라우트 세그먼트 에러 바운더리 — 지금까지 없어서, 렌더 중 예외가 나면
@@ -36,30 +37,11 @@ export default function AppError({
 
   /* [1051 · 단지 화면 시간 초과] 운영 실측(10-02~10-08): /complex/[id] "단지 정보 조회 시간 초과(4초)" 25회 · 같은 순간
      /region/[id] 곁다리 조회 동시 실패 — 원인은 화면이 아니라 몇 초짜리 DB 포화다(평시 15ms 조회). 사람이 "다시 시도"를
-     누르기 전에 한 번만 저절로 다시 받는다(2.5초 뒤 · 같은 주소 2분에 한 번 · 서버 렌더 오류만). 두 번째 실패면 이 화면 그대로. */
+     누르기 전에 한 번만 저절로 다시 받는다.
+     [1219 · 46] 단지 · 지역 화면만(2.5초) → 모든 오류 화면 · 1.5초 · 같은 주소 2분에 한 번(lib/client/auto-retry — 구역 오류 화면과 같은 훅).
+     두 번째 실패면 이 화면 그대로 · 단추는 "다시 시도" 하나. */
   const router = useRouter();
-  const [retrying, setRetrying] = useState(false);
-  useEffect(() => {
-    try {
-      if (!error?.digest) return;
-      const path = window.location.pathname;
-      if (!/^\/(complex|region)\//.test(path)) return;
-      const key = "nz:auto-retry:" + path;
-      const last = Number(sessionStorage.getItem(key) || 0);
-      if (Date.now() - last < 120_000) return;
-      sessionStorage.setItem(key, String(Date.now()));
-      setRetrying(true);
-      const t = window.setTimeout(() => {
-        startTransition(() => {
-          router.refresh();
-          reset();
-        });
-      }, 2500);
-      return () => window.clearTimeout(t);
-    } catch {
-      /* noop */
-    }
-  }, [error, reset, router]);
+  const retrying = useAutoRetryOnce(error, reset, () => router.refresh());
 
   useEffect(() => {
     // 서버 모니터링 싱크로 전달(실패해도 무시 — 에러 화면이 또 깨지면 안 된다)

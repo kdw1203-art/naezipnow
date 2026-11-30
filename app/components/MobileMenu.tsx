@@ -15,6 +15,7 @@ import Link from "next/link";
 import { NAV, menuOrder, navGroupOf } from "./nav-data";
 import { ThemeToggle } from "./ThemeToggle";
 import { FontSizeToggle } from "./FontSizeToggle";
+import { isReachMode, setReachMode } from "@/lib/client/reach-mode";
 import nextDynamic from "next/dynamic";
 
 /* [1058] PushSubscribe(+ lib/push/subscribe-client)는 시트가 열린 뒤에만 내려받는다 — 이 메뉴는 레이아웃에 있어 정적 import 는 모든 화면의 첫 번들에 실린다(1058 에서 커져 /my/settings 497KB · /complex 479KB). */
@@ -31,6 +32,30 @@ import {
   takeDeferredInstallPrompt,
   useInstallPromptAvailable,
 } from "@/lib/client/pwa-install-prompt";
+
+/** [1219 · 50] "한 손 모드" 스위치 — 글자 크게(FontSizeToggle)와 같은 줄 모양. 상태는 <html data-reach> 가 원본(lib/client/reach-mode) */
+function ReachToggle() {
+  const [on, setOn] = useState(false);
+  useEffect(() => setOn(isReachMode()), []);
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => {
+        setReachMode(!on);
+        setOn(!on);
+      }}
+      className="flex items-center gap-2.5 rounded-lg px-3 py-[9px] t-body font-semibold text-text-2 transition-colors active:text-primary"
+    >
+      <Icon name="phone" size={17} />
+      <span className="truncate">한 손 모드</span>
+      <span aria-hidden="true" className={`ml-auto t-sub font-bold ${on ? "text-primary" : "text-text-3"}`}>
+        {on ? "켬" : "끔"}
+      </span>
+    </button>
+  );
+}
 
 /** [968 · 36] 시트를 오른쪽(가장자리 쪽)으로 이만큼 끌면 닫힌다 */
 const SWIPE_CLOSE_PX = 60;
@@ -431,6 +456,8 @@ export function MobileMenu() {
                   <ThemeToggle />
                   {/* [1218 · 49] 글자 크게 — 이 기기에만 기억(nz_font_lg) · 그리기 전 적용은 app/layout FONT_LG_SCRIPT */}
                   <FontSizeToggle />
+                  {/* [1219 · 50] 한 손 모드 — 켜면 폰에서 머리줄을 화면 1/3 쯤으로 내린다(app/behaviors-1219.css) · 이 기기에만 기억 */}
+                  <ReachToggle />
                   {/* [1007 · V2a-3] 처음 열릴 때부터 마운트 — 닫힌 시트에서 서비스워커를 두드리지 않는다.
                       [1058] 비로그인은 구독하지 않는다 — 권한을 허용해도 서버 저장이 401 이라 "알림 켜짐"만 남고 알림은 안 왔다.
                       로그인(설정으로 복귀)으로 보낸다. 판정 전(null)은 PushSubscribe 가 로그인 힌트로 스스로 가른다. */}

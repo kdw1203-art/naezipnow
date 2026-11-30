@@ -78,7 +78,8 @@ test("A2 관심 지역 화면 — 이어서 할 일 이름(사실 낱말)", () =
   assert.equal(resumeLabelFor("/guides/x"), "보던 화면");
   const w = strip(read("app/welcome/WelcomeClient.tsx"));
   assert.match(w, /const resuming = !reentry && signupNext != null;/);
-  assert.match(w, /disabled=\{\(regions\.length === 0 && !resuming\) \|\| busy\}/, "하던 화면으로 가는 사람은 지역 없이도");
+  /* [1219 · 42] 방금 가입한 사람(firstNote)도 지역 없이 "첫 노트 쓰기" */
+  assert.match(w, /disabled=\{\(regions\.length === 0 && !resuming && !firstNote\) \|\| busy\}/, "하던 화면으로 가는 사람은 지역 없이도");
   assert.match(w, /"하던 화면으로"/);
   assert.match(w, /가입 완료 · 이어서 할 일/);
 });

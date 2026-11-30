@@ -8,6 +8,7 @@ import { AiBriefingLazy } from "./AiBriefingLazy";
 import { ComplexAreaMapLazy } from "./ComplexAreaMapLazy";
 import { ComplexNearby, type NearbyRow } from "./ComplexNearby";
 import type { ComplexPairLink } from "@/lib/dong/landing";
+import { AreaTextLazy as AreaText } from "./AreaTextLazy";
 
 export interface RailStat {
   key: string;
@@ -22,6 +23,7 @@ export function ComplexRail({
   name,
   region,
   noteHref,
+  latest = null,
   askingHref,
   nearby,
   pairs = [],
@@ -34,6 +36,8 @@ export function ComplexRail({
   name: string;
   region: string;
   noteHref: string;
+  /** [1219 · 30] 최근 실거래 한 건(전 타입 · 머리 사실 줄과 같은 거래) — 없으면 null(요약 카드는 행동만) */
+  latest?: { price: string; typeM2: number | null; sub: string } | null;
   /** 실거래가 없는 단지는 없음(칸을 만들지 않는다) */
   askingHref: string | null;
   nearby: readonly NearbyRow[];
@@ -46,10 +50,26 @@ export function ComplexRail({
 }) {
   return (
     <aside className="hidden flex-col gap-3 lg:flex" aria-label="단지 요약·행동">
-      {location && (
-        <ComplexAreaMapLazy lat={location.lat} lng={location.lng} name={name} buildYear={location.buildYear} media="desktop" />
-      )}
-      <section className="card rise-in-2 flex flex-col gap-3 rounded-2xl px-4 py-3.5" aria-label="요약">
+      {/* [1219 · 30] 요약 카드를 레일 맨 위로 올려 붙인다(lg:sticky — 사이트 머리 아래) — 최근 실거래가 한 줄 + 노트 쓰기(채움 하나).
+          긴 본문을 내려도 "얼마 · 다음 행동"이 오른쪽에 남는다. 위치 지도([1047] 맨 위)는 그 아래로 한 칸 내렸다.
+          [1101] 은 레일 "최근 실거래 칸"을 그래프 머리와 겹친다고 뺐다 — 이 줄은 그래프가 화면 밖으로 지나간 뒤에도 남는 고정 요약이라
+          다시 둔다(값은 머리 사실 줄의 최근 계약과 같은 한 건 · page.tsx latestDeal). 폰·태블릿은 위 한 줄(ComplexMiniBar)이 같은 일을 한다. */}
+      <section className="card rise-in-2 z-10 flex flex-col gap-3 rounded-2xl px-4 py-3.5 lg:sticky lg:top-24" aria-label="요약">
+        {latest && (
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="truncate t-caption text-text-3">
+              최근 실거래
+              {latest.typeM2 != null && (
+                <>
+                  {" · "}
+                  <AreaText unitM2={latest.typeM2} />
+                </>
+              )}
+            </span>
+            <span className="truncate t-title t-num text-ink">{latest.price}</span>
+            <span className="truncate t-caption tabular-nums text-text-3">{latest.sub}</span>
+          </div>
+        )}
         {stats.length > 0 && (
           <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
             {stats.map((s) => (
@@ -73,6 +93,9 @@ export function ComplexRail({
           )}
         </div>
       </section>
+      {location && (
+        <ComplexAreaMapLazy lat={location.lat} lng={location.lng} name={name} buildYear={location.buildYear} media="desktop" />
+      )}
 
       {/* [1108] 인근 단지 + 단지 비교 = 한 카드(ComplexNearby). 1095 의 "인근 단지가 비어도 선다"는 그대로 — 조합만 있으면 칩으로 선다 */}
       {(nearby.length > 0 || pairs.length > 0) && (

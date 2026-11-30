@@ -6,6 +6,7 @@
    404 화면 자체(/_not-found)는 빌드 때 그대로 프리렌더된다(SSR). 문구 · 마크업 · 규칙은 app/not-found.tsx 에 있던 그대로. */
 import Link from "@/app/components/IntentLink";
 import { Icon } from "./Icon";
+import { EmptyMark } from "./EmptyMark";
 
 /* [1218 · 45] 소유자 "404 는 검색 + 홈으로만" — 지도 열기 단추 · 인기 경로 칩 다섯(단지 찾기 · 지역 실거래 · 뉴스룸 · 동네이야기 · 공개 임장노트)을 걷었다.
    통합 검색(/search?q=)이 그 다섯 목적지를 다 찾고, 머리줄 · 탭바 · 푸터가 같은 길을 잇는다(막다른 길 아님). */
@@ -14,11 +15,8 @@ export default function NotFoundBody() {
   return (
     <main id="main-content" data-nz-noads="" className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col items-center justify-center gap-3.5 px-4 py-10 text-center">
       {/* [962] 404 = 빈 화면의 브랜드 순간 — 처마 아래 온점이 조용히 숨쉬고, 슬로건이 마침표를 찍는다 */}
-      <svg className="rise-in" width="64" height="59" viewBox="0 0 120 120" aria-hidden="true">
-        <path d="M52 28 L68 28" fill="none" stroke="var(--brand-symbol-ink)" strokeWidth="7" strokeLinecap="round" />
-        <path d="M14 46 C 38 64, 82 64, 106 46" fill="none" stroke="var(--brand-symbol-ink)" strokeWidth="7" strokeLinecap="round" />
-        <circle className="empty-dot-breathe" cx="60" cy="86" r="8.5" fill="var(--brand-dot)" style={{ transformOrigin: "60px 86px" }} />
-      </svg>
+      {/* [1219 · 9] 그림은 공용 브랜드 심볼(EmptyMark) — 빈 화면 · 오류와 같은 한 장 */}
+      <EmptyMark size={64} className="rise-in" />
       <div className="rise-in t-caption font-bold tracking-[0.2em] text-text-3">404</div>
       <h1 className="rise-in-1 t-title text-ink">
         페이지 없음<span className="text-brand-red">.</span>

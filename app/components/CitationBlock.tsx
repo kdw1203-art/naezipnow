@@ -10,7 +10,7 @@
 export function CitationBlock({ sentence }: { sentence: string }) {
   return (
     <section className="card mb-6 p-[var(--pad-card)]">
-      <h2 className="t-body font-bold text-ink">이 데이터를 인용하실 때</h2>
+      <h2 className="t-section text-ink" /* [1219 · 6] 섹션 제목 한 크기 */>이 데이터를 인용하실 때</h2>
       <blockquote className="mt-2 rounded-lg border-l-[3px] border-primary bg-bg px-4 py-3 t-body leading-[1.7] text-text-1">
         {sentence}
       </blockquote>

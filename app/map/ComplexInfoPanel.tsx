@@ -208,6 +208,8 @@ export interface ComplexInfoPanelProps {
   onLoaded?: (info: { id: string; name: string; lat: number; lng: number }) => void;
   /** [1212] 같은 동 비교 — 조합을 고르면 지도 위 비교 팝업을 연다(slug = 예전 비교 화면 주소의 조합 키) */
   onComparePair?: (slug: string) => void;
+  /** [1219 · 32] 내 노트 수 한 줄("노트 2건") — 지도 목록(page.tsx myNoteCount)이 이미 아는 값. 없으면 안 적는다 */
+  myNoteLabel?: string | null;
 }
 
 /** 만원 → "8.4억"/"8,200만", 없으면 null — **평균·요약**의 짧은 표기(eok1, 허브·지도 말풍선과 같은 얼굴).
@@ -539,7 +541,13 @@ export function ComplexInfoPanel({
   onClose,
   onLoaded,
   onComparePair,
+  myNoteLabel = null,
 }: ComplexInfoPanelProps) {
+  /* [1219 · 32] 핀을 누르면 먼저 아래 작은 카드 하나(이름 · 최근 시세 · 노트 수 · 노트 쓰기).
+     같은 시트의 첫 접힌 상태다 — 두 번째 UI 를 띄우지 않는다. "자세히" 를 누르면 지금의 시트로 편다.
+     노트→지도 핸드오프(focusNoteId)는 이어 볼 노트가 있어 바로 편 시트로 연다. */
+  const [compact, setCompact] = useState(!focusNoteId);
+  useEffect(() => setCompact(!focusNoteId), [complexId, focusNoteId]);
   /* [1212] 이 단지가 낀 비교 조합(같은 동 · 최대 3) — 없거나 실패면 줄 없음 */
   const [pairs, setPairs] = useState<{ slug: string; other: string; dong: string }[]>([]);
   useEffect(() => {
@@ -574,7 +582,8 @@ export function ComplexInfoPanel({
     window.addEventListener("keydown", onKey);
     sheetRef.current?.focus();
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    /* [1219 · 32] 작은 카드 → 시트로 펴면 초점도 시트로 */
+  }, [onClose, compact]);
 
   useEffect(() => {
     let cancelled = false;
@@ -794,6 +803,74 @@ export function ComplexInfoPanel({
     sideFailed.has("nearby") ? "인근 단지" : null,
     sideFailed.has("tradeWindow") ? "매매 12개월 요약" : null,
   ].filter(Boolean);
+
+  /* [1219 · 32] 접힌 첫 상태 — 아래 작은 카드 하나. 딤(덮개)이 없어 지도는 그대로 끌고 다른 핀을 누를 수 있다 */
+  if (compact) {
+    const publicNotes = notes && notes.count > 0 ? `공개 노트 ${notes.count}건` : null;
+    const mine = myNoteLabel ? `내 ${myNoteLabel}` : null;
+    return (
+      <section
+        ref={sheetRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="false"
+        aria-label={`${name} 요약`}
+        data-testid="map-mini-card"
+        className="lq-scope rise-in fixed inset-x-3 z-[48] mx-auto max-w-[440px] rounded-2xl border border-line bg-surface px-4 py-3 shadow-[0_6px_18px_rgba(16,28,54,.18)] outline-none"
+        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}
+      >
+        <div className="flex items-start gap-2">
+          <button
+            type="button"
+            onClick={() => setCompact(false)}
+            className="min-w-0 flex-1 text-left"
+            aria-label={`${name} 자세히 보기`}
+          >
+            <span className="flex items-center gap-2">
+              <span className="truncate t-body font-bold text-ink">{name}</span>
+              {loading && <RingLoader ink label="단지 정보 불러오는 중" />}
+            </span>
+            <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5" data-testid="map-mini-price">
+              {latest ? (
+                <>
+                  <span className="t-section text-ink tabular-nums">{manwonLabel(latest.avg_manwon) ?? "—"}</span>
+                  <span className="t-caption text-text-3 tabular-nums">{ymLabel(latest.yyyymm)} 평균</span>
+                </>
+              ) : (
+                <span className="t-sub text-text-3">{loading ? "시세 불러오는 중" : "최근 실거래 없음"}</span>
+              )}
+              {[mine, publicNotes].filter(Boolean).length > 0 ? (
+                <span className="t-caption font-bold text-text-2">{[mine, publicNotes].filter(Boolean).join(" · ")}</span>
+              ) : null}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="단지 카드 닫기"
+            className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full t-body text-text-3 after:absolute after:-inset-1.5 after:content-['']"
+          >
+            ✕
+          </button>
+        </div>
+        <div className="mt-2.5 flex gap-2">
+          <button
+            type="button"
+            onClick={() => setCompact(false)}
+            className="press btn-outline flex min-h-10 flex-1 items-center justify-center rounded-xl px-3 t-sub font-bold"
+          >
+            자세히
+          </button>
+          <Link
+            href={noteHref}
+            className="press btn-outline flex min-h-10 flex-1 items-center justify-center rounded-xl px-3 t-sub font-bold text-primary no-underline"
+          >
+            노트 쓰기
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   return (
     /* [1015 · 규칙 I] <main> 밖의 시트 — 리퀴드 목록 톤은 .lq-scope 안에서만 그려진다 */

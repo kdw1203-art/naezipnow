@@ -91,8 +91,10 @@ test("일러스트 — 8종 · ≤2KB · viewBox 120×90 · 브랜드 3색 + 선
 test("일러스트를 쓰는 자리 — 빈 화면·오프라인·설치 안내에 이모지가 남지 않았다", () => {
   const emoji = /[\u{1F300}-\u{1FAFF}]/u;
   const empty = stripComments(read("app/components/ui/EmptyState.tsx"));
-  assert.match(empty, /<Illust name=\{picture\}/);
-  assert.match(empty, /"notebook-pen": "empty-notes"/);
+  /* [1219 · 9] 빈 화면 그림은 브랜드 심볼 한 장(EmptyMark) — 일러스트 표(ICON_TO_ILLUST)는 걷었다 */
+  assert.match(empty, /<EmptyMark size=\{32\}/);
+  assert.doesNotMatch(empty, /<Illust\b/);
+  assert.doesNotMatch(empty, emoji);
   const install = stripComments(read("app/components/InstallPrompt.tsx"));
   assert.match(install, /<Illust name="key-door"/);
   assert.doesNotMatch(install, emoji);

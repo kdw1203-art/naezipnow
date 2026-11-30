@@ -138,6 +138,11 @@ const CONTEXT_RULES: { prefix: string; ctx: LoginContext }[] = [
   },
 ];
 
+/** [1219 · 41] "지난번 카카오로 로그인" — 이메일·카카오·구글·토스 모두 받침 없음/ㄹ 받침이라 "로" */
+function lastMethodLine(m: LoginMethod): string {
+  return `지난번 ${m === "password" ? "이메일" : SOCIAL_LABEL[m]}로 로그인`;
+}
+
 function contextForCallback(cb: string, fallback: LoginContext): LoginContext {
   const hit = CONTEXT_RULES.find((r) => cb === r.prefix || cb.startsWith(`${r.prefix}/`));
   return hit ? hit.ctx : fallback;
@@ -225,13 +230,16 @@ export function LoginClient({ social: socialAll }: { social: SocialProvider[] })
   const [resendNote, setResendNote] = useState<string | null>(null);
   /* [1040] 로그인 기능 추가 ─────────────────────────────────────────────
      caps        비밀번호 칸에서 Caps Lock 이 켜져 있다
-     lastMethod  이 기기에서 마지막으로 쓴 수단(단추에 "최근 사용")
+     lastMethod  이 기기에서 마지막으로 쓴 수단([1219 · 41] "지난번 ○○로 로그인" 한 줄 + 그 단추 옅은 고리)
      authed      이미 로그인된 브라우저(힌트 쿠키) — 폼 위에 "계속" 길을 준다
      waitUntil   시도 한도 — 이 시각까지 제출을 막고 남은 시간을 센다
      resendUntil 인증 메일 재발송 대기(30초)
      forgotHref  비밀번호 찾기 — 가려던 곳(callbackUrl)을 이어 간다 */
   const [caps, setCaps] = useState(false);
   const [lastMethod, setLastMethod] = useState<LoginMethod | null>(null);
+  /* [1219 · 41] 지금 이 화면에 있는 수단일 때만 말한다 — 비밀번호는 늘 있다 · 소셜은 켜진(그리고 앱 안 브라우저면 구글 뺀) 목록 */
+  const lastShown: LoginMethod | null =
+    lastMethod === "password" || (lastMethod !== null && (social as string[]).includes(lastMethod)) ? lastMethod : null;
   const [authed, setAuthed] = useState(false);
   const [continueHref, setContinueHref] = useState("/");
   const [waitUntil, setWaitUntil] = useState(0);
@@ -590,6 +598,13 @@ export function LoginClient({ social: socialAll }: { social: SocialProvider[] })
             <InAppBrowserNotice kind={inApp} />
           </div>
         )}
+        {/* [1219 · 41] 이 기기에서 지난번에 쓴 수단 한 줄 — 지금 화면에 있는 수단일 때만(꺼진 소셜이면 말하지 않는다).
+            [1040] 단추 안 "최근 사용" 알약 대신: 글 한 줄 + 그 단추에 옅은 테두리 고리(채움 파랑 없음) */}
+        {lastShown && (
+          <p className="rise-in-3 m-0 text-center t-sub text-text-2" data-last-login={lastShown}>
+            {lastMethodLine(lastShown)}
+          </p>
+        )}
         {social.length > 0 && (
           <div className="rise-in-3 flex flex-col gap-2.5">
             {social.map((provider) => (
@@ -598,21 +613,16 @@ export function LoginClient({ social: socialAll }: { social: SocialProvider[] })
                 type="button"
                 onClick={() => socialSignIn(provider)}
                 disabled={busy !== null}
-                className={`relative rounded-lg p-3.5 text-center text-[15px] font-bold disabled:opacity-60 ${SOCIAL_BUTTON[provider].className}`}
+                className={`relative rounded-lg p-3.5 text-center text-[15px] font-bold disabled:opacity-60 ${SOCIAL_BUTTON[provider].className}${
+                  lastShown === provider ? " ring-2 ring-line-strong ring-offset-2 ring-offset-bg" : ""
+                }`}
               >
                 {SOCIAL_BUTTON[provider].label}
-                {/* [1040] 이 기기에서 마지막으로 쓴 수단 — 어느 단추였는지 다시 고르지 않게 */}
-                {lastMethod === provider && (
-                  <span className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-surface px-2 py-0.5 t-caption font-bold text-ink">
-                    최근 사용
-                  </span>
-                )}
               </button>
             ))}
             <div className="flex items-center gap-3 t-sub text-text-3">
               <span className="h-px flex-1 bg-bg" />
               또는 이메일로
-              {lastMethod === "password" && <span className="font-bold text-ink">· 최근 사용</span>}
               <span className="h-px flex-1 bg-bg" />
             </div>
           </div>

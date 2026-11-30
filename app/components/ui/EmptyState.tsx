@@ -1,30 +1,12 @@
 /* [1022 · 정렬·글씨·테마] 지시 4 — 머리 한 모양(PageHead) · 램프 글자 · 흰 카드 테마 · 사실 문장. 자세한 사유는 본문의 [1022 · 정렬·글씨·테마] 주석. */
 import { Icon } from "@/app/components/Icon";
-import { Illust, type IllustName } from "@/app/components/Illust";
+import { EmptyMark } from "@/app/components/EmptyMark";
+import type { IllustName } from "@/app/components/Illust";
 import { Button } from "./Button";
 
-/* [1012 · 규칙 4·10] 빈 화면 그림 = 직접 그린 선 일러스트(public/illust). 호출부가 이미 넘기던 `icon`(선 아이콘 이름)을
-   그림으로 옮긴다 — 이 표에 있는 이름이면 일러스트, 없으면 예전대로 브랜드 심볼(처마 + 숨쉬는 온점). `illust` 를
-   직접 넘기면 그것이 우선. 어드민 톤은 그대로 아이콘. */
-const ICON_TO_ILLUST: Record<string, IllustName> = {
-  "notebook-pen": "empty-notes",
-  "file-text": "empty-notes",
-  clipboard: "empty-notes",
-  book: "empty-notes",
-  map: "map-pin",
-  pin: "map-pin",
-  compass: "map-pin",
-  key: "key-door",
-  house: "key-door",
-  building: "search",
-  search: "search",
-  calendar: "calendar",
-  clock: "calendar",
-  bell: "bell",
-  "bar": "chart",
-  "trending-up": "chart",
-  calculator: "chart",
-};
+/* [1012 · 규칙 4·10] 빈 화면 그림 = 직접 그린 선 일러스트(public/illust) 였다.
+   [1219 · 9] 소유자 "빈 화면 · 404 · 오류 그림은 브랜드 심볼 하나로" — 그림 자리는 EmptyMark(처마 + 온점) 한 장.
+   `illust`(옛 이름) 나 `mark` 를 넘긴 자리만 한 줄 앞에 작은 심볼(32px)을 둔다. icon 이름만 넘긴 자리는 예전처럼 그림 없이 한 줄. */
 
 /** 라이트(공개 화면) / 어드민(다크 셸) 두 표면. 어드민은 `.dark` 클래스에 의존하지 않고
  *  관리자 셸(bg-[#12161f]) 위에서 직접 성립하도록 고정 색을 씁니다. */
@@ -37,8 +19,10 @@ export type EmptyStateAction = {
 
 export type EmptyStateProps = {
   icon?: string;
-  /** 직접 고른 일러스트 — 없으면 icon 이름에서 고른다(ICON_TO_ILLUST), 그것도 없으면 브랜드 심볼 */
+  /** [1219 · 9] 옛 일러스트 이름 — 넘기면 그림 자리에 브랜드 심볼(EmptyMark)을 그린다(이름은 더 쓰지 않는다) */
   illust?: IllustName;
+  /** [1219 · 9] 한 줄 앞에 브랜드 심볼(32px)을 둔다 */
+  mark?: boolean;
   title: string;
   desc?: string;
   action?: EmptyStateAction;
@@ -109,13 +93,14 @@ function ActionButton({ action, tone }: { action: EmptyStateAction; tone: StateT
 export function EmptyState({
   icon,
   illust,
+  mark = false,
   title,
   desc,
   action,
   tone = "light",
   className = "",
 }: EmptyStateProps) {
-  const picture: IllustName | null = illust ?? (icon ? (ICON_TO_ILLUST[icon] ?? null) : null);
+  const showMark = mark || Boolean(illust);
   /* [1122 · 관리자 개편] 관리자 빈 상태는 한 줄 — 작은 아이콘 · 제목 · 설명 | 오른쪽 링크.
      예전엔 칸마다 가운데 정렬 블록(48px 원 · 제목 · 설명 · 단추 = 약 150px)이라 "할 일 없음" 여섯 칸이 대시보드 첫 화면을 다 채웠다(로컬 캡처 2026-11-09) */
   if (tone === "admin") {
@@ -139,14 +124,14 @@ export function EmptyState({
     );
   }
   /* [1215 · 15] 소유자 "1줄 이상은 1줄로" — 공개 화면 빈 상태 기본 = 한 줄(제목 · 설명) + 단추 하나.
-     그림(일러스트·온점 심볼)은 호출부가 illust 를 직접 넘길 때만 한 줄 앞의 작은 그림(32px)으로 —
-     icon 이름만 넘긴 자리는 그림 없이 한 줄(ICON_TO_ILLUST 표는 illust 를 고를 때 쓴다).
+     그림은 호출부가 mark(또는 옛 illust)를 넘길 때만 한 줄 앞의 작은 브랜드 심볼(32px · [1219 · 9])로 —
+     icon 이름만 넘긴 자리는 그림 없이 한 줄.
      단추는 테두리(btn-secondary 계열) — 채움 파랑은 화면의 주 행동 하나에게. */
   return (
     <div
       className={`${SHELL[tone]} ${PAD[tone]} empty-line flex min-w-0 items-center gap-3 ${className}`.trim()}
     >
-      {illust && picture && <Illust name={picture} size={32} className="shrink-0 rounded-lg" />}
+      {showMark && <EmptyMark size={32} breathe={false} className="shrink-0" />}
       <p className="min-w-0 flex-1 truncate t-body">
         <span className="font-bold text-ink">{title}</span>
         {desc && <span className="text-text-3"> · {desc}</span>}

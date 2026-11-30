@@ -15,7 +15,9 @@ import { useUnsavedGuard } from "@/lib/client/use-unsaved-guard";
 import { hasSession } from "@/lib/client/has-session";
 import type { ProfileEditSheet as ProfileEditSheetComponent } from "../ProfileEditSheet";
 import type { ProfileInitial } from "../profile-fields";
+import { InitialAvatar } from "../InitialAvatar";
 import { shouldShowSaveToast } from "./save-toast";
+import { settingsTabFromQuery } from "./settings-tab";
 import { formatKstDate } from "@/lib/format/kst";
 /* [1026c · 번들] 표시·기록 탭과 푸시 구독은 그 탭을 열 때만 필요하다 — 첫 로드에서 뗀다
    (배포 빌드 /my/settings 496KB > 미등재 상한 495KB 로 1026b 배포가 멈췄다. 예산은 올리지 않는다). */
@@ -708,6 +710,8 @@ const loadProfileEditSheet = () => import("../ProfileEditSheet").then((m) => m.P
 
 function ProfileRows() {
   const [profile, setProfile] = useState<ProfileInitial | null>(null);
+  /* [1219 · 37] 사진 주소 — 없으면 이름 첫 글자 원(마이 허브와 같은 InitialAvatar) */
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [phase, setPhase] = useState<"loading" | "ready" | "guest" | "error">("loading");
   const [Sheet, setSheet] = useState<typeof ProfileEditSheetComponent | null>(null);
 
@@ -732,9 +736,10 @@ function ProfileRows() {
         if (res.status === 401) return setPhase("guest");
         if (!res.ok) return setPhase("error");
         const data = (await res.json()) as {
-          profile?: { name?: string | null; primaryRegion?: string | null };
+          profile?: { name?: string | null; primaryRegion?: string | null; avatarUrl?: string | null };
         };
         if (!data.profile) return setPhase("error");
+        setAvatarUrl(typeof data.profile.avatarUrl === "string" ? data.profile.avatarUrl : null);
         setProfile({
           name: data.profile.name ?? null,
           primaryRegion: data.profile.primaryRegion ?? null,
@@ -776,8 +781,11 @@ function ProfileRows() {
         <>
           <div className="flex items-center justify-between gap-3 border-b border-divider py-3">
             <span className="t-body font-semibold text-text-1">이름 · 닉네임</span>
-            <span className="min-w-0 truncate t-body text-text-2">
-              {profile.name?.trim() || "설정 안 함"}
+            <span className="flex min-w-0 items-center gap-2">
+              <InitialAvatar name={profile.name} src={avatarUrl} size="sm" />
+              <span className="min-w-0 truncate t-body text-text-2">
+                {profile.name?.trim() || "설정 안 함"}
+              </span>
             </span>
           </div>
           <div className="flex items-center justify-between gap-3 py-3">
@@ -1011,6 +1019,16 @@ export function SettingsClient({ channels }: { channels: NotifyChannels }) {
      줄이고, 게스트로 판명되면 계정 탭이 GuestCard 로 바뀐다. */
   const [guest, setGuest] = useState<boolean | null>(null);
   const prefsApi = usePrefs();
+  /* [1219 · 38] /my/settings?tab=notification — 마이 맨 위 "앱 알림 꺼짐 · 켜기 ›" 가 알림 묶음으로 바로 연다.
+     정적 화면이라 useSearchParams(Suspense 경계) 대신 마운트 뒤 주소를 한 번 읽는다 */
+  useEffect(() => {
+    try {
+      const want = settingsTabFromQuery(window.location.search);
+      if (want) setTab(want);
+    } catch {
+      /* 주소 파싱 실패 — 계정 묶음 그대로 */
+    }
+  }, []);
   useEffect(() => {
     let dead = false;
     hasSession()

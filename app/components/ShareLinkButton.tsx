@@ -85,7 +85,7 @@ export function ShareLinkButton({
     >
       {variant !== "text" &&
         (copied ? (
-          <Icon key="done" name="check" size={14} strokeWidth={2.4} className="njn-pop-once" />
+          <Icon key="done" name="check" size={14} className="njn-pop-once" />
         ) : (
           <Icon key="share" name="share" size={14} />
         ))}

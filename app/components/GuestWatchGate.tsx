@@ -100,7 +100,7 @@ export function GuestWatchGate({
         }
       >
         <span className={watching ? "text-ink" : "text-text-2"}>
-          <Icon name="heart" size={icon ? 18 : 16} strokeWidth={watching ? 2.4 : 1.8} />
+          <Icon name="heart" size={icon ? 18 : 16} /* [1219 · 7] 선 굵기 1.8 하나 — 관심 상태는 글자색(text-ink)이 말한다 */ />
         </span>
         {icon ? null : watching ? "관심 단지" : "관심"}
       </button>

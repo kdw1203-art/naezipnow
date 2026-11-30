@@ -114,10 +114,10 @@ export function moveDeviceNoteToDraft(id: string, draftKey = "nz_note_draft"): b
 /* ── [1218 · 14] "지난번 ★4 · 3일 전" — 같은 단지의 내 최근 노트 한 줄 ──────────────
    작성 화면(/notes/new)은 이 모듈을 지연 로드한다(첫 로드 예산 470KB) — 그래서 이 한 줄 셈도 여기 둔다. */
 
-/** /api/inspection/notes/mine 의 items(FeedNote) 중 쓰는 필드만 */
-export type MineNoteLite = { aptName?: string; complexHref?: string; score?: number; createdAt?: string };
-/** 이 기기에 저장한 노트(lib/notes/device-notes DeviceNote) 중 쓰는 필드만 */
-export type DeviceNoteLite = { aptName: string; stars: number; savedAt: string };
+/** /api/inspection/notes/mine 의 items(FeedNote) 중 쓰는 필드만 — [1219 · 15] id 는 지난 탭 값(노트 상세 조회)의 열쇠 */
+export type MineNoteLite = { id?: string; aptName?: string; complexHref?: string; score?: number; createdAt?: string };
+/** 이 기기에 저장한 노트(lib/notes/device-notes DeviceNote) 중 쓰는 필드만 — [1219 · 15] draft = 지난 탭 값 재료 */
+export type DeviceNoteLite = { aptName: string; stars: number; savedAt: string; draft?: Record<string, unknown> };
 
 const nameKey = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, "").toLowerCase();
 
@@ -144,31 +144,42 @@ function ageLabel(t: number, now: number): string {
  * 같은 단지(complexId 우선, 없으면 단지명)의 가장 최근 노트 → "지난번 ★4 · 3일 전". 없으면 null.
  * 내 노트 별 = 기록 점수(0~100) ÷ 20 반올림(0 이면 별 없이 "지난번 노트 · 3일 전").
  */
+/** [1219 · 15] 같은 단지의 가장 최근 노트 하나 — 지난번 한 줄과 "지난 탭 값 불러오기"가 같은 편을 고른다 */
+export type LastNotePick = { t: number; stars: number; mineId?: string; draft?: Record<string, unknown> };
+
+export function pickLastNote(
+  target: { complexId?: string | null; aptName?: string | null },
+  mine: readonly MineNoteLite[],
+  device: readonly DeviceNoteLite[],
+): LastNotePick | null {
+  const cid = (target.complexId ?? "").trim();
+  const key = nameKey(target.aptName);
+  if (!cid && !key) return null;
+  let best: LastNotePick | null = null;
+  const take = (pick: LastNotePick) => {
+    if (Number.isFinite(pick.t) && (!best || pick.t > best.t)) best = pick;
+  };
+  for (const n of mine) {
+    const hit = (cid && hrefHasComplex(n.complexHref, cid)) || (key && nameKey(n.aptName) === key);
+    if (!hit || !n.createdAt) continue;
+    const score = typeof n.score === "number" && Number.isFinite(n.score) ? n.score : 0;
+    take({ t: Date.parse(n.createdAt), stars: Math.max(0, Math.min(5, Math.round(score / 20))), mineId: n.id || undefined });
+  }
+  for (const d of device) {
+    if (!key || nameKey(d.aptName) !== key) continue;
+    take({ t: Date.parse(d.savedAt), stars: Math.max(0, Math.min(5, Math.round(d.stars || 0))), draft: d.draft });
+  }
+  return best;
+}
+
 export function lastNoteLine(
   target: { complexId?: string | null; aptName?: string | null },
   mine: readonly MineNoteLite[],
   device: readonly DeviceNoteLite[],
   now: number = Date.now(),
 ): string | null {
-  const cid = (target.complexId ?? "").trim();
-  const key = nameKey(target.aptName);
-  if (!cid && !key) return null;
-  let best: { t: number; stars: number } | null = null;
-  const take = (t: number, stars: number) => {
-    if (Number.isFinite(t) && (!best || t > best.t)) best = { t, stars };
-  };
-  for (const n of mine) {
-    const hit = (cid && hrefHasComplex(n.complexHref, cid)) || (key && nameKey(n.aptName) === key);
-    if (!hit || !n.createdAt) continue;
-    const score = typeof n.score === "number" && Number.isFinite(n.score) ? n.score : 0;
-    take(Date.parse(n.createdAt), Math.max(0, Math.min(5, Math.round(score / 20))));
-  }
-  for (const d of device) {
-    if (!key || nameKey(d.aptName) !== key) continue;
-    take(Date.parse(d.savedAt), Math.max(0, Math.min(5, Math.round(d.stars || 0))));
-  }
-  if (!best) return null;
-  const b = best as { t: number; stars: number };
+  const b = pickLastNote(target, mine, device);
+  if (!b) return null;
   return `지난번 ${b.stars > 0 ? `★${b.stars}` : "노트"} · ${ageLabel(b.t, now)}`;
 }
 

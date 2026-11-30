@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 
 /**
  * 상단 이동 진행바.
@@ -29,6 +30,8 @@ const POLL_MS = 90;
  *  [1093] 6초 → 10초 — 공개 화면의 loading.tsx(스켈레톤)를 뺐으므로(본문이 숨은 조각으로 저장되지 않게 · docs/release-1093.md)
  *  캐시에 없는 단지 화면으로의 이동은 이 막대가 유일한 "눌렸다" 표시다. 단지 화면 첫 렌더는 곁다리 조회 예산까지 최대 8초다. */
 const MAX_MS = 10_000;
+/** [1219 · 12] 뒤로·앞으로(popstate) — 주소는 이미 바뀐 뒤라 비교할 게 없다. 경로(pathname)가 바뀌면 끝내고, 아니면 이 상한에 걷는다 */
+const POP_MAX_MS = 4_000;
 /** 완료 표시 후 실제로 제거하기까지 (사라지는 트랜지션 시간) */
 const FADE_MS = 260;
 
@@ -38,13 +41,17 @@ export function NavigationProgress() {
   const [run, setRun] = useState(0);
   const [done, setDone] = useState(false);
   const timers = useRef<number[]>([]);
+  /* [1219 · 12] 진행 중인 막대를 끝내는 함수 — 경로가 바뀐 순간(usePathname) 바로 부른다.
+     usePathname 은 useSearchParams 와 달리 정적 렌더에서 트리를 빼지 않는다. */
+  const finishRef = useRef<(() => void) | null>(null);
+  const pathname = usePathname();
 
   const clearTimers = useCallback(() => {
     for (const t of timers.current) window.clearTimeout(t);
     timers.current = [];
   }, []);
 
-  const start = useCallback(() => {
+  const start = useCallback((maxMs: number = MAX_MS) => {
     clearTimers();
     setDone(false);
     setRun((n) => n + 1);
@@ -55,6 +62,7 @@ export function NavigationProgress() {
 
     const finish = () => {
       window.clearInterval(poll);
+      finishRef.current = null;
       setDone(true);
       timers.current.push(
         window.setTimeout(() => {
@@ -65,13 +73,14 @@ export function NavigationProgress() {
     };
 
     poll = window.setInterval(() => {
-      if (window.location.href !== from || Date.now() - startedAt > MAX_MS) {
+      if (window.location.href !== from || Date.now() - startedAt > maxMs) {
         finish();
       }
     }, POLL_MS);
+    finishRef.current = finish;
 
     timers.current.push(
-      window.setTimeout(() => window.clearInterval(poll), MAX_MS + POLL_MS),
+      window.setTimeout(() => window.clearInterval(poll), maxMs + POLL_MS),
     );
   }, [clearTimers]);
 
@@ -105,9 +114,21 @@ export function NavigationProgress() {
       start();
     };
 
+    /* [1219 · 12] 뒤로·앞으로 — 같은 막대. 끝은 경로 변화(아래 효과) 또는 POP_MAX_MS */
+    const onPop = () => start(POP_MAX_MS);
+
     document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
+    window.addEventListener("popstate", onPop);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("popstate", onPop);
+    };
   }, [start]);
+
+  /* [1219 · 12] 경로가 바뀌면(새 화면이 붙었다) 폴링을 기다리지 않고 바로 채우고 걷는다 */
+  useEffect(() => {
+    finishRef.current?.();
+  }, [pathname]);
 
   useEffect(() => clearTimers, [clearTimers]);
 

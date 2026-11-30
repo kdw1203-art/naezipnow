@@ -1,6 +1,7 @@
 "use client";
 
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { tapHaptic } from "@/lib/client/haptics";
 
 /**
  * [961] 4상태 실행 버튼 — 인터랙션 라이브러리 v2.0 §02.
@@ -24,6 +25,8 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   errorLabel?: ReactNode;
   /** 기본 .btn-primary — 크기·모서리는 className 으로 */
   className?: string;
+  /** [1219 · 49] 저장 · 삭제 같은 주 행동이면 누를 때 짧은 진동(10ms · 움직임 줄이기면 없음). 기본 끔 */
+  haptic?: boolean;
 };
 
 export function ActionButton({
@@ -35,6 +38,8 @@ export function ActionButton({
   className = "",
   disabled,
   type = "button",
+  haptic = false,
+  onClick,
   ...rest
 }: Props) {
   const stateCls =
@@ -49,6 +54,14 @@ export function ActionButton({
       aria-busy={state === "busy" || undefined}
       aria-live="polite"
       {...rest}
+      onClick={
+        haptic
+          ? (e) => {
+              tapHaptic();
+              onClick?.(e);
+            }
+          : onClick
+      }
     >
       {state === "busy" && <span className="njn-ring" aria-hidden="true" />}
       {state === "done" && (

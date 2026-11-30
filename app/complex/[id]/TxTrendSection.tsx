@@ -100,7 +100,8 @@ export function TxTrendSection({ data, complexName }: { data: TxTrendData; compl
   const rentOff = !data.rent;
 
   return (
-    <div className="flex flex-col gap-2">
+    /* [1219 · 27] id = 위에 붙는 한 줄(ComplexMiniBar)이 폰에서 이 카드가 보이는 동안 비켜 서는 기준(타입 탭 sticky 와 같은 자리) */
+    <div id="tx-trend" className="flex flex-col gap-2">
       <section aria-label="실거래 추이" className="card flex flex-col gap-2 rounded-2xl px-4 py-3.5 max-md:px-3.5 max-md:py-3">
         {/* [1218 · 29] 타입 탭(84㎡ 거래151 · 74㎡ 거래56)은 그래프 카드 맨 위 — 카드 밖에 떠 있어 어느 그래프의 고르기인지 떨어져 보였다.
             폰 sticky 는 그대로(카드 안에서 붙는다 · 바탕은 카드 면) */}

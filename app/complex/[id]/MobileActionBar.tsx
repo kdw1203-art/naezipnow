@@ -88,9 +88,11 @@ export function MobileActionBar({
      한 줄로: 둥근 아이콘 단추 둘~셋(관심 · 호가 점검 · AI 분석 — 이름은 aria-label · title) + 채움 하나(노트 쓰기).
      판이 없으니 탭바 위에 떠 있는 단추 줄로 읽힌다. 채움 파랑은 이 화면에서 하나 — 아래 CTA(같은 노트 쓰기)가 보이면 바는 숨는다.
      [1009 · C] 눌림 피드백(.press — scale .985, 모션 최소화면 꺼짐) — 누를 수 있는 칸마다 */
-  /* [1218 · 27] 아이콘만으로는 뜻을 몰랐다 — 아이콘 아래 짧은 글(관심 · 호가 · AI). 높이 48px 그대로 · 폭 48px 이상(탭 영역 44px+) */
+  /* [1218 · 27] 아이콘만으로는 뜻을 몰랐다 — 아이콘 아래 짧은 글(관심 · 호가 · AI). 폭 48px 이상(탭 영역 44px+)
+     [1219 · 29] 소유자 "아이콘과 글이 겹쳐 답답하다" — 48 → 52px(h-13) · 아이콘 위 · 글 아래 간격 4px(gap-1) 한 값 ·
+     글은 t-caption 한 줄(leading-none — 줄 높이가 아이콘 쪽으로 밀어 겹쳐 보였다). 채움 단추도 같은 52px 라 한 줄에 맞는다. */
   const icon =
-    "press glass inline-flex h-12 min-w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl px-2 text-text-1 no-underline shadow-[var(--shadow-md)]";
+    "press glass inline-flex h-13 min-w-13 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl px-2 text-text-1 no-underline shadow-[var(--shadow-md)]";
 
   return (
     <div
@@ -105,16 +107,16 @@ export function MobileActionBar({
         {askingHref && (
           <a href={askingHref} className={icon} aria-label="호가 점검" title="호가 점검">
             <Icon name="scale" size={18} />
-            <span className="t-caption font-bold">호가</span>
+            <span className="t-caption font-bold leading-none">호가</span>
           </a>
         )}
         <Link href={analysisHref} className={icon} aria-label="AI 분석" title="AI 분석">
           <Icon name="sparkles" size={18} />
-          <span className="t-caption font-bold">AI</span>
+          <span className="t-caption font-bold leading-none">AI</span>
         </Link>
         <Link
           href={noteHref}
-          className="btn-primary press inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-4 t-body font-bold no-underline shadow-[var(--shadow-md)]"
+          className="btn-primary press inline-flex h-13 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-4 t-body font-bold no-underline shadow-[var(--shadow-md)]"
         >
           <Icon name="notebook-pen" size={18} />
           노트 쓰기

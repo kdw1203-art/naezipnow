@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { MANUAL_LOCATION_MAX, validateManualLocation } from "@/lib/notes/note-form-utils";
 import type { NoteLocation } from "./NoteLocationSearch";
+/* [1219 · 17] 지역 칸 "다음" → 단지명 칸(단지명 칸 Enter 는 "이 위치로") */
+import { focusNextOnEnter } from "@/lib/notes/enter-next";
 
 /* [1005 · A1] 위치 직접 입력 칸 — NoteLocationSearch 가 next/dynamic 으로 부른다.
    검색 결과 0건·검색 실패·"직접 입력" 링크 뒤에만 보이는 화면이라 /notes/new 첫 로드
@@ -40,7 +42,7 @@ export function NoteLocationManual({
     }`;
 
   return (
-    <div className="mt-2 flex flex-col gap-2 rounded-xl border border-line bg-surface p-3">
+    <div data-enter-scope className="mt-2 flex flex-col gap-2 rounded-xl border border-line bg-surface p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="t-sub font-bold text-ink">직접 입력</span>
         <span className="t-caption text-text-3">지도·브리핑은 검색한 단지만</span>
@@ -57,6 +59,7 @@ export function NoteLocationManual({
         aria-invalid={error?.field === "region" || undefined}
         placeholder="지역 (예: 서울 강남구)"
         enterKeyHint="next"
+        onKeyDown={focusNextOnEnter}
         className={inputCls(error?.field === "region")}
       />
       <input

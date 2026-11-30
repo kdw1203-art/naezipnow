@@ -35,7 +35,7 @@ function StepIcon({ step, className }: { step: LoopStep; className?: string }) {
     viewBox: "0 0 20 20",
     fill: "none",
     stroke: "currentColor",
-    strokeWidth: 1.7,
+    strokeWidth: 1.8, // [1219 · 7]
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
     className,
