@@ -872,21 +872,13 @@ export function NotesFeedClient({
             /* [1054] 조회 실패로 0건이면 위 실패 고지만 — "공개된 임장노트 없음"을 같이 적으면 둘이 서로 어긋난다 */
             null
           ) : mine ? (
-            /* [1218 · 18] 내 노트 0건 — 할 일은 하나: 채움 단추 "30초 노트 쓰기"(이 화면의 채움 파랑은 이것 하나 — 아래 폰 쓰기 줄 · 레일 쓰기 단추는 감춘다) */
-            <div className="flex flex-col items-center gap-3">
-              <EmptyState
-                icon="file-text"
-                title="작성한 임장노트 없음"
-                desc="비공개 노트까지 여기에 모임"
-                className="w-full"
-              />
-              <Link
-                href="/notes/new"
-                className="btn-primary btn-cta inline-flex min-h-[48px] items-center justify-center rounded-xl px-6 t-body font-bold no-underline"
-              >
-                30초 노트 쓰기
-              </Link>
-            </div>
+            /* [1218 · 18] 내 노트 0건 — 할 일은 하나: 바로 아래 쓰기 줄이 채움 단추 "30초 노트 쓰기" 하나로 바뀐다(모든 폭 · 레일 쓰기 단추는 감춘다) */
+            <EmptyState
+              icon="file-text"
+              title="작성한 임장노트 없음"
+              desc="비공개 노트까지 여기에 모임"
+              className="w-full"
+            />
           ) : (
             <div className="flex flex-col items-center gap-2">
               <EmptyState
@@ -976,22 +968,23 @@ export function NotesFeedClient({
             [1005] 퀵 기록은 이제 진짜 한 화면 플로우(/notes/new?quick=1). 두 버튼 모두 램프
             글자(t-section/t-body)·높이 52px 로 맞추고, 손으로 적은 브랜드 블루 그림자는
             .btn-cta(--shadow-cta 토큰)로 바꿨다 — 다크·테마 변형에서도 맞는다. */}
-        {!mineEmpty && (
-        <div className="rise-in-2 mx-auto flex w-full max-w-[468px] gap-2 md:hidden">
+        {/* [1218 · 18] 내 노트 0건이면 이 줄이 그 화면의 단추 하나 — "30초 노트 쓰기"(모든 폭), 퀵 기록은 감춘다 */}
+        <div className={`rise-in-2 mx-auto flex w-full max-w-[468px] gap-2 ${mineEmpty ? "" : "md:hidden"}`}>
           <Link
             href="/notes/new"
             className="btn-primary btn-cta flex min-h-[52px] flex-1 items-center justify-center rounded-2xl px-4 py-3 text-center t-section no-underline"
           >
-            노트 쓰기
+            {mineEmpty ? "30초 노트 쓰기" : "노트 쓰기"}
           </Link>
+          {!mineEmpty && (
           <Link
             href="/notes/new?quick=1"
             className="flex min-h-[52px] flex-1 items-center justify-center rounded-2xl border-[1.5px] border-dashed border-line-strong bg-surface px-4 py-3 text-center t-body font-bold text-text-1 no-underline"
           >
             현장 퀵 기록
           </Link>
+          )}
         </div>
-        )}
         {/* [1215 · 16] 폰 · 태블릿 — 임장 가이드는 목록 끝 작은 글자 링크 하나(lg+ 는 왼쪽 레일) */}
         {visible.length > 0 && (
           <p className="m-0 text-center t-caption lg:hidden">

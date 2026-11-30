@@ -171,3 +171,11 @@ export function lastNoteLine(
   const b = best as { t: number; stars: number };
   return `지난번 ${b.stars > 0 ? `★${b.stars}` : "노트"} · ${ageLabel(b.t, now)}`;
 }
+
+/** [1218 · 14] 내 노트 목록(로그인) — 지난번 한 줄의 재료. 실패 · 비로그인은 [] */
+export function fetchMineNotes(): Promise<MineNoteLite[]> {
+  return fetch("/api/inspection/notes/mine", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j: { items?: unknown } | null) => (Array.isArray(j?.items) ? (j.items as MineNoteLite[]) : []))
+    .catch(() => []);
+}

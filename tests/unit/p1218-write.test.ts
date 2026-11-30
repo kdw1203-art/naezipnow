@@ -69,9 +69,10 @@ test("[1218 · 14] 지난번 한 줄 — 같은 단지(complexId → 단지명) 
     "지난번 ★3 · 오늘",
   );
   /* NoteForm — 로그인 = /mine 한 번(약속 ref) · 비회원 = 이 기기 목록 · 위치 바로 아래 한 줄 */
-  assert.ok(form.includes('fetch("/api/inspection/notes/mine", { cache: "no-store" })'));
-  assert.equal((form.match(/\/api\/inspection\/notes\/mine/g) ?? []).length, 1);
-  assert.match(form, /const device = isGuest \? dn\.listDeviceNotes\(\)\.filter\(\(n\) => n\.id !== deviceNoteIdRef\.current\) : \[\];\s*setLastNote\(dn\.lastNoteLine\(target, m, device\)\);/);
+  const dnSrc = read("lib/notes/device-notes.ts");
+  assert.ok(dnSrc.includes('fetch("/api/inspection/notes/mine", { cache: "no-store" })'), "조회는 지연 모듈에서");
+  assert.match(form, /await \(mineNotesRef\.current \?\?= dn\.fetchMineNotes\(\)\)/, "한 번만(약속 ref)");
+  assert.match(form, /const device = isGuest \? dn\.listDeviceNotes\(\)\.filter\(\(n\) => n\.id !== deviceNoteIdRef\.current\) : \[\];\s*if \(alive\) setLastNote\(dn\.lastNoteLine\(target, mine, device\)\);/);
   assert.match(form, /if \(isEdit \|\| !quickMode \|\| isGuest === null\) return;/, "30초 노트 화면에서만");
   assert.ok(quick.indexOf("{lastNote ?") > quick.indexOf("<NoteLocationSearch") && quick.indexOf("{lastNote ?") < quick.indexOf('aria-label="별점"'));
 });

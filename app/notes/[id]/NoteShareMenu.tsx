@@ -95,7 +95,7 @@ export function NoteShareMenu({
         <div
           role="menu"
           aria-label="공유"
-          className="absolute right-0 top-full z-30 mt-1.5 flex min-w-[148px] flex-col gap-1 rounded-xl border border-line bg-surface p-1.5 shadow-lg"
+          className="absolute right-0 top-full z-30 mt-1.5 flex min-w-[148px] flex-col gap-1 rounded-xl border border-line bg-surface p-1.5 shadow-md"
         >
           <button
             type="button"

@@ -1265,18 +1265,11 @@ export function NoteForm({
       return;
     }
     let alive = true;
-    if (!isGuest && !mineNotesRef.current) {
-      mineNotesRef.current = fetch("/api/inspection/notes/mine", { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((j: { items?: unknown } | null) => (Array.isArray(j?.items) ? (j.items as MineNoteLite[]) : []))
-        .catch(() => []);
-    }
-    const mine = isGuest ? Promise.resolve([] as MineNoteLite[]) : (mineNotesRef.current as Promise<MineNoteLite[]>);
-    void Promise.all([mine, loadDeviceNotes()])
-      .then(([m, dn]) => {
-        if (!alive) return;
+    void loadDeviceNotes()
+      .then(async (dn) => {
+        const mine = isGuest ? [] : await (mineNotesRef.current ??= dn.fetchMineNotes());
         const device = isGuest ? dn.listDeviceNotes().filter((n) => n.id !== deviceNoteIdRef.current) : [];
-        setLastNote(dn.lastNoteLine(target, m, device));
+        if (alive) setLastNote(dn.lastNoteLine(target, mine, device));
       })
       .catch(() => {});
     return () => {
@@ -2783,7 +2776,6 @@ export function NoteForm({
         <button
           type="button"
           onClick={writeDraft}
-          aria-label={`${topSaveStatus} · 지금 임시저장`}
           className={`min-h-10 shrink-0 whitespace-nowrap t-sub font-bold ${autosaveFailed ? "text-danger" : "text-primary"}`}
         >
           <span role="status">{topSaveStatus}</span>

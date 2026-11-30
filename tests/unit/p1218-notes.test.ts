@@ -42,9 +42,13 @@ test("17 · 목록 끝 — IntersectionObserver 센티널이 이어 보기 · �
 test("18 · 내 노트 0건 — 채움 단추 '30초 노트 쓰기' 하나(→ /notes/new) · 다른 쓰기 채움은 감춘다", () => {
   const f = strip(read(FEED));
   assert.match(f, /const mineEmpty = mine && mineState\.status === "ok" && allNotes\.length === 0;/);
-  assert.match(f, /title="작성한 임장노트 없음"[\s\S]{0,300}href="\/notes\/new"\s+className="btn-primary[^"]*"\s*>\s*30초 노트 쓰기/);
-  assert.match(f, /\{!mineEmpty && \(\s*<div className="rise-in-2 mx-auto flex/, "폰 쓰기 줄 감춤");
+  assert.match(f, /title="작성한 임장노트 없음"/);
+  /* 쓰기 줄(채움 하나)이 0건이면 모든 폭에서 "30초 노트 쓰기" 하나 — 퀵 기록 · 레일 쓰기 단추는 감춘다 */
+  assert.match(f, /rise-in-2 mx-auto flex w-full max-w-\[468px\] gap-2 \$\{mineEmpty \? "" : "md:hidden"\}/);
+  assert.match(f, /href="\/notes\/new"\s+className="btn-primary[^"]*"\s*>\s*\{mineEmpty \? "30초 노트 쓰기" : "노트 쓰기"\}/);
+  assert.match(f, /\{!mineEmpty && \(\s*<Link\s+href="\/notes\/new\?quick=1"/, "퀵 기록 감춤");
   assert.match(f, /hideWrite=\{mineEmpty\}/, "레일 쓰기 단추 감춤");
+  assert.equal((f.match(/\bbtn-primary\b/g) ?? []).length, 2, "채움 파랑 리터럴 둘(레일 · 쓰기 줄) — 늘리지 않았다");
 });
 
 test("19 · 검색 0건 — '‘{q}’ 노트 첫 번째로 쓰기 ›' → /notes/new?apt=", () => {
