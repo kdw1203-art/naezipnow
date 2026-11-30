@@ -40,7 +40,7 @@ export default async function ListingNewPage() {
             </div>
             {/* [992 · A1] 전문가 인증 신청(/town/experts)은 보관(비노출) — 문의처만 안내 */}
             <p className="max-w-[420px] t-body leading-[1.7] text-text-3">
-              허위 매물 방지 · 개업공인중개사 인증 회원만 등록 · 인증 신청은 현재 미접수
+              허위 매물 방지 · 인증 중개사만 등록 · 인증 신청 미접수
             </p>
             <Link href="/support" className="btn-soft btn-md mt-1 no-underline">
               고객센터 문의
@@ -50,8 +50,7 @@ export default async function ListingNewPage() {
             </Link>
           </div>
           <div className="mt-6 rounded-xl bg-[rgba(0,0,0,.03)] px-4 py-3 t-sub leading-[1.7] text-text-3">
-            중개 행위는 개업공인중개사가 수행하며, 내집나우는 광고 매체로서 정보를
-            게재할 뿐 중개 당사자가 아닙니다.
+            중개는 개업공인중개사 · 내집나우는 광고 매체(중개 당사자 아님)
           </div>
         </div>
       </>
@@ -71,8 +70,8 @@ export default async function ListingNewPage() {
 
       {/* 법적 고지 */}
       <div className="mt-8 max-w-[640px] rounded-xl bg-[rgba(0,0,0,.03)] px-4 py-3 t-sub leading-[1.7] text-text-3">
-        <p className="m-0">허위·과장 매물은 「공인중개사법」 등에 따라 제재 · 정보 정확성 책임은 등록자</p>
-        <p className="m-0">검수는 형식 요건 확인일 뿐 진위·권리관계 보증 아님 · 중개는 개업공인중개사 · 내집나우는 광고 매체(중개 당사자 아님)</p>
+        <p className="m-0">허위·과장 매물은 「공인중개사법」 제재 · 정확성 책임은 등록자</p>
+        <p className="m-0">검수는 형식 확인(진위·권리 보증 아님) · 내집나우는 광고 매체</p>
       </div>
     </>
   );

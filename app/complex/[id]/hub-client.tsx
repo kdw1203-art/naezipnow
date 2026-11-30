@@ -564,7 +564,7 @@ export function ComplexHubTabs({
                     </div>
                   ))}
                 </dl>
-                <FooterNote label="요약">국토교통부 실거래 · 공공데이터 기준 · 투자 권유 아님 · 현장 확인 후 판단</FooterNote>
+                <FooterNote label="요약">국토교통부 실거래 · 투자 권유 아님 · 현장 확인 후 판단</FooterNote>
               </>
             ) : (
               <>

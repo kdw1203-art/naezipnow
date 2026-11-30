@@ -171,7 +171,7 @@ export function InquiryForm({
         {submitting ? "접수 중…" : "참여 문의 보내기"}
       </button>
       <p className="t-sub leading-[1.6] text-text-3">
-        소개·문의는 무료입니다. 중개 수수료는 매칭 성사 시에만, 사업 규모에 따라 협의됩니다.
+        소개·문의 무료 · 중개 수수료는 매칭 성사 시 규모별 협의
       </p>
     </form>
   );

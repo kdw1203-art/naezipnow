@@ -60,8 +60,7 @@ export function PaymentHistoryList({ ok, rows }: { ok: boolean; rows: HistoryRow
     /* 조회 실패를 "내역 없음"으로 보여 주면, 결제한 사람이 자기 기록이 사라졌다고 오해한다. */
     return (
       <div className="rounded-xl bg-warning-soft px-4 py-4 t-sub text-text-2">
-        결제 내역을 지금 불러오지 못했어요. 잠시 후 새로고침해 주세요 — 결제 기록이 사라진 것은
-        아닙니다.
+        결제 내역 불러오기 실패 · 기록은 그대로 · 잠시 후 새로고침
       </div>
     );
   }

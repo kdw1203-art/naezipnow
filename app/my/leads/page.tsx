@@ -151,7 +151,7 @@ export default async function MyLeadsPage() {
 
       {/* 법적 고지 */}
       <div className="mt-8 rounded-xl bg-[rgba(0,0,0,.03)] px-4 py-3 t-sub text-text-3">
-        문의 = 이용자가 남긴 정보 · 내집나우는 전달만 하는 광고 매체(중개 당사자 아님) · 회신·중개는 개업공인중개사
+        내집나우는 전달만 하는 광고 매체 · 회신·중개는 개업공인중개사
       </div>
     </PageShell>
   );

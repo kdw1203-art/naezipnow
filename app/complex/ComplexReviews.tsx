@@ -443,7 +443,7 @@ export function ComplexReviews({
             </button>
           </div>
           <p className="t-caption text-text-3">
-            개인 특정·비방 내용은 삭제될 수 있음 · 계정당 시간당 5회 · 저장 시 30P(하루 5회 · 재작성은 적립 없음)
+            비방 글은 삭제 · 시간당 5회 · 저장 시 30P(하루 5회)
           </p>
         </div>
       )}

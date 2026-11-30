@@ -150,7 +150,7 @@ export function HubHero({
         title="AI 분석"
         sub={
           <>
-            단지 하나로 종합 진단 · 시세 예측 · 임장 동선 · 매수 타이밍 · 지역 시세 분석
+            종합 진단 · 시세 예측 · 임장 동선 · 매수 타이밍
             {/* [1028] 실거래 건수·단지 수를 못 읽었으면(null) 그 조각을 통째로 뺀다 — "실거래 —건" 으로 그리지 않는다 */}
             <span className="max-md:hidden">
               {coverage.txCount !== null && (

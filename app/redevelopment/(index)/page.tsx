@@ -261,7 +261,7 @@ export default async function RedevelopmentPage() {
           <FooterNote as="p" className="mt-3 flex gap-1.5 border-t border-line pt-2 t-caption text-text-3">
             <Icon name="shield" size={13} className="mt-px shrink-0" />
             {/* [1213 간결] 세 문장 → 명사 한 줄(사실은 그대로 — 개념 안내 · 구역마다 다름 · 실제 단계는 지자체 고시) */}
-            <span>일반 절차 기준 개념 안내 · 단계 · 자격 · 분담금은 구역마다 다름 · 실제 단계는 지자체 고시(정비사업 정보몽땅)</span>
+            <span>일반 절차 기준 개념 안내 · 구역마다 다름 · 실제는 지자체 고시</span>
           </FooterNote>
         </section>
         </div>

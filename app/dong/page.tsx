@@ -59,8 +59,7 @@ export default async function DongHubPage() {
       <HubBreadcrumbLd trail={[{ name: "동별 실거래", path: "/dong" }]} />
       <p className="rise-in mb-4 t-sub text-text-2 max-md:mb-3">
         동 <strong className="text-ink">{n(dongs.length)}곳</strong> · 지역 <strong className="text-ink">{n(groups.length)}곳</strong> · 시/도{" "}
-        <strong className="text-ink">{n(sidoGroups.length)}곳</strong> · 최근 6개월 매매 신고 <strong className="text-ink">{n(totalRecent)}건</strong> · 단지 3곳·거래 50건
-        이상인 동만 · 국토교통부 실거래 · 매물 호가 아님
+        <strong className="text-ink">{n(sidoGroups.length)}곳</strong> · 6개월 매매 <strong className="text-ink">{n(totalRecent)}건</strong>
       </p>
       <section className="rise-in-1" aria-label="시/도별 동 목록">
         <h2 className="sr-only">시/도별 동 목록</h2>
@@ -68,7 +67,10 @@ export default async function DongHubPage() {
       </section>
       <FooterNote as="p" className="mt-4 t-caption text-text-3">
         {/* [1213 간결] 사용법("지역 이름을 누르면 …")은 걷고 기준만 */}
-        동 = 지번 주소의 읍·면·동 · 지역당 거래 많은 동 20곳 · 최근 6개월 매매 신고(해제 제외) · 집계 내집나우
+        단지 3곳·거래 50건 이상인 동 · 지역당 상위 20곳
+      </FooterNote>
+      <FooterNote as="p" className="t-caption text-text-3">
+        국토교통부 실거래(해제 제외) · 매물 호가 아님
       </FooterNote>
       <AdZone placement="page_bottom" seed={5} plan={null} className="mt-6 max-md:mt-4" />
     </PageShell>

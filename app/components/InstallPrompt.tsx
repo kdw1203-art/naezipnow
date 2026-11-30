@@ -184,7 +184,7 @@ export function InstallPrompt() {
               standalone) · 바로가기 3개(임장노트 작성·동네이야기·AI 분석 — manifest shortcuts). 예전 "오프라인에서도
               다시 볼 수 있다"는 서비스워커가 데이터를 캐시하지 않으므로(app/offline) 사실이 아니었다. */}
           <p className="mt-1 t-sub leading-relaxed text-text-2">
-            아이콘 한 번에 전체 화면 · 길게 누르면 바로가기 3개(임장노트 작성·동네이야기·AI 분석)
+            아이콘 한 번에 전체 화면 · 길게 누르면 바로가기
           </p>
         </div>
       </div>

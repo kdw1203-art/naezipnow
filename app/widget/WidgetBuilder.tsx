@@ -102,7 +102,7 @@ export function WidgetBuilder() {
           1. 단지 또는 지역 주소 붙여넣기
         </label>
         <p className="mt-1 text-[12px] leading-[1.7] text-text-2">
-          단지(/complex/…) 또는 지역(/region/…) 페이지 주소 그대로 · 지역 주소는 지역 시세 요약 위젯
+          단지·지역 페이지 주소 그대로 · 지역은 시세 요약 위젯
         </p>
         <input
           id="widget-complex-input"
@@ -115,8 +115,7 @@ export function WidgetBuilder() {
         />
         {input.trim() !== "" && !target && (
           <p className="mt-2 text-[12px] font-bold text-danger">
-            내집나우 주소가 아닙니다. /complex/ 또는 /region/ 이 들어간 주소를 붙여넣어
-            주세요.
+            /complex/ 또는 /region/ 이 든 내집나우 주소만
           </p>
         )}
 
@@ -160,7 +159,7 @@ export function WidgetBuilder() {
           <code>{code || "위에 단지 주소를 넣으면 코드가 만들어집니다."}</code>
         </pre>
         <p className="mt-2 text-[12px] leading-[1.7] text-text-3">
-          HTML 삽입 편집기(네이버 블로그·티스토리 등)에 그대로 붙여넣기 · iframe 차단 서비스에선 안 보임
+          HTML 편집기에 붙여넣기 · iframe 차단 서비스는 미지원
         </p>
       </div>
 
@@ -179,8 +178,7 @@ export function WidgetBuilder() {
           />
         ) : (
           <p className="mt-2 text-[12px] leading-[1.7] text-text-2">
-            단지·지역 주소를 넣으면 실제 위젯이 그대로 나타납니다. 여기 보이는 화면이
-            블로그에 붙는 화면과 같습니다.
+            주소를 넣으면 실제 위젯 미리보기(블로그와 같은 화면)
           </p>
         )}
       </div>

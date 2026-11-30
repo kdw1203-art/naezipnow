@@ -106,7 +106,7 @@ export default function SupportFaqPage() {
             contactHref="/support#contact"
           />
           <Fineprint inline label="전체 안내">
-            데이터 출처 · 노트 공개 범위 · 요금·해지를 질문별로 · 없는 기능은 없다고 표기
+            데이터 출처 · 공개 범위 · 요금·해지 · 없는 기능은 없다고 표기
           </Fineprint>
         </section>
 

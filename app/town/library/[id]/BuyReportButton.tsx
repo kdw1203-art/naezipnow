@@ -62,7 +62,7 @@ export function BuyReportButton({
       </button>
       {error && <p className="t-sub font-semibold text-danger">{error}</p>}
       <p className="t-caption text-text-3">
-        구매 즉시 연결된 임장노트 전문을 열람할 수 있어요 · 포인트는 마이 › 포인트에서 확인
+        구매 즉시 노트 전문 열람 · 포인트는 마이 › 포인트
       </p>
     </div>
   );

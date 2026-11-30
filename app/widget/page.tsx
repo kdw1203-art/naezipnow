@@ -1,5 +1,6 @@
 import Link from "@/app/components/IntentLink";
 import { PageShell } from "@/app/components/PageShell";
+import { FooterNote } from "@/app/components/FooterNote";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { breadcrumbJsonLd, faqJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
 import { WidgetBuilder } from "./WidgetBuilder";
@@ -65,8 +66,9 @@ export default function WidgetPage() {
       <div className="mx-auto max-w-[820px]">
         <h1 className="rise-in t-title text-ink">실거래 시세 위젯</h1>
         <p className="rise-in-1 mt-2 text-[13px] leading-[1.7] text-text-2">
-          단지 최근 실거래 시세를 블로그·카페 글에 한 줄로 · 국토교통부 신고 자료 · 갱신 시 위젯도 자동 갱신
+          단지 실거래 시세를 블로그·카페 글에 한 줄로 · 갱신 시 자동 반영
         </p>
+        <FooterNote label="위젯">출처 · 국토교통부 실거래 신고 자료</FooterNote>
 
         <div className="rise-in-1 mt-4">
           <WidgetBuilder />
@@ -97,7 +99,7 @@ export default function WidgetPage() {
         <section className="rise-in-2 mt-6">
           <h2 className="text-[15px] font-bold text-ink">공인중개사 사무소 문의</h2>
           <p className="mt-2 text-[13px] leading-[1.8] text-text-1">
-            사무소 홈페이지·블로그에 담당 단지 시세 상시 노출 · 활용 안내 · 필요한 위젯 구성 반영
+            사무소 홈페이지·블로그에 담당 단지 시세 상시 노출
           </p>
           <div className="mt-3">
             <OfficeLeadForm />

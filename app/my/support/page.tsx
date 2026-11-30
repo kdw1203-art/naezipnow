@@ -111,7 +111,7 @@ export default async function MySupportPage() {
         <TicketList initial={rows} />
 
         <p className="px-1 t-caption leading-[1.6] text-text-3">
-          답변 메일에 회신하면 같은 건으로 이어서 처리돼요. 종료한 문의는 다시 열 수 없고, 새 문의로 남겨 주세요.
+          답변 메일에 회신 = 같은 건 · 종료한 문의는 새 문의로
         </p>
       </div>
     </PageShell>

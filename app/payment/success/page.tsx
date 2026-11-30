@@ -328,8 +328,7 @@ export default async function PaymentSuccessPage({
               </div>
             </dl>
             <p className="border-t border-line bg-bg px-5 py-3 t-sub leading-[1.6] text-text-3">
-              해지·카드 변경은 구독 페이지의 구독 관리에서 언제든 가능해요. 해지하면 다음
-              결제일에 청구되지 않아요.
+              해지·카드 변경은 구독 관리에서 · 해지하면 다음 결제일 미청구
             </p>
           </div>
         )}

@@ -299,7 +299,7 @@ export function GapRatio() {
           /* [1084 · D-058] 입력 전엔 "—" */
           conclusion === null ? "—" : <TweenMoney value={gap} />
         }
-        note="갭 = 매매가 − 전세가(갭투자 실투자금). 전세가율(전세 ÷ 매매)이 높을수록 갭이 작음. 취득세·중개보수 제외."
+        note="갭 = 매매가 − 전세가 · 취득세·중개보수 제외"
       >
         <div className="flex items-baseline justify-between gap-2 t-sub">
           <span className="flex items-center gap-0.5 text-ai-muted">

@@ -62,7 +62,7 @@ export default async function ExpertProfilePage() {
 전문가 프로필 없음
             </p>
             <p className="mx-auto mt-1.5 max-w-[420px] t-sub text-text-3">
-              면허·사업자 서류로 신청 → 관리자 승인 후 프로필 생성 · 이 화면에서 소개·분야·상담료·연락처 관리
+              면허·사업자 서류 신청 → 관리자 승인 후 프로필 생성
             </p>
             {/* [1125 · 유입 경로 — 전문가 등록] 승인되면 프로필이 보이는 곳 세 군데(사실만 · 노출 수 약속 없음) */}
             <ul className="m-0 mx-auto mt-3 grid max-w-[460px] list-none grid-cols-3 gap-1.5 p-0 text-left" aria-label="승인 뒤 프로필이 보이는 곳">
@@ -128,7 +128,7 @@ export default async function ExpertProfilePage() {
                 </Link>
               )}
             </div>
-            <p className="t-caption text-text-3">인증 마크는 동네이야기 글 · 댓글 · 공개 임장노트의 이름 옆에 붙고, 누르면 이 프로필로 와요.</p>
+            <p className="t-caption text-text-3">인증 마크: 동네 글·댓글·공개 노트 이름 옆 → 이 프로필</p>
           </section>
         )}
         <ExpertProfileForm
@@ -190,7 +190,7 @@ function ApplicationStatusCard({
           </div>
         )}
         <p className="mt-3 t-sub text-text-3">
-          사유를 보완해 같은 유형으로 다시 신청할 수 있어요. 등록·자격번호와 첨부 서류(면허·사업자등록증)를 다시 확인해 주세요.
+          사유 보완 후 같은 유형 재신청 · 등록·자격번호와 첨부 서류 재확인
         </p>
         <Link href="/town/experts/apply" className="btn-primary btn-md mt-4 inline-block no-underline">
           다시 신청하기
@@ -265,7 +265,7 @@ function ApplicationStatusCard({
         </div>
       )}
       <p className="mt-4 t-sub text-text-3">
-        결과는 알림함으로 알려드려요. 승인되면 이 화면에서 프로필을 관리할 수 있어요.
+        결과는 알림함으로 · 승인 시 이 화면에서 프로필 관리
       </p>
       <Link href="/notifications" className="btn-soft btn-md mt-3 inline-block no-underline">
         알림함 보기

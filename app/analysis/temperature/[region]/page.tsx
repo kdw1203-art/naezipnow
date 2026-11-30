@@ -190,8 +190,7 @@ export default async function TemperatureRegionPage({
           <p className="py-8 text-center t-body text-text-3">
             아직 이 지역의 저장된 주가 없습니다.
             <br />
-            매매가격지수 시계열이 4구간 이상 모여야 온도를 계산할 수 있고, 그 뒤부터 매주
-            기록이 쌓입니다.
+            매매가격지수 4구간 이상부터 매주 기록
             <br />
             <Link href={`/region/${region.id}`} className="font-bold text-primary underline">
               {region.name} 지역 종합 보기
@@ -360,7 +359,7 @@ export default async function TemperatureRegionPage({
                (안양 만안 64~75 가 바닥~꼭대기) "0~100 눈금 · 50이 중립" 각주와 그림이 달랐다 */
             yDomain={[0, 100]}
             refLine={{ value: 50, label: "중립 50" }}
-            footnote="세로축 0~100점 · 가로 점선 = 중립 50 · 그 주에 마지막으로 관측한 값 · 기록이 빠진 주는 점선으로 건너뜀"
+            footnote="0~100점 · 점선 = 중립 50 · 빈 주는 점선으로 건너뜀"
           />
         </div>
         {history.length < 4 && (
@@ -416,7 +415,7 @@ export default async function TemperatureRegionPage({
           </table>
         </HScroll>
         <FooterNote as="p" className="mt-2 t-caption text-text-3">
-          &ldquo;미반영&rdquo; = 완결월 거래량 4개월 미만 → 지수 모멘텀만으로 계산 · 없는 값은 0으로 안 채움
+          “미반영” = 거래량 4개월 미만 · 지수만으로 계산
         </FooterNote>
       </section>
 

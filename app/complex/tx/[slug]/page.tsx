@@ -365,9 +365,9 @@ export default async function ComplexTxPage({
             </tbody>
           </table>
         </div>
-        <p className="mt-2 t-sub text-text-3">
-          국토교통부 실거래가 공개시스템 신고 자료 기반이며, 실제 매물 호가와 다를 수 있습니다.
-        </p>
+        <FooterNote as="p" className="mt-2 t-sub text-text-3">
+          국토교통부 실거래 신고 기준 · 매물 호가 아님
+        </FooterNote>
       </section>
 
       {/* 거주민 후기 — 단지명+지역 기준 키 (apartment_complexes 매칭 시 그 id 공유) */}
@@ -409,9 +409,9 @@ export default async function ComplexTxPage({
               </li>
             ))}
           </ul>
-          <p className="mt-2 t-sub text-text-3">
-            출처 · KB부동산 시세(공개 자료) · 참고용, 실거래·계약 조건에 따라 다를 수 있습니다.
-          </p>
+          <FooterNote as="p" className="mt-2 t-sub text-text-3">
+            출처 KB부동산 시세(공개 자료) · 참고용
+          </FooterNote>
         </section>
       )}
 

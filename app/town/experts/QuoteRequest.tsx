@@ -231,8 +231,7 @@ export function QuoteRequestModal({
             견적 요청하기
           </ActionButton>
           <p className="t-caption text-text-3">
-            시간당 3회까지 요청 가능 · 개인정보(전화번호·계좌)는 적지 마세요 · 중개
-            의뢰가 아닌 정보 상담 요청입니다
+            시간당 3회 · 전화번호·계좌 기재 금지 · 중개 의뢰 아님
           </p>
 
           {myRequests !== null && (

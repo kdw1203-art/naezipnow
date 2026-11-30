@@ -725,7 +725,7 @@ export function RentVsBuyClient({ rateDefault }: { rateDefault: RateDefault }) {
         </section>
       </div>
 
-      <FooterNote as="p" className="m-0 mt-4 t-caption text-text-3">본 분석은 참고용이며 투자 판단의 책임은 이용자에게 있습니다 · 금융·세무 자문 아님</FooterNote>
+      <FooterNote as="p" className="m-0 mt-4 t-caption text-text-3">참고용 · 판단 책임은 이용자 · 금융·세무 자문 아님</FooterNote>
     </>
   );
 }

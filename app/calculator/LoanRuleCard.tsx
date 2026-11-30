@@ -104,18 +104,18 @@ export function LoanRuleCard({
           </li>
         )}
         {!capitalOrRegulated && ownership === "생애최초" && (
-          <li>수도권 밖 생애최초는 도입 당시(2022.8) 금액 한도 6억원. 지금 적용되는지는 은행 확인.</li>
+          <li>수도권 밖 생애최초 한도 6억원(2022.8) · 은행 확인</li>
         )}
         {stressFloor !== null && (
           <li>
             은행 DSR(소득 대비 원리금) 심사는 금리에 스트레스 금리(하한 {stressFloor}%)를 더해 계산. 소득에 따라 한도가 더 줄 수 있음.
           </li>
         )}
-        <li>정책대출(보금자리론·디딤돌)은 자체 한도·자격이 별도. 한국주택금융공사 확인.</li>
-        <li>토지거래허가구역이면 계약 전 허가 필요, 실거주 의무. 해당 여부는 토지이음 확인.</li>
+        <li>정책대출(보금자리론·디딤돌)은 한도·자격 별도</li>
+        <li>토지거래허가구역은 계약 전 허가 · 실거주 의무</li>
       </ul>
       <p className="rounded-lg bg-warning-soft px-3 py-2 t-sub font-semibold leading-relaxed text-text-1">
-        실제 한도는 DSR·소득·신용·은행 심사로 더 낮을 수 있음. 일반 정보이며 금융·법률·세무 자문이 아님.
+        실제 한도는 DSR·은행 심사로 더 낮을 수 있음 · 자문 아님
       </p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 t-sub text-text-3">
         <span>출처</span>

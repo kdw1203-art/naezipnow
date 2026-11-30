@@ -114,8 +114,7 @@ export default async function MyListingsPage() {
             {/* [992 · A1] 전문가 인증 신청(/town/experts)은 보관(비노출) — 신청 입구를
                 약속하지 않고, 인증 회원 전용이라는 사실과 문의처만 말한다. */}
             <p className="max-w-[420px] t-body text-text-3">
-              매물 등록·검수·노출 관리는 개업공인중개사 인증을 마친 회원에게만 열려 있어요.
-              인증 신청은 지금 받지 않아요.
+              매물 관리는 인증 중개사 회원 전용 · 인증 신청 미접수
             </p>
             <Link href="/support" className="btn-soft btn-md mt-1 no-underline">
               고객센터 문의
@@ -125,8 +124,7 @@ export default async function MyListingsPage() {
             </Link>
           </div>
           <div className="mt-6 rounded-xl bg-[rgba(0,0,0,.03)] px-4 py-3 t-sub text-text-3">
-            내집나우는 광고 매체로서 매물 정보를 게재할 뿐 중개 당사자가 아니며, 매물
-            등록·중개 행위는 개업공인중개사가 수행합니다.
+            내집나우는 광고 매체 · 매물 등록·중개는 개업공인중개사
           </div>
         </div>
       </PageShell>
@@ -329,8 +327,7 @@ export default async function MyListingsPage() {
 
       {/* 법적 고지 */}
       <div className="mt-8 rounded-xl bg-[rgba(0,0,0,.03)] px-4 py-3 t-sub text-text-3">
-        내집나우는 광고 매체로서 매물 정보를 게재할 뿐 중개 당사자가 아니며, 매물 정보의
-        정확성에 대한 책임은 등록자에게 있습니다.
+        내집나우는 광고 매체(중개 당사자 아님) · 정보 정확성 책임은 등록자
       </div>
     </PageShell>
   );

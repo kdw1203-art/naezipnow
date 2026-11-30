@@ -55,7 +55,7 @@ export default async function AboutPage() {
         <h1 className="rise-in t-title text-ink">내집나우 소개</h1>
         <p className="rise-in-1 mt-1 t-body font-bold text-ink">실거래는 누구나 봅니다. 현장은 가 본 사람만 압니다.</p>
         <p className="rise-in-1 mt-2 t-body leading-[1.7] text-text-2">
-          내집나우(naezipnow.com) = 임장노트 + 국토교통부 실거래로 판단 근거를 쌓는 서비스
+          임장노트 + 국토교통부 실거래로 판단 근거를 쌓는 서비스
         </p>
 
         {/* 고도화 50 — 실적 숫자(실측·1시간 재검증). 로더 실패면 이 블록 자체가

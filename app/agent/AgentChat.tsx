@@ -203,8 +203,7 @@ export function AgentChat({ models }: { models: AgentModelChoice[] }) {
               내 임장노트와 실거래 데이터로 답하는 에이전트예요
             </div>
             <div className="max-w-sm text-xs leading-[1.6] text-text-3">
-              답변에 쓰인 숫자는 전부 실제 조회 결과예요 — 어떤 데이터를 읽었는지
-              답변 아래에 그대로 표시됩니다.
+              숫자는 전부 실제 조회 결과 · 읽은 데이터는 답변 아래
             </div>
             <div className="mt-1 flex flex-wrap justify-center gap-1.5">
               {SUGGESTIONS.map((s) => (

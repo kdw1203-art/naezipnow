@@ -68,7 +68,10 @@ export function ReportsYearHeatmap({ years }: { years: HeatYear[] }) {
       })}
       <FooterNote as="p" className="m-0 px-1 t-caption text-text-3">
         {/* [1213 간결] 범례 한 줄 */}
-        큰 글자 = 매매 신고 · 작은 글자 = 집계 지역 · 색 = 그 해 안 크기 · 점선 = 신고 기한(30일) 전
+        큰 글자 = 매매 신고 · 작은 글자 = 집계 지역
+      </FooterNote>
+      <FooterNote as="p" className="m-0 px-1 t-caption text-text-3">
+        색 = 그 해 안 크기 · 점선 = 신고 기한(30일) 전
       </FooterNote>
     </div>
   );

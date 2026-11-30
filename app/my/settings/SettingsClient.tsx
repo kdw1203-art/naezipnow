@@ -627,7 +627,7 @@ function PrivacyTab({ prefsApi }: { prefsApi: PrefsApi }) {
       <div className="card flex flex-col gap-2 rounded-2xl p-4">
         <div className="t-body font-bold text-ink">노트 공개 범위</div>
         {/* [1213 간결] 세 줄 → 사실 나열 한 줄 */}
-        <p className="t-sub text-text-2">노트별 공개 설정 · 사진 위치정보(EXIF) 자동 삭제 · 글 · 인물 · 차량번호는 직접 확인</p>
+        <p className="t-sub text-text-2">노트별 공개 · 사진 EXIF 자동 삭제 · 인물·차량번호는 직접 확인</p>
         <Link href="/notes?mine=1" className="btn-soft btn-md mt-1 w-full no-underline">
           내 노트에서 공개 설정하기
         </Link>
@@ -829,8 +829,9 @@ function AccountTab({ guest, prefsApi }: { guest: boolean; prefsApi: PrefsApi })
         {/* [1213 간결] 포함 항목 목록은 푸터 각주로(글은 그대로) */}
         <p className="t-sub text-text-2">JSON 파일 하나 · 결제 비밀값 제외</p>
         <FooterNote label="내보내기 항목">
-          프로필 · 노트 요약 · 관심·저장·알림 · 포인트(최근 500건) · 결제·설정 · 내 집 마련 여정 · 사진·본문 제외
+          프로필 · 노트 요약 · 관심·저장·알림 · 포인트(최근 500건)
         </FooterNote>
+        <FooterNote label="내보내기 항목">결제·설정 · 내 집 마련 여정 · 사진·본문 제외</FooterNote>
         <a
           href="/api/me/export"
           download
@@ -918,8 +919,7 @@ function DeleteAccountSection() {
   if (done) {
     return (
       <div role="status" className="rounded-lg bg-primary-soft px-4 py-3 t-sub text-primary">
-        탈퇴 요청을 접수했어요. 개인정보는 <b>{done}</b> 이후 파기되며, 그 전에 취소하려면 가입
-        이메일로 고객센터에 알려 주세요. 잠시 후 로그아웃됩니다.
+        탈퇴 요청 접수 · 개인정보는 <b>{done}</b> 이후 파기 · 취소는 가입 이메일로 고객센터 · 곧 로그아웃
       </div>
     );
   }
@@ -951,8 +951,8 @@ function DeleteAccountSection() {
           개인정보는 {DELETE_GRACE_DAYS}일 뒤 파기됩니다. 그 사이 가입 이메일로 고객센터에
           알리면 취소할 수 있어요.
         </li>
-        <li>사용 중인 이용권의 남은 기간은 소멸합니다. 자동결제 구독은 먼저 해지해 주세요.</li>
-        <li>결제·환불 기록 등 법령상 보존 대상은 가명 처리해 정해진 기간 보관됩니다.</li>
+        <li>이용권 남은 기간 소멸 · 자동결제 구독은 먼저 해지</li>
+        <li>결제·환불 기록은 법령상 가명 처리 후 보관</li>
       </ul>
       <label className="flex flex-col gap-1 t-sub text-text-2">
         떠나는 이유를 알려 주시면 개선에 참고할게요 (선택)

@@ -255,7 +255,9 @@ test("[1026b] 도구 색 걷기 — 12종 모두 .tool-scope·personaVars 없음
   assert.match(page, /\{!complexHeader && \(\s*<PageHead/);
   assert.equal((page.match(/data-ai-compliance="notice"/g) ?? []).length, 1);
   /* [1216] 면책 한 줄로 — 낱말(투자 권유·수익 보장·법률·세무 자문)은 그대로, 어미만 "아님" */
-  assert.match(page, /투자 권유·수익 보장·법률·세무 자문 아님/);
+  /* [1218 · 문구] 소유자 승인 단순화(11-30) — 보이는 줄은 "투자 권유 아님", 나머지 낱말(수익 보장·법률·세무 자문 아님)은 푸터 각주로 */
+  assert.match(page, /투자 권유 아님/);
+  assert.match(page, /수익 보장·법률·세무 자문 아님/);
 });
 
 test("[1026b] 계약 점검 — 법률 서비스처럼 읽히는 말을 더하지 않았다 · 일반 정보 표기 그대로 · '② 에' → '내 조건에'", () => {
@@ -330,7 +332,8 @@ test("[1028] 결과 카드 문장 — 자산 구성 결론 · 계약 점검 기�
   assert.ok(resultView.includes('"전세가율은 지역 평균 · 이 집 값을 넣으면 다시 계산"'));
   assert.ok(resultView.includes("{loan.holdingYears}년 뒤 팔면 넣은 돈 대비 연 수익률(가정)</h4>"));
   assert.ok(resultView.includes("취득세·중개보수·보유세·임대료는 넣지 않았어요. 실제 부담은 더 커요."));
-  assert.ok(resultView.includes("거래가 적어 추이를 그리기 어려워요. 거래가 있었던 달만 점으로 찍었어요."));
+  /* [1218 · 문구] 소유자 승인 단순화(11-30 "2줄 이상 설명 최소화") — 같은 사실을 한 줄로 */
+  assert.ok(resultView.includes("거래 적음 · 거래 있는 달만 점으로 표시"));
   const explain = visible(`${DIR}/verdict-explain.ts`);
   assert.ok(explain.includes("예측이 아니라 공개한 규칙으로 낸 가정 계산이에요. 3개월 적중률을 공개한 규칙(예측 적중률 화면)과는 다른 계산이에요."));
   assert.doesNotMatch(explain, /마세요/);

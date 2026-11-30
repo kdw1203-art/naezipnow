@@ -488,7 +488,7 @@ export function TempMapClient({
                   ariaLabel={`${history.regionLabel} 시장 온도 최근 주간 추이`}
                   yDomain={[0, 100]}
                   refLine={{ value: 50, label: "중립 50" }}
-                  footnote="세로축 0~100점 · 가로 점선 = 중립 50 · 기록이 빠진 주는 점선으로 건너뜀"
+                  footnote="0~100점 · 점선 = 중립 50 · 빈 주는 점선으로 건너뜀"
                 />
               </div>
               <Link

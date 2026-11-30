@@ -1,3 +1,4 @@
+import { FooterNote } from "@/app/components/FooterNote";
 import type { Metadata } from "next";
 import Link from "@/app/components/IntentLink";
 import { cache } from "react";
@@ -74,14 +75,15 @@ export default async function DigestArchivePage() {
           <Link href="/digest" className="inline-block py-[5px] font-bold text-primary underline">
             이번 주 다이제스트
           </Link>
-          는 오늘로부터 최근 7일이라 매일 내용이 바뀝니다. 여기 있는 주소는{" "}
-          <strong className="text-ink">주가 고정</strong>돼 있어 언제 열어도 같은 주를 보여
-          줍니다. 주는 한국시간 월요일부터 일요일까지이고, 주소는 그 주 월요일 날짜입니다.
+          는 최근 7일 · 여기는 <strong className="text-ink">주가 고정</strong>된 주소
         </p>
-        <p className="rise-in-1 mt-2 t-sub text-text-3">
-          진행 중인 이번 주는 아직 끝나지 않았으므로 넣지 않습니다. 수집된 항목이{" "}
-          {MIN_ITEMS}건 미만인 주도 만들지 않습니다. 최근 {ARCHIVE_WEEKS}주까지 보관합니다.
-        </p>
+        {/* [1218 · 문구] 주 기준 · 보관 규칙은 푸터 각주로(사실 유지) */}
+        <FooterNote label="아카이브" as="p" className="rise-in-1 mt-2 t-sub text-text-3">
+          주 = 한국시간 월~일 · 주소는 그 주 월요일 날짜
+        </FooterNote>
+        <FooterNote label="보관" as="p" className="mt-1 t-sub text-text-3">
+          진행 중인 주 · {MIN_ITEMS}건 미만 주 제외 · 최근 {ARCHIVE_WEEKS}주 보관
+        </FooterNote>
 
         {loadFailed ? (
           <div className="mt-6 card rounded-2xl px-5 py-8 text-center t-body text-text-3">

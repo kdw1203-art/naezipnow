@@ -365,8 +365,7 @@ export function JeonseSelfCheck({ subject }: { subject?: string | null }) {
         >
           <Icon name="warning" size={14} className="mt-0.5 shrink-0" />
           <span>
-            본 진단은 일반 참고용 자가진단이며 법적 효력이 없습니다. 실제 계약 전
-            등기부·건축물대장 확인과 전문가 상담이 필요합니다.
+            참고용 자가진단(법적 효력 없음) · 계약 전 등기부·건축물대장 확인
           </span>
         </div>
       </div>

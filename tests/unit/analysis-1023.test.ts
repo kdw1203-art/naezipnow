@@ -233,7 +233,8 @@ test("[1028] 시나리오 계산 요약 — 'AI' 칩 없음 · 이름표는 '계
   assert.match(d, /본 분석은 참고용이며 투자 판단의 책임은 이용자에게 있습니다\./);
   /* 같은 화면의 금리 스트레스 곡선 설명도 해요체 — 계산 요약과 말끝을 섞지 않는다(면책 문장은 예외) */
   const c = code("app/analysis/scenario/ScenarioClient.tsx");
-  assert.ok(c.includes("+3.0%p 까지 올라도 소득 대비 40%를 넘지 않아요(현재 조건 기준)."));
+  /* [1218 · 문구] 소유자 승인 단순화(11-30) — 괄호 덧말 "(현재 조건 기준)" 뺌 */
+  assert.ok(c.includes("+3.0%p 까지 올라도 소득 대비 40%를 넘지 않아요."));
   assert.ok(c.includes("를 넘어서면 소득 대비 40%(통상 부담 한계)를 지나가요. 지금은"));
   assert.match(c, /\{calc\.rate\.toFixed\(2\)\}% 예요\./);
   for (const s of ["넘지 않습니다", "지나갑니다", "% 입니다"]) assert.ok(!c.includes(s), s);

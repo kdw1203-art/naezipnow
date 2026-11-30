@@ -102,7 +102,7 @@ export default async function ListingsPage() {
       {/* 법적 고지 */}
       <div className="mt-4 rounded-xl bg-[rgba(0,0,0,.03)] px-4 py-3 t-sub leading-[1.7] text-text-3">
         <p className="m-0">매물 정보 = 등록자(집주인·중개사) 직접 입력 · 정확성 책임은 등록자</p>
-        <p className="m-0">검수는 형식 요건 확인일 뿐 진위·권리관계 보증 아님 · 중개는 개업공인중개사 · 내집나우는 광고 매체(중개 당사자 아님)</p>
+        <p className="m-0">검수는 형식 확인(진위·권리 보증 아님) · 내집나우는 광고 매체</p>
       </div>
       {/* 수익 문구 미기재 방침(소유자 방침 2026-08-11) — 마켓 표면 공통 고지 */}
       <ComplianceNotice variant="market" className="mt-2" />

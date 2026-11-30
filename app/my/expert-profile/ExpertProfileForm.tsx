@@ -396,7 +396,7 @@ export function ExpertProfileForm({ expert }: { expert: ExpertEditable }) {
               <input value={contactKakao} onChange={(e) => mark(setContactKakao)(e.target.value)} maxLength={120} placeholder="예: https://pf.kakao.com/…" className={inputCls} />
             </Field>
           </div>
-          <p className="t-caption text-text-3">플랫폼 밖 선결제 유도는 신고 대상이에요. 연락처는 상담·문의 연결 용도로만 노출됩니다.</p>
+          <p className="t-caption text-text-3">플랫폼 밖 선결제 유도는 신고 대상 · 연락처는 상담 연결용</p>
         </div>
 
         <div className="flex items-center justify-between gap-3">

@@ -144,7 +144,7 @@ export function RentView({
             ranges={hubRanges(yms.length)}
             defaultRange="all"
             ariaLabel={`${name} 월별 전세 보증금 중앙값 추이`}
-            footnote="국토교통부 전월세 신고 · 월별 중앙값(면적 혼합) · 속 빈 점은 그 달 전세 1~2건"
+            footnote="전월세 신고 월별 중앙값 · 빈 점 = 1~2건"
           />
         </div>
       )}
@@ -158,7 +158,7 @@ export function RentView({
           </div>
           <RatioSpark points={ratio} label={`${name} 전세가율 추이`} />
           <span className="t-caption text-text-3">
-            그 달까지 최근 6개월 전세 중앙 ÷ 매매 중앙 · 각 3건 이상인 달만 · 면적 미가중
+            6개월 전세 중앙 ÷ 매매 중앙 · 각 3건 이상
           </span>
         </div>
       )}

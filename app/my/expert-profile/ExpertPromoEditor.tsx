@@ -1,5 +1,6 @@
 "use client";
 
+import { FooterNote } from "@/app/components/FooterNote";
 import { useEffect, useState } from "react";
 import Link from "@/app/components/IntentLink";
 import { PROMO_BODY_MAX, PROMO_FREE_DAYS, PROMO_HEADLINE_MAX, type PromoState } from "@/lib/experts/promo";
@@ -115,8 +116,10 @@ export function ExpertPromoEditor() {
               </span>
             )}
           </div>
-          <p className="m-0 t-caption text-text-3">노출 자리: 활동 지역의 지역 · 단지 화면 · 전문가 찾기 상단 · 홈 · 임장노트 · 동네 글 목록 · 모두 "홍보" 표시</p>
-          <p className="m-0 t-caption text-text-3">수익 보장 · 최고 · 유일 같은 단정 표현 · 링크 불가 · 상호 · 등록번호 함께 표시</p>
+          <p className="m-0 t-caption text-text-3">모든 노출 자리에 "홍보" 표시 · 단정 표현·링크 불가</p>
+          {/* [1218 · 문구] 노출 자리 목록 · 금지 표현 예시는 푸터 각주로 */}
+          <FooterNote label="홍보 노출">활동 지역·단지 화면 · 전문가 찾기 · 홈 · 임장노트 · 동네 글</FooterNote>
+          <FooterNote label="홍보 문구">수익 보장·최고·유일 같은 단정 표현 불가 · 상호·등록번호 함께 표시</FooterNote>
         </div>
       )}
     </section>

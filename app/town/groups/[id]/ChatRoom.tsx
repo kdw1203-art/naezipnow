@@ -382,7 +382,7 @@ export function ChatRoom({
             </div>
             <p className="t-sub text-text-2">
               {/* [1012] 규칙 6 — 권유 대신 사실 */}
-이 모임 채팅방에 올라온 메시지 없음 — 아래 칸에 쓴 메시지가 첫 메시지예요
+아직 메시지 없음 · 아래 칸 글이 첫 메시지
             </p>
           </div>
         )}

@@ -22,7 +22,8 @@ test("D1 다요인 분석 — 한 줄 표 · 근거 접힘 · 권유 아님", ()
   assert.match(board, /@xl:grid-cols-\[4\.5rem_minmax\(0,1fr\)_7rem_5\.5rem\]/, "넓은 판은 이름 · 사실 · 막대 · 낱말 한 줄");
   assert.match(board, /<Fineprint label=\{`근거 · 출처\$\{latest \? ` · 최신 자료 \$\{latest\}` : ""\}`\}/);
   assert.match(board, /출처 \{f\.source\}/, "출처는 접힘 안에 그대로");
-  assert.match(board, /요인 점수 −2~\+2 가중 평균 → 0~100\(50 중립\) · 점수 없는 요인 제외/);
+  /* [1218 · 문구] 소유자 승인 단순화(11-30) — 같은 계산식을 짧게 */
+  assert.match(board, /−2~\+2 가중 평균 → 0~100\(50 중립\) · 빈 요인 제외/);
   assert.match(board, /매수·매도 권유 아님/);
   /* 요인 줄에는 출처 줄이 없다(접힘으로 옮김) — 줄 안 <p> 는 사실 하나 */
   const rows = board.slice(board.indexOf("report.factors.map((f) => {"), board.indexOf("<Fineprint"));
@@ -74,7 +75,8 @@ test("D2 단지 요약 — 숫자 네 칸 · 비교 칸 금액/비율 분리 · 
 
   const hub = code("app/complex/[id]/hub-client.tsx");
   assert.match(hub, /summaryTiles && summaryTiles\.length >= 2 \?/);
-  assert.match(hub, /국토교통부 실거래 · 공공데이터 기준 · 투자 권유 아님 · 현장 확인 후 판단/);
+  /* [1218 · 문구] 소유자 승인 단순화(11-30) — "공공데이터 기준" 겹말 뺌 */
+  assert.match(hub, /국토교통부 실거래 · 투자 권유 아님 · 현장 확인 후 판단/);
   assert.doesNotMatch(hub, /myRecordCard|임장노트 회차별 모음/, "탭 줄의 '내 기록'과 같은 입구 — 카드 제거");
   assert.match(code("app/complex/[id]/page.tsx"), /summaryTiles=\{buildSummaryTiles\(\{ headline, tradeSummary: facts\.tradeSummary, rentSummary: facts\.rentSummary \}\)\.filter\(\s*\(t\) => t\.key !== "price",\s*\)\}/); /* [1115] 대표가 칸은 결과 요약이 말한다 */
   /* 같은 사실 두 곳 — 준공 · 세대 · 전세가율은 칸에 없다 */

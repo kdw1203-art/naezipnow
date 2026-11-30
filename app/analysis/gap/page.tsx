@@ -126,7 +126,7 @@ export default async function GapScreenerPage() {
         title="전세가율·갭 스크리너"
         sub={
           <>
-            한국부동산원 전세가율 · 갭 = 평균 매매가 − 전세 신고 중앙값(3개월) · 30건 미만은 추정
+            갭 = 평균 매매가 − 전세 중앙값(3개월) · 30건 미만 추정
             <Explain
               term="jeonse-garyul"
               title="전세가율과 갭"
@@ -174,7 +174,7 @@ export default async function GapScreenerPage() {
           <GapScreener rows={rows} median={median} yieldFailed={yieldFailed} />
           {/* 출처 줄 — 표 바로 아래(시안). 문구는 그대로 */}
           <FooterNote as="p" className="mt-2 t-caption text-text-3">
-            출처 한국부동산원(REB) 공표 지역 통계 · 기준 = 각 행의 기준 열 · 투자 권유가 아님 · 판단과 책임은 이용자
+            출처 한국부동산원(REB) 공표 지역 통계 · 투자 권유가 아님
           </FooterNote>
         </div>
       )}

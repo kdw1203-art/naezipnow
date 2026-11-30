@@ -80,7 +80,7 @@ export default function CreatorsPage() {
         </h1>
         <p className="mt-2 t-sub leading-[1.7] text-text-2">
           {/* [1077] "정산 없음"은 아래 고지·FAQ 가 말한다 — 머리에서 되풀이하지 않는다 */}
-          비공개 노트·지역 분석을 유료 리포트로 등록 · 직접 링크로 판매 · 수익을 약속하지 않습니다(보상 방식은 아래 고지)
+          비공개 노트·지역 분석 → 유료 리포트 · 직접 링크로 판매
         </p>
       </div>
 
@@ -105,7 +105,7 @@ export default function CreatorsPage() {
         <ul className="mt-1.5 flex flex-col gap-1 t-caption leading-[1.65] text-text-2">
           <li>· 판매 수익 규모는 보장하지도, 전망으로 제시하지도 않습니다.</li>
           {/* [1077] 흐름(포인트 차감 · 구매 기록 · 알림)은 FAQ 한 곳에만 — 여기는 사실 한 줄 */}
-          <li>· 현재 크리에이터 정산·포인트 적립·현금 전환 없음(흐름은 아래 FAQ).</li>
+          <li>· 크리에이터 정산·포인트 적립·현금 전환 없음(흐름은 FAQ)</li>
           <li>
             · 수수료는{" "}
             <Link href="/legal/fees" className="tap-line font-bold text-primary underline underline-offset-2">

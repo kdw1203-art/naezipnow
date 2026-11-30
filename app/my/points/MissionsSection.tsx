@@ -74,7 +74,7 @@ export async function MissionsSection({ email }: { email: string }) {
               ))}
             </div>
             <p className="t-caption mt-1.5 px-1 text-text-3">
-              3가지 완료 시 완주 보너스 200P · 1회 · 마이 홈의 시작 체크리스트와 같은 항목
+              3가지 완료 시 완주 보너스 200P · 1회
             </p>
           </section>
 

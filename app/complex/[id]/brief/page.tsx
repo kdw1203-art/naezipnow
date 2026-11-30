@@ -203,7 +203,7 @@ export default async function ComplexBriefPage({ params }: { params: Promise<{ i
           className="mt-3"
           icon="file-text"
           title="브리핑 리포트"
-          sub={`${row.name} · 개요 · 타입별 최근 실거래 · 전세가율 — A4 1장`}
+          sub={`${row.name} · A4 1장`}
           actions={
             <Link href={complexPath} className="btn-secondary btn-md press gap-1.5 no-underline">
               단지 화면

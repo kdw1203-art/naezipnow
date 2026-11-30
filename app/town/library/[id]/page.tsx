@@ -10,6 +10,7 @@ import { safeAuth } from "@/lib/safe-auth";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { logger } from "@/lib/log";
 import { BuyReportButton } from "./BuyReportButton";
+import { FooterNote } from "@/app/components/FooterNote";
 import { ARCHIVED_ROBOTS } from "@/lib/seo/archived-routes";
 /* [1012] 규칙 8 — 굵기 3단(400/500/700): 이 파일의 font-bold(800) 를 전부 font-bold(700) 로 내렸다. */
 
@@ -194,8 +195,7 @@ export default async function ReportDetailPage({
               /* 구매 이력 확인 실패 — 결제 버튼을 그리면 이미 산 사람이 또 사게
                  될 수 있다. "모르겠다"는 상태 그대로 보여주고 재시도를 권한다. */
               <p className="rounded-xl bg-danger-soft px-4 py-3 text-center t-sub leading-[1.7] text-ink">
-                구매 이력을 확인하지 못했어요. 잠시 후 다시 시도해 주세요. 확인 전에는 결제
-                버튼이 나오지 않아요.
+                구매 이력 확인 실패 · 확인 전엔 결제 단추 없음
               </p>
             ) : noteHref && isPaid ? (
               <BuyReportButton reportId={r.id} price={r.price} title={r.title} />
@@ -207,10 +207,9 @@ export default async function ReportDetailPage({
           </div>
         </div>
 
-        <p className="mt-3 text-center t-caption text-text-3">
-          리포트는 작성자 개인의 기록·의견이며 투자 판단의 책임은 이용자에게 있어요 ·
-          판매 대금은 포인트로 정산됩니다
-        </p>
+        <FooterNote label="리포트" as="p" className="mt-3 text-center t-caption text-text-3">
+          작성자 개인 의견 · 판단 책임은 이용자 · 포인트 정산
+        </FooterNote>
       </div>
     </ShellNarrow>
   );

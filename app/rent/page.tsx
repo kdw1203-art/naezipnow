@@ -106,7 +106,8 @@ export default async function RentIndexPage() {
         ))}
       </div>
       )}
-      <FooterNote as="p" className="mt-4 t-caption text-text-3">국토교통부 전월세 신고(오피스텔·연립·단독) · 매물 아님 · 신고 30일 · 최근 1~2개월은 늘 수 있음</FooterNote>
+      <FooterNote as="p" className="mt-4 t-caption text-text-3">국토교통부 전월세 신고(오피스텔·연립·단독) · 매물 아님</FooterNote>
+      <FooterNote as="p" className="t-caption text-text-3">신고 기한 30일 · 최근 1~2개월은 늘 수 있음</FooterNote>
     </PageShell>
   );
 }

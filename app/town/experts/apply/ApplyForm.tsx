@@ -471,7 +471,7 @@ export function ApplyForm() {
       <Section title="3. 서류 첨부">
         <p className="t-sub text-text-2">
           {/* [1213 간결] 한 줄 */}
-          운영자만 열람(비공개) · JPG·PNG·WEBP·PDF · 한 장 10MB 이하 · 주민번호 뒷자리 가림
+          운영자만 열람 · 이미지·PDF 10MB 이하 · 주민번호 가림
         </p>
         <ul className="flex flex-col gap-2">
           {DOC_KINDS.map((k) => {
@@ -545,7 +545,7 @@ export function ApplyForm() {
       >
         등록 신청하기
       </ActionButton>
-      <p className="t-caption text-text-3">관리자 승인 전에는 목록 · 인증 마크에 나오지 않아요 · 계좌번호 같은 정산 정보는 적지 마세요</p>
+      <p className="t-caption text-text-3">승인 전에는 목록·인증 마크 미노출 · 계좌 기재 금지</p>
     </div>
   );
 }

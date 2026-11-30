@@ -61,7 +61,7 @@ export function BillingAutopayCard(props: Props) {
         ) : null}
         {suspended ? (
           <b className="text-warning">
-            결제 실패로 자동결제가 잠시 멈춰 있어요 — 카드를 다시 등록하면 이어서 이용할 수 있어요.
+            결제 실패로 자동결제 멈춤 · 카드 재등록 시 재개
           </b>
         ) : (
           <>

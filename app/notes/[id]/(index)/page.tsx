@@ -1365,7 +1365,7 @@ export default async function NoteDetailPage({
                     /* "나중에 볼게요" 뒤에도 옛 요약이 새 것으로 읽히지 않게 — 무엇의 요약인지 적는다 */
                     <div className="flex flex-col gap-1.5">
                       <p className="t-caption text-text-3">
-                        아래는 수정 전 내용 기준 AI 정리. 새 정리는 이 노트를 다시 열면 반영.
+                        수정 전 기준 AI 정리 · 다시 열면 새로 반영
                       </p>
                       {aiSummaryPanel}
                     </div>

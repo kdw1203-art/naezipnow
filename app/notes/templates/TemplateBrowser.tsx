@@ -102,7 +102,7 @@ function ShareTemplateForm({ onDone }: { onDone: () => void }) {
       />
       {/* [1015 · 규칙 D] 설명 세 문장 → 규칙 나열 한 줄 */}
       <p className="t-sub text-text-3">
-        # 줄 = 섹션 제목 · 나머지 = 항목(5개 이상) · 하루 3개 · 전체 공개 · 저장될 때마다 20P(일 5회)
+        # 줄 = 섹션 · 항목 5개+ · 하루 3개 · 전체 공개 · 20P
       </p>
       {needLogin && (
         <p className="t-sub font-bold text-warning">

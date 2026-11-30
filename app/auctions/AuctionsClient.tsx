@@ -691,7 +691,7 @@ export function AuctionsClient({
                 </div>
               </HScroll></div>
               {/* [1213 간결] 폰 목록 · PC 표에 같은 출처 줄이 두 번(둘 다 푸터로 가 같은 글 두 줄) — 한 번만 */}
-              <FooterNote as="p" className="px-1 t-caption text-text-3">마감 임박순 · 출처 · 한국자산관리공사 온비드(공공데이터포털) · 매일 자동 갱신</FooterNote>
+              <FooterNote as="p" className="px-1 t-caption text-text-3">마감 임박순 · 출처 한국자산관리공사 온비드 · 매일 갱신</FooterNote>
               </>
             )}
 

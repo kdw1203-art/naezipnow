@@ -269,7 +269,7 @@ export function CreateGroupCta({
             {status === "sending" ? "만드는 중…" : "모임 만들기"}
           </button>
           <p className="t-caption text-text-3">
-            개인정보(전화번호·계좌)는 적지 마세요 · 모임 생성 시 채팅방이 함께 열립니다
+            전화번호·계좌 기재 금지 · 채팅방 함께 열림
           </p>
         </div>
       </Modal>

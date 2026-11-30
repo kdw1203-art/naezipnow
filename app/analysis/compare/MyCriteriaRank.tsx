@@ -94,10 +94,10 @@ export function MyCriteriaRank({ items }: { items: CriteriaInput[] }) {
       </div>
 
       {!anyActive ? (
-        <p className="rounded-xl bg-bg px-3 py-2.5 t-sub text-text-2">기준을 하나 이상 &quot;보통&quot;이나 &quot;중요&quot;로 골라 주세요.</p>
+        <p className="rounded-xl bg-bg px-3 py-2.5 t-sub text-text-2">기준을 하나 이상 “보통”·“중요”로 고르기</p>
       ) : result.used.length === 0 ? (
         <p className="rounded-xl bg-bg px-3 py-2.5 t-sub text-text-2">
-          고른 기준으로는 후보가 갈리지 않음 — 기준마다 값이 한 곳에만 있거나 모두 같음 · 다른 기준 필요
+          고른 기준으로는 차이 없음 · 다른 기준 필요
         </p>
       ) : (
         <>
@@ -150,7 +150,7 @@ export function MyCriteriaRank({ items }: { items: CriteriaInput[] }) {
         </>
       )}
       <FooterNote as="p" className="t-caption text-text-3">
-        점수 = 후보 사이 상대 위치(가장 앞선 값 100 · 가장 뒤진 값 0)의 중요도 평균 · 중요도는 이 기기에만 저장
+        점수 = 상대 위치(최고 100 · 최저 0)의 중요도 평균
       </FooterNote>
     </section>
   );

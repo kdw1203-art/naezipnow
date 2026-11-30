@@ -279,7 +279,7 @@ export function AskingCheckPanel({ apiId }: { apiId: string }) {
           <p className="mt-2 t-caption text-text-3 tabular-nums">
             {ymDot(win.trades[win.trades.length - 1].ym)}~{ymDot(win.trades[0].ym)} 계약 {win.trades.length}건
           </p>
-          <FooterNote label="호가 점검">국토교통부 실거래(해제 신고 제외) · 지난 거래 사이 위치 · 적정가·목표가 아님 · 층·향·수리 미반영</FooterNote>
+          <FooterNote label="호가 점검">지난 거래 사이 위치 · 적정가 아님 · 층·향 미반영</FooterNote>
         </div>
       ) : null}
     </div>

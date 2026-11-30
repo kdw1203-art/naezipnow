@@ -162,7 +162,7 @@ export function BrokerageFeeCalc() {
               {result.capped
                 ? `요율대로면 ${wonText(result.amountWon * result.rate)}, 구간 한도액 적용으로 ${wonText(result.feeWon)}. `
                 : ""}
-              법정 <b>상한</b> · 확정 보수 아님(이 금액 이내 협의) · 부가가치세 10% 별도 · 법률·세무 자문 아님
+              법정 <b>상한</b> · 이 금액 이내 협의 · 부가세 별도
             </div>
           </div>
         )}
@@ -193,10 +193,10 @@ export function BrokerageFeeCalc() {
           </table>
         </HScroll>
         <p className="t-sub leading-[1.7] text-text-3">
-          오피스텔(전용 85㎡ 이하·주거설비): 매매 0.5% · 임대차 0.4% · 토지·상가 등 주택 외 0.9% 이내 협의
+          오피스텔 85㎡ 이하 매매 0.5% · 임대 0.4% · 비주택 0.9%
         </p>
         <FooterNote label="중개보수" as="p" className="t-sub leading-[1.7] text-text-3">
-          근거: 공인중개사법 시행규칙 제20조 · 한국공인중개사협회 요율표 대조(2026-08) · 지자체 조례로 일부 다름
+          근거 공인중개사법 시행규칙 제20조 · 조례로 일부 다름
         </FooterNote>
       </div>
     </div>

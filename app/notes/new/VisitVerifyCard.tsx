@@ -86,8 +86,7 @@ export function VisitVerifyCard({
       </div>
       {/* [1015 · 규칙 D] 설명 세 문장 → 사실 한 줄(개인정보 사실은 남긴다) */}
       <p className="t-sub text-text-3">
-        단지 2km 이내에서 누르면 &lsquo;현장 인증&rsquo; 표시. 좌표는 저장·전송하지 않고 50m 단위 거리만
-        남김.
+        2km 이내면 ‘현장 인증’ · 좌표 저장 안 함(50m 단위 거리만)
       </p>
       {state === "far" && (
         <p className="t-sub font-bold text-warning">

@@ -139,7 +139,7 @@ export default function ExpertJoinPage() {
           ))}
         </div>
         <p className="mt-2 t-caption text-text-3">
-          공인중개사는 매물 등록·관리 + 받은 문의(리드) 확인, 상호·등록번호 표시가 추가로 열립니다.
+          공인중개사 추가 · 매물 등록 · 문의 확인 · 상호 표시
         </p>
       </section>
 
@@ -147,7 +147,7 @@ export default function ExpertJoinPage() {
       <section className="mb-6">
         <h2 className="mb-1 t-section text-ink">신청 자격</h2>
         <p className="mb-3 t-sub text-text-2">
-          자격 유형은 협회·기관 공개 조회로, 그 밖의 전문가는 증빙 서류 심사로 확인합니다.
+          협회·기관 공개 조회 또는 증빙 서류 심사
         </p>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {verifiable.map((t) => (
@@ -203,7 +203,7 @@ export default function ExpertJoinPage() {
             </li>
           ))}
         </ol>
-        <p className="mt-2 t-caption text-text-3">단계마다 결과가 알림함에 실려요 · 접수 시 개인정보(계좌 등)는 적지 않아요</p>
+        <p className="mt-2 t-caption text-text-3">단계별 결과는 알림함 · 계좌 등 기재 금지</p>
       </section>
 
       {/* ---------- 비용 · 정산 (정직 고지) ---------- */}

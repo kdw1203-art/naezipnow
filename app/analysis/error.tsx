@@ -14,7 +14,7 @@ export default function Error({
     <AreaError
       area="analysis"
       title="분석 화면 불러오기 실패 · 잠시 후 다시"
-      desc="실행 횟수는 결과가 저장된 경우에만 차감됨 · 다시 시도 또는 분석 허브의 다른 도구"
+      desc="결과 저장 시에만 횟수 차감"
       error={error}
       reset={reset}
       links={[{ href: "/analysis", label: "분석 허브" }, { href: "/", label: "홈" }]}

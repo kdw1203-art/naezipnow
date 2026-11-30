@@ -71,7 +71,7 @@ export function PartnerForm() {
       <div className="rise-in card flex max-w-[640px] flex-col items-start gap-3 p-6">
         <div className="t-section font-bold text-ink">협력업체 등록이 완료됐어요</div>
         <p className="t-body leading-[1.7] text-text-2">
-          디렉터리에 노출되며, 조건에 맞는 개발물건 매칭·참여 기회를 안내받을 수 있어요.
+          디렉터리 노출 · 조건 맞는 개발물건 매칭 안내
         </p>
         <div className="flex flex-wrap gap-2">
           <Link href="/dev-deals/partners" className="btn-primary btn-md no-underline">

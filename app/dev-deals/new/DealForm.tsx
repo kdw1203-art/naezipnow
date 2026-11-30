@@ -85,8 +85,7 @@ export function DealForm() {
       <div className="rise-in card flex max-w-[640px] flex-col items-start gap-3 p-6">
         <div className="t-section font-bold text-ink">개발물건이 등록됐어요</div>
         <p className="t-body leading-[1.7] text-text-2">
-          협력업체가 이 물건을 발견하면 참여 문의를 보낼 수 있어요. 문의가 접수되면 등록한
-          연락 수단으로 확인해 주세요.
+          협력업체 참여 문의 → 등록한 연락 수단으로 확인
         </p>
         <div className="flex flex-wrap gap-2">
           <Link href={`/dev-deals/${doneId}`} className="btn-primary btn-md no-underline">

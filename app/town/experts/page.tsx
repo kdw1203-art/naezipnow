@@ -234,7 +234,7 @@ export default async function TownExpertsPage() {
       </div>
 
       <p className="mt-4 text-center t-sub text-text-3">
-        상담·견적 요청은 로그인 후 · 전화번호·계좌 기재 금지 · 플랫폼 밖 결제 유도는 신고 대상
+        상담·견적은 로그인 후 · 전화번호·계좌 기재 금지
       </p>
       <ComplianceNotice className="mt-3" />
     </>

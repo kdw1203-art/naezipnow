@@ -161,7 +161,7 @@ export function ProjectDetailPanel({
         </ol>
         {/* [1029 · 15] 낱말 꼴 */}
         <FooterNote as="p" className="mt-1.5 t-caption text-text-3">
-          공개 자료 확인값 = <b className="text-text-2">현재 단계</b> 하나 · 단계별 통과 날짜(인가일 등) 미확보 · 날짜 기준 = 지자체 고시·조합 공고
+          공개 자료 확인값 = <b className="text-text-2">현재 단계</b> · 단계별 인가일 미확보
         </FooterNote>
       </div>
 

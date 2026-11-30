@@ -82,7 +82,7 @@ export default async function BestNotesIndexPage() {
         <PageHead
           icon="trophy"
           title="이달의 공개 임장노트"
-          sub={`공개 임장노트 중 기록 충실도 상위 · 매달 아래 계산식(${MAX_SCORE}점 만점)`}
+          sub={`기록 충실도 상위 · 매달 · ${MAX_SCORE}점 만점`}
           subOnPhone
         />
 

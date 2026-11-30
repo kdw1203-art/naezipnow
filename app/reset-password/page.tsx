@@ -246,7 +246,7 @@ export default function ResetPasswordPage() {
             <Icon name="⚠" size={28} />
             <div className="t-section font-bold text-ink">링크 확인 실패 · 잠시 후 다시</div>
             <p className="t-body leading-[1.6] text-text-2">
-              링크가 틀린 것이 아니라 확인 요청이 닿지 않았습니다. 같은 링크로 다시 확인할 수 있습니다.
+              링크는 정상 · 확인 요청 실패 · 같은 링크로 다시
             </p>
             <button
               type="button"
@@ -265,8 +265,7 @@ export default function ResetPasswordPage() {
             <Icon name="⚠" size={28} />
             <div className="t-section font-bold text-ink">링크가 유효하지 않습니다</div>
             <p className="t-body leading-[1.6] text-text-2">
-              링크가 만료됐거나 이미 사용됐습니다. 이메일의 링크로 접근했는지 확인하고, 다시
-              비밀번호 찾기를 요청해 주세요.
+              만료됐거나 이미 사용된 링크 · 비밀번호 찾기를 다시 요청
             </p>
             <Link
               href={forgotHrefWithNext(next)}
