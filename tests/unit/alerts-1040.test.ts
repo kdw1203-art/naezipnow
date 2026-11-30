@@ -201,7 +201,8 @@ test("사이트맵 ⊂ 색인 — 사이트맵에 실린 단지는 페이지 색
   assert.equal(complexShowsAds(2), false);
   assert.equal(complexShowsAds(3), true);
   const page = read("app/complex/[id]/page.tsx");
-  assert.match(page, /const hasSubstance = tx\.length > 0 && complexPageIndexable\(windowDeals, n12\);/);
+  /* [1222 · 6] 실거래를 못 읽은 판(txUnknown · 2분 수명)은 색인 여부를 바꾸지 않는다 — 읽은 판의 규칙은 그대로 */
+  assert.match(page, /const hasSubstance = txUnknown \|\| \(tx\.length > 0 && complexPageIndexable\(windowDeals, n12\)\);/);
   assert.match(page, /\{complexShowsAds\(v\.dealCount\) && \(/);
   const build = read("lib/seo/build-sitemap.ts");
   assert.match(build, /tierInSitemap\(tier\) && c\.tradeCount >= SITEMAP_MIN_TRADE_COUNT/);

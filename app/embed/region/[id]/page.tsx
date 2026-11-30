@@ -7,6 +7,7 @@ import type { RegionMarketSnapshot } from "@/lib/market/types";
 import { formatKrwShort, formatYm } from "@/lib/market/format";
 import { logger } from "@/lib/log";
 import { DELTA_ARROW, DELTA_WORD, absPctText, deltaDir } from "@/lib/format/delta";
+import { EmbedFullLink } from "../../embed-link";
 
 /* [1009 · H] 등락 표기를 사이트 표준으로(lib/format/delta: ▲/▼ 소수 한 자리 · |x|<0.05% 보합).
    색은 사이트 토큰 --up/--down 의 **라이트 값**을 그대로 적는다 — 이 카드는 남의 블로그 안(iframe)에 흰 카드로
@@ -37,7 +38,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-function FallbackCard({ name }: { name: string }) {
+function FallbackCard({ name, id }: { name: string; id?: string }) {
   return (
     <div
       style={{ fontFamily: "system-ui, sans-serif" }}
@@ -48,14 +49,13 @@ function FallbackCard({ name }: { name: string }) {
       <p className="text-[12px] text-[#6b7686]">
 시세 불러오기 실패 · 잠시 후 다시
       </p>
-      <a
-        href="https://naezipnow.com"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-[12px] font-bold text-[#1b4b91]"
-      >
-        내집나우 지역 시세 열기 ↗
-      </a>
+      {/* [1222 · 10] 같은 부품(embed-link) — 지역을 알면 그 지역 화면 · 모르는 주소면 첫 화면(맞는 화면이 없다) */}
+      <EmbedFullLink
+        path={id ? `/region/${id}` : "/"}
+        kind="region"
+        label={id ? undefined : "내집나우 열기 ›"}
+        className="t-sub font-bold text-[#1b4b91]"
+      />
     </div>
   );
 }
@@ -86,7 +86,7 @@ export default async function EmbedRegionPage({
     ]);
   } catch (e) {
     logger.error(`[embed/region] ${id} 조회 실패`, e);
-    return <FallbackCard name={region.name} />;
+    return <FallbackCard name={region.name} id={id} />;
   }
   /* 스냅샷 행이 아예 없어도 지수·월 집계가 있으면 그걸로 그린다 — 아무 숫자도 없을 때만 아래에서 "불러올 수 없음" */
   const statSnap = snap && /^\d{6}$/.test(snap.period) ? snap : null;
@@ -101,7 +101,7 @@ export default async function EmbedRegionPage({
   /* 월 집계는 계약월 기준 — "7월 계약 매매 189건"(신고 기한이 지난 달) */
   if (ov.volume) volumeLabel = `${ymLong(ov.volume.ym)} 계약 매매 ${ov.volume.count.toLocaleString("ko-KR")}건`;
   /* 아무 숫자도 없으면 빈 카드 대신 "불러올 수 없음" 카드 */
-  if (!ov.avgPrice && !ov.index && !ov.jeonse && !ov.volume) return <FallbackCard name={region.name} />;
+  if (!ov.avgPrice && !ov.index && !ov.jeonse && !ov.volume) return <FallbackCard name={region.name} id={id} />;
   const periodYm = statSnap?.period ?? ov.index?.ym ?? ov.volume?.ym ?? null;
 
   const change =
@@ -179,15 +179,8 @@ export default async function EmbedRegionPage({
             .join(" · ")}{" "}
           · 매물 호가 아님
         </span>
-        <a
-          href={`https://naezipnow.com/region/${id}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[12px] font-bold text-[#1b4b91]"
-        >
-          {/* [1012 · 규칙 5] "자세히" → 동사 + 구체 대상 */}
-          {region.name} 시세 전체 보기 ↗
-        </a>
+        {/* [1222 · 10] "{지역} 시세 전체 보기 ↗" → 단지 위젯과 같은 부품 "내집나우에서 전체 보기 ›"(utm_source=embed) — 지역 이름은 카드 머리에 있다 */}
+        <EmbedFullLink path={`/region/${id}`} kind="region" className="shrink-0 t-sub font-bold text-[#1b4b91]" />
       </div>
     </div>
   );

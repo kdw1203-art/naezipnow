@@ -7,7 +7,7 @@ import { BasicInfoFields, EMPTY_DRAFT, basicFieldId, type BasicDraft } from "@/a
 import { capsLockOn } from "@/lib/auth/auth-ux";
 import { CapsLockNote } from "@/app/components/auth/CapsLockNote";
 import { SignupSteps } from "@/app/components/auth/SignupSteps";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "@/app/components/IntentLink";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
@@ -81,8 +81,11 @@ type RegisterResponse = {
 export function SignupClient({
   social: socialAll,
   captchaSiteKey = null,
+  intro = null,
 }: {
   social: SocialProvider[];
+  /** [1222 · 28] 서비스 한 줄 + 예시 노트(서버 컴포넌트 AuthServiceLine — page.tsx 가 그려 넘긴다) */
+  intro?: ReactNode;
   /** [1080] Turnstile 사이트 키 — 서버(page.tsx)가 런타임 환경에서 읽어 넘긴다(빌드 시 박히는 NEXT_PUBLIC 치환에 기대지 않는다). 없으면 캡차 없음 */
   captchaSiteKey?: string | null;
 }) {
@@ -559,6 +562,8 @@ export function SignupClient({
       <p className="rise-in m-0 mt-1 t-sub font-bold text-primary">
         가입 시 프로 요금제 {SIGNUP_FREE_DAYS}일 무료 · 자동 결제 없음
       </p>
+      {/* [1222 · 28] 밖에서 바로 들어온 사람에게 — 여기가 무엇인지 한 줄 + 예시 노트 */}
+      {intro ? <div className="rise-in -mt-2">{intro}</div> : null}
       {/* [1040] 가입 3단계 — 계정 → 메일 인증 → 관심 지역. 머리의 채움 막대(칸을 채운 비율)를 대신한다:
           "이 화면 다음에 무엇이 남았나"를 인증 메일 안내·환영 화면과 같은 띠로 잇는다 */}
       <SignupSteps current={0} className="rise-in" />

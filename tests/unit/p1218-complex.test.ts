@@ -34,8 +34,9 @@ test("26 · 머리 단추 = 아이콘 둘(관심 · 공유) · 더보기 없음 
 
 test("27 · 하단 단추 줄 — 아이콘 아래 짧은 글 · 48px 높이 · 이름은 그대로", () => {
   const bar = strip(read(`${D}/MobileActionBar.tsx`));
-  /* [1219 · 29] 48 → 52px(h-13) · 글은 한 줄(leading-none) */
-  assert.match(bar, /h-13 min-w-13 shrink-0 flex-col/);
+  /* [1219 · 29] 48 → 52px(h-13) · 글은 한 줄(leading-none)
+     [1222 · 24] 판 하나(52px = 44px 단추 + 4px 테) 안으로 — 단추는 44px(h-11 · 탭 영역 그대로) */
+  assert.match(bar, /h-11 min-w-11 shrink-0 flex-col/);
   assert.match(bar, /<span className="t-caption font-bold leading-none">호가<\/span>/);
   assert.match(bar, /<span className="t-caption font-bold leading-none">AI<\/span>/);
   assert.match(bar, /aria-label="호가 점검"/);

@@ -1610,7 +1610,7 @@ export function NoteForm({
       ? "이 기기에 임시저장을 못 했어요. 저장소 접근이 막혀 있어요"
       : lastAutosaveAt
         ? `${clockLabel(lastAutosaveAt) ?? ""} 임시저장됨`.trim()
-        : "입력 시 이 기기에 자동 임시저장";
+        : "이 기기에 자동 임시저장"; /* [1222 · 29] 저장 바 한 줄("비공개 · 이 기기에 자동 임시저장")의 뒷말 */
   /* [1005 · B3] 상단 바용 짧은 꼴 — 390px 에서 버튼 옆에 들어가야 한다. 같은 사실, 적은 글자 */
   const autosaveShort = draftPending
     ? "저장 대기 중…"
@@ -2348,8 +2348,11 @@ export function NoteForm({
         /* [1086 · A1] 초안을 지금 상태로 한 번 더 적고(1초 자동 저장을 기다리지 않는다), 돌아올 주소에 재개 표식을 싣는다 —
            가입(→ 관심 지역)을 마치고 돌아오면 작성 화면이 초안을 채우고 저장을 잇는다 */
         writeDraft();
-        /* [1217 · 30초 노트] 가입 창 대신 "이 기기에 저장됨" — 가입은 그 아래 단추(openSaveSignup)가 연다 */
-        if (quickMode) {
+        /* [1217 · 30초 노트] 가입 창 대신 "이 기기에 저장됨" — 가입은 그 아래 단추(openSaveSignup)가 연다
+           [1222 · 27] 3단계(자세히) 화면도 같은 길 — 7일 퍼널 save_attempt 4 → login_required 2 → save_done 2: 3단계는 401 에서
+           가입 창이 먼저 섰다(로그인 벽). 새 노트는 어느 화면이든 이 기기에 먼저 저장하고 가입은 패널 단추로 권한다(노트 유지 ·
+           ?device= 로 이어 저장). 수정(isEdit)은 이미 계정의 노트 — 세션 만료라 예전대로 가입 · 로그인 창 */
+        if (!isEdit) {
           setDeviceSaved(true);
           noteFunnel("note_save_device");
           saveToDevice(aptName, region);
@@ -2477,11 +2480,12 @@ export function NoteForm({
     return u.pathname + u.search;
   };
   /* [1217] 기기 저장 뒤 "가입하고 올리기" — 예전 401 즉시 창과 같은 인자(돌아오면 저장 재개) */
-  const openSaveSignup = () =>
+  /* [1222 · 27] 기기 저장 패널(QuickDeviceSaved)은 제 문구("올리기" · 노트 그대로)를 넘긴다 — 글은 지연 조각에(첫 로드 예산 470KB) */
+  const openSaveSignup = (copy?: { title: string; benefit: string }) =>
     promptSignup({
       action: "note_save",
-      title: "임장노트를 저장하려면 로그인",
-      benefit: "가입하면 방금 작성한 기록을 저장하고 AI 정리·지도 비교로 이어갈 수 있어요.",
+      title: copy?.title ?? "임장노트를 저장하려면 로그인",
+      benefit: copy?.benefit ?? "가입하면 방금 작성한 기록을 저장하고 AI 정리·지도 비교로 이어갈 수 있어요.",
       /* [1218 · 13] 초안 키는 비웠다 — 돌아오면 ?device=<id> 로 그 편을 다시 초안에 옮겨 저장을 잇는다 */
       callbackUrl: withResume(
         typeof window !== "undefined" ? hereWithDevice(deviceNoteIdRef.current) : "/notes/new",
@@ -3010,8 +3014,9 @@ export function NoteForm({
             적은 것이 그대로 있다. 페이로드는 일반 흐름과 같다.
             [1217 · 30초 노트] 순서 = 단지 → 별점 · 한 줄 → 사진(선택) → 항목 탭(선택) → 저장. 저장 조건은 위치 하나 그대로.
             지도 고르기는 위치가 비었을 때만 · 임장한 타입(평형 · 동 · 층)은 "자세히 적기"로 미룬다(첫 화면 길이 절반). */}
-        {quickMode && !isEdit && deviceSaved && (
-          /* [1218 · 13] 패널은 지연 조각(QuickDeviceSaved) — "· n편" = 이 기기 목록 */
+        {!isEdit && deviceSaved && (
+          /* [1218 · 13] 패널은 지연 조각(QuickDeviceSaved) — "· n편" = 이 기기 목록
+             [1222 · 27] 3단계 화면도 같은 패널(비회원 저장 = 이 기기 먼저) — "계속 쓰기"로 적던 단계에 돌아간다 */
           <QuickDeviceSaved
             aptName={loc.aptName.trim()}
             stars={starsFromSatisfaction(satisfaction)}

@@ -36,9 +36,11 @@ function badgeColor(label: string): { fg: string; bg: string } {
 }
 
 export async function GET(req: NextRequest) {
-  const title = q(req, "title", "예시 단지 3차 임장 — 채광은 확실, 주차가 관건");
-  const scoreRaw = q(req, "score", "81");
-  const badgesRaw = q(req, "badges", "채광 상,소음 중,주차 하,교통 상");
+  /* [1222 · 11] 값이 없으면 예시 값(81점 · 4축 뱃지)을 채우던 것을 걷었다 — 점수 없는 노트의 공유 카드에 지어낸 숫자가 실렸다.
+     없으면 점수 "—" · 뱃지 없음 · 제목은 "내집나우 임장노트" */
+  const title = q(req, "title", "내집나우 임장노트");
+  const scoreRaw = q(req, "score", "-");
+  const badgesRaw = q(req, "badges", ",");
   const apt = (req.nextUrl.searchParams.get("apt") ?? "").trim().slice(0, 40);
   const lab = req.nextUrl.searchParams.get("lab") === "1";
   const photoParam = (req.nextUrl.searchParams.get("photo") ?? "").trim();

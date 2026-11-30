@@ -40,16 +40,19 @@ test("[1217] 노트 쓰기 — 저장 요약 · 퀵 화면 별점 · 항목 탭 
   assert.match(quick, /로그인 없이 저장 · 나머지는 나중에/);
   assert.doesNotMatch(quick, /renderUnitPick\(\)/, "타입 카드는 자세히 적기로");
   /* [1218 · 13] 패널은 지연 조각(QuickDeviceSaved) — 같은 문구 · 같은 손잡이를 props 로 */
-  const p = f.slice(f.indexOf("{quickMode && !isEdit && deviceSaved && ("), s);
+  /* [1222 · 27] 패널 조건 quickMode && !isEdit && deviceSaved → !isEdit && deviceSaved — 3단계 화면도 비회원 저장 = 이 기기 먼저(로그인 벽 걷음) */
+  const p = f.slice(f.indexOf("{!isEdit && deviceSaved && ("), s);
   const panel = strip(read("app/notes/new/QuickDeviceSaved.tsx"));
   assert.match(panel, /이 기기에 저장됨/);
-  assert.match(panel, /<ActionButton state="idle" onClick=\{p\.onSignup\}/, "채움 있는 단추");
+  /* [1222 · 27] 단추가 제 문구(SIGNUP_COPY · "올리기")를 넘긴다 — 같은 손잡이 */
+  assert.match(panel, /<ActionButton state="idle" onClick=\{\(\) => p\.onSignup\(SIGNUP_COPY\)\}/, "채움 있는 단추");
   assert.match(p, /onSignup=\{openSaveSignup\}/);
   assert.match(f, /\{needLogin && !deviceSaved && \(/, "로그인 안내 띠는 패널과 겹치지 않게");
   assert.match(p, /onContinue=\{\(\) => setDeviceSaved\(false\)\}/);
   const i = f.indexOf("if (res.status === 401) {");
   const seg = f.slice(i, i + 700);
-  assert.match(seg, /if \(quickMode\) \{\s*setDeviceSaved\(true\);\s*noteFunnel\("note_save_device"\);/);
+  /* [1222 · 27] quickMode 한정 → 새 노트 전부(!isEdit). 가입 창(openSaveSignup)은 수정 화면의 401(세션 만료)에만 바로 선다 */
+  assert.match(seg, /if \(!isEdit\) \{\s*setDeviceSaved\(true\);\s*noteFunnel\("note_save_device"\);/);
   assert.match(seg, /\} else openSaveSignup\(\);/);
   assert.match(read("app/admin/traffic/page.tsx"), /note_save_device: "/);
 });

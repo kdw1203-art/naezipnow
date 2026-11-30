@@ -1,5 +1,6 @@
 import { LoginClient } from "./LoginClient";
 import { getConfiguredSocialProviders } from "@/lib/auth/configured-social";
+import { AuthServiceLine } from "./AuthServiceLine";
 
 /**
  * [1007] 정적 페이지로 전환 — 하루 796회(24h 실측) 서버리스 함수 호출 중 사람 방문은
@@ -20,5 +21,6 @@ export const metadata = {
 };
 
 export default function LoginPage() {
-  return <LoginClient social={getConfiguredSocialProviders()} />;
+  /* [1222 · 28] 서비스 한 줄 + 예시 노트 — 서버에서 그려 넘긴다(클라이언트 무게 0) */
+  return <LoginClient social={getConfiguredSocialProviders()} intro={<AuthServiceLine />} />;
 }

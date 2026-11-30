@@ -455,6 +455,12 @@ export async function getComplexBaseById(
   const sb = getReadOnlySupabase();
   if (!sb) return null;
   // 이 단지의 매매 실거래가 1건이라도 있으면 실재하는 단지로 간주 (대표 정보 도출)
+  /* [1222 · 1] 정렬을 build_year → contract_ym(인덱스 키 순서)로, 1행 → 최근 BASE_SAMPLE_ROWS 행으로.
+     운영: "단지 정보 조회 시간 초과 (4000ms)" 719건/7일(사용자 128명). 예전 꼴(ORDER BY build_year … LIMIT 1)은
+     인덱스(mt_trade_complex_cov2_idx — 키 region_name, complex_name, contract_ym DESC)의 순서와 달라 **그 단지의 매매
+     전부**를 읽고 정렬한 뒤 1행을 남겼다 — 대단지(헬리오시티 1,000행+)일수록, 콜드 페이지일수록 길다. 이제 키 순서
+     그대로 앞의 몇 줄만 읽고 멈춘다(Top-N 정렬 없음 · 단지 크기와 무관). 고르는 값: 준공년 = 그 몇 줄의 최댓값
+     (재건축 뒤 같은 이름이면 최근 거래가 새 건물이라 오히려 맞다), 주소 = 가장 최근 거래의 주소(지번 · 읍면동 파싱용). */
   let q = sb
     .from("market_transactions")
     .select("address, build_year")
@@ -463,8 +469,8 @@ export async function getComplexBaseById(
     .eq("transaction_type", "trade")
     .eq("property_type", "apartment")
     .eq("is_cancelled", false)
-    .order("build_year", { ascending: false, nullsFirst: false })
-    .limit(1);
+    .order("contract_ym", { ascending: false })
+    .limit(BASE_SAMPLE_ROWS);
   /* [973] 상한이 끝나면 **질의도 같이 끊는다.** 예전에는 호출부가 Promise.race 로
      약속만 버렸고 HTTP 요청과 그 뒤의 Postgres 질의는 계속 살아 있었다 — 포화
      상황에서 버려진 질의가 쌓여 포화를 더 키웠다(2026-09-07 사고). */
@@ -474,9 +480,44 @@ export async function getComplexBaseById(
      revalidate = 120 인 ISR 이라 "그런 단지는 없습니다" 404 가 2분간 얼어붙는다.
      실재하는 단지가 장애 몇 초 때문에 검색엔진에 없는 단지로 보이면 안 된다. */
   if (error) throw dbError(`market_transactions (단지 ${dec.name})`, error);
-  const row = (data as { address: string | null; build_year: number | null }[] | null)?.[0];
-  if (!row) return null;
-  return toComplexRow(dec.region, dec.name, row);
+  const rows = (data as { address: string | null; build_year: number | null }[] | null) ?? [];
+  if (rows.length === 0) return null;
+  return toComplexRow(dec.region, dec.name, pickBaseSample(rows));
+}
+
+/** [1222 · 1] 대표행 표본 줄 수 — 인덱스 키 순서로 앞에서 이만큼만 읽는다(한 잎 페이지 안) */
+const BASE_SAMPLE_ROWS = 8;
+
+/** [1222 · 1] 최근 몇 줄 → 대표 정보 한 벌(준공년 = 최댓값 · 주소 = 앞에서 처음 나온 값). 순수 함수 */
+export function pickBaseSample(
+  rows: readonly { address: string | null; build_year: number | null }[],
+): { address: string | null; build_year: number | null } {
+  let address: string | null = null;
+  let buildYear: number | null = null;
+  for (const r of rows) {
+    if (address == null && r.address?.trim()) address = r.address;
+    if (typeof r.build_year === "number" && Number.isFinite(r.build_year) && (buildYear == null || r.build_year > buildYear)) {
+      buildYear = r.build_year;
+    }
+  }
+  return { address, build_year: buildYear };
+}
+
+/**
+ * [1222 · 1] 대표행 조회(getComplexBaseById)가 시간 초과·오류로 끝났을 때의 **폴백** — 렌더가 이미 띄운 공용 매매 행
+ * (loadTradeRowsShared · React cache · 단지 화면은 어차피 이 행을 읽는다 → 추가 질의 0)으로 단지가 있다는 사실만 세운다.
+ * 주소·준공년은 없다(null — 지어내지 않는다: 읍면동 대신 시군구 · "준공 미확인"). 대장 보강(enrich)은 이 행에도 그대로 돈다.
+ * 돌려주는 값:
+ *   · ComplexRow — 매매 행이 1건 이상(이 단지는 있다)
+ *   · null      — 판단 불가(kapt id · 행 0건). **부르는 쪽은 null 을 "없는 단지"로 읽으면 안 된다** — 원래 오류를 다시 던진다
+ *                 (0건은 금액>0 조건이 대표행 질의와 달라 "없음"의 증거로 약하다 · 404 를 7일 캐시에 얼리지 않는다).
+ */
+export async function getComplexBaseFromSharedTrades(id: string): Promise<ComplexRow | null> {
+  const parsed = parseComplexId(id);
+  if (!parsed || parsed.kind !== "name") return null;
+  const rows = await loadTradeRowsShared(parsed.region, parsed.name);
+  if (rows.length === 0) return null;
+  return toComplexRow(parsed.region, parsed.name);
 }
 
 /**

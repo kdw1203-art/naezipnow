@@ -3,6 +3,20 @@
 /* [OPT-43] 전역 클라이언트 에러 수집 — 렌더 없음. 같은 메시지는 세션당 1회만
    보내 도배를 막는다(서버에도 IP 레이트리밋이 한 겹 더 있다). */
 import { useEffect } from "react";
+import { reloadOnceOnChunkFailure } from "@/lib/client/error-report";
+
+/* [1222 · 5] 배포 직후 옛 탭이 지연 로드 조각(next/dynamic · import())을 못 받으면 오류 경계가 아니라 여기(전역 error ·
+   unhandledrejection)로 떨어진다 — 운영 7일 ChunkLoadError 16회. 오류 경계와 같은 규칙(화면당 세션 1회)으로 새로고침한다.
+   입력 중(포커스가 입력칸)이면 새로고침하지 않는다 — 쓰던 글을 날리지 않게. */
+function maybeReload(err: { message?: unknown; name?: unknown } | null | undefined): void {
+  try {
+    const a = document.activeElement as HTMLElement | null;
+    if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+  } catch {
+    /* 문서 접근 불가 — 그대로 진행 */
+  }
+  reloadOnceOnChunkFailure(err);
+}
 
 export function ClientErrorReporter() {
   useEffect(() => {
@@ -31,9 +45,13 @@ export function ClientErrorReporter() {
         /* 계측 실패는 무시 */
       }
     };
-    const onError = (e: ErrorEvent) => send(e.message || "unknown error", e.error?.stack);
+    const onError = (e: ErrorEvent) => {
+      send(e.message || "unknown error", e.error?.stack);
+      maybeReload({ message: e.message, name: e.error?.name });
+    };
     const onReject = (e: PromiseRejectionEvent) => {
       const r = e.reason;
+      maybeReload(r instanceof Error ? { message: r.message, name: r.name } : { message: r });
       send(
         r instanceof Error ? r.message : typeof r === "string" ? r : "unhandled rejection",
         r instanceof Error ? r.stack : undefined,

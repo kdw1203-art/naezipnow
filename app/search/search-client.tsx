@@ -55,6 +55,9 @@ import {
    단지 묶음은 20곳까지 받는다(?cx=20). 입력칸 음영 자동완성(Tab/→/누르기).
    ============================================================ */
 
+/** [1222 · 22] "혹시 이 단지?" 칸 수 — lib/search/fuzzy-suggest FUZZY_SUGGEST_MAX 와 같은 값(그 모듈은 서버 쪽이라 화면 번들에 싣지 않는다) */
+const SUGGEST_SHOWN = 5;
+
 /** [1026d] 조건 더하기 — 지역·조건 검색에서 아직 안 건 종류만(누르면 검색어 끝에 붙는다) */
 const ADD_CONDITIONS: Array<{ key: string; word: string }> = [
   { key: "year", word: "신축" },
@@ -951,12 +954,13 @@ export function SearchClient() {
 
           {suggestions.length > 0 && (
             <div className="mt-5 w-full max-w-[520px] text-left">
+              {/* [1222 · 22] 제목 한 줄 "혹시 이 단지?" · 최대 5곳 — 후보는 API(토큰 완화 + 다시 묻기 · lib/search/fuzzy-suggest)가 닮음 순으로 준다 */}
               <div className="mb-2 px-1 t-body font-bold text-ink">
-                혹시 이 단지를 찾으셨나요?{" "}
+                혹시 이 단지?{" "}
                 <span className="t-caption font-semibold text-text-3">이름이 비슷한 단지</span>
               </div>
               <div className="flex flex-col gap-2">
-                {suggestions.map((c) => (
+                {suggestions.slice(0, SUGGEST_SHOWN).map((c) => (
                   <Link
                     key={c.id}
                     href={complexHrefFromId(c.id)}

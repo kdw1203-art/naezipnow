@@ -18,7 +18,8 @@ const strip = (s: string) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\
 const form = strip(read("app/notes/new/NoteForm.tsx"));
 const qs = form.indexOf("{quickMode && !isEdit && !deviceSaved && (");
 const quick = form.slice(qs, form.indexOf("{!quickMode && (", qs));
-const panel = form.slice(form.indexOf("{quickMode && !isEdit && deviceSaved && ("), qs);
+/* [1222 · 27] 패널 조건에서 quickMode 를 뺐다(3단계 화면도 비회원 저장 = 이 기기 먼저) */
+const panel = form.slice(form.indexOf("{!isEdit && deviceSaved && ("), qs);
 const DAY = 24 * 60 * 60 * 1000;
 const dnSrc0 = read("lib/notes/device-notes.ts");
 

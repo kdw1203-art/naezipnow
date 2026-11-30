@@ -76,12 +76,15 @@ test("20 · 무대 아래 썸네일 줄 → 점 · n / total 은 그대로", () 
 });
 
 /* ── 21 · 같은 단지 3장 가로 ── */
-test("21 · 다른 노트 — 상한 3 · 가로 넘김 · 같은 단지 먼저(풀 전체)", () => {
+/* [1222 · 7] 가로 넘김 카드 세 장 → "다음으로" 한 줄 행 셋(같은 동네 · 시군구 → 최신 채움). 고르기는 lib/notes/related-order pickNextNotes
+   (같은 단지 앞줄 = orderRelatedByApt 그대로) — 상한 3 은 남고, 가로 넘김 클래스 단언은 새 꼴(행 목록)로 바꿨다 */
+test("21 · 다른 노트 — 상한 3 · 한 줄 행 · 같은 단지 먼저(풀 전체)", () => {
   const r = strip(read("app/notes/[id]/RelatedNotes.tsx"));
   assert.match(r, /const RELATED_CAP = 3;/);
-  assert.match(r, /orderRelatedByApt\(pool, currentApt\)\.slice\(0, RELATED_CAP\)/);
-  assert.match(r, /rankRelatedNotes\(notes, \{ id: currentId, region: regionTrim \}, notes\.length\)/);
-  assert.match(r, /flex snap-x snap-mandatory gap-2 overflow-x-auto/);
+  assert.match(r, /pickNextNotes\(notes, \{ id: currentId, region, aptName: currentApt \}, RELATED_CAP\)/);
+  const lib = strip(read("lib/notes/related-order.ts"));
+  assert.match(lib, /orderRelatedByApt\(near, current\.aptName\)/);
+  assert.doesNotMatch(r, /snap-x|overflow-x-auto/);
   assert.doesNotMatch(r, /sm:grid-cols-2/);
 });
 

@@ -53,15 +53,17 @@ test("28 · 관심 등록 뒤 가격 알림 한 줄 — 새로 담기 성공에�
   assert.doesNotMatch(read("app/components/GuestWatchGate.tsx"), /nuguzip:watch-added/);
 });
 
-test("29 · 하단 단추 줄 — 52px · 아이콘 위 글 아래 gap-1 · t-caption 한 줄 · 채움 하나 · 44px+", () => {
+/* [1222 · 24] 판 하나 안으로 — 바 전체 높이는 52px 그대로(판 p-1 + 단추 44px), 단추마다 따로 뜬 유리판 · 그림자는 걷었다.
+   단추 44px(탭 영역 44px+ 그대로) · 아이콘 위 글 아래 gap-0.5 · 글 t-caption 한 줄 · 채움 하나는 그대로 본다. */
+test("29 · 하단 단추 줄 — [1222] 판 하나 52px · 단추 44px · 아이콘 위 글 아래 · t-caption 한 줄 · 채움 하나 · 44px+", () => {
   const bar = strip(read(`${D}/MobileActionBar.tsx`));
-  assert.match(bar, /h-13 min-w-13 shrink-0 flex-col items-center justify-center gap-1/);
-  assert.match(bar, /btn-primary press inline-flex h-13 /, "채움 단추도 같은 높이");
+  assert.match(bar, /h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0\.5/);
+  assert.match(bar, /btn-primary press ml-1 inline-flex h-11 /, "채움 단추도 같은 높이");
   assert.doesNotMatch(bar, /h-12|min-h-12/);
   assert.equal((bar.match(/\bbtn-primary\b/g) ?? []).length, 1);
   assert.equal((bar.match(/t-caption font-bold leading-none/g) ?? []).length, 2);
   const hub = strip(read(`${D}/hub-client.tsx`));
-  assert.match(hub, /glass h-13 min-w-13 flex-col gap-1 rounded-2xl/);
+  assert.match(hub, /"h-11 min-w-11 flex-col gap-0\.5 rounded-xl px-1\.5"/);
 });
 
 test("30 · PC 레일 맨 위 붙는 요약 — 최근가 + 노트 쓰기(채움 하나) · 지도는 그 아래", () => {

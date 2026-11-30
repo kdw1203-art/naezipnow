@@ -90,6 +90,13 @@ function countFacts(): Record<string, unknown> {
 }
 
 function send(payload: Record<string, unknown>, useBeacon: boolean) {
+  /* [1222 · 8] 자동화 브라우저(Playwright · Puppeteer · Selenium — navigator.webdriver=true)는 세지 않는다.
+     UA 에서 "Headless" 를 지운 실행은 서버 isBotAgent 로 못 거른다 — 운영 7일 데스크톱 직접 방문 2,179회 중 상당수로 추정. */
+  try {
+    if ((navigator as Navigator & { webdriver?: boolean }).webdriver) return;
+  } catch {
+    /* 접근 불가 — 그대로 보낸다 */
+  }
   const body = JSON.stringify(payload);
   if (useBeacon && "sendBeacon" in navigator) {
     try {

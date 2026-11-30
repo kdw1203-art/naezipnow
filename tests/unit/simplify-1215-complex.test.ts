@@ -99,7 +99,8 @@ test("7 · 전세가율 · 갭 — 카드 하나 두 칸(폰도 나란히) · �
 test("8 · 하단 단추 줄 — 유리판 네 칸 없이 아이콘 단추 + 채움 하나(노트 쓰기) · 한 줄", () => {
   const bar = strip(read(`${D}/MobileActionBar.tsx`));
   assert.equal((bar.match(/\bbtn-primary\b/g) ?? []).length, 1);
-  assert.match(bar, /<div className="flex w-full max-w-\[560px\] items-center gap-2">/);
+  /* [1222 · 24] 한 줄은 그대로 · 그 줄이 유리판 하나(그림자 한 번)가 됐다 */
+  assert.match(bar, /<div className="glass flex w-full max-w-\[560px\] items-center gap-1 rounded-2xl p-1 shadow-\[var\(--shadow-md\)\]">/);
   assert.doesNotMatch(bar, /grid-cols-4|grid-cols-3/, "네 칸 판 없음");
   assert.match(bar, /aria-label="호가 점검"/);
   assert.match(bar, /aria-label="AI 분석"/);
@@ -109,8 +110,8 @@ test("8 · 하단 단추 줄 — 유리판 네 칸 없이 아이콘 단추 + 채
   /* [1218 · 26] bar · icon 이 한 갈래(if (variant !== "default")) */
   const v = hub.slice(hub.indexOf('if (variant !== "default") {'), hub.indexOf("return (\n    <button", hub.indexOf('if (variant !== "default") {') + 30));
   /* [1218 · 27] 아이콘 아래 짧은 글 "관심" · 높이 48px(h-12) 그대로 */
-  /* [1219 · 29] 48 → 52px(h-13) · 글은 한 줄(leading-none) */
-  assert.match(v, /h-13 min-w-13/);
+  /* [1219 · 29] 48 → 52px(h-13) · 글은 한 줄(leading-none) · [1222 · 24] 판 하나 안의 44px 단추(h-11) */
+  assert.match(v, /h-11 min-w-11/);
   assert.match(v, /\{bar && <span className="t-caption font-bold leading-none">관심<\/span>\}/);
   /* 31 · 스크롤 전에도 한가할 때 받는다(청크는 따로) */
   const lazy = strip(read(`${D}/MobileActionBarLazy.tsx`));

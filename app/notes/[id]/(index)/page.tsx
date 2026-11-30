@@ -8,7 +8,7 @@ import { areaBandDisplayLabel } from "@/lib/complex/area-band-label";
 import Link from "@/app/components/IntentLink";
 import { CommentsRetry } from "../comments-retry";
 import { displayAuthorLabel, isLabAuthor } from "@/lib/notes/author-label";
-import { noteDisplayTitle, noteMetaTitle } from "@/lib/notes/title-rule";
+import { noteDisplayTitle, noteMetaTitle, noteShareTitle, ogNoteBadgesParam, ogNoteScoreParam } from "@/lib/notes/title-rule";
 import { authorProfileHref } from "@/lib/profile/author-href";
 import { cache, Suspense } from "react";
 import { loadNote, type LoadResult } from "../load-note";
@@ -92,6 +92,7 @@ import { isAllowedCoverPhoto } from "@/lib/notes/cover/spec";
 /* [1026 · 노트 쓰기] 저장 직후(?saved=1 · 작성자) "저장 완료" 카드 — 이 파일은 그 카드를 놓는 자리만 바뀐다 */
 import { NoteSavedCard } from "../../new/NoteSavedCard";
 import { isSavedFlag } from "@/lib/notes/form-progress";
+import { splitBodyPreview } from "@/lib/notes/body-preview";
 import { sameComplexLink, savedCardView } from "@/lib/notes/note-preview";
 import { loadExpertBadges } from "@/lib/experts/badges";
 import { ExpertBadge } from "@/app/components/ExpertBadge";
@@ -226,9 +227,8 @@ function toView(n: InspectionNote, visitsOverride?: Visit[]): NoteView {
       .filter(([, v]) => v > 0 && v <= 2)
       .forEach(([label, v]) => cautionPoints.push(`${label} 취약 (${v}/5)`));
   }
-  /* [1015 · 규칙 D] "기록된 확정 강점이 아직 없어요" → 두 글자. aiSummary 의 `includes("아직")` 판정도 같이 바꿨다 */
-  if (goodPoints.length === 0) goodPoints.push("기록 없음");
-  if (cautionPoints.length === 0) cautionPoints.push("기록 없음");
+  /* [1015 · 규칙 D] "기록된 확정 강점이 아직 없어요" → 두 글자. aiSummary 의 `includes("아직")` 판정도 같이 바꿨다
+     [1222 · 15] "기록 없음" 자리 글자도 걷었다 — 비면 빈 배열 그대로, 화면은 그 칸(좋았던 점 · 주의할 점)을 통째로 그리지 않는다 */
 
   /* 20a ④ 4축: [970 · B-10] 폼이 고른 항목만 fieldRatings 에 남기므로 그 값을 먼저 쓰고,
      없으면 텍스트 키워드, 그것도 없으면 축 점수 — 점수가 0(미입력)인 축은 "중"으로
@@ -337,8 +337,8 @@ function toView(n: InspectionNote, visitsOverride?: Visit[]): NoteView {
     aiSummary: scored
       ? [
           `항목 평점 ${avg.toFixed(1)}/5`,
-          goodPoints[0] && goodPoints[0] !== "기록 없음" ? `강점 ${goodPoints[0]}` : null,
-          cautionPoints[0] && cautionPoints[0] !== "기록 없음" ? `약점 ${cautionPoints[0]}` : null,
+          goodPoints[0] ? `강점 ${goodPoints[0]}` : null,
+          cautionPoints[0] ? `약점 ${cautionPoints[0]}` : null,
         ]
           .filter(Boolean)
           .join(" · ")
@@ -402,11 +402,16 @@ export async function generateMetadata({
   const canonical = `${BASE_URL}/notes/${note.id}`;
 
   // 동적 OG 이미지 — 실데이터(제목·점수·4축)를 URL 인코딩 (metadataBase 기준 절대화)
+  /* [1222 · 11] 공유 미리보기 = "<단지명> 임장노트" + 숫자 하나(기록 점수 링). 큰 글자 칸(title)에 단지명을 — 예전엔 노트 제목
+     ("○○ 84㎡ 임장노트 · 2026년 11월")이 큰 글자, 단지명은 그 위 작은 줄이었다. 단지명이 없으면 노트 제목 그대로.
+     빈 점수 · 빈 축은 라우트가 예시 값("81" · 예시 4축)으로 채우므로 "없음" 꼴로 보낸다(ogNoteScoreParam · ogNoteBadgesParam) */
   const view = toView(note);
+  const shareTitle = noteShareTitle(note);
+  const aptTrim = note.aptName?.trim() ?? "";
   const ogQuery = new URLSearchParams({
-    title: seoTitle,
-    score: view.totalScore != null ? String(view.totalScore) : "",
-    badges: view.axes.map((a) => `${a.label} ${a.level}`).join(","),
+    title: aptTrim || seoTitle,
+    score: ogNoteScoreParam(view.totalScore),
+    badges: ogNoteBadgesParam(view.axes.map((a) => `${a.label} ${a.level}`)),
   });
   // 좌표가 있으면 OG 카드에 네이버 Static Map 썸네일 노출(키 있을 때). 없으면 지도 없이 폴백.
   {
@@ -425,7 +430,7 @@ export async function generateMetadata({
   const cover = resolveNoteCover(note);
   const ogPhoto = cover.photoUrl ?? note.photos.find((p) => isAllowedCoverPhoto(p)) ?? null;
   if (ogPhoto) ogQuery.set("photo", ogPhoto);
-  if (note.aptName?.trim()) ogQuery.set("apt", note.aptName.trim());
+  /* [1222 · 11] apt(제목 위 작은 줄)는 보내지 않는다 — 단지명이 이미 큰 글자 칸에 있다(같은 이름 두 번) */
   if (isLabAuthor(note.authorLabel)) ogQuery.set("lab", "1");
   return {
     title,
@@ -433,7 +438,8 @@ export async function generateMetadata({
     alternates: seoAlternates(`/notes/${note.id}`),
     robots: { index: true, follow: true },
     openGraph: {
-      title,
+      /* [1222 · 11] og:title = "<단지명> 임장노트" — <title>(검색 결과)은 위 규칙 그대로(면적 · 방문월 · 지역) */
+      title: shareTitle,
       description,
       url: canonical,
       siteName: "내집나우",
@@ -446,7 +452,7 @@ export async function generateMetadata({
           url: `/api/og/note?${ogQuery.toString()}`,
           width: 1200,
           height: 630,
-          alt: `${note.title} 임장노트 카드`,
+          alt: `${shareTitle} 카드`,
         },
         ...(cover.template && cover.url
           ? [{ url: cover.url, width: 720, height: 720, alt: `${note.title} 썸네일` }]
@@ -1159,8 +1165,8 @@ export default async function NoteDetailPage({
             scoredAxisCount={v.scoredAxisCount}
             weakestAxis={v.weakestAxis}
             radar={v.radar}
-            goodCount={v.goodPoints.filter((g) => g !== "기록 없음").length}
-            cautionCount={v.cautionPoints.filter((c) => c !== "기록 없음").length}
+            goodCount={v.goodPoints.length}
+            cautionCount={v.cautionPoints.length}
             visitDate={realNote.visitDate}
             checklistDone={v.checklistDone}
             checklistTotal={v.checklistTotal}
@@ -1319,36 +1325,57 @@ export default async function NoteDetailPage({
                 귀한 글인데 예전에는 카드 안의 맨 <p> 였다(AI 요약만 제 면을 갖고
                 있었다). 면이 곧 출처 표시다 — 사유는 globals.css .note-paper 주석. */}
             {/* [1218 · 23] 공책 줄 · 한지 면(.note-paper)은 걷었다 — 흰 카드 · 보통 줄 간격(t-body 램프 그대로) */}
-            {v.body.trim() && (
+            {/* [1222 · 16] 본문이 폰에서 약 8,000px — 앞부분(첫 문단 + ■ 마디 둘 · 약 900자)만 펴 두고 나머지는 접는다(<details> · JS 0).
+                접힌 글도 HTML 에 그대로 있다(검색). 짧은 글은 접지 않는다(lib/notes/body-preview) */}
+            {v.body.trim() && (() => {
+              const bodyParts = splitBodyPreview(v.body);
+              return (
               <div className="rounded-lg border border-line bg-surface p-3.5 t-body text-text-1">
                 <div className="mb-1.5 t-caption font-bold text-text-3">
                   {v.lab ? "본문 · 자료 조사" : "현장에서 적은 것"}
                 </div>
-                <p className="whitespace-pre-wrap">{v.body}</p>
+                <p className="whitespace-pre-wrap">{bodyParts.head}</p>
+                {bodyParts.rest && (
+                  <details className="group mt-2">
+                    <summary className="tap-line inline-flex min-h-10 cursor-pointer list-none items-center t-sub font-bold text-primary [&::-webkit-details-marker]:hidden">
+                      <span className="group-open:hidden">전체 읽기 ›</span>
+                      <span className="hidden group-open:inline">접기</span>
+                    </summary>
+                    <p className="mt-1 whitespace-pre-wrap">{bodyParts.rest}</p>
+                  </details>
+                )}
               </div>
-            )}
+              );
+            })()}
 
             {/* ⑤⑥ 좋았던 점 · 주의할 점 */}
             {/* [1015 · 규칙 D] 대시 잇기 → 제목 칸 / 내용 칸 */}
             {/* [1038 · 4] 한 줄 나열 → 두 칸 카드(색 띠 · 항목마다 한 줄) */}
-            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            {/* [1222 · 15] 빈 칸은 그리지 않는다 — "주의할 점 · 기록 없음" 상자가 한 칸을 통째로 쓰던 것. 한 칸만 있으면 한 열 */}
+            {(v.goodPoints.length > 0 || v.cautionPoints.length > 0) && (
+            <div className={`grid grid-cols-1 gap-2 ${v.goodPoints.length > 0 && v.cautionPoints.length > 0 ? "md:grid-cols-2" : ""}`}>
+              {v.goodPoints.length > 0 && (
               <div className="rounded-lg border-l-4 border-success bg-bg px-3.5 py-3 t-sub leading-[1.6] text-text-1">
-                <b className="text-success">좋았던 점{v.goodPoints[0] !== "기록 없음" ? ` ${v.goodPoints.length}` : ""}</b>
+                <b className="text-success">좋았던 점 {v.goodPoints.length}</b>
                 <ul className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0">
                   {v.goodPoints.map((g) => (
-                    <li key={g} className={g === "기록 없음" ? "text-text-3" : ""}>{g}</li>
+                    <li key={g}>{g}</li>
                   ))}
                 </ul>
               </div>
+              )}
+              {v.cautionPoints.length > 0 && (
               <div className="rounded-lg border-l-4 border-danger bg-bg px-3.5 py-3 t-sub leading-[1.6] text-text-1">
-                <b className="text-danger">주의할 점{v.cautionPoints[0] !== "기록 없음" ? ` ${v.cautionPoints.length}` : ""}</b>
+                <b className="text-danger">주의할 점 {v.cautionPoints.length}</b>
                 <ul className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0">
                   {v.cautionPoints.map((c) => (
-                    <li key={c} className={c === "기록 없음" ? "text-text-3" : ""}>{c}</li>
+                    <li key={c}>{c}</li>
                   ))}
                 </ul>
               </div>
+              )}
             </div>
+            )}
 
             {/* ⑨ AI 작성부 구분 표시 — 저장된 aiAnalysis 우선, 없으면 규칙 기반 문구 + 배지 구분 */}
             {/* [970 · B-15] 패널 CTA "지도에서 비교"는 상단 액션·아래 다음 행동과 같은 링크라
@@ -1753,9 +1780,16 @@ export default async function NoteDetailPage({
         ) : null;
       })()}
 
-      {/* [3차] 같은 지역 다른 노트 + 지역 허브 연결 — 읽고 끝나는 상세를 순환로로 */}
+      {/* [3차] 같은 지역 다른 노트 + 지역 허브 연결 — 읽고 끝나는 상세를 순환로로
+          [1222 · 7] "다음으로" — 같은 동네 · 시군구 노트 한 줄씩(최대 3) + 단지 실거래 한 줄. 서버 조각 · 상세가 쓰던 캐시 풀 */}
       {realNote.isPublic && (
-        <RelatedNotes currentId={realNote.id} region={realNote.region} aptName={realNote.aptName} />
+        <RelatedNotes
+          currentId={realNote.id}
+          region={realNote.region}
+          aptName={realNote.aptName}
+          complexHref={complexHref}
+          complexLabel={v.complexLabel}
+        />
       )}
 
       {/* A9 공개노트 전환 훅 — 비로그인 열람자에게 관심단지·알림 로그인 유도 */}

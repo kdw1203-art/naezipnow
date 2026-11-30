@@ -91,8 +91,12 @@ export function MobileActionBar({
   /* [1218 · 27] 아이콘만으로는 뜻을 몰랐다 — 아이콘 아래 짧은 글(관심 · 호가 · AI). 폭 48px 이상(탭 영역 44px+)
      [1219 · 29] 소유자 "아이콘과 글이 겹쳐 답답하다" — 48 → 52px(h-13) · 아이콘 위 · 글 아래 간격 4px(gap-1) 한 값 ·
      글은 t-caption 한 줄(leading-none — 줄 높이가 아이콘 쪽으로 밀어 겹쳐 보였다). 채움 단추도 같은 52px 라 한 줄에 맞는다. */
+  /* [1222 · 24] 소유자(폰 캡처) "떠 있는 단추 줄(관심 · 호가 · AI 유리 단추) + 큰 파란 노트 쓰기가 탭바 위에 두 겹 — 화면 ¼".
+     단추마다 따로 뜬 유리판 · 그림자가 각자 한 층으로 읽혔다. 이제 **판 하나**(유리 · 그림자 한 번 · 높이 52px = 44px 단추 + 4px 테)
+     안에 왼쪽 아이콘 단추 셋(판 없음 · 44px 탭 영역 · 아이콘 위 글 아래), 오른쪽 노트 쓰기(채움 하나)를 같은 줄에 둔다.
+     행동 · 주소 · 이름(aria-label · title) · 숨는 조건은 그대로 — 꼴만 바뀐다(새 의존성 · 클라이언트 무게 0). */
   const icon =
-    "press glass inline-flex h-13 min-w-13 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl px-2 text-text-1 no-underline shadow-[var(--shadow-md)]";
+    "press inline-flex h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 text-text-1 no-underline";
 
   return (
     <div
@@ -101,7 +105,7 @@ export function MobileActionBar({
       aria-label="단지 빠른 행동"
       className="complex-actionbar fixed inset-x-0 z-30 flex justify-center px-3 md:hidden"
     >
-      <div className="flex w-full max-w-[560px] items-center gap-2">
+      <div className="glass flex w-full max-w-[560px] items-center gap-1 rounded-2xl p-1 shadow-[var(--shadow-md)]">
         <WatchlistButton complexId={complexId} complexName={complexName} variant="bar" />
         {/* [1008 · Q] 긴 페이지 중간에서도 결정 도구 하나 — 섹션으로 스크롤하며 펼친다(해시 링크, JS 없음) */}
         {askingHref && (
@@ -116,7 +120,7 @@ export function MobileActionBar({
         </Link>
         <Link
           href={noteHref}
-          className="btn-primary press inline-flex h-13 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-4 t-body font-bold no-underline shadow-[var(--shadow-md)]"
+          className="btn-primary press ml-1 inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-4 t-body font-bold no-underline"
         >
           <Icon name="notebook-pen" size={18} />
           노트 쓰기

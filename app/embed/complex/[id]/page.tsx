@@ -8,6 +8,7 @@ import { COMPLEX_DEALS_ROW_CAP, getComplexById, getComplexDeals, type ComplexRow
 import { baseSince, hubHeadline, type HubDeal, type HubHeadline } from "@/lib/complex/hub-price";
 import { dealDateLabel, floorLabel } from "@/lib/complex/deal-format";
 import { pctChange } from "@/lib/format/delta";
+import { EmbedFullLink } from "../../embed-link";
 
 /* ============================================================
    항목 H39 — 임베드 위젯 (블로그·카페 배포)
@@ -85,7 +86,7 @@ function buildView(row: ComplexRow, deals: HubDeal[], txFailed = false): EmbedVi
 // ── 카드 ───────────────────────────────────────────────────────────────
 
 /** 단지를 찾지 못했거나 조회에 실패했을 때 — 숫자를 그리지 않는 카드. */
-function UnavailableCard({ reason }: { reason: "notfound" | "error" }) {
+function UnavailableCard({ reason, id }: { reason: "notfound" | "error"; id?: string }) {
   return (
     <div className="card card-pad-sm relative mx-auto w-full max-w-[360px]">
       <Wordmark />
@@ -99,14 +100,13 @@ function UnavailableCard({ reason }: { reason: "notfound" | "error" }) {
             : "일시적인 오류입니다. 잠시 후 다시 시도해 주세요."}
         </div>
       </div>
-      <Link
-        href="/"
-        target="_blank"
-        rel="noopener noreferrer"
+      {/* [1222 · 10] 같은 부품(embed-link) — 조회 실패면 그 단지 화면 · 단지가 없으면 단지 찾기(맞는 화면이 없다) */}
+      <EmbedFullLink
+        path={reason === "error" && id ? `/complex/${id}` : "/complex/browse"}
+        kind="complex"
+        label={reason === "error" && id ? undefined : "내집나우에서 단지 찾기 ›"}
         className="mt-3 flex items-center justify-center gap-1 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90"
-      >
-        내집나우에서 단지 찾기 →
-      </Link>
+      />
     </div>
   );
 }
@@ -212,16 +212,14 @@ function EmbedCard({ view }: { view: EmbedView }) {
         </div>
       )}
 
-      {/* CTA — 내집나우에서 자세히 보기 (새 탭) */}
-      <Link
-        href={detailHref}
-        target="_blank"
-        rel="noopener noreferrer"
+      {/* CTA — 내집나우에서 자세히 보기 (새 탭)
+          [1222 · 10] "{단지} 실거래 전체 보기 →"(상대 주소 · utm 없음) → 지역 위젯과 같은 부품 "내집나우에서 전체 보기 ›"
+          (naezipnow.com 절대 주소 · utm_source=embed). 단지 이름은 카드 머리에 이미 있다 */}
+      <EmbedFullLink
+        path={detailHref}
+        kind="complex"
         className="mt-3 flex items-center justify-center gap-1 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90"
-      >
-        {/* [1012 · 규칙 5] "자세히 보기" → 동사 + 구체 대상 */}
-        {view.name} 실거래 전체 보기 →
-      </Link>
+      />
 
       {/* [1012 · 규칙 6] "판단하세요" → 사실만 */}
       <div className="mt-1.5 text-center t-caption text-text-3">
@@ -248,7 +246,7 @@ export default async function EmbedComplexPage({
   try {
     row = await getComplexById(id);
   } catch {
-    return <UnavailableCard reason="error" />;
+    return <UnavailableCard reason="error" id={id} />;
   }
   if (!row) return <UnavailableCard reason="notfound" />;
 

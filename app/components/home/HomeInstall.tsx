@@ -15,6 +15,7 @@ import {
   takeDeferredInstallPrompt,
   useInstallPromptAvailable,
 } from "@/lib/client/pwa-install-prompt";
+import { homeInstallVisitReady } from "./home-install-visit";
 
 type Mode = "none" | "prompt" | "ios" | "inapp";
 
@@ -38,7 +39,9 @@ export function HomeInstall() {
 
   useEffect(() => {
     captureInstallPrompt();
-    setEnv({ standalone: isInstalled() || dismissedRecently(), ios: isIosSafari(), inapp: isInAppBrowser() });
+    /* [1222 · 25] 첫 방문에는 띄우지 않는다 — 두 번째 방문부터(home-install-visit · 세션당 한 번 셈). 닫기(30일)는 그대로 */
+    const firstVisit = !homeInstallVisitReady();
+    setEnv({ standalone: isInstalled() || dismissedRecently() || firstVisit, ios: isIosSafari(), inapp: isInAppBrowser() });
   }, []);
   const dismiss = useCallback(() => {
     try {

@@ -29,6 +29,7 @@ import {
 } from "@/lib/notes/mine-filters";
 import nextDynamic from "next/dynamic";
 import { filterNotesByQuery } from "@/lib/notes/feed-search";
+import { FEED_KIND_CHIPS, feedKindHref, filterByKind, parseFeedKind, toggleFeedKind, type FeedKind } from "@/lib/notes/feed-kind";
 import { groupNoteRounds } from "@/lib/notes/round-groups";
 import { regionHasToken } from "./(index)/recent-region-chips";
 import { feedStateKey, parseFeedState, serializeFeedState } from "./(index)/feed-restore";
@@ -170,8 +171,11 @@ function PostCard({ n, priority = false }: { n: FeedNote; priority?: boolean }) 
         </div>
         <div className="flex items-center justify-between gap-2">
           {n.score > 0 ? (
-            /* [1219 · 2] 점수 배지 = 구간 색(80↑ 초록 · 60↑ 회색 · 그 아래 주황) */
-            <ScoreBadge score={n.score} />
+            /* [1219 · 2] 점수 배지 = 구간 색(80↑ 초록 · 60↑ 회색 · 그 아래 주황)
+               [1222 · 17] 맨 "72점" 알약은 무슨 점수인지 몰랐다 — 앞에 "기록"(상세 "항목 평점 3.6/5 · 72/100" 의 그 점수) · 한 줄 */
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap t-caption font-bold text-text-3">
+              기록 <ScoreBadge score={n.score} />
+            </span>
           ) : (
             <span />
           )}
@@ -354,6 +358,9 @@ function wantsMineTab(search: string): boolean {
   }
 }
 
+/** [1222 · 13] 빈 묶음 기본값 — 렌더마다 새 배열이면 useMemo 가 매번 다시 돈다 */
+const NO_NOTES: FeedNote[] = [];
+
 /** [1145] 홍보 칸은 이 순번(0부터) 글 뒤에 */
 const PROMO_AFTER_INDEX = 2;
 
@@ -364,6 +371,9 @@ export function NotesFeedClient({
   showInterestFilter: showInterestFilterProp,
   loggedIn: loggedInProp,
   hasMore = false,
+  userNotes = NO_NOTES,
+  userHasMore = false,
+  userCursor = null,
   pageSize = 30,
   hasBestMonth = false,
   ad = null,
@@ -392,6 +402,12 @@ export function NotesFeedClient({
   hasMore?: boolean;
   /** [967 · 19] 다음 페이지 크기 — 서버 첫 페이지와 같은 값 */
   pageSize?: number;
+  /** [1222 · 13] 작성자 칩 "이웃 노트"(?by=user)의 시작 묶음 — 서버가 최신 50건에서 거른 사람 노트 */
+  userNotes?: FeedNote[];
+  /** [1222 · 13] 읽은 50건이 꽉 찼다 — 그 뒤에 이웃 노트가 더 있을 수 있다 */
+  userHasMore?: boolean;
+  /** [1222 · 13] 이웃 노트 "더 보기" 가 이어 읽을 자리(읽은 50건의 마지막 시각) */
+  userCursor?: string | null;
   /** [970 · B-25] /notes/best 에 뽑힌 달이 있는가 — 없으면(또는 못 읽었으면) 링크를 감춘다 */
   hasBestMonth?: boolean;
 }) {
@@ -404,6 +420,8 @@ export function NotesFeedClient({
   /* [1023 · 임장노트 ①] 검색칸 — 제목·지역·단지명 클라이언트 필터(lib/notes/feed-search). 추가 조회 없음.
      "더 보기" 로 받은 카드도 allNotes 에 합쳐지므로 그대로 걸린다. 지역 칩(regionPick)과 AND. */
   const [query, setQuery] = useState("");
+  /* [1222 · 13] 작성자 칩(전체 · 이웃 노트 · Lab) — 주소 ?by= 와 1:1. 정적 HTML(ISR)은 전체로 그리고 마운트 뒤 주소로 고른다 */
+  const [kind, setKind] = useState<FeedKind>("all");
 
   /* ── [1007] 보는 사람·탭 — 서버(ISR)는 비로그인 공개 피드만 그린다. 마운트 뒤:
        ① 세션 프로브(공유 프라미스) → 로그인이면 세그먼트를 그리고 /api/me/alerts 로 관심 지역을 읽어
@@ -494,9 +512,11 @@ export function NotesFeedClient({
   /* 공개 카드의 관심 지역 표식 — 서버는 사용자별 값을 모른다(ISR). 로그인 사용자의 구독 지역으로 다시 판정 */
   const notes = useMemo<FeedNote[]>(() => {
     if (mine) return mineState.notes;
-    if (!interestRegions || interestRegions.length === 0) return publicNotes;
-    return publicNotes.map((n) => ({ ...n, interested: matchesInterest(n.region, interestRegions) }));
-  }, [mine, mineState.notes, publicNotes, interestRegions]);
+    /* [1222 · 13] 이웃 노트 칩 — 서버가 거른 묶음에서 시작(첫 페이지 밖에 묻힌 사람 노트까지) */
+    const base = kind === "user" ? userNotes : publicNotes;
+    if (!interestRegions || interestRegions.length === 0) return base;
+    return base.map((n) => ({ ...n, interested: matchesInterest(n.region, interestRegions) }));
+  }, [mine, mineState.notes, publicNotes, userNotes, kind, interestRegions]);
   const activeLoadError = mine ? mineState.error : loadError;
 
   /* [967 · 19] "더 보기" 로 이어 붙인 카드 — 서버 첫 페이지(props) 뒤에 붙는다.
@@ -505,8 +525,11 @@ export function NotesFeedClient({
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
   const [reachedEnd, setReachedEnd] = useState(!hasMore);
+  /* [1222 · 13] 받은 카드(extra)는 거르지 않고 쌓는다(커서 = 마지막으로 받은 카드) — 칩은 보여 줄 때 거른다 */
+  const merged = useMemo(() => (extra.length > 0 ? [...notes, ...extra] : notes), [notes, extra]);
+  const kindHasMore = kind === "user" ? userHasMore : hasMore;
   /* [1006] useMemo — 아래 mineFilterOptions 의 의존성이라 렌더마다 새 배열이면 매번 다시 센다 */
-  const allNotes = useMemo(() => (extra.length > 0 ? [...notes, ...extra] : notes), [notes, extra]);
+  const allNotes = useMemo(() => (mine || kind === "all" ? merged : filterByKind(merged, kind)), [mine, kind, merged]);
   const exampleOnly = allNotes.length > 0 && allNotes.every((n) => n.isExample);
   /* [1218 · 18] 내 노트를 다 받았는데 0건(실패 아님) */
   const mineEmpty = mine && mineState.status === "ok" && allNotes.length === 0;
@@ -583,16 +606,33 @@ export function NotesFeedClient({
     setExtra([]);
     setMoreError(null);
     setReachedEnd(!hasMore);
+    setKind("all");
     setTab(next);
     if (next === "mine" && mineState.status !== "ok") void loadMine();
+  };
+
+  /* [1222 · 13] 작성자 칩 → 주소(?by=) · 받은 카드 초기화(이웃 노트는 서버 묶음의 커서부터 다시 잇는다) */
+  const switchKind = (next: FeedKind) => {
+    if (next === kind) return;
+    try {
+      window.history.replaceState(window.history.state, "", feedKindHref(next));
+    } catch {
+      /* 주소 갱신 실패는 화면 전환을 막지 않는다 */
+    }
+    setExtra([]);
+    setMoreError(null);
+    setFeedCap(FEED_STEP);
+    setReachedEnd(next === "user" ? !userHasMore : !hasMore);
+    setKind(next);
   };
 
   /* [967 · 19] 다음 페이지 — 마지막 카드의 createdAt 을 커서로 넘긴다. 응답이 페이지
      크기보다 짧으면 끝. 실패는 "노트가 없다" 가 아니라 실패라고 적는다. */
   const loadMore = async () => {
     if (loadingMore || reachedEnd) return;
-    const last = allNotes[allNotes.length - 1];
-    const cursor = last?.createdAt;
+    /* [1222 · 13] 커서 = 마지막으로 받은 카드(거르기 전). 이웃 노트 첫 "더 보기" 는 서버가 이미 거른 50건 뒤에서 */
+    const last = merged[merged.length - 1];
+    const cursor = kind === "user" && extra.length === 0 ? (userCursor ?? last?.createdAt) : last?.createdAt;
     if (!cursor) {
       setReachedEnd(true);
       return;
@@ -612,7 +652,7 @@ export function NotesFeedClient({
       } | null;
       const items = Array.isArray(data?.items) ? data.items : [];
       /* 커서 경계에서 같은 시각의 노트가 겹칠 수 있다 — id 로 한 번 거른다 */
-      const seen = new Set(allNotes.map((n) => n.id));
+      const seen = new Set(merged.map((n) => n.id));
       const fresh = items.filter((n) => !seen.has(n.id));
       if (fresh.length > 0) setExtra((prev) => [...prev, ...fresh]);
       if (items.length < pageSize || data?.hasMore === false) setReachedEnd(true);
@@ -626,12 +666,18 @@ export function NotesFeedClient({
   /* [1219 · 25] 되살리기 — 마운트 한 번. 서버 첫 페이지(ISR)가 그사이 새로 났을 수 있어 받은 카드는 id 로 한 번 거른다 */
   useEffect(() => {
     try {
+      /* [1222 · 13] 주소의 작성자 칩(?by=user|lab) — 이웃 노트면 "더 보기" 끝 판정도 그 묶음 기준 */
+      const byKind = wantsMineTab(window.location.search) ? "all" : parseFeedKind(window.location.search);
+      if (byKind !== "all") {
+        setKind(byKind);
+        setReachedEnd(byKind === "user" ? !userHasMore : !hasMore);
+      }
       const key = feedStateKey(scrollKey);
       const saved = wantsMineTab(window.location.search)
         ? null
         : parseFeedState<FeedNote>(window.sessionStorage.getItem(key), { minCap: FEED_STEP, filters: FILTERS });
       if (saved) {
-        const seen = new Set(publicNotes.map((n) => n.id));
+        const seen = new Set([...publicNotes, ...userNotes].map((n) => n.id));
         const fresh = saved.extra.filter((n) => !seen.has(n.id));
         if (fresh.length > 0) setExtra(fresh);
         setFeedCap(saved.cap);
@@ -674,7 +720,9 @@ export function NotesFeedClient({
      다 폈으면 다음 페이지를 받는다. 실패 · 끝 · 받는 중에는 멈춘다(실패 뒤에는 "다시 시도" 단추가 남는다).
      IntersectionObserver 가 없는 브라우저는 아래 "더 보기" 단추가 그대로 일한다. */
   const canGrowCap = !mineGroups && visible.length > feedCap;
-  const canFetchMore = !mine && !activeLoadError && hasMore && !reachedEnd && allNotes.length > 0 && visible.length <= feedCap;
+  /* [1222 · 13] 자동 이어 받기는 작성자 칩이 꺼져 있을 때만 — 칩이 켜져 거른 결과가 짧으면 센티널이 늘 보여 표 전체를 연달아 읽는다.
+     칩이 켜져 있으면 아래 "더 보기" 단추로만(그 단추는 kindHasMore 로 따로 판정) */
+  const canFetchMore = !mine && kind === "all" && !activeLoadError && hasMore && !reachedEnd && allNotes.length > 0 && visible.length <= feedCap;
   const autoMoreRef = useRef<() => void>(() => {});
   useEffect(() => {
     autoMoreRef.current = () => {
@@ -694,7 +742,7 @@ export function NotesFeedClient({
     );
     io.observe(sentinel);
     return () => io.disconnect();
-  }, [sentinel, feedCap, allNotes.length, moreError]);
+  }, [sentinel, feedCap, allNotes.length, extra.length, moreError]);
 
   return (
     /* [1093 · 개편] 셸(PageShell)은 app/notes/(index)/layout.tsx 한 벌 — 클라이언트 조각이 셸을 그리면 헤더 · 옆 메뉴 · 푸터가 클라이언트 번들에
@@ -823,6 +871,22 @@ export function NotesFeedClient({
           </div>
           {!mine && (
           <div role="group" aria-label="정렬" className="-mx-1 flex min-w-0 max-w-[62%] shrink-0 gap-1.5 overflow-x-auto px-1 t-sub sm:max-w-none sm:flex-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {/* [1222 · 13] 작성자 칩 — 이웃 노트 · Lab(둘 다 꺼짐 = 전체 · 다시 누르면 전체). 사람이 쓴 노트가 Lab 노트에 묻히지 않게 맨 앞 */}
+            <span role="group" aria-label="작성자" className="flex shrink-0 gap-1.5">
+              {FEED_KIND_CHIPS.map((c) => (
+                <button
+                  key={c.value}
+                  type="button"
+                  aria-pressed={kind === c.value}
+                  onClick={() => switchKind(toggleFeedKind(kind, c.value))}
+                  className={`chip press inline-flex h-10 shrink-0 items-center px-3.5 font-bold ${
+                    kind === c.value ? "chip-active" : "border border-line bg-surface text-text-2"
+                  }`}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </span>
             {filters.map((f) => (
               <button
                 key={f}
@@ -948,6 +1012,19 @@ export function NotesFeedClient({
               desc="비공개 노트까지 여기에 모임"
               className="w-full"
             />
+          ) : kind !== "all" ? (
+            /* [1222 · 13] 작성자 칩이 걸러 낸 0건 — "공개 노트 없음"이 아니다. 다음 행동은 전체로 돌아가기(아래 "더 보기"가 남아 있으면 그 뒤를 더 찾는다) */
+            <div className="flex flex-col items-center gap-2">
+              <EmptyState
+                icon="file-text"
+                title={kind === "user" ? "이웃 노트 없음" : "Lab 노트 없음"}
+                desc="전체 보기 = 모든 공개 노트"
+                className="w-full"
+              />
+              <button type="button" onClick={() => switchKind("all")} className="btn-soft px-5 py-2.5 t-body font-bold">
+                전체 보기
+              </button>
+            </div>
           ) : (
             <div className="flex flex-col items-center gap-2">
               <EmptyState
@@ -1001,7 +1078,8 @@ export function NotesFeedClient({
         {/* [967 · 19] 더 보기 — 공개 뷰에서만(내 노트는 listNotes 가 200건까지 한 번에 준다).
             첫 페이지가 꽉 찼을 때만 버튼을 그리고, 짧은 응답이 오면 "마지막이에요" 로 닫는다.
             버튼은 목록 아래 제자리라 스크롤 위치가 그대로 유지된다(위로 튀지 않는다). */}
-        {!mine && !activeLoadError && hasMore && allNotes.length > 0 && visible.length <= feedCap && (
+        {/* [1222 · 13] 작성자 칩이 켜져 있으면 그 묶음의 끝 판정(kindHasMore) — 이웃 노트 0건이어도 그 뒤를 더 찾을 수 있다 */}
+        {!mine && !activeLoadError && kindHasMore && (allNotes.length > 0 || kind !== "all") && visible.length <= feedCap && (
           <div className="flex flex-col items-center gap-2 py-1">
             {reachedEnd ? (
               <p role="status" className="t-sub text-text-3">

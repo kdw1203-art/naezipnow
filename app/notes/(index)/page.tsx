@@ -1,10 +1,12 @@
 import { RotatingExpertPromo } from "@/app/components/experts/ExpertPromo";
 import { HubBreadcrumbLd } from "@/app/components/seo/HubBreadcrumbLd";
 import { unstable_cache } from "next/cache";
-import { listPublicNotesPage } from "@/lib/inspection/store-db";
+import { listPublicNotesPage, PUBLIC_NOTES_PAGE_MAX } from "@/lib/inspection/store-db";
 import { listPublicNotesWithFallback } from "@/lib/inspection/public-notes-cached";
 import { NotesFeedClient, type FeedNote } from "../notes-feed-client";
 import { buildFeedNotes } from "@/lib/notes/feed-note";
+import { isLabAuthor } from "@/lib/notes/author-label";
+import { splitFeedRows } from "@/lib/notes/feed-kind";
 import { listBestNoteMonths } from "@/lib/inspection/best-notes";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { PUBLIC_NOTES_LIST_TAG } from "@/lib/inspection/note-cache-tags";
@@ -42,6 +44,8 @@ export const revalidate = 86_400;
 
 /** [967 · 19] 첫 페이지 크기 — "더 보기" 가 같은 크기로 이어 받는다 */
 const FIRST_PAGE = 30;
+/** [1222 · 13] 한 번에 읽는 공개 노트 수 — 첫 페이지(30) + 그 뒤에 묻힌 이웃 노트를 같은 조회로 거른다(API 상한과 같은 50) */
+const SCAN = PUBLIC_NOTES_PAGE_MAX;
 
 /* [945 · 실사용50 #35] 공개 피드 첫 페이지는 내용이 모두에게 같다 — [1007] 페이지가 ISR 이라
    이 캐시는 재생성 렌더 사이의 두 번째 방어선이다(눈금 300 = revalidate).
@@ -53,8 +57,9 @@ const FIRST_PAGE = 30;
    즉 페이지 TTL 을 1일로 올려도 여기가 300초면 실제 TTL 은 300초다.
    public-notes 태그는 공개 노트가 바뀌는 **모든** 지점이 이미 비우고 있다
    (invalidateNoteCache: 생성·수정·공개 전환·삭제·신고 숨김·탈퇴 비공개·세션 동기화). */
+/* [1222 · 13] 30 → 50건 한 번 — 작성자 칩(?by=user)의 이웃 노트를 서버에서 거르는 재료. 조회는 여전히 하나 · 같은 캐시 키 · 같은 태그(값 모양이 같아 예전 30건 캐시본도 그대로 읽힌다 — 다음 갱신에 50건) */
 const loadPublicFirstPage = unstable_cache(
-  () => listPublicNotesWithFallback(FIRST_PAGE, (n) => listPublicNotesPage({ limit: n })),
+  () => listPublicNotesWithFallback(SCAN, (n) => listPublicNotesPage({ limit: n })),
   ["notes-public-feed-v2"],
   { revalidate: 86_400, tags: [PUBLIC_NOTES_LIST_TAG] },
 );
@@ -74,13 +79,25 @@ export default async function NotesFeedPage() {
   let loadError: string | null = null;
   /* [967 · 19] 첫 페이지가 FIRST_PAGE 보다 짧으면 더 볼 것이 없다 — 버튼을 아예 안 그린다 */
   let hasMore = false;
+  /* [1222 · 13] 이웃 노트(사람이 쓴 노트) — 읽은 50건 안에서 서버가 거른 묶음. 목록이 ?by=user 일 때 이것으로 시작한다 */
+  let userNotes: FeedNote[] = [];
+  let userHasMore = false;
+  let userCursor: string | null = null;
   try {
     const { notes: rows, stale, fetchedAt } = await loadPublicFirstPage();
     if (stale) console.warn(`[/notes] 공개 피드 — ${fetchedAt} 정상본으로 대체(잠시 전 목록)`);
-    hasMore = rows.length >= FIRST_PAGE;
+    const split = splitFeedRows(rows, { pageSize: FIRST_PAGE, scanSize: SCAN, isLab: (r) => isLabAuthor(r.authorLabel) });
+    hasMore = split.hasMore;
+    userHasMore = split.userHasMore;
+    userCursor = split.userCursor;
+    /* 카드는 첫 페이지 + 그 밖의 이웃 노트만 만든다(나머지 Lab 행은 버린다 — 단지 링크 조회를 늘리지 않게) */
+    const firstIds = new Set(split.first.map((r) => r.id));
+    const cardRows = [...split.first, ...split.user.filter((r) => !firstIds.has(r.id))];
     /* 아파트명(+지역)으로 complexes 실 id 조회 — 중복 접기 + 동시 4개 + 3초 마감.
        관심 지역 대조는 클라이언트가 세션 판정 뒤 다시 한다(interestRegions 는 사용자별 값) */
-    notes = await buildFeedNotes(rows, { interestRegions: [] });
+    const cards = await buildFeedNotes(cardRows, { interestRegions: [] });
+    notes = cards.slice(0, split.first.length);
+    userNotes = cards.filter((c) => !c.lab);
   } catch (e) {
     /* 조회 실패를 빈 배열로 삼키면 "아직 공개된 노트가 없어요" 가 뜬다 — DB 장애를
        "노트가 없음" 으로 바꿔 말하는 셈이다. 실패는 실패라고 화면에 적고, 목업도 붙이지 않는다. */
@@ -112,6 +129,9 @@ export default async function NotesFeedPage() {
       notes={notes}
       loadError={loadError}
       hasMore={hasMore}
+      userNotes={userNotes}
+      userHasMore={userHasMore}
+      userCursor={userCursor}
       pageSize={FIRST_PAGE}
       hasBestMonth={hasBestMonth}
       /* [1015 · 규칙 G] 페이지 끝 광고 1곳 — 서버 컴포넌트(AdZone)를 노드로 넘긴다(클라이언트 목록은 광고 부품을 import 하지 않는다) */

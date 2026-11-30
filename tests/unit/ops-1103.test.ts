@@ -67,12 +67,16 @@ test("① 단지 — '한 번 더'는 실거래 성공 · 4/5 이상 실패 · �
   /* 판정은 다시 물은 뒤 · 기준·던지는 뜻 그대로 */
   const retryAt = view.indexOf("if (sideRetried) {");
   const judgeAt = view.indexOf("const sideResults = [txR, postsR, sameDongR, coordR, listingsR];");
-  const throwAt = view.indexOf("if (sideFailures >= SIDE_FAILURE_ABORT_THRESHOLD)");
-  assert.ok(retryAt > 0 && judgeAt > retryAt && throwAt > judgeAt, "한 번 더 → 판정 → 던지기 순서");
+  /* [1222 · 6] "던지기" → "무너진 판 표시 + 판 수명 2분" — 순서(한 번 더 → 판정 → 표시)와 4/5 기준은 그대로 */
+  const throwAt = view.indexOf("const sideCollapsed = sideFailures >= SIDE_FAILURE_ABORT_THRESHOLD;");
+  assert.ok(retryAt > 0 && judgeAt > retryAt && throwAt > judgeAt, "한 번 더 → 판정 → 표시 순서");
   assert.match(read("app/complex/[id]/page.tsx"), /const SIDE_FAILURE_ABORT_THRESHOLD = 4;/, "임계는 그대로 4/5");
-  assert.ok(view.includes("빈 껍데기를 캐시에 남기지 않기 위해 렌더를 중단합니다"));
-  /* 실거래 단독 실패도 그대로 던진다([1053]) */
-  assert.ok(view.includes("if (!txR.ok) {\n    throw new Error("));
+  /* [1222 · 6] 운영 오류("… 렌더를 중단합니다")를 내던 문장은 사라지고, 같은 신호는 warn 한 줄로 남는다 */
+  assert.ok(!view.includes("렌더를 중단합니다"));
+  assert.ok(view.includes("실패한 칸만 접고 짧은 수명으로 그린다"));
+  /* [1222 · 6] 실거래 단독 실패도 던지지 않는다 — 같은 수명 장치(degradedReasons) */
+  assert.ok(view.includes("if (!txR.ok) {\n    logger.warn("));
+  assert.ok(view.includes("...(sideCollapsed ? ["));
   /* 계측 줄에 첫 파도 실패·재시도 여부 */
   assert.match(view, /fail1=\$\{firstSideFailures\} retry=\$\{sideRetried \? 1 : 0\}/);
 });

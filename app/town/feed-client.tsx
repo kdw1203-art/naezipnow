@@ -435,8 +435,11 @@ export function TownFeed({
   loadFailed = false,
   ad = null,
   now = Date.now(),
+  compactEmpty = false,
 }: {
   cards: FeedCard[];
+  /** [1222 · 20] 이웃 글 0건(실패 아님)일 때 빈 상태를 카드 대신 한 줄로 — 허브가 고르기 아래에 둘 때 */
+  compactEmpty?: boolean;
   /** [1030 · 3차] 서버가 렌더한 시각 — "NEW"(24시간) 판정의 기준. 이 페이지는 revalidate 86,400 의 ISR 이라 서버 HTML 은
       최대 하루 전 것이다: 카드마다 Date.now() 로 판정하면 서버(렌더 때 NEW)와 클라이언트(지금은 24시간 지남)가 달라
       하이드레이션 불일치(React #418 · 2026-10-04 운영 실측 데스크톱·폰)로 피드 전체를 다시 그렸다. HomeTownBlock 과 같은 규칙. */
@@ -734,7 +737,15 @@ export function TownFeed({
         </div>
       )}
 
-      {visible.length === 0 ? (
+      {compactEmpty && !failed && !more && allCards.length === 0 ? (
+        /* [1222 · 20] 허브 0건 — 고르기 아래 한 줄(카드 · 두 줄 · 단추 없음). 무엇이 0건인지 + 쓰기 입구 하나 */
+        <p className="m-0 px-1 t-sub text-text-3">
+          아직 이웃 글이 없어요 ·{" "}
+          <Link href="/town/write" className="font-bold text-primary no-underline">
+            첫 이야기 쓰기 ›
+          </Link>
+        </p>
+      ) : visible.length === 0 ? (
         /* [1101 · 빈 칸 접기] 큰 빈 판(위아래 48px · 핀 그림 · 세 줄)을 한 줄 띠로 — 문장(무엇이 0건인지) · 단추는 그대로.
            동네 허브는 지금 사람 글 0건이라 이 판이 화면 아래 절반을 차지했다(운영 캡처 2026-11-02). */
         <div className="rise-in-3 card flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl px-4 py-3">

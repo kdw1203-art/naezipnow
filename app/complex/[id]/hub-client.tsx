@@ -311,7 +311,8 @@ export function WatchlistButton({
   const label = busy ? "저장 중…" : watching ? "관심 단지" : "관심 등록";
 
   if (variant !== "default") {
-    /* [1215 · 8] 하단 단추 줄의 단추([1219 · 29] 52px · 아이콘 위 글 아래 gap-1 — MobileActionBar 와 같은 꼴) · [1218 · 27] 아이콘 아래 짧은 글 "관심"(아이콘만으로는 뜻을 몰랐다) ·
+    /* [1222 · 24] "bar" 는 이제 판 하나(MobileActionBar 의 유리판) 안의 단추 — 제 유리 · 그림자를 걷고 44px(h-11) · gap-0.5 로(바의 다른 아이콘 단추와 같은 꼴).
+       [1215 · 8] 하단 단추 줄의 단추([1219 · 29] 52px · 아이콘 위 글 아래 gap-1 — MobileActionBar 와 같은 꼴) · [1218 · 27] 아이콘 아래 짧은 글 "관심"(아이콘만으로는 뜻을 몰랐다) ·
        [1218 · 26] "icon" = 단지 머리의 둥근 아이콘 단추(44px · 이름은 aria-label · title) */
     const bar = variant === "bar";
     return (
@@ -324,7 +325,7 @@ export function WatchlistButton({
         aria-label={watching ? "관심 단지에서 빼기" : "관심 단지로 저장"}
         title={label}
         className={`press inline-flex shrink-0 items-center justify-center disabled:opacity-60 ${
-          bar ? "glass h-13 min-w-13 flex-col gap-1 rounded-2xl px-2 shadow-[var(--shadow-md)]" : "size-11 rounded-full border border-line bg-surface"
+          bar ? "h-11 min-w-11 flex-col gap-0.5 rounded-xl px-1.5" : "size-11 rounded-full border border-line bg-surface"
         } ${watching ? "text-brand-red" : "text-text-1"}`}
       >
         {heart(18)}
