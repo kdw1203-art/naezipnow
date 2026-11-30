@@ -106,3 +106,18 @@ test("[1229 · E13·E14] globals.css 끝 블록 — 다크 글자 토큰 복구 
   /* 다크 채움 단추([1228])는 --ink 를 따른다 — 복구된 밝은 잉크 위 판 색 글자 */
   assert.match(css, /html\.dark \{\s*--primary-fill: var\(--ink\);\s*--on-primary-fill: var\(--surface\);/);
 });
+
+test("[1229 · 테마 정리정돈] 연파랑 칩 · 보조 단추 → 잉크 한 꼴 · 동네 칸 고른 칸 잉크 · 주간 다이제스트 뉴스룸 꼴 · 썸네일 점수 칩 한 꼴", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync("app/globals.css", "utf8");
+  const tail = css.slice(css.lastIndexOf("[1229 · 테마 정리정돈]"));
+  assert.match(tail, /\.btn-soft:not\(:where\(\.tool-scope \*\)\),\s*:is\(a, button, span, div\)\.bg-primary-soft\.text-primary:not\(:where\(\.tool-scope \*\)\)/);
+  assert.doesNotMatch(tail, /#[0-9a-fA-F]{3,6}\b/);
+  assert.match(readFileSync("app/town/TownCategoryNav.tsx", "utf8"), /"border-ink bg-surface"/);
+  const dg = readFileSync("app/digest/(index)/page.tsx", "utf8");
+  assert.doesNotMatch(dg, /glass-strong|HouseMark/);
+  assert.match(dg, /<p className="m-0 mt-1 t-sub text-text-2">\{previewLine\}<\/p>/);
+  const { THUMB_SCORE_CLASS } = await import("../../lib/format/score-band");
+  assert.equal(THUMB_SCORE_CLASS, "bg-surface text-ink ring-1 ring-line");
+  assert.match(readFileSync("app/components/home/HomeMine.tsx", "utf8"), /typeof n\.score === "number" && n\.score > 0/);
+});

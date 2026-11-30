@@ -9305,3 +9305,15 @@ html.dark {
 .nav-underline:hover {
   color: var(--ink);
 }
+
+/* [1229 · 테마 정리정돈] 소유자 "테마 정리정돈" — 단추(1228) 다음으로 남은 연파랑 면 + 파랑 글자 칩 · 보조 단추(btn-soft)를
+   잉크 계열 한 꼴로(연한 잉크 면 · 잉크 글자). 도구 화면(.tool-scope)은 제 색을 둔다. 글자 링크 · 등락색 · 지도는 그대로. 토큰만 */
+.btn-soft:not(:where(.tool-scope *)),
+:is(a, button, span, div).bg-primary-soft.text-primary:not(:where(.tool-scope *)) {
+  background: color-mix(in srgb, var(--ink) 7%, var(--surface));
+  color: var(--ink);
+}
+.btn-soft:not(:where(.tool-scope *)):hover {
+  filter: none;
+  background: color-mix(in srgb, var(--ink) 12%, var(--surface));
+}

@@ -132,7 +132,7 @@ export function TownCategoryNav({
                설명은 aria-label · title 에 그대로 */
             className={`press relative flex h-10 shrink-0 flex-row items-center justify-center gap-1.5 rounded-full border px-3 text-center no-underline transition-colors md:px-3.5 ${
               pinned
-                ? "border-primary bg-primary-soft"
+                ? /* [1229 · 테마] 고른 칸 = 잉크 테두리 · 흰 면(파랑 면 걷음) */ "border-ink bg-surface"
                 : /* [1044] 뉴스룸 입구 칸(한지 면)은 없어졌다 — 뉴스는 제 대분류(nav-data "뉴스") */
                   "card tile border-transparent"
             }`}
@@ -141,7 +141,7 @@ export function TownCategoryNav({
                 성격별 색을 입혀 스캔이 되게 한다. */}
             <span
               className={`tile-ico flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                pinned ? "bg-primary text-surface" : l.tone
+                pinned ? "bg-ink text-surface" : l.tone
               }`}
             >
               <Icon name={l.icon} size={14} />
@@ -160,7 +160,7 @@ export function TownCategoryNav({
             ) : null}
             <span
               className={`whitespace-nowrap t-sub font-bold transition-colors ${
-                pinned ? "text-primary" : "text-ink"
+                pinned ? "text-ink" : "text-ink"
               }`}
             >
               {TOWN_NAV_SHORT[l.href] ?? l.label}
