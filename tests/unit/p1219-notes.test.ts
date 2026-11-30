@@ -102,7 +102,7 @@ test("23 · 공유 링크 첫 방문 — utm_source=share|kakao · 처음 · 비
   assert.match(band, /localStorage\.setItem\(SHARE_BAND_SEEN_KEY, "1"\)/, "띄우는 순간 표식");
   assert.doesNotMatch(band, /btn-primary|bg-primary\b/, "채움 없는 띠");
   const lazy = read("app/notes/[id]/NoteLazyParts.tsx");
-  assert.match(lazy, /import\("\.\/ShareArrivalBand"\)[^\n]*ssr: false/);
+  assert.match(lazy, /import\("\.\/ShareArrivalBand"\)/, "따로 받는 청크(talk-1051: 이 파일엔 ssr:false 를 두지 않는다)");
   assert.match(read("app/notes/[id]/(index)/page.tsx"), /realNote\.isPublic && !isOwner && <ShareArrivalBandLazy \/>/);
 });
 

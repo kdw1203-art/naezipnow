@@ -18,8 +18,8 @@ const LazyAudioTools = nextDynamic(() => import("./NoteAudioTools").then((m) => 
 const LazySoftWall = nextDynamic(() => import("./NoteSoftWall").then((m) => m.NoteSoftWall));
 /* [1086 · A7] 공개 노트 카카오톡 공유 — 단지·리포트와 같은 칩(KakaoShareButton). 노트 상세는 번들 상한(495KB)에 붙어 있어 따로 받는다 */
 const LazyKakaoShare = nextDynamic(() => import("@/app/components/KakaoShareButton").then((m) => m.KakaoShareButton));
-/* [1219 · 23] 공유 링크 첫 방문 띠 — 주소 · 저장소를 봐야 아는 것이라 서버 HTML 에 없다(ssr:false · 따로 받는 청크) */
-const LazyShareArrivalBand = nextDynamic(() => import("./ShareArrivalBand").then((m) => m.ShareArrivalBand), { ssr: false });
+/* [1219 · 23] 공유 링크 첫 방문 띠 — 따로 받는 청크. 주소 · 저장소를 마운트 뒤에 보므로 서버 렌더 결과는 늘 빈 자리(null)다 */
+const LazyShareArrivalBand = nextDynamic(() => import("./ShareArrivalBand").then((m) => m.ShareArrivalBand));
 
 export function NoteCommentsLazy(props: ComponentProps<typeof Comments>) {
   return <LazyComments {...props} />;
