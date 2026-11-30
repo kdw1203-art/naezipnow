@@ -43,7 +43,9 @@ export function Header() {
       className="site-header sticky top-0 z-50 px-3.5 md:px-5"
       /* [1217 · 머리 여백] 소유자 캡처(설치 앱): 머리줄이 상태바 띠에 붙어 위가 잘려 보였다 — 세이프에어리어 아래로 띄운다.
          [1223] 소유자 캡처: 위 공간이 비어 보였다 — 8 → 4px · 브라우저 탭 14 → 10px(바깥 띠는 바탕색, globals .site-header) */
-      style={{ paddingTop: "max(10px, calc(env(safe-area-inset-top, 0px) + 4px))" }}
+      /* [1229 · 상태바] 소유자 캡처(iOS 26 설치 앱): 알약 위 가장자리가 흐렸다 — iOS 26 이 상태바 아래로 조금 더 번지는 시스템 흐림을 얹어
+         4px 띄운 알약 윗변이 그 안에 들었다. 세이프에어리어 + 14px 로 흐림 밖에 둔다(브라우저 탭은 세이프에어리어 0 이라 10px 그대로) */
+      style={{ paddingTop: "max(10px, calc(env(safe-area-inset-top, 0px) + 14px))" }}
     >
       <div
         /* [1003] 가로 예산 — NAV 가 4 → 5 대분류(요금제 추가)가 되면서 한 줄이 그만큼

@@ -160,5 +160,6 @@ test("[1223] 머리 위 띠 · 탭바 네모 — 바깥 상자에 반투명 판�
   assert.match(rule, /body > header:not\(\.site-header\),\s*header\.sticky:not\(\.site-header\),/);
   assert.doesNotMatch(rule, /nav\.tabbar-autohide/, "탭바 바깥 nav(네모)에 판 없음 — 둥근 .tabbar-row 만 유리");
   assert.match(css, /\.site-header \{\s*pointer-events: none;[\s\S]{0,200}background: var\(--bg\);/);
-  assert.match(read("app/components/Header.tsx"), /paddingTop: "max\(10px, calc\(env\(safe-area-inset-top, 0px\) \+ 4px\)\)"/);
+  /* [1229 · 상태바] 설치 앱 iOS 26 시스템 흐림 밖으로 — 세이프에어리어 + 14px(브라우저 탭 10px 그대로) */
+  assert.match(read("app/components/Header.tsx"), /paddingTop: "max\(10px, calc\(env\(safe-area-inset-top, 0px\) \+ 14px\)\)"/);
 });
