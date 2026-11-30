@@ -100,6 +100,7 @@ const STATIC_ROUTES: Array<{ path: string; priority: number }> = [
   // 임장 가이드 허브 (전략 §4-2 — "임장" 키워드군 소유. 지역 상세는 imjang 섹션)
   { path: "/imjang", priority: 0.7 },
   { path: "/calculator", priority: 0.6 },
+  { path: "/today", priority: 0.6 }, // [1224] 오늘의 실거래(거래 많은 · 최근 실거래 · 신고가)
   /* [개선 #6] 계산기 검색 랜딩 분리 — 방문 실측 상위 진입 경로의 키워드 확장 */
   { path: "/calculator/brokerage", priority: 0.6 },
   { path: "/calculator/jeonse-monthly", priority: 0.6 },

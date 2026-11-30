@@ -18,6 +18,8 @@ import { formatCount } from "@/lib/newui/home-coverage";
 import type { Metadata } from "next";
 import { HOME_PAGE_H1 } from "@/lib/brand/home-copy";
 import { seoAlternates } from "@/lib/seo/alternates";
+import { DealCardGrid } from "./components/deals/DealCard";
+import { loadDealCards, toDealCardView } from "@/lib/market/deal-cards";
 
 /* ============================================================
    [991] 홈 — 트리 하나, 블록 다섯.
@@ -75,7 +77,9 @@ export default async function Home() {
      시세 조각(지도 · 숫자 카드 · 오늘의 시장 · 지역 동향 · 금액 순위 · 거래 많은 단지 · 동네 · 뉴스 · 토론)은 걷었다 —
      시세는 지도 · 지역 화면이, 동네 · 뉴스는 머리 메뉴가 맡는다. 홈은 ① 다녀온 단지 찾기 → 노트 쓰기 ② 공개 임장노트 둘뿐. */
   /* [1216] 노트 · 총 편수만 받는다(시세 · 뉴스 · 브리핑 조회 없음) */
-  const data = await loadHomeNotes();
+  /* [1224] 오늘의 실거래 미리보기(신고가 카드)를 노트와 함께 받는다 — 캐시 표 한 번 읽기(1시간 캐시) */
+  const [data, deals] = await Promise.all([loadHomeNotes(), loadDealCards()]);
+  const dealPreview = deals.rows.filter((r) => r.kind === "new_high").slice(0, 4).map((r) => toDealCardView(r));
   const notes = data.notes;
   const failed = { notes: data.failed };
 
@@ -152,6 +156,22 @@ export default async function Home() {
           )}
           {notes.length > 0 && notes.every((n) => n.kind === "lab") && <FooterNote label="공개 임장노트">{LAB_NOTES_CAPTION}</FooterNote>}
         </section>
+
+        {/* ③ [1224] 오늘의 실거래 — 소유자 2026-11-30 참고 화면("탭 + 2열 카드") · 소유자 선택 "새 화면 + 홈 입구".
+            홈은 노트 중심(1216) 그대로 두고, 신고가 카드 미리보기(폰 2장 · PC 4장)와 "전체 ›"(/today)만. 0건이면 칸째 그리지 않는다 */}
+        {dealPreview.length > 0 && (
+          <section aria-labelledby="home-deals-h" className="mt-4 flex flex-col gap-2 md:mt-5">
+            <div className="flex items-baseline justify-between gap-2 px-1">
+              <h2 id="home-deals-h" className="m-0 t-section text-ink">오늘의 실거래 · 신고가</h2>
+              <Link href="/today" className="tap-line inline-block py-[5px] t-sub font-bold text-text-2 no-underline">
+                전체 ›
+              </Link>
+            </div>
+            <div className="max-md:[&_li:nth-child(n+3)]:hidden">
+              <DealCardGrid cards={dealPreview} />
+            </div>
+          </section>
+        )}
 
         {/* 광고 — 안 채워지면 칸째 접힌다 */}
         <div className="mt-4">
