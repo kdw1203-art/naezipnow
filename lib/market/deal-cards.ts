@@ -68,3 +68,26 @@ export const loadDealCards = cache(async (): Promise<DealCardsResult> => {
     return { rows: [], computedAt: null, failed: true };
   }
 });
+
+/* [1229 · A3·A4] 지역(시군구) 카드 — ops.region_deal_cards(6시간마다 · 지역마다 신고가 4 · 최근 실거래 4).
+   지역 실거래(/tx) · 단지 화면은 7일 ISR 이라 화면 렌더가 아니라 /api/region-deals(CDN 1시간)가 부른다. */
+const loadRegionDealCardsCached = unstable_cache(
+  async (region: string): Promise<DealCardRow[]> => {
+    const sb = getReadOnlySupabase();
+    if (!sb) throw new Error("읽기 클라이언트 없음");
+    const { data, error } = await sb.rpc("region_deal_cards", { p_region: region });
+    if (error) throw new Error(`region_deal_cards 실패: ${error.message}`);
+    const list = (Array.isArray(data) ? data : []) as Record<string, unknown>[];
+    return list.map((o) => parseRow({ ...o, area: o.area ?? "other" })).filter((r): r is DealCardRow => r != null);
+  },
+  ["region-deal-cards-v1"],
+  { revalidate: 3600 },
+);
+
+export async function loadRegionDealCards(region: string): Promise<{ rows: DealCardRow[]; failed: boolean }> {
+  try {
+    return { rows: await loadRegionDealCardsCached(region), failed: false };
+  } catch {
+    return { rows: [], failed: true };
+  }
+}

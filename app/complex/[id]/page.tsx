@@ -167,6 +167,7 @@ import {
 } from "@/lib/seo/citable-summary";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { ComplexDealBadges } from "./ComplexDealBadges";
+import { RegionDealCardsLazy } from "./RegionDealCardsLazy";
 /* [1218 · 26] 거리뷰 단추는 위치 지도 카드(ComplexAreaMap · 따로 받는 청크) "크게 보기" 옆으로 — 머리 "더보기"를 걷었다 */
 import {
   listApprovedListings,
@@ -1693,6 +1694,7 @@ export default async function ComplexHubPage({
       : null;
 
   /* [1218 · 28] 머리 사실 = 문장 한 줄("1,615세대 · 2017년 · 매매 207건") — 칩 셋을 걷었다. 비교 조합은 줄 끝 작은 글 링크 */
+  const regionKey = decodeComplexId(complexId);
   const headFactLine = [...(overviewChips ?? []).map(headFactText), headCount].join(" · ");
   /* [1218 · 30] 호가 점검 머리 한 줄 — 같은 면적대 최근 12개월(3건 미만이면 24개월) 매매의 건수 · 중앙값 · 범위. 서버 값(추가 조회 0) */
   const askingSummary = showAsking && !txFailed && nowYmV2 ? askingSummaryLine(dealsForV2, nowYmV2) : null;
@@ -1861,6 +1863,8 @@ export default async function ComplexHubPage({
             /* [1219 · 31] "내 평형만" 토글 하나(거래 가장 많은 타입) */
             band={txFailed ? null : tableBand}
           />
+          {/* [1229 · A4] 단지 → 다음 행동 — 같은 시군구 신고가 · 최근 실거래 카드(이 단지 빼고 최대 4장 · 화면 밖 API). 없으면 칸째 없음 */}
+          {regionKey && <RegionDealCardsLazy region={regionKey.region} exclude={regionKey.name} title="같은 동네 최근 실거래" className="mt-3" />}
 
           {/* [1024] 전세가율 · 갭 — 같은 재료(complex-facts 6개월 중앙값, 전 타입) */}
           <JeonseGapCards jeonse={facts.jeonseRatio} reason={facts.jeonseRatioReason} />

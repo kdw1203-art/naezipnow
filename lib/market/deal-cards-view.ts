@@ -184,3 +184,19 @@ export function complexDealSignals(rows: readonly DealCardRow[], region: string,
   }
   return out;
 }
+
+/** [1229 · A3·A4] 지역 카드 고르기 — 신고가 먼저(최대 2) · 나머지는 최근 실거래로 채워 최대 n장 · 같은 단지는 한 장 · exclude(지금 보는 단지)는 뺀다 */
+export function pickRegionCards(rows: readonly DealCardRow[], n = 4, exclude?: string): DealCardRow[] {
+  const ex = exclude?.trim() ?? "";
+  const seen = new Set<string>();
+  const out: DealCardRow[] = [];
+  const take = (r: DealCardRow) => {
+    if (out.length >= n || seen.has(r.complexName) || (ex && r.complexName === ex)) return;
+    seen.add(r.complexName);
+    out.push(r);
+  };
+  rows.filter((r) => r.kind === "new_high").slice(0, 2).forEach(take);
+  rows.filter((r) => r.kind === "latest").forEach(take);
+  rows.filter((r) => r.kind === "new_high").forEach(take);
+  return out;
+}
