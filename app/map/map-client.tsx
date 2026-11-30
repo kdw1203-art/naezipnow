@@ -5684,28 +5684,26 @@ export function MapClient({
                     selectDanji(d.id);
                     setMobileView("map"); // 상세 패널이 지도 위에 뜨므로 지도로 복귀
                   }}
-                  className="cv-auto card flex flex-col gap-1.5 rounded-lg bg-surface px-4 py-3.5 text-left"
+                  className="cv-auto card flex min-w-0 items-baseline gap-2 rounded-lg bg-surface px-4 py-3 text-left"
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="t-body font-bold text-ink">{d.name}</div>
-                    <span className="t-sub text-text-3">{d.size}</span>
-                  </div>
-                  {/* [1218 · 38] 노트 수 — 단지별 공개 노트 수는 싸게 얻을 곳이 없어(단지마다 /api/map/complex-notes) 내 노트 수만(로그인 · 덧입힘) */}
-                  <div className="t-sub text-text-3">
-                    {d.meta}
-                    {d.note ? <span className="font-bold text-text-2"> · 내 {d.note}</span> : null}
-                  </div>
+                  {/* [1220] 소유자 "이런건 한줄로" — 이름 · 연식 · 동(· 면적 · 내 노트) · 가격을 한 줄에. 길면 이름 쪽만 줄임표 */}
+                  <span className="min-w-0 flex-1 truncate">
+                    <span className="t-body font-bold text-ink">{d.name}</span>
+                    {/* [1218 · 38] 노트 수 — 내 노트 수만(로그인 · 덧입힘) */}
+                    <span className="t-sub text-text-3">
+                      {[d.meta, d.size].filter(Boolean).length ? ` · ${[d.meta, d.size].filter(Boolean).join(" · ")}` : ""}
+                      {d.note ? <span className="font-bold text-text-2"> · 내 {d.note}</span> : null}
+                    </span>
+                  </span>
                   {/* [1218 · 35] "표본 부족" 꼬리표 대신 가격을 회색으로 — 표본이 적은 값이라는 뜻(전월비는 생략) */}
-                  <div className="flex items-baseline gap-2">
-                    {isLowSample(d.latestDealCount) ? (
-                      <span className="t-section text-text-3" title="최근 달 거래 3건 미만">{d.price}</span>
-                    ) : (
-                      <>
-                        <span className="t-section text-ink">{d.price}</span>
-                        <span className={`t-sub ${deltaClass(d.deltaTone)}`}>{d.delta}</span>
-                      </>
-                    )}
-                  </div>
+                  {isLowSample(d.latestDealCount) ? (
+                    <span className="shrink-0 t-body font-bold tabular-nums text-text-3" title="최근 달 거래 3건 미만">{d.price}</span>
+                  ) : (
+                    <span className="shrink-0 tabular-nums">
+                      <span className="t-body font-bold text-ink">{d.price}</span>
+                      {d.delta ? <span className={`ml-1 t-sub ${deltaClass(d.deltaTone)}`}>{d.delta}</span> : null}
+                    </span>
+                  )}
                 </button>
               ))}
               {listRemaining > 0 && (

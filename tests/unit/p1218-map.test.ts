@@ -70,7 +70,8 @@ test("35 · 목록 카드 — 표본 적으면 가격 회색 · 꼬리표 없음
   /* 헬퍼 규칙(단지 패널 등)은 그대로 — 목록 카드만 꼬리표 대신 색 */
   assert.equal(deltaLabel(5, 2).lowSample, true);
   const card = map.slice(map.indexOf("{visibleDanji.map((d) => ("), map.indexOf("{listRemaining > 0 && ("));
-  assert.match(card, /isLowSample\(d\.latestDealCount\) \? \(\s*<span className="t-section text-text-3"/);
+  /* [1220] 한 줄 카드 — 가격이 t-body 로 줄었지만 표본 적은 값은 여전히 회색 */
+  assert.match(card, /isLowSample\(d\.latestDealCount\) \? \(\s*<span className="shrink-0 t-body font-bold tabular-nums text-text-3"/);
   assert.doesNotMatch(card, /표본 부족/);
   assert.ok(!/표본 부족/.test(map), "지도 화면 글자에 표본 부족 없음");
 });
@@ -100,4 +101,18 @@ test("37 · 내 노트 레이어 — 로그인 + 노트 있으면 켬 · 고른 
 test("38 · 목록 카드 노트 수 — 내 노트 수(덧입힌 d.note)만", () => {
   const card = map.slice(map.indexOf("{visibleDanji.map((d) => ("), map.indexOf("{listRemaining > 0 && ("));
   assert.match(card, /\{d\.note \? <span className="font-bold text-text-2"> · 내 \{d\.note\}<\/span> : null\}/);
+});
+
+test("[1220] 목록 카드 한 줄 — 이름 · 연식 · 동 · 가격이 한 줄(세로 쌓기 없음)", () => {
+  const card = map.slice(map.indexOf("{visibleDanji.map((d) => ("), map.indexOf("{listRemaining > 0 && ("));
+  assert.match(card, /cv-auto card flex min-w-0 items-baseline gap-2/);
+  assert.doesNotMatch(card, /flex-col/);
+  assert.match(card, /min-w-0 flex-1 truncate/);
+});
+
+test("[1220] 단지 화면 — 「공공데이터 자동 계산」 · 「기준 · 한국부동산원」 꼬리 문구 생략", () => {
+  const hub = readFileSync("app/complex/[id]/hub-client.tsx", "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
+  const rr = readFileSync("app/complex/[id]/RegionRelative.tsx", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.doesNotMatch(hub, /공공데이터 자동 계산/);
+  assert.doesNotMatch(rr, /기준 · 한국부동산원/);
 });
