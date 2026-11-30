@@ -16,6 +16,7 @@ import { REGION_CATALOG } from "@/lib/region/catalog";
 import { townMapMarkers } from "@/lib/town/town-map";
 import type { RegionMapMarker } from "@/lib/region/region-map";
 import { TownHomeSearch } from "./TownHomeSearch";
+import { RecentTownLink } from "./RecentTownLink";
 
 /* [1069 · 검색어] 운영 실측 2026-10-15 — 허브 제목이 전부 우리끼리 쓰는 이름이라 검색에 걸릴 말이 없었다
    (홈은 1066 에서 고쳤다). "동네이야기"는 사람이 치는 말이 아니다. 설명도 25자뿐이라 발췌가 비었다.
@@ -119,7 +120,28 @@ export default async function TownPage() {
   const todayCount = cards.filter((c) => now - c.createdAt < 24 * 3600_000).length;
   const weekCount = cards.filter((c) => now - c.createdAt < 7 * 24 * 3600_000).length;
   const hottest = hottestMarker && hottestMarker.count > 0 ? hottestMarker : null;
+  /* [1222 · 20] 이웃 글 0건(조회 실패 아님) — 폰 실측: 첫 블록이 빈 피드 카드("이웃 글 없음 · 이 피드 · 이웃 글 0건 [첫 이야기 쓰기]")였고
+     내용 있는 "동네 홈 고르기 107곳"이 그 아래였다. 0건이면 고르기가 먼저, 빈 상태는 그 아래 한 줄(compactEmpty). 글이 있으면 예전 순서 그대로.
+     실패(loadFailed)는 "다시 시도" 단추가 있어야 하므로 예전 자리 · 예전 카드다. */
+  const feedEmpty = cards.length === 0 && !loadFailed;
   /* [1043] 피드가 이웃 글만이라 "이웃 글 n · 임장노트 n · Lab 노트 n" 가름은 없어졌다 — 이 피드 n건이 곧 이웃 글 수다 */
+
+  const feed = (
+    <TownFeed
+      cards={firstPage}
+      hasMore={hasMore}
+      loadFailed={loadFailed}
+      now={now}
+      compactEmpty={feedEmpty}
+      /* [1145] 목록 사이 자리(광고 칸과 같은 순번) — 전문가 홍보 한 칸 + 광고 */
+      ad={
+        <>
+          <RotatingExpertPromo slot={2} compact className="mb-3" />
+          <AdZone placement="community_feed" seed={0} plan={null} />
+        </>
+      }
+    />
+  );
 
   return (
     <>
@@ -177,6 +199,9 @@ export default async function TownPage() {
         }
       />
 
+      {/* [1222 · 21] 다시 온 사람 — 기기에 남은 최근 본 지역 · 단지로 "최근 본 동네: ○○구 ›" 한 줄(서버 조회 없음 · 마운트 뒤에만 그린다) */}
+      <RecentTownLink />
+
       {/* [1098 · 배너] 상단 띠 배너 자리(동네) */}
       <TopBanner placement="community_feed" plan={null} className="mb-4 max-md:mb-3" />
 
@@ -202,22 +227,13 @@ export default async function TownPage() {
       {/* [1209] "게시판 · 글 검색 ›" 줄은 머리(PageHead 오른쪽 "글 검색")로 옮겼다 */}
       {/* [1215 · 22] 소유자 "기능은 2번 안에" — 이웃 글은 카테고리 줄 바로 아래(0건이어도 빈 피드 한 줄이 먼저) · 동네 홈 고르기는 그 아래.
           예전(1078)에는 0건일 때 고르기(지도 600px)를 앞에 세워 피드가 한 화면 아래로 밀렸다 — 고르기는 머리 숫자 줄 "동네 고르기 ›" 한 번으로 닿는다 */}
-      <TownFeed
-        cards={firstPage}
-        hasMore={hasMore}
-        loadFailed={loadFailed}
-        now={now}
-        /* [1145] 목록 사이 자리(광고 칸과 같은 순번) — 전문가 홍보 한 칸 + 광고 */
-        ad={
-          <>
-            <RotatingExpertPromo slot={2} compact className="mb-3" />
-            <AdZone placement="community_feed" seed={0} plan={null} />
-          </>
-        }
-      />
+      {/* [1222 · 20] 0건이면 이 자리는 비우고 고르기 아래에 같은 피드(빈 상태 한 줄)를 둔다 — 피드 요소는 아래 feed 하나 */}
+      {!feedEmpty && feed}
 
-      {/* [970 · C-17] 동네 홈 전체 인덱스 → [1111] 지도 → [1215] 검색칸 하나 + 닫힌 전체 목록(크롤 경로). 피드 아래 */}
+      {/* [970 · C-17] 동네 홈 전체 인덱스 → [1111] 지도 → [1215] 검색칸 하나 + 닫힌 전체 목록(크롤 경로). 피드 아래([1222 · 20] 0건이면 피드 위) */}
       <TownIndex markers={markers} />
+
+      {feedEmpty && <div className="mt-3">{feed}</div>}
 
     </>
   );

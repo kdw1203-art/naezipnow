@@ -5,12 +5,15 @@
 import { ActionButton } from "@/app/components/ui/ActionButton";
 import { Icon } from "@/app/components/Icon";
 
+/* [1222 · 27] 노트는 이미 이 기기에 있다 — 가입 창은 "저장하려면 로그인"이 아니라 "올리기"(문구는 이 지연 조각에 둔다) */
+const SIGNUP_COPY = { title: "가입하고 내 노트로 올리기", benefit: "이 기기에 저장한 노트 그대로 · AI 정리 · 지도 비교" };
+
 export function QuickDeviceSaved(p: {
   aptName: string;
   stars: number;
   summary: string;
   count: number;
-  onSignup: () => void;
+  onSignup: (copy?: { title: string; benefit: string }) => void;
   onContinue: () => void;
 }) {
   return (
@@ -27,7 +30,7 @@ export function QuickDeviceSaved(p: {
         {p.summary ? ` · ${p.summary}` : ""}
       </p>
       {/* 채움은 ActionButton(btn-primary)이 준다 — 맨 btn-cta 는 색이 없다(1217 실측) */}
-      <ActionButton state="idle" onClick={p.onSignup} className="btn-cta rounded-2xl p-[15px] text-center t-section">
+      <ActionButton state="idle" onClick={() => p.onSignup(SIGNUP_COPY)} className="btn-cta rounded-2xl p-[15px] text-center t-section">
         가입하고 내 노트로 올리기
       </ActionButton>
       <div className="flex items-center justify-between">

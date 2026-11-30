@@ -92,14 +92,12 @@ export function NoteSaveBar(p: {
               저장 · 로그인 필요 · 작성 내용 유지
             </div>
           ) : (
-            <div role="status" className="truncate t-caption text-text-3">
-              {p.status}
+            /* [1222 · 29] 두 줄("입력 시 이 기기에 자동 임시저장" / "비공개 노트") → 한 줄 "비공개 · 이 기기에 자동 임시저장" */
+            <div role="status" className="truncate t-sub text-text-3">
+              <b className="font-bold text-text-1">{p.isPublic ? "공개" : "비공개"}</b>
+              {` · ${p.uploading ? "사진 올리는 중" : p.status}`}
             </div>
           )}
-          <div className="truncate t-sub font-bold text-text-1">
-            {p.isPublic ? "공개 노트" : "비공개 노트"}
-            {p.uploading ? " · 사진 올리는 중" : ""}
-          </div>
         </div>
         <ActionButton
           state={p.saving ? "busy" : p.saveError ? "error" : "idle"}

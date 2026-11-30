@@ -16,6 +16,8 @@ type TrackInput = {
 
 export function trackPlatformEvent(input: TrackInput): void {
   try {
+    /* [1222 · 8] 자동화 브라우저(navigator.webdriver)는 활동 이벤트도 세지 않는다 — 깔때기 기준선이 섞이지 않게 */
+    if (typeof navigator !== "undefined" && (navigator as Navigator & { webdriver?: boolean }).webdriver) return;
     const body = JSON.stringify({
       eventName: input.eventName,
       source: input.source,

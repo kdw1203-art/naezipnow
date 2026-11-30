@@ -21,9 +21,12 @@ test("22 · 23 · 24 동네 허브 — 이웃 글이 카테고리 줄 바로 아
   const hub = strip(read("app/town/page.tsx"));
   assert.doesNotMatch(hub, /RegionMapPicker|order-[12]/, "지도 없음 · 순서 뒤집기 없음");
   const nav = hub.indexOf("<TownCategoryNav />");
-  const feed = hub.indexOf("<TownFeed");
+  /* [1222 · 20] 피드 요소는 return 앞 const feed 하나로 만들고, 글이 있으면 카테고리 줄 아래({!feedEmpty && feed}) ·
+     0건이면 고르기 아래({feedEmpty && …feed}) 에 둔다 — "<TownFeed" 첫 자리 대신 그 두 자리를 본다 */
+  const feed = hub.indexOf("{!feedEmpty && feed}");
   const index = hub.indexOf("<TownIndex markers={markers} />");
-  assert.ok(nav > 0 && nav < feed && feed < index, "카테고리 줄 → 이웃 글 → 동네 홈 고르기");
+  const emptyFeed = hub.indexOf("{feedEmpty && <div className=\"mt-3\">{feed}</div>}");
+  assert.ok(nav > 0 && nav < feed && feed < index && index < emptyFeed, "카테고리 줄 → 이웃 글 → 동네 홈 고르기 → (0건) 빈 상태 한 줄");
   assert.match(hub, /<TownHomeSearch markers=\{markers\} \/>/);
   assert.match(hub, /<details className="group mt-2 px-1">[\s\S]*시·도별 전체 목록 \{total\}곳/, "107곳 링크는 닫힌 목록 한 곳");
   const search = strip(read("app/town/TownHomeSearch.tsx"));

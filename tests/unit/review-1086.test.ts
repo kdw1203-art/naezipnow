@@ -91,7 +91,8 @@ test("A1 노트 작성 — 401 이면 초안을 바로 적고 돌아올 주소�
   /* [1217 · 30초 노트] 퀵 화면은 가입 창 대신 "이 기기에 저장됨" 패널 · 3단계는 예전처럼 가입 창(openSaveSignup) */
   assert.ok(seg.indexOf("writeDraft();") > 0 && seg.indexOf("writeDraft();") < seg.indexOf("setDeviceSaved(true);"), "초안 먼저");
   assert.ok(seg.indexOf("writeDraft();") < seg.indexOf("openSaveSignup();"), "초안 먼저");
-  const os = f.slice(f.indexOf("const openSaveSignup = () =>"), f.indexOf("const handleSaveRef"));
+  /* [1222 · 27] openSaveSignup 이 패널 문구(copy?)를 받는다 — 같은 promptSignup · 같은 재개 표식 */
+  const os = f.slice(f.indexOf("const openSaveSignup = (copy?: { title: string; benefit: string }) =>"), f.indexOf("const handleSaveRef"));
   assert.match(os, /promptSignup\(\{[\s\S]*?callbackUrl: withResume\([\s\S]*?"note_save",\s*\)/);
   assert.match(f, /const resume = readResume\(window\.location\.search\);/);
   assert.match(f, /window\.history\.replaceState\(window\.history\.state, "", withoutResume\(/, "표식은 읽자마자 지운다");

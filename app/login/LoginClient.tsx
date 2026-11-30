@@ -15,7 +15,7 @@ import { applyKeepLoginChoice, keepLoginDefault } from "@/lib/auth/keep-login";
 import { CapsLockNote } from "@/app/components/auth/CapsLockNote";
 import { ActionButton } from "@/app/components/ui/ActionButton";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "@/app/components/IntentLink";
 import { safeInternalPath } from "@/lib/safe-path";
 import { useRouter } from "next/navigation";
@@ -206,7 +206,14 @@ const ACCOUNT_BENEFITS: { label: string }[] = [
  * `/api/auth/providers` 를 fetch 하는 방법도 있지만, 첫 렌더에 버튼이 있다가
  * 사라지는 깜빡임이 생기고 그 사이 클릭하면 같은 에러를 그대로 맞는다.
  */
-export function LoginClient({ social: socialAll }: { social: SocialProvider[] }) {
+export function LoginClient({
+  social: socialAll,
+  intro = null,
+}: {
+  social: SocialProvider[];
+  /** [1222 · 28] 서비스 한 줄 + 예시 노트(서버 컴포넌트 AuthServiceLine — page.tsx 가 그려 넘긴다) */
+  intro?: ReactNode;
+}) {
   /* [1053] 앱 안 브라우저(네이버·카카오톡 등)에서는 구글 단추를 빼고 "기본 브라우저로 열기" 안내 — 구글이 웹뷰 로그인을 막는다 */
   const inApp = useInAppBrowser();
   const social = inApp ? socialAll.filter((p) => p !== "google") : socialAll;
@@ -478,6 +485,8 @@ export function LoginClient({ social: socialAll }: { social: SocialProvider[] })
           {ctx.line1}
         </h1>
         {ctx.sub && <p className="rise-in-2 t-body text-text-2">{ctx.sub}</p>}
+        {/* [1222 · 28] 밖에서 바로 들어온 사람에게 — 여기가 무엇인지 한 줄 + 예시 노트 */}
+        {intro ? <div className="rise-in-2">{intro}</div> : null}
         {/* [1125 · 로그인 = 가입과 같은 꼴] 가입 화면(1122)의 사실 세 칸을 그대로 — 두 화면이 같은 말을 한다(무료 요금제 한도 · 권유 문장 없음) */}
         <ul className="rise-in-2 m-0 grid list-none grid-cols-3 gap-1.5 p-0" aria-label="로그인하면 쓰는 것">
           {[

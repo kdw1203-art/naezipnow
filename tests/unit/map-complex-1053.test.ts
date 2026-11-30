@@ -186,13 +186,18 @@ test("⑤ 실거래만 있는 자리에 '시세' 낱말 없음 — 지도 폴백
   assert.ok(priceTab.includes("이 지역 시세 분석 보기"));
 });
 
-test("⑥ 단지 상세 — 실거래 조회 실패(오류·예산 초과)면 던진다 · 기존 4/5 임계 뒤 · 캐시 7일 유지", () => {
+/* [1222 · 6] 던지기(오류 화면) → 그리기 + 판 수명 2분(shortenComplexPageLife). 운영: 이 throw 가 ISR 미스마다 사람에게 오류 화면을
+   보였다. "실패 판을 7일 캐시에 남기지 않는다"는 뜻은 수명 장치로 지킨다 — 순서(4/5 판정 → 실거래 → toView 전)만 그대로 본다. */
+test("⑥ 단지 상세 — 실거래 조회 실패(오류·예산 초과)면 [1222] 던지지 않고 짧은 수명으로 · 기존 4/5 임계 뒤 · 캐시 7일 유지", () => {
   assert.ok(complexPage.includes("export const revalidate = 604_800"));
   const view = complexPage.slice(complexPage.indexOf("async function loadView("), complexPage.indexOf("function tradeDeltaViews("));
-  const thr = view.indexOf("if (sideFailures >= SIDE_FAILURE_ABORT_THRESHOLD)");
-  const tx = view.indexOf("if (!txR.ok) {\n    throw new Error(");
-  assert.ok(thr > 0 && tx > thr, "실거래 단독 실패도 던진다");
+  const thr = view.indexOf("const sideCollapsed = sideFailures >= SIDE_FAILURE_ABORT_THRESHOLD;");
+  const tx = view.indexOf("if (!txR.ok) {\n    logger.warn(");
+  assert.ok(thr > 0 && tx > thr, "실거래 단독 실패도 표시한다");
   assert.ok(tx < view.indexOf("return toView("), "toView 전에");
+  assert.ok(!/throw new Error\(/.test(view), "loadView 는 더 던지지 않는다");
+  const life = view.indexOf("if (degradedReasons.length > 0) await shortenComplexPageLife(id, degradedReasons);");
+  assert.ok(life > tx && life < view.indexOf("return toView("), "실패 판은 toView 전에 수명을 줄인다");
   /* "거래 없음"은 실패가 아니다 — 본문은 settle 로 받는다(빈 배열 = ok:true) */
   assert.ok(view.includes("settle(`${row.name} 실거래 이력`, loadTxHistory(row.canonical_id, TX_HISTORY_MONTHS), heroBudget.expired)"));
 });
@@ -203,9 +208,10 @@ test("⑥ 메타데이터 실거래에도 본문과 같은 8초 예산 · 같은
     complexPage.indexOf("export default async function"),
   );
   assert.ok(meta.includes("const metaTxBudget = startDeadline(SIDE_SECTION_BUDGET_MS);"));
+  /* [1222 · 6] 넘기면 던지지 않고 null(모른다) — .then(값, null) 뒤 .finally(done) */
   assert.match(
     meta,
-    /Promise\.race\(\[loadTxHistory\(row\.canonical_id, TX_HISTORY_MONTHS\), metaTxBudget\.expired\]\)\.finally\(\(\) =>\s*metaTxBudget\.done\(\),\s*\)/,
+    /Promise\.race\(\[loadTxHistory\(row\.canonical_id, TX_HISTORY_MONTHS\), metaTxBudget\.expired\]\)\s*\.then\([\s\S]*?\)\s*\.finally\(\(\) => metaTxBudget\.done\(\)\)/,
   );
   assert.ok(!/^\s*loadTxHistory\(row\.canonical_id, TX_HISTORY_MONTHS\),$/m.test(meta), "예산 없이 기다리는 자리 잔존");
 });

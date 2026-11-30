@@ -24,3 +24,23 @@ export function noteDisplayTitle(note: { title: string; aptName?: string | null;
 export function noteMetaTitle(title: string, region: string): string {
   return title.includes("임장노트") ? `${title} · ${region} | 내집나우` : `${title} · ${region} 임장노트 | 내집나우`;
 }
+
+/** [1222 · 11] 공유 미리보기(og:title · OG 카드 큰 글자) — "<단지명> 임장노트". 단지명이 없으면 노트 제목(이미 "임장노트"가 있으면 그대로).
+ *  카카오톡 · 메신저 미리보기는 제목 한 줄만 보인다 — 지역 · 날짜 · "| 내집나우" 꼬리보다 단지 이름이 먼저 읽혀야 누른다. */
+export function noteShareTitle(note: { title: string; aptName?: string | null }): string {
+  const apt = note.aptName?.trim();
+  if (apt) return `${apt} 임장노트`;
+  const t = note.title.trim();
+  if (!t) return "임장노트";
+  return t.includes("임장노트") ? t : `${t} 임장노트`;
+}
+
+/** [1222 · 11] OG 카드 쿼리 값 — /api/og/note 는 빈 값을 예시 값("81" · "채광 상,…")으로 채운다. 점수 없는 노트에 81점을,
+ *  축 없는 노트에 지어낸 4축을 그리지 않게 "없음" 을 그 라우트가 읽는 꼴로 보낸다(점수 "-" → "—" · 축 "," → 0개). */
+export function ogNoteScoreParam(total: number | null | undefined): string {
+  return typeof total === "number" && Number.isFinite(total) ? String(Math.round(total)) : "-";
+}
+export function ogNoteBadgesParam(badges: ReadonlyArray<string>): string {
+  const list = badges.map((b) => b.trim()).filter(Boolean);
+  return list.length > 0 ? list.join(",") : ",";
+}

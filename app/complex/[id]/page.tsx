@@ -16,6 +16,8 @@ import Link from "@/app/components/IntentLink";
 import { notFound } from "next/navigation";
 import {
   getComplexBaseById,
+  getComplexBaseFromSharedTrades,
+  encodeComplexId,
   enrichComplexRow,
   getTransactionHistoryWithBands,
   getComplexPosts,
@@ -115,6 +117,8 @@ import { Fineprint } from "@/app/components/Fineprint";
 import { FooterNote } from "@/app/components/FooterNote";
 import { pureIdFromParam, complexHrefFromId, decodeNameIdSafe } from "@/lib/seo/complex-slug";
 import { tagComplexPageRegion } from "@/lib/complex/region-tag-cache";
+/* [1222 · 6] 부분 렌더 판의 수명을 낮춘다(던지지 않고 그린다 — 이유·Next 15 방식은 그 파일 머리 주석) */
+import { shortenComplexPageLife } from "@/lib/complex/degraded-page-life";
 import { getCachedCoord } from "@/lib/map/complex-geocode";
 import { settle, startDeadline, SIDE_SECTION_BUDGET_MS, type Deadline } from "@/lib/data/section-budget";
 import { getMarketFreshnessDateLabel } from "@/lib/newui/freshness";
@@ -241,7 +245,8 @@ export function generateStaticParams(): { id: string }[] {
 }
 
 /**
- * 곁다리 5개 중 몇 개가 실패하면 화면을 그리지 않고 던지는가.
+ * 곁다리 5개 중 몇 개가 실패하면 "무너진 판"으로 보는가.
+ * [1222 · 6] 예전엔 이 기준에서 던졌다(오류 화면). 이제는 그리고, 판의 수명만 2분으로 줄인다(loadView · degraded-page-life).
  * 자세한 이유는 loadView() 안의 주석과 /region/[id] 의 같은 이름 상수 참고.
  * (실거래 상세 링크가 질의를 그만두면서 6개 → 5개가 됐다. "거의 다 실패했다"는
  *  뜻을 유지하려고 5/6 이던 기준을 4/5 로 함께 낮춘다.)
@@ -289,9 +294,15 @@ const SIDE_RETRY_BUDGET_MS = 3_000;
    4초는 "느린 날에도 성공할 수 있는 값"과 "포화를 키우지 않는 값" 사이다.
    주의: 시간 초과는 **throw** 다 — null 로 바꾸면 notFound() 가 "조회 실패"를
    "없는 단지(404)"로 위장하고, 그 404 가 ISR 로 6시간 얼어붙는다. */
-const COMPLEX_ROW_TIMEOUT_MS = 4_000;
-/** 2차 시도 상한 — 1차와 같게 둔다(짧게 잡을 이유가 없다. 아래 breaker 가 회수를 막는다). */
-const COMPLEX_ROW_RETRY_TIMEOUT_MS = 4_000;
+/* [1222 · 1] 4초 → 2.5초(2차도 2.5초). 운영 7일 "단지 정보 조회 시간 초과 (4000ms)" 719건 · 사용자 128명 — 4초를 다 기다려도
+   답이 오지 않았고(평시 15ms), 4+0.35+4초 뒤엔 오류 화면이었다. 이제 ① 질의가 인덱스 키 순서로 몇 줄만 읽고(complex-store
+   getComplexBaseById) ② 두 번 다 넘기면 던지지 않고 **이미 띄운 공용 매매 행**으로 화면을 세운다(loadComplexBase 의 폴백).
+   폴백이 있으니 오래 기다릴 이유가 줄었다 — 최악의 대표행 대기 8.35초 → 5.35초(+ 폴백 대기 상한 COMPLEX_BASE_FALLBACK_WAIT_MS). */
+const COMPLEX_ROW_TIMEOUT_MS = 2_500;
+/** 2차 시도 상한 — 1차와 같게 둔다(아래 breaker 가 회수를 막는다). */
+const COMPLEX_ROW_RETRY_TIMEOUT_MS = 2_500;
+/** [1222 · 1] 대표행이 끝내 실패했을 때 공용 매매 행(렌더 시작에 띄워 둔 것)을 더 기다리는 상한 */
+const COMPLEX_BASE_FALLBACK_WAIT_MS = 3_000;
 /* 재시도 1회. 이 조회 자체는 빠르므로 일시적 오류(PostgREST 503 등)에는 다시
    물어보는 게 맞다. 2026-08-24~25 에 181건(사용자 32명)이 10초를 넘겼을 때도
    원인은 이 쿼리가 아니라 그 시각 DB 포화였고, 그런 포화는 몇 초면 지나간다. */
@@ -347,8 +358,37 @@ function withTimeout<T>(
    enrich(대장 마스터). loadView 는 base 를 받는 즉시 곁다리 조회와 섹션 프리페치를
    enrich 와 **나란히** 띄운다(직렬 파도 하나 제거). generateMetadata·본문은 여전히
    완성본(loadComplexRow)을 쓰고, React cache() 라 base 는 요청당 한 번만 조회된다. */
+/* [1222 · 1] 폴백으로 세운 대표행 표식 — loadView 가 보고 이 판의 수명을 낮춘다(주소·준공년이 빈 판을 7일 얼리지 않게).
+   enrich 는 같은 객체를 제자리에서 채우므로(applyMasterEnrich) 보강 뒤에도 표식이 남는다. */
+const fallbackBaseRows = new WeakSet<ComplexRow>();
+
+/** [1222 · 1] 대표행이 끝내 실패했을 때 — 공용 매매 행이 "있다"고 말하면 그 행으로, 아니면 원래 오류를 다시 던진다(404 로 위장 금지) */
+async function baseFallbackOrThrow(id: string, cause: unknown): Promise<ComplexRow> {
+  let row: ComplexRow | null = null;
+  const timer = startDeadline(COMPLEX_BASE_FALLBACK_WAIT_MS);
+  try {
+    row = await Promise.race([getComplexBaseFromSharedTrades(id), timer.expired]);
+  } catch {
+    row = null;
+  } finally {
+    timer.done();
+  }
+  if (!row) throw cause;
+  fallbackBaseRows.add(row);
+  logger.warn("[complex] 대표행 조회 실패 — 공용 매매 행으로 화면을 세운다(주소·준공년 없음 · 짧은 수명)", {
+    id,
+    message: cause instanceof Error ? cause.message : String(cause),
+  });
+  return row;
+}
+
 const loadComplexBase = cache(async (id: string) => {
   const label = "단지 정보 조회 시간 초과";
+  /* [1222 · 1] 공용 매매 행(loadTxHistory → complex-store loadTradeRowsShared)을 **지금** 띄운다 — 예전엔 대표행이 온 뒤
+     loadView 가 띄웠다(직렬 파도 하나). 키는 이름 id 로 계산한 canonical_id 라 loadView · generateMetadata 의 같은 호출과
+     React cache 로 합쳐진다(추가 질의 0 · 없는 단지에만 빈 인덱스 조회 1회). kapt id 는 대표행을 받아야 키를 안다 — 그대로. */
+  const named = decodeComplexId(id);
+  if (named) void loadTxHistory(encodeComplexId(named.region, named.name), TX_HISTORY_MONTHS).catch(() => undefined);
   try {
     const row = await withTimeout(
       (signal) => getComplexBaseById(id, signal),
@@ -370,7 +410,8 @@ const loadComplexBase = cache(async (id: string) => {
         id,
         strikes: rowBreaker.strikes,
       });
-      throw first;
+      /* [1222 · 1] 던지지 않고 폴백 — 같은 질의를 또 얹지 않고, 이미 띄운 공용 매매 행만 기다린다 */
+      return baseFallbackOrThrow(id, first);
     }
 
     logger.warn("[complex] 단지 조회 1차 실패 — 1회 재시도", {
@@ -391,7 +432,8 @@ const loadComplexBase = cache(async (id: string) => {
       return row;
     } catch (second) {
       if (second instanceof QueryTimeoutError) recordTimeout(rowBreaker, Date.now());
-      throw second;
+      /* [1222 · 1] 두 번 다 실패 — 오류 화면 대신 공용 매매 행으로(행이 없거나 그마저 실패면 예전처럼 던진다) */
+      return baseFallbackOrThrow(id, second);
     }
   }
 });
@@ -1025,7 +1067,8 @@ async function loadView(id: string): Promise<HubView | null> {
   }
   const rowFinal: ComplexRow = enriched ?? row;
 
-  /* 껍데기를 캐시에 얼리지 않는다 (/region/[id] 의 SIDE_FAILURE_ABORT_THRESHOLD
+  /* [1222 · 6] 아래 세 문단의 "던진다"는 이제 "그리고 판 수명을 2분으로 줄인다"로 읽는다(바로 아래 sideCollapsed 주석).
+     껍데기를 캐시에 얼리지 않는다 (/region/[id] 의 SIDE_FAILURE_ABORT_THRESHOLD
      와 같은 판단). 한두 섹션이 늦는 것은 평상시에도 있는 일이고 그때는 아래
      문구들이 "조회 실패"라고 정직하게 말해 준다. 하지만 5개 중 4개가 한꺼번에
      실패했다면 그건 섹션 문제가 아니라 DB 가 내려간 것이고, 그렇게 만들어진
@@ -1038,12 +1081,23 @@ async function loadView(id: string): Promise<HubView | null> {
   /* [1103] 판정은 "한 번 더"(위) 뒤의 결과로 한다 — 다시 물어 살아난 곁다리는 실패로 세지 않는다. 기준(4/5)·던지는 뜻은 그대로. */
   const sideResults = [txR, postsR, sameDongR, coordR, listingsR];
   const sideFailures = sideResults.filter((r) => !r.ok).length;
-  if (sideFailures >= SIDE_FAILURE_ABORT_THRESHOLD) {
-    throw new Error(
+  /* [1222 · 6] 던지지 않는다 — 판의 수명만 줄인다. 운영 7일: 이 throw(4/5 · 5/5)와 아래 실거래 throw 가 단지 수십 곳에서 각
+     ~10회 — ISR 미스(첫 렌더)마다 사람에게 오류 화면이 갔다. "빈 껍데기를 7일 캐시에 남기지 않는다"는 원칙은 그대로 지키되,
+     방법을 "렌더 중단(5xx)"에서 "실패한 칸만 접고 그린 뒤 이 판의 ISR 수명을 2분으로"(shortenComplexPageLife)로 바꾼다.
+     noStore()/connection() 은 이 라우트(런타임 정적 생성)에서 500("static to dynamic at runtime")이 된다 — 그 파일 머리 주석.
+     판정(4/5 기준 · "한 번 더" 뒤의 결과)은 로그로만 남긴다 — ops 가 같은 신호를 읽게. */
+  const sideCollapsed = sideFailures >= SIDE_FAILURE_ABORT_THRESHOLD;
+  if (sideCollapsed) {
+    logger.warn(
       `[/complex/${id}] 곁다리 섹션 ${sideResults.length}개 중 ${sideFailures}개 조회 실패 — ` +
-        "빈 껍데기를 캐시에 남기지 않기 위해 렌더를 중단합니다",
+        "실패한 칸만 접고 짧은 수명으로 그린다",
     );
   }
+  /* [1053 → 1222 · 6] 실거래(히어로) 실패도 던지지 않는다. 예전엔 "실거래 불러오기 실패 · 잠시 후 다시" 판이 7일 캐시에
+     얼어붙는 것을 막으려 던졌다 — 이제 같은 걱정을 수명(2분)으로 푼다. 화면은 toView 의 txFailed 갈래("조회 실패" ·
+     "실거래 불러오기 실패 · 잠시 후 다시")와 본문의 txFailed 분기(추이·표·호가 요약을 "없음"이 아니라 "못 읽음"으로)가 그린다.
+     거래가 없는 단지는 여기 오지 않는다 — loadTxHistory 는 "거래 없음"에 빈 배열(ok: true)을, 조회 오류에만 throw 하고
+     (complex-store loadTradeRowsShared), settle() 은 그 throw 와 8초 예산 초과만 ok: false 로 접는다. */
   /* [1053] 실거래(히어로) 하나만 실패해도 던진다. revalidate 가 7일(604_800)이라, 여기서 "실거래 불러오기
      실패 · 잠시 후 다시" 화면을 그려 내보내면 그 문장이 ISR 캐시에 7일 동안 얼어붙는다 — "잠시 후"가 일주일이 된다.
      던지면: 재검증 중이면 Next 는 직전 캐시본을 계속 내보내고(실패한 재렌더는 캐시에 쓰지 않는다), 첫 렌더면
@@ -1053,9 +1107,7 @@ async function loadView(id: string): Promise<HubView | null> {
      아래 loadFailures("실거래")·txFailed 분기는 이제 본문에서 닿지 않지만, 같은 뷰를 쓰는 경로가 생겨도 거짓
      "없음"을 그리지 않게 남겨 둔다. */
   if (!txR.ok) {
-    throw new Error(
-      `[/complex/${id}] 실거래 이력 조회 실패(오류·예산 초과) — 실패 화면을 7일 캐시에 남기지 않기 위해 렌더를 중단합니다`,
-    );
+    logger.warn(`[/complex/${id}] 실거래 이력 조회 실패(오류·예산 초과) — 실거래 칸을 "잠시 후 다시"로 접고 짧은 수명으로 그린다`);
   }
 
   /* 실패한 섹션 이름을 뷰까지 들고 간다 — toView 가 "없음"과 "못 읽음"을
@@ -1065,6 +1117,16 @@ async function loadView(id: string): Promise<HubView | null> {
   if (!txR.ok) loadFailures.push("실거래");
   if (!postsR.ok) loadFailures.push("단지 이야기");
   if (!listingsR.ok) loadFailures.push("매물");
+
+  /* [1222 · 6] "못 읽음" 문구가 든 판 · 곁다리가 무너진 판 · 대표행 폴백 판([1222 · 1])은 7일이 아니라 2분만 산다.
+     정상 판(전부 성공)은 부르지 않는다 — 수명 · 비용 그대로. 1~2칸("매물 ?" · "이야기 ?")만 접힌 판도 예전엔 7일을 살았다 —
+     같은 장치로 함께 짧게 둔다(그 판의 재렌더는 방문이 있을 때만 · 비용은 방문 수가 상한). */
+  const degradedReasons = [
+    ...(fallbackBaseRows.has(base) ? ["대표행 폴백"] : []),
+    ...(sideCollapsed ? [`곁다리 ${sideFailures}/${sideResults.length} 실패`] : []),
+    ...loadFailures.map((f) => `${f} 실패`),
+  ];
+  if (degradedReasons.length > 0) await shortenComplexPageLife(id, degradedReasons);
 
   const coord = coordR.ok ? coordR.data : null;
   const located: ComplexRow = coord ? { ...rowFinal, lat: coord.lat, lng: coord.lng } : rowFinal;
@@ -1148,12 +1210,17 @@ export async function generateMetadata({
      8초에 접은 뒤에도 메타데이터가 읽기 타임아웃(최대 45초)까지 렌더를 붙들 수 있었다. 넘기면 던진다 — 본문도
      같은 실패에 던지므로(loadView) 결과는 같은 5xx 이고, 캐시에는 아무것도 쓰지 않는다. 같은 약속(React cache)을
      기다리는 것이라 질의는 늘지 않는다. */
+  /* [1222 · 6] 넘기거나 실패하면 **던지지 않는다**(null = 모른다) — 본문(loadView)도 이제 같은 실패에 그리고 판 수명을 2분으로
+     줄인다. 메타데이터만 던지면 화면 전체가 다시 오류 화면이 된다. 모를 때는 값 없는 제목 · 가격 없는 공유 카드 · index 유지. */
   const metaTxBudget = startDeadline(SIDE_SECTION_BUDGET_MS);
-  const [tx, bands, metaDeals]: [ComplexTransactionRow[], AreaBandRow[] | null, HubDeal[] | null] =
+  const [txMeta, bands, metaDeals]: [ComplexTransactionRow[] | null, AreaBandRow[] | null, HubDeal[] | null] =
     await Promise.all([
-      Promise.race([loadTxHistory(row.canonical_id, TX_HISTORY_MONTHS), metaTxBudget.expired]).finally(() =>
-        metaTxBudget.done(),
-      ),
+      Promise.race([loadTxHistory(row.canonical_id, TX_HISTORY_MONTHS), metaTxBudget.expired])
+        .then(
+          (d): ComplexTransactionRow[] | null => d,
+          (): ComplexTransactionRow[] | null => null,
+        )
+        .finally(() => metaTxBudget.done()),
       withSectionBudget(loadAreaBands(id)).then(
         (d) => d,
         () => null,
@@ -1163,6 +1230,14 @@ export async function generateMetadata({
         (): HubDeal[] | null => null,
       ),
     ]);
+  const txUnknown = txMeta === null;
+  const tx: ComplexTransactionRow[] = txMeta ?? [];
+  /* [1222 · 6] 못 읽었으면 "실거래 없음"이라고 단정하지 않는다(공유 카드 큰 숫자) — 낱말만 */
+  if (txUnknown) {
+    price = "실거래가";
+    /* 본문은 성공했어도 제목 · 설명이 가격 없이 나간 판이다 — 7일 얼리지 않는다(같은 렌더 · 같은 수명 장치) */
+    await shortenComplexPageLife(id, ["메타데이터 실거래 실패"]);
+  }
   const latest = tx.length > 0 ? tx[tx.length - 1] : null;
   /** "▲ 1.2%" — 보합·비교 불가면 "" (설명 문장·OG 카드가 각자 조립) */
   let deltaPct = "";
@@ -1260,7 +1335,8 @@ export async function generateMetadata({
      옛 거래 1~2건만 남은 단지는 그래프·평형별 표가 서지 않는 얇은 화면이다. 사이트맵 기준(전 기간 3건 + 최근 12개월 거래)은
      이 조건보다 좁다 — 사이트맵에 실린 단지가 noindex 로 나가는 일은 없다(lib/seo/complex-index-policy). */
   const windowDeals = tx.reduce((s, r) => s + (r.deal_count || 0), 0);
-  const hasSubstance = tx.length > 0 && complexPageIndexable(windowDeals, n12);
+  /* [1222 · 6] 실거래를 못 읽은 판(2분 수명)은 색인 여부를 바꾸지 않는다 — noindex 를 내면 실재 단지가 다음 크롤(≈2일)까지 빠진다 */
+  const hasSubstance = txUnknown || (tx.length > 0 && complexPageIndexable(windowDeals, n12));
 
   return {
     title,

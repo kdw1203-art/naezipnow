@@ -20,6 +20,7 @@ import { MobileMenu } from "../components/MobileMenu";
 import { WelcomeHandoff } from "./WelcomeHandoff";
 import { summarizeMapFilters } from "@/lib/map/filter-summary";
 import { isLowSample } from "@/lib/map/trade-stats";
+import { MOBILE_LIST_SORTS, appendViewportPoints, mobileListTitle, pointToListItem, sortMobileList, type MobileListSort } from "@/lib/map/mobile-list";
 import { readStoredMobileView, safeLocalStorage, writeStoredMobileView } from "@/lib/map/mobile-view-pref";
 import {
   CX_STORAGE_KEY,
@@ -1681,11 +1682,9 @@ export function MapClient({
   const [listPage, setListPage] = useState<{ source: DanjiItem[]; limit: number } | null>(
     null,
   );
-  const listLimit =
-    listPage && listPage.source === filteredDanji ? listPage.limit : MAP_LIST_PAGE_SIZE;
-  const visibleDanji =
-    filteredDanji.length > listLimit ? filteredDanji.slice(0, listLimit) : filteredDanji;
-  const listRemaining = filteredDanji.length - visibleDanji.length;
+  /* [1222 · 23] 상한(listLimit) · 보이는 카드(visibleDanji)는 폰 목록 배열(mobileListDanji · 화면 점 + 정렬)에서 도출한다 —
+     그 배열이 인기 단지 상태(popularScope) · 뷰포트(viewBounds) 선언 뒤에 있어 아래(인기 단지 패널 상태 다음)로 옮겼다 */
+  const [listSort, setListSort] = useState<MobileListSort>("trades");
 
   /* ===== 마커 호버 요약 =====
      누르기 전에는 지도에서 값 하나(또는 이름 하나)밖에 알 수 없었다. 그래서 여러
@@ -2978,6 +2977,41 @@ export function MapClient({
   const [popularLoading, setPopularLoading] = useState(true);
   /* 순위 막대의 기준값 — 1위 건수. 0이면 막대를 그리지 않는다. */
   const popularMax = popular.length > 0 ? Math.max(...popular.map((p) => p.recentTradeCount)) : 0;
+
+  /* [1222 · 23] 폰 목록 = 보이는 지도 화면. 화면 기준(popularScope "viewport")일 때 인기 단지(10곳) 뒤에 화면 안 단지 점(extraPoints ·
+     클러스터 API 가 이미 준 값 — 새 조회 없음)을 마커와 같은 조건(범위 · 단지 조건 · 출퇴근)으로 이어 붙이고, 정렬(거래 많은 순 / 가격순)을 건다.
+     목록을 열었을 때만 계산한다 — 지도를 끌 때마다(포인트 최대 300) 다시 만들지 않게. */
+  const mobileListDanji = useMemo((): DanjiItem[] => {
+    if (mobileView !== "list") return filteredDanji;
+    let pool: DanjiItem[] = filteredDanji;
+    if (popularScope === "viewport" && viewBounds && extraPoints.length > 0) {
+      const applyRange = rangeActive && txType !== "rent";
+      pool = appendViewportPoints(pool, extraPoints, viewBounds, pointToListItem, (pt) => {
+        if (
+          applyRange &&
+          !(
+            withinSel(pt.avgPriceManwon ?? null, ranges.price) &&
+            withinSel(pt.avgAreaM2 ?? null, ranges.area) &&
+            withinSel(pt.buildYear ?? null, ranges.year) &&
+            withinSel(pt.households ?? null, ranges.households)
+          )
+        )
+          return false;
+        if (cxOn && !passesCx(pt, cx, { price: txType !== "rent" })) return false;
+        if (commuteActive && commuteMinutes !== null && commuteThreshold !== null) {
+          const m = commuteMinutes.get(pt.id);
+          if (m === undefined || m > commuteThreshold) return false;
+        }
+        return true;
+      });
+    }
+    return sortMobileList(pool, listSort);
+  }, [mobileView, filteredDanji, popularScope, viewBounds, extraPoints, rangeActive, txType, ranges, cxOn, cx, commuteActive, commuteMinutes, commuteThreshold, listSort]);
+  const listLimit =
+    listPage && listPage.source === mobileListDanji ? listPage.limit : MAP_LIST_PAGE_SIZE;
+  const visibleDanji =
+    mobileListDanji.length > listLimit ? mobileListDanji.slice(0, listLimit) : mobileListDanji;
+  const listRemaining = mobileListDanji.length - visibleDanji.length;
   const popularTimerRef = useRef<number | null>(null);
   const popularAbortRef = useRef<AbortController | null>(null);
 
@@ -5639,16 +5673,28 @@ export function MapClient({
              검색창 아래 깔렸다(감사 실측) — 검색 카드 아래(134px)에서 시작한다. */
           style={{ top: "calc(env(safe-area-inset-top, 0px) + 134px)" }}
         >
-          <div className="flex items-baseline justify-between px-5 pb-2 pt-3">
-            <div className="t-section text-ink">
-              {regionLabel} 단지 {danjiLoadFailed ? "—" : filteredDanji.length}
+          <div className="flex items-center justify-between gap-2 px-5 pb-2 pt-3">
+            {/* [1222 · 23] 머리 이름 = 목록이 실제로 무엇인지(화면 기준 "이 지역 단지" / 줌아웃 "전국 인기 단지") — 예전 "{regionLabel} 단지 30"은
+                전국 시드에 최빈 시/도 이름을 붙인 것이라 지도를 옮겨도 "서울"이었다. 수는 화면 점까지 이은 목록 길이 */}
+            <div className="min-w-0 truncate t-section text-ink">
+              {mobileListTitle(popularScope)} {danjiLoadFailed ? "—" : mobileListDanji.length}
               {!danjiLoadFailed && (rangeActive || commuteActive) && (
                 <span className="ml-1 t-sub font-bold text-primary">필터 적용</span>
               )}
             </div>
             {/* [1221] 소유자 "이런 문구는 생략" — 머리 오른쪽 「국토부 실거래 평균」 꼬리표를 뺐다 */}
+            {/* [1222 · 23] 정렬 두 가지 — 거래 많은 순(최근 거래 건수) · 가격순(평균 매매가 높은 순). 두 곳 이상일 때만 */}
+            {mobileListDanji.length > 1 && (
+              <div className="seg shrink-0" role="group" aria-label="목록 정렬">
+                {MOBILE_LIST_SORTS.map((o) => (
+                  <button key={o.id} type="button" aria-pressed={listSort === o.id} onClick={() => setListSort(o.id)}>
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-          {filteredDanji.length === 0 ? (
+          {mobileListDanji.length === 0 ? (
             <div className="flex items-center justify-center gap-2 px-5 py-10 text-center">
               {/* 2026-07-26: 조회 실패도 여기로 떨어져서 "이 지역 단지 목록을 준비 중이에요"
                   라고 안내했다 — 수집이 안 된 것과 못 읽은 것은 전혀 다른 사건이다. [1213 간결] 문구 · 단추 한 줄 */}
@@ -5711,7 +5757,7 @@ export function MapClient({
                   type="button"
                   onClick={() =>
                     setListPage({
-                      source: filteredDanji,
+                      source: mobileListDanji,
                       limit: listLimit + MAP_LIST_PAGE_SIZE,
                     })
                   }

@@ -12,6 +12,7 @@ import { logger } from "@/lib/log";
 import { getClientIp, keyRateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { recordSearchQuery } from "@/lib/search/query-stats";
 import { expandComplexAlias, normalizeSearchQuery } from "@/lib/search/normalize-query";
+import { FUZZY_SCORE_FLOOR, FUZZY_SUGGEST_MAX, fuzzyNameScore, rankFuzzySuggestions, suggestQueryVariants } from "@/lib/search/fuzzy-suggest";
 import { isStoryPost } from "@/lib/town/post-href";
 import {
   intentInfo,
@@ -457,8 +458,33 @@ export async function GET(req: Request) {
   const suggested = allEmpty && !plan.filter
     ? await safe<UnifiedComplex>("대안 제안", async () => {
         /* [1008 · S] 토큰 기준 "비슷한 이름"(lib/complex/complex-store suggestComplexes 주석) */
-        const rows = await suggestComplexes(plan.nameQuery || complexQ, 6);
-        return rows.map(complexRowToUnified);
+        const nameQ = plan.nameQuery || complexQ;
+        const rows = (await suggestComplexes(nameQ, 6)).map(complexRowToUnified);
+        /* [1222 · 22] 토큰 완화로 5곳을 못 채우면 다시 묻기(브랜드 오타 · 끝 낱말 빼기 · 첫 낱말 — lib/search/fuzzy-suggest)를
+           이름 색인(search_complexes_preview)에 최대 3번 나란히 묻는다. 0건 응답에서만 돈다(무결과 7일 3회 · 비용 작음).
+           다시 묻기로 온 후보는 원문과 닮은 것만(문턱) · 토큰 완화 후보는 그대로 둔 채 닮음 순으로 5곳. */
+        if (rows.length >= FUZZY_SUGGEST_MAX) return rankFuzzySuggestions(nameQ, rows, FUZZY_SUGGEST_MAX, 0);
+        const variants = suggestQueryVariants(nameQ);
+        const extra = (
+          await Promise.all(variants.map((v) => searchComplexPreviews(v, 8).catch(() => null)))
+        )
+          .flatMap((hits) => hits ?? [])
+          .filter((h) => fuzzyNameScore(nameQ, h.name) >= FUZZY_SCORE_FLOOR)
+          .map(
+            (h): UnifiedComplex => ({
+              id: h.id,
+              name: h.name,
+              region: h.region,
+              area: h.area ?? null,
+              address: h.address ?? null,
+              roadAddress: h.roadAddress ?? null,
+              households: h.households ?? null,
+              recentTradeCount: h.recentTradeCount ?? null,
+              avgPriceManwon: h.avgPriceManwon ?? null,
+              buildYear: h.buildYear ?? null,
+            }),
+          );
+        return rankFuzzySuggestions(nameQ, [...rows, ...extra], FUZZY_SUGGEST_MAX, 0);
       })
     : { rows: [] as UnifiedComplex[], failed: false };
 
