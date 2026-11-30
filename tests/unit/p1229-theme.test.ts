@@ -121,3 +121,11 @@ test("[1229 · 테마 정리정돈] 연파랑 칩 · 보조 단추 → 잉크 �
   assert.equal(THUMB_SCORE_CLASS, "bg-surface text-ink ring-1 ring-line");
   assert.match(readFileSync("app/components/home/HomeMine.tsx", "utf8"), /typeof n\.score === "number" && n\.score > 0/);
 });
+
+test("[1229 · 상태바] 홈 화면 앱 상태바 띠 — 옛 iOS(앵커 위치 미지원)에서만 · iOS 26 은 페이지가 상태바 밑까지", () => {
+  const css = readFileSync("app/globals.css", "utf8");
+  assert.match(css, /@media \(display-mode: standalone\) \{\s*@supports not \(anchor-name: --nz-status\) \{\s*html::before \{/);
+  /* 띠가 조건 없이 그려지는 옛 꼴은 없다 */
+  assert.doesNotMatch(css, /@media \(display-mode: standalone\) \{\s*html::before \{/);
+  assert.match(readFileSync("app/layout.tsx", "utf8"), /content="black-translucent"/);
+});
