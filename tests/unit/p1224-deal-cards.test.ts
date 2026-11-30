@@ -27,7 +27,7 @@ test("새 거래(N) — 계약일 3일 이내만", () => {
 });
 
 const base: DealCardRow = {
-  kind: "new_high", rank: 1, regionName: "서울 중랑구", complexName: "동성아파트", areaM2: 59.9, floor: 9,
+  kind: "new_high", area: "seoul", rank: 1, regionName: "서울 중랑구", complexName: "동성아파트", areaM2: 59.9, floor: 9,
   priceMan: 65000, contractYm: "202611", contractDay: 24, prevPriceMan: 64500, prevMaxMan: 64500, monthMedianMan: null, trades30d: 2,
 };
 
@@ -49,7 +49,7 @@ test("탭마다 배지 · 비교 줄 — 없는 값은 줄을 만들지 않는�
 test("화면 — /today 탭 셋 · 홈 미리보기 · 캐시 표 마이그레이션", () => {
   assert.deepEqual(DEAL_CARD_TABS.map((t) => t.label), ["거래 많은", "최근 실거래", "신고가"]);
   const page = code("app/today/page.tsx");
-  assert.match(page, /<TodayTabs tabs=\{DEAL_CARD_TABS\} panels=\{panels\} \/>/);
+  assert.match(page, /<TodayTabs tabs=\{DEAL_CARD_TABS\} areas=\{DEAL_CARD_AREAS\} panels=\{panels\} \/>/);
   assert.match(page, /export const revalidate = 3600;/);
   const home = code("app/page.tsx");
   assert.match(home, /href="\/today"/);
@@ -58,4 +58,18 @@ test("화면 — /today 탭 셋 · 홈 미리보기 · 캐시 표 마이그레�
   assert.match(mig, /cron\.schedule\('home-deal-cards-refresh', '17 \*\/6 \* \* \*'/);
   assert.match(mig, /grant execute on function public\.home_deal_cards\(\) to anon, authenticated;/);
   assert.match(mig, /<> '직거래'/);
+});
+
+test("[1225] 지역 칩 — 서울 · 경기·인천 · 지방 · CSS 거르개 · 홈은 서울 먼저 · 메뉴 입구", async () => {
+  const { DEAL_CARD_AREAS } = await import("../../lib/market/deal-cards-view");
+  assert.deepEqual(DEAL_CARD_AREAS.map((a) => a.label), ["서울", "경기·인천", "지방"]);
+  const css = readFileSync("app/globals.css", "utf8");
+  for (const a of ["seoul", "metro", "other"]) assert.ok(css.includes(`.deal-area-scope[data-area-filter="${a}"] [data-area]:not([data-area="${a}"])`), a);
+  assert.match(code("app/components/deals/DealCard.tsx"), /<li className="min-w-0" data-area=\{v\.area\}>/);
+  assert.match(code("app/today/TodayTabs.tsx"), /className="deal-area-scope" data-area-filter=\{area\}/);
+  assert.match(code("app/page.tsx"), /r\.kind === "new_high" && r\.area === "seoul"/);
+  assert.match(readFileSync("app/components/nav-data.ts", "utf8"), /\{ label: "오늘의 실거래", href: "\/today" \}/);
+  const mig = readFileSync("supabase/migrations/20261130100000_home_deal_cards_area.sql", "utf8");
+  assert.match(mig, /primary key \(kind, area, rank\)/);
+  assert.match(mig, /delete from ops\.home_deal_cards where rank > 20;/);
 });

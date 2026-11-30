@@ -11,6 +11,15 @@ import { complexHrefFromNames } from "@/lib/seo/complex-slug";
 
 export type DealCardKind = "busy" | "latest" | "new_high";
 
+/** [1225] 지역 묶음 — 캐시 표가 묶음마다 20건씩 순위를 낸다(전국 순위만 두면 창원 · 김해로 채워졌다) */
+export type DealCardArea = "seoul" | "metro" | "other";
+
+export const DEAL_CARD_AREAS: readonly { area: DealCardArea; label: string }[] = [
+  { area: "seoul", label: "서울" },
+  { area: "metro", label: "경기·인천" },
+  { area: "other", label: "지방" },
+] as const;
+
 export const DEAL_CARD_TABS: readonly { kind: DealCardKind; label: string }[] = [
   { kind: "busy", label: "거래 많은" },
   { kind: "latest", label: "최근 실거래" },
@@ -19,6 +28,7 @@ export const DEAL_CARD_TABS: readonly { kind: DealCardKind; label: string }[] = 
 
 export type DealCardRow = {
   kind: DealCardKind;
+  area: DealCardArea;
   rank: number;
   regionName: string;
   complexName: string;
@@ -35,6 +45,7 @@ export type DealCardRow = {
 
 export type DealCardView = {
   key: string;
+  area: DealCardArea;
   badge: string;
   district: string;
   name: string;
@@ -114,7 +125,8 @@ export function toDealCardView(r: DealCardRow, now: Date = new Date()): DealCard
           : "새로 신고된 거래";
   const dd = r.contractDay != null ? String(r.contractDay).padStart(2, "0") : null;
   return {
-    key: `${r.kind}-${r.rank}`,
+    key: `${r.kind}-${r.area}-${r.rank}`,
+    area: r.area,
     badge,
     district: cardDistrict(r.regionName),
     name: r.complexName,

@@ -79,7 +79,10 @@ export default async function Home() {
   /* [1216] 노트 · 총 편수만 받는다(시세 · 뉴스 · 브리핑 조회 없음) */
   /* [1224] 오늘의 실거래 미리보기(신고가 카드)를 노트와 함께 받는다 — 캐시 표 한 번 읽기(1시간 캐시) */
   const [data, deals] = await Promise.all([loadHomeNotes(), loadDealCards()]);
-  const dealPreview = deals.rows.filter((r) => r.kind === "new_high").slice(0, 4).map((r) => toDealCardView(r));
+  /* [1225] 서울 신고가 먼저, 모자라면 경기·인천으로 채운다(전국 순위만 두면 지방 단지로 채워졌다) */
+  const dealPreview = [...deals.rows.filter((r) => r.kind === "new_high" && r.area === "seoul"), ...deals.rows.filter((r) => r.kind === "new_high" && r.area === "metro")]
+    .slice(0, 4)
+    .map((r) => toDealCardView(r));
   const notes = data.notes;
   const failed = { notes: data.failed };
 

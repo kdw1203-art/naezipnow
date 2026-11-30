@@ -65,6 +65,8 @@ export const NAV: NavItem[] = [
     /* [1213] 단지 비교는 지도 비교 팝업 · AI 분석 화면 · 단지 화면에서 닿는다(주소 그대로) */
     children: [
       { label: "지도", href: "/map" },
+      /* [1225] 오늘의 실거래(거래 많은 · 최근 실거래 · 신고가 카드) */
+      { label: "오늘의 실거래", href: "/today" },
       { label: "지역 시세", href: "/analysis/timing" },
       { label: "AI 분석", href: "/analysis" },
     ],
