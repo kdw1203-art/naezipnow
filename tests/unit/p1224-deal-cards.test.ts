@@ -138,3 +138,27 @@ test("[1229 · A2] 단지 머리 배지 — 이 단지가 신고가 · 거래 �
   assert.doesNotMatch(page, /loadDealCards/);
   assert.match(readFileSync("app/api/deal-signals/route.ts", "utf8"), /complexDealSignals\(rows, key\.region, key\.name\)/);
 });
+
+test("[1229 · A3·A4] 지역 카드 — 신고가 먼저 · 단지 한 장 · 지금 단지 빼기 · 화면 밖 API", async () => {
+  const { pickRegionCards } = await import("../../lib/market/deal-cards-view");
+  const b = { area: "other" as const, regionName: "서울 송파구", areaM2: 84, floor: 3, priceMan: 100000, contractYm: "202611", contractDay: 1, prevPriceMan: null, prevMaxMan: null, monthMedianMan: null, trades30d: 2 };
+  const rows = [
+    { ...b, kind: "new_high" as const, rank: 1, complexName: "A" },
+    { ...b, kind: "new_high" as const, rank: 2, complexName: "B" },
+    { ...b, kind: "new_high" as const, rank: 3, complexName: "C" },
+    { ...b, kind: "latest" as const, rank: 1, complexName: "A" },
+    { ...b, kind: "latest" as const, rank: 2, complexName: "D" },
+    { ...b, kind: "latest" as const, rank: 3, complexName: "E" },
+  ];
+  assert.deepEqual(pickRegionCards(rows).map((r) => `${r.kind}:${r.complexName}`), ["new_high:A", "new_high:B", "latest:D", "latest:E"]);
+  assert.deepEqual(pickRegionCards(rows, 4, "A").map((r) => r.complexName), ["B", "D", "E", "C"]);
+  assert.deepEqual(pickRegionCards([]), []);
+  /* 7일 ISR 화면은 1시간 재료를 렌더에서 읽지 않는다 */
+  for (const f of ["app/tx/[region]/page.tsx", "app/complex/[id]/page.tsx"]) {
+    const src = readFileSync(f, "utf8");
+    assert.match(src, /<RegionDealCards(Lazy)? region=/, f);
+    assert.doesNotMatch(src, /loadRegionDealCards|loadDealCards/, f);
+  }
+  assert.match(readFileSync("app/api/region-deals/route.ts", "utf8"), /s-maxage=3600/);
+  assert.match(readFileSync("supabase/migrations/20261130130000_region_deal_cards.sql", "utf8"), /cron\.schedule\('region-deal-cards-refresh', '27 \*\/6 \* \* \*'/);
+});

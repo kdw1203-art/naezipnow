@@ -23,6 +23,7 @@ import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
 import { loadDongSiblings } from "@/lib/dong/landing";
 import { dongIndexable, dongPath } from "@/lib/dong/format";
 import { FooterNote } from "@/app/components/FooterNote";
+import { RegionDealCards } from "@/app/components/deals/RegionDealCards";
 
 /* ============================================================
    지역 실거래 구간 허브 — /tx/[region]
@@ -257,6 +258,8 @@ export default async function TxRegionPage({
       {/* [1015 · 규칙 F·G] 데스크톱 2단 — 본문 + 340px 레일(같은 시/도 다른 지역 · 관련 화면 · 데이터 출처 · 광고 1). 폰은 한 열, 광고는 끝 1. */}
       <div className="grid grid-cols-1 gap-4 max-md:gap-3 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-5">
       <div className="min-w-0">
+      {/* [1229 · A3] 표 위 카드 한 줄 — 이 지역 신고가 · 최근 실거래(오늘의 실거래와 같은 카드 · 화면 밖 API). 없으면 칸째 없음 */}
+      <RegionDealCards region={region.name} title={`${region.name} 최근 실거래 · 신고가`} className="mb-4 max-md:mb-3" />
       <BandTable region={region} kind="area" cells={region.areaCells} />
       <BandTable region={region} kind="price" cells={region.priceCells} />
 
