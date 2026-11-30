@@ -36,14 +36,14 @@ function gpsJpeg(lat: [number, number, number], latRef: string, lng: [number, nu
   u16(0x2a);
   u32(8);
   u16(1);
-  u16(0x8825), u16(4), u32(1), u32(26);
+  u16(0x8825); u16(4); u32(1); u32(26);
   u32(0);
   const ratOff = 26 + 2 + 4 * 12 + 4;
   u16(4);
-  u16(1), u16(2), u32(2), b.push(latRef.charCodeAt(0), 0, 0, 0);
-  u16(2), u16(5), u32(3), u32(ratOff);
-  u16(3), u16(2), u32(2), b.push(lngRef.charCodeAt(0), 0, 0, 0);
-  u16(4), u16(5), u32(3), u32(ratOff + 24);
+  u16(1); u16(2); u32(2); b.push(latRef.charCodeAt(0), 0, 0, 0);
+  u16(2); u16(5); u32(3); u32(ratOff);
+  u16(3); u16(2); u32(2); b.push(lngRef.charCodeAt(0), 0, 0, 0);
+  u16(4); u16(5); u32(3); u32(ratOff + 24);
   u32(0);
   for (const [v, den] of [
     [lat[0], 1],
