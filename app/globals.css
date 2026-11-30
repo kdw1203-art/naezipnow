@@ -9216,3 +9216,11 @@ time {
     animation: none;
   }
 }
+
+/* [1225] 오늘의 실거래 지역 칩 — 카드(li) · 빈 줄(p)은 data-area 를, 감싼 칸은 data-area-filter 를 단다(app/today/TodayTabs).
+   고른 지역이 아닌 항목만 숨긴다 — 카드 목록을 지역마다 다시 그리지 않는다(서버 HTML 한 벌). */
+.deal-area-scope[data-area-filter="seoul"] [data-area]:not([data-area="seoul"]),
+.deal-area-scope[data-area-filter="metro"] [data-area]:not([data-area="metro"]),
+.deal-area-scope[data-area-filter="other"] [data-area]:not([data-area="other"]) {
+  display: none;
+}

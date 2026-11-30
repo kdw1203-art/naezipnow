@@ -22,8 +22,10 @@ function parseRow(o: Record<string, unknown>): DealCardRow | null {
   const ym = typeof o.contract_ym === "string" ? o.contract_ym : "";
   if (!regionName || !complexName || !/^\d{6}$/.test(ym)) return null;
   const num = (v: unknown) => (v == null ? null : Number.isFinite(Number(v)) ? Number(v) : null);
+  const area = o.area === "seoul" || o.area === "metro" || o.area === "other" ? o.area : "other";
   return {
     kind,
+    area,
     rank: num(o.rank) ?? 0,
     regionName,
     complexName,
@@ -54,7 +56,7 @@ const loadDealCardsCached = unstable_cache(
     const computedAt = typeof list[0]?.computed_at === "string" ? (list[0].computed_at as string) : null;
     return { rows, computedAt, failed: false };
   },
-  ["home-deal-cards-v1"],
+  ["home-deal-cards-v2"],
   { revalidate: 3600 },
 );
 

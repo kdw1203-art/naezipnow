@@ -8,7 +8,7 @@ const TONE = { up: "text-up", down: "text-down", flat: "text-text-3" } as const;
 
 export function DealCard({ v }: { v: DealCardView }) {
   return (
-    <li className="min-w-0">
+    <li className="min-w-0" data-area={v.area}>
       <Link
         href={v.href}
         prefetch={false}

@@ -1,30 +1,52 @@
 "use client";
 
 /* [1224] 오늘의 실거래 탭 — 세 판(거래 많은 · 최근 실거래 · 신고가)은 서버 HTML 에 모두 있고(크롤 · JS 없이도 읽힌다)
-   여기서는 보이는 판만 고른다. 화면이 ISR 이라 ?tab= 은 마운트 뒤 읽는다(하이드레이션 일치 · 첫 판 = 첫 탭). */
+   여기서는 보이는 판만 고른다. 화면이 ISR 이라 ?tab= 은 마운트 뒤 읽는다(하이드레이션 일치 · 첫 판 = 첫 탭).
+   [1225] 지역 칩(서울 · 경기·인천 · 지방, ?area=) — 카드는 data-area 를 달고 있고, 감싼 칸의 data-area-filter 로 CSS 가 거른다
+   (globals.css .deal-area-scope · 카드 목록을 지역마다 다시 그리지 않는다). */
 import { useEffect, useState, type ReactNode } from "react";
 
-export function TodayTabs({ tabs, panels }: { tabs: readonly { kind: string; label: string }[]; panels: Record<string, ReactNode> }) {
+export function TodayTabs({
+  tabs,
+  areas,
+  panels,
+}: {
+  tabs: readonly { kind: string; label: string }[];
+  areas: readonly { area: string; label: string }[];
+  panels: Record<string, ReactNode>;
+}) {
   const [active, setActive] = useState(tabs[0]?.kind ?? "");
+  const [area, setArea] = useState(areas[0]?.area ?? "");
 
   useEffect(() => {
     try {
-      const q = new URLSearchParams(window.location.search).get("tab");
+      const sp = new URLSearchParams(window.location.search);
+      const q = sp.get("tab");
       if (q && tabs.some((t) => t.kind === q)) setActive(q);
+      const a = sp.get("area");
+      if (a && areas.some((x) => x.area === a)) setArea(a);
     } catch {
       /* 주소 접근 불가 — 첫 탭 */
     }
-  }, [tabs]);
+  }, [tabs, areas]);
 
-  const pick = (kind: string) => {
-    setActive(kind);
+  const setParam = (key: string, value: string) => {
     try {
       const u = new URL(window.location.href);
-      u.searchParams.set("tab", kind);
+      u.searchParams.set(key, value);
       window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
     } catch {
       /* 주소 갱신 실패 — 화면만 바꾼다 */
     }
+  };
+
+  const pick = (kind: string) => {
+    setActive(kind);
+    setParam("tab", kind);
+  };
+  const pickArea = (a: string) => {
+    setArea(a);
+    setParam("area", a);
   };
 
   return (
@@ -48,8 +70,24 @@ export function TodayTabs({ tabs, panels }: { tabs: readonly { kind: string; lab
           );
         })}
       </div>
+      <div role="group" aria-label="지역" className="flex gap-1.5">
+        {areas.map((a) => {
+          const on = a.area === area;
+          return (
+            <button
+              key={a.area}
+              type="button"
+              aria-pressed={on}
+              onClick={() => pickArea(a.area)}
+              className={`rounded-full px-3.5 py-1.5 t-sub font-bold transition-colors ${on ? "bg-ink text-surface" : "bg-surface text-text-2 ring-1 ring-line"}`}
+            >
+              {a.label}
+            </button>
+          );
+        })}
+      </div>
       {tabs.map((t) => (
-        <div key={t.kind} role="tabpanel" id={`today-panel-${t.kind}`} aria-labelledby={`today-tab-${t.kind}`} hidden={t.kind !== active}>
+        <div key={t.kind} className="deal-area-scope" data-area-filter={area} role="tabpanel" id={`today-panel-${t.kind}`} aria-labelledby={`today-tab-${t.kind}`} hidden={t.kind !== active}>
           {panels[t.kind]}
         </div>
       ))}
