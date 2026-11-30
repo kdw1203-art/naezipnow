@@ -137,9 +137,10 @@ export function NoteStartSearch({ tone = "light" }: { tone?: "light" | "dark" } 
                 onClick={() => homeFunnel("home_note_pick", { complex: true })}
                 className="press flex min-h-[48px] items-center justify-between gap-3 border-b border-divider px-1 no-underline"
               >
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate t-body font-bold text-ink">{c.name}</span>
-                  <span className="truncate t-caption text-text-3">{[c.region, c.area].filter(Boolean).join(" ")}</span>
+                {/* [1221] 소유자 "이런건 한줄로" — 단지명 · 지역을 한 줄에 */}
+                <span className="min-w-0 truncate">
+                  <span className="t-body font-bold text-ink">{c.name}</span>
+                  {c.region || c.area ? <span className="t-sub text-text-3"> · {[c.region, c.area].filter(Boolean).join(" ")}</span> : null}
                 </span>
                 <span className="shrink-0 t-sub font-bold text-primary">노트 쓰기 ›</span>
               </Link>

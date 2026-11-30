@@ -264,7 +264,7 @@ export default async function TxRegionPage({
       {dongs.length > 0 && (
         <section className="rise-in-1 card mb-4 p-[var(--pad-card)] max-md:mb-3">
           <h2 className="t-section text-ink">동별</h2>
-          <p className="mt-0.5 t-caption text-text-3">법정동 기준 · 최근 6개월 매매 신고 많은 순 · {dongs.length}곳</p>
+          <p className="mt-0.5 t-caption text-text-3">최근 6개월 거래 많은 순 · {dongs.length}곳</p>
           <div className="mt-3 flex flex-wrap gap-2 max-md:mt-2">
             {dongs.map((d) => (
               <Link
