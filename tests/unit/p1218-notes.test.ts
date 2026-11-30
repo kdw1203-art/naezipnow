@@ -77,26 +77,20 @@ test("20 · 상세 공유 — '공유' 단추 하나(시스템 시트 먼저 →
   assert.match(menu, /e\.name === "AbortError"\) return;/, "시트 닫기 = 취소");
 });
 
-test("21 · 22 · 판단 카드 — 레이더 없음 · '규칙' 배지 없음(내 판단 · AI 생성만)", () => {
+test("21 · 22 · 24 → 되돌림 — 소유자 2026-11-30 캡처 '이건 그대로': 레이더 · '규칙' 배지 · 배지와 방문 메타 두 줄 그대로", () => {
   const card = strip(read("app/notes/[id]/NoteVerdictCard.tsx"));
-  assert.doesNotMatch(card, /<ScoreRadar/);
-  assert.doesNotMatch(card, /"규칙"/);
-  assert.match(card, /\(decision \|\| isLlm\) && \(/);
-  assert.match(card, /decision \? "내 판단" : "AI 생성"/);
+  assert.match(card, /<ScoreRadar items=\{p\.radar\} \/>/);
+  assert.match(card, /decision \? "내 판단" : isLlm \? "AI" : "규칙"/);
   const page = strip(read(PAGE));
-  assert.doesNotMatch(page, /radar=\{|radar: scoreEntries/);
-  /* 다른 화면의 레이더는 그대로 */
-  assert.match(read("app/components/viz/ScoreRadar.tsx"), /export function ScoreRadar/);
+  assert.match(page, /radar=\{v\.radar\}/);
+  assert.match(page, /radar: scoreEntries\.map/);
+  assert.doesNotMatch(page, /directVisitBadge/);
 });
 
-test("23 · 24 · 본문 흰 카드(한지 줄 면 없음) · 배지 + 방문 메타 한 줄 · 같은 말 반복 없음", () => {
+test("23 · 본문 흰 카드(한지 줄 면 없음)", () => {
   const page = strip(read(PAGE));
   assert.doesNotMatch(page, /note-paper/);
   assert.match(page, /<div className="rounded-lg border border-line bg-surface p-3\.5 t-body text-text-1">\s*<div className="mb-1\.5 t-caption font-bold text-text-3">\s*\{v\.lab \? "본문 · 자료 조사" : "현장에서 적은 것"\}/);
-  const head = page.slice(page.indexOf('<span className="inline-flex min-w-0 max-w-full items-center gap-2">'));
-  assert.ok(head.indexOf("자료 조사") < head.indexOf("{v.visitMeta}"), "배지 다음 같은 덩어리에 메타");
-  assert.match(head, /<span className="min-w-0 truncate text-text-3">\s*\{v\.visitMeta\}/);
-  assert.match(page, /if \(n\.weather && \(directVisitBadge \|\| !\/자료\\s\*조사\|방문\\s\*아님\/\.test\(n\.weather\)\)\) meta\.push\(n\.weather\);/);
 });
 
 test("25 · 다음 행동 2칸 — 보는 사람: 이 단지 노트 쓰기 · 단지 보기 / 작성자: AI 분석 · 단지 보기", () => {

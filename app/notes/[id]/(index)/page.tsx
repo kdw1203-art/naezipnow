@@ -65,6 +65,7 @@ import { complexHrefFromId } from "@/lib/seo/complex-slug";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { NoteMiniMap } from "../NoteMiniMap";
 import { NoteVerdictCard } from "../NoteVerdictCard";
+import type { RadarItem } from "@/app/components/viz/ScoreRadar";
 import { resolveComplexPrice } from "@/lib/market/complex-price";
 import { noteCoordsFromMetadata } from "@/lib/notes/note-coords";
 import type { NoteCommentView } from "../NoteComments";
@@ -135,7 +136,8 @@ type NoteView = {
   /** 입력 축이 없으면 null — 0점을 "종합 점수"로 보여 주지 않는다 */
   totalScore: number | null;
   scoreBars: ScoreBar[];
-  /* [1218 · 21] 레이더(5축)는 상세에서 걷었다 — 점수는 막대 + 총점 한 번 */
+  /** [1038] 레이더용 5축 — 미입력 축은 null(꼭짓점 없음) */
+  radar: RadarItem[];
   /** [1038] 항목 평점 평균(5점 만점) — 규칙 요약 게이지·칩 */
   avgScore: number | null;
   scoredAxisCount: number;
@@ -262,9 +264,7 @@ function toView(n: InspectionNote, visitsOverride?: Visit[]): NoteView {
 
   const doneCount = n.checklist.filter((c) => c.done).length;
   const meta: string[] = [`방문 ${n.visitDate}`];
-  /* [1218 · 24] Lab 노트의 날씨 칸에 적힌 "자료 조사(현장 방문 아님)" 은 바로 앞 "자료 조사" 배지와 같은 말 — 뺀다 */
-  const directVisitBadge = Boolean(n.visitDate) && !isLabAuthor(n.authorLabel);
-  if (n.weather && (directVisitBadge || !/자료\s*조사|방문\s*아님/.test(n.weather))) meta.push(n.weather);
+  if (n.weather) meta.push(n.weather);
   /* [983] Lab 표기 7종을 하나로 — 저장값은 그대로 둔다(lib/notes/author-label)
      [1056 · B8] 작성자는 meta 줄에 섞지 않고 따로 — 사람 이름이면 /u/{이름} 링크를 단다(/u 로 들어오는
      링크가 사이트에 0개였다). Lab·마스킹·익명은 글자 그대로. */
@@ -354,6 +354,7 @@ function toView(n: InspectionNote, visitsOverride?: Visit[]): NoteView {
         value: Math.round(v * 20),
         bad: v <= 2,
       })),
+    radar: scoreEntries.map(([label, v], i) => ({ key: ["location", "school", "transport", "facility", "future"][i], label, score: v > 0 ? Math.round(v * 20) : null })),
     avgScore: scored ? Math.round(avg * 10) / 10 : null,
     checklistDone: doneCount,
     checklistTotal: n.checklist.length,
@@ -1068,34 +1069,19 @@ export default async function NoteDetailPage({
               {v.oneLiner}
             </h1>
 
-            {/* ③ 직접 방문 배지 + 방문일·작성자
-                [1218 · 24] 배지와 방문 메타(방문일 · 작성자)는 한 줄 — 둘을 한 덩어리(줄바꿈 없음 · 메타는 말줄임)로 묶었다 */}
+            {/* ③ 직접 방문 배지 + 방문일·작성자 */}
             <div className="flex flex-wrap items-center gap-2 t-sub">
-              <span className="inline-flex min-w-0 max-w-full items-center gap-2">
               {v.directVisit ? (
                 /* [962] 도장 — "다녀왔다"는 흔적을 배지가 아니라 도장으로. 주홍 이중 테두리, 살짝 기운 각도 */
-                <span className="njn-stamp shrink-0">
+                <span className="njn-stamp">
                   <span className="dot" aria-hidden="true" />
                   직접 방문
                 </span>
               ) : (
-                <span className="shrink-0 rounded-md bg-bg chip-pad t-sub font-bold text-text-3">
+                <span className="rounded-md bg-bg chip-pad t-sub font-bold text-text-3">
                   자료 조사
                 </span>
               )}
-              <span className="min-w-0 truncate text-text-3">
-                {v.visitMeta} ·{" "}
-                {/* [1056 · B8] 작성자 — 사람이면 공개 프로필 링크(글자 모양은 종전과 같다) */}
-                {v.authorHref ? (
-                  <Link href={v.authorHref} className="tap-line text-text-3">
-                    {v.author}
-                  </Link>
-                ) : (
-                  v.author
-                )}
-              </span>
-              <ExpertBadge badge={authorExpertBadge} />
-              </span>
               {/* [1043 · 임장노트 참여] 독자 평가·댓글 수 — 있을 때만, 누르면 아래 평가·댓글 칸으로.
                   [1058 · C5] 평가 칩은 클라이언트 조각(NoteRatingChip) — 평가를 남기면 머리 숫자도 바로 바뀐다(nz:note-rating).
                   서버가 그리는 첫 글자는 ratingFact 와 같은 규칙(0명이면 없음). */}
@@ -1144,6 +1130,18 @@ export default async function NoteDetailPage({
                   />
                 </span>
               )}
+              <span className="text-text-3">
+                {v.visitMeta} ·{" "}
+                {/* [1056 · B8] 작성자 — 사람이면 공개 프로필 링크(글자 모양은 종전과 같다) */}
+                {v.authorHref ? (
+                  <Link href={v.authorHref} className="tap-line text-text-3">
+                    {v.author}
+                  </Link>
+                ) : (
+                  v.author
+                )}
+              </span>
+              <ExpertBadge badge={authorExpertBadge} />
               {/* [1015 · 규칙 C] "운영진 예시" 설명 배지는 뺐다 — visitMeta 끝의 작성자 이름이 이미
                   "내집나우 Lab"(displayAuthorLabel)이라 메타 줄의 이름만으로 구분된다. */}
             </div>
@@ -1157,6 +1155,7 @@ export default async function NoteDetailPage({
             totalScore={v.totalScore}
             scoredAxisCount={v.scoredAxisCount}
             weakestAxis={v.weakestAxis}
+            radar={v.radar}
             goodCount={v.goodPoints.filter((g) => g !== "기록 없음").length}
             cautionCount={v.cautionPoints.filter((c) => c !== "기록 없음").length}
             visitDate={realNote.visitDate}

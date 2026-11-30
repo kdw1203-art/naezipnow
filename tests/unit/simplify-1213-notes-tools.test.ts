@@ -56,8 +56,8 @@ test("46 · 노트 상세 — 판단 한 줄 + 점수 막대 · 링(ScoreRing) �
   assert.match(c, /aria-label=\{scoreText\}/);
   assert.match(c, /style=\{\{ width: `\$\{Math\.max\(0, Math\.min\(100, p\.totalScore\)\)\}%` \}\}/);
   assert.match(c, /<FooterNote label="기록 점수">/);
-  /* [1218 · 21] 레이더도 걷었다 — 점수는 막대 + 총점 한 번 */
-  assert.doesNotMatch(c, /<ScoreRadar/, "레이더 없음");
+  /* [1218 · 21 → 되돌림] 소유자 "이건 그대로" — 축 점수 레이더 유지 */
+  assert.match(c, /<ScoreRadar items=\{p\.radar\} \/>/, "축 점수(레이더)는 그대로");
   /* 띠 칩(점수) · 캡션(점수 · 기준) · 링이 같은 점수를 세 번 말하던 자리 */
   assert.equal((c.match(/scoreText/g) ?? []).length, 2, "정의 + 막대 aria 한 곳");
   const page = read("app/notes/[id]/(index)/page.tsx");

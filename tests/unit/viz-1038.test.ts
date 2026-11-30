@@ -14,9 +14,9 @@ test("[1038] ScoreRing — 서버 SVG 링(토큰 클래스 · 값 없으면 호 
 
 test("[1038 · 1·4·5·8·9·10] 노트 상세 — 링+레이더 · 점 3개 · 두 칸 카드 · 요약 링+칩 · 재방문 표 · 도보 막대", () => {
   const page = read("app/notes/[id]/(index)/page.tsx");
-  /* [1218 · 21] 상세의 레이더는 걷었다(점수 = 막대 + 총점) */
-  assert.doesNotMatch(page, /radar=\{v\.radar\}/);
+  assert.match(page, /radar: scoreEntries\.map/);
   assert.match(page, /avgScore: scored \? Math\.round\(avg \* 10\) \/ 10 : null/);
+  assert.match(page, /radar=\{v\.radar\}/);
   assert.match(page, /bg-current" : "bg-line"/); // 항목 평가 점
   assert.match(page, /border-l-4 border-success/);
   assert.match(page, /border-l-4 border-danger/);
@@ -30,8 +30,8 @@ test("[1038 · 1·4·5·8·9·10] 노트 상세 — 링+레이더 · 점 3개 ·
   assert.match(page, /fd\.subwayWalkMin/);
   assert.match(page, /도보 \{w\.min\}분/);
   const card = read("app/notes/[id]/NoteVerdictCard.tsx");
-  /* [1218 · 21] 판단 카드의 레이더는 걷었다(점수 = 막대 + 총점) */
-  assert.doesNotMatch(card, /<ScoreRadar /);
+  assert.match(card, /<ScoreRadar items=\{p\.radar\} \/>/);
+  assert.match(card, /filter\(\(r\) => r\.score != null\)\.length >= 3/);
   assert.match(card, /주의할 점 \{p\.cautionCount\}/);
   assert.match(card, /미확인 \{p\.checklistTotal - p\.checklistDone\}/);
 });
