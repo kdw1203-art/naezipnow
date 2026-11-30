@@ -720,13 +720,14 @@ export function NotesFeedClient({
      다 폈으면 다음 페이지를 받는다. 실패 · 끝 · 받는 중에는 멈춘다(실패 뒤에는 "다시 시도" 단추가 남는다).
      IntersectionObserver 가 없는 브라우저는 아래 "더 보기" 단추가 그대로 일한다. */
   const canGrowCap = !mineGroups && visible.length > feedCap;
-  const canFetchMore = !mine && !activeLoadError && kindHasMore && !reachedEnd && (allNotes.length > 0 || kind !== "all") && visible.length <= feedCap;
+  /* [1222 · 13] 자동 이어 받기는 작성자 칩이 꺼져 있을 때만 — 칩이 켜져 거른 결과가 짧으면 센티널이 늘 보여 표 전체를 연달아 읽는다.
+     칩이 켜져 있으면 아래 "더 보기" 단추로만(그 단추는 kindHasMore 로 따로 판정) */
+  const canFetchMore = !mine && kind === "all" && !activeLoadError && hasMore && !reachedEnd && allNotes.length > 0 && visible.length <= feedCap;
   const autoMoreRef = useRef<() => void>(() => {});
   useEffect(() => {
     autoMoreRef.current = () => {
       if (canGrowCap) setFeedCap((c) => c + FEED_STEP);
-      /* [1222 · 13] 작성자 칩이 켜져 있으면 자동으로 다음 페이지를 받지 않는다 — 거른 결과가 짧으면 센티널이 늘 보여 표 전체를 연달아 읽는다. 단추로만 */
-      else if (canFetchMore && kind === "all" && !loadingMore && !moreError) void loadMore();
+      else if (canFetchMore && !loadingMore && !moreError) void loadMore();
     };
   });
   const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
@@ -1017,7 +1018,7 @@ export function NotesFeedClient({
               <EmptyState
                 icon="file-text"
                 title={kind === "user" ? "이웃 노트 없음" : "Lab 노트 없음"}
-                desc={`받은 공개 노트 ${merged.length}건 중 0건`}
+                desc="전체 보기 = 모든 공개 노트"
                 className="w-full"
               />
               <button type="button" onClick={() => switchKind("all")} className="btn-soft px-5 py-2.5 t-body font-bold">
@@ -1105,7 +1106,7 @@ export function NotesFeedClient({
         )}
 
         {/* [1218 · 17] 자동 이어 보기 센티널 — 더 펼 카드나 받을 페이지가 있을 때만 */}
-        {(canGrowCap || (canFetchMore && kind === "all" && !moreError)) && <div ref={setSentinel} aria-hidden="true" className="h-px w-full" />}
+        {(canGrowCap || (canFetchMore && !moreError)) && <div ref={setSentinel} aria-hidden="true" className="h-px w-full" />}
 
         {/* [1015 · 규칙 G] 광고 — 목록이 끝난 뒤 한 곳(폰·데스크톱 같은 자리). 첫 화면·스토리 줄·격자 사이에는 없다.
             공개 목록에 노트가 있을 때만(빈 화면·오류 화면에 광고를 두지 않는다). */}

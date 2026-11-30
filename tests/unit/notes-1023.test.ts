@@ -182,8 +182,10 @@ test("[1023] 피드 — 검색칸(40px · 지우기 ×) · 0건 문구 · 회차
 
 test("[1023] 상세 — RelatedNotes 같은 단지 앞줄 · 댓글 재시도 · 마지막 칩 네이비 채움 없음", () => {
   const rel = code("app/notes/[id]/RelatedNotes.tsx");
-  assert.ok(rel.includes("orderRelatedByApt(pool, currentApt)"));
-  assert.ok(rel.includes('"같은 단지"') && rel.includes('"같은 지역"'));
+  /* [1222 · 7] "다음으로" 한 줄 행 — 고르기는 lib/notes/related-order pickNextNotes(같은 단지 앞줄 = orderRelatedByApt).
+     행마다 지역이 적혀 있어 "같은 단지 · 같은 지역" 캡션은 걷었다(한 줄에 안 들어간다) */
+  assert.ok(rel.includes("pickNextNotes(notes, { id: currentId, region, aptName: currentApt }, RELATED_CAP)"));
+  assert.ok(code("lib/notes/related-order.ts").includes("orderRelatedByApt(near, current.aptName)"));
   const page = code("app/notes/[id]/(index)/page.tsx");
   assert.ok(page.includes("aptName={realNote.aptName}"), "aptName 전달");
   assert.ok(page.includes("<CommentsRetry />"), "댓글 실패 자리 재시도");

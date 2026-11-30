@@ -109,7 +109,9 @@ test("50 · 공유 미리보기 — 첫 og:image = 노트 카드(썸네일 사�
   const page = strip(read(PAGE));
   const meta = page.slice(page.indexOf("export async function generateMetadata"), page.indexOf("function articleJsonLd"));
   assert.match(meta, /ogQuery\.set\("photo", ogPhoto\)/);
-  assert.match(meta, /ogQuery\.set\("apt", note\.aptName\.trim\(\)\)/);
+  /* [1222 · 11] 단지명은 큰 글자 칸(title)으로 — 작은 apt 줄은 보내지 않는다(같은 이름 두 번). 라우트의 apt 줄은 그대로 남아 있다 */
+  assert.match(meta, /title: aptTrim \|\| seoTitle,/);
+  assert.doesNotMatch(meta, /ogQuery\.set\("apt"/);
   assert.match(meta, /isAllowedCoverPhoto\(p\)/);
   const imgs = meta.slice(meta.indexOf("images: ["));
   assert.ok(imgs.indexOf("/api/og/note?") < imgs.indexOf("cover.template && cover.url"), "노트 카드가 첫 장(카카오 · 메신저가 집는 그림)");

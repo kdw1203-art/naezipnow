@@ -25,7 +25,8 @@ test("공개 노트 제목 — 예전 규칙은 보여 줄 때 새 규칙으로 
   const page = strip(read("app/notes/[id]/(index)/page.tsx"));
   assert.match(page, /const seoTitle = noteDisplayTitle\(note, unitFromMetadata\(note\.metadata\)\);/);
   assert.match(page, /const title = noteMetaTitle\(seoTitle, note\.region\);/);
-  assert.match(page, /title: seoTitle,/, "OG 카드도 같은 제목");
+  /* [1222 · 11] OG 카드 큰 글자는 단지명(있으면) — 없으면 같은 제목(seoTitle). og:title 은 "<단지명> 임장노트"(noteShareTitle) */
+  assert.match(page, /title: aptTrim \|\| seoTitle,/, "OG 카드 — 단지명 → 같은 제목");
   assert.doesNotMatch(page, /headline: note\.title/, "JSON-LD headline 도 새 규칙");
 });
 

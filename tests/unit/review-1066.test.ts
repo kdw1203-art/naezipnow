@@ -94,7 +94,7 @@ test("Y4 이미지 설명 — 색인되는 목록 썸네일에 alt 가 비어 �
     ["app/page.tsx", /alt=\{`\$\{n\.title\} 노트 커버`\}/],
     ["app/notes/best/[ym]/page.tsx", /alt=\{`\$\{p\.note\.title\} 노트 커버`\}/],
     ["app/notes/market/page.tsx", /alt=\{`\$\{note\.title\} 노트 커버`\}/],
-    ["app/notes/[id]/RelatedNotes.tsx", /alt=\{`\$\{n\.title\} 노트 커버`\}/],
+    /* [1222 · 7] RelatedNotes("다음으로")는 썸네일 없는 한 줄 행이 됐다 — 그림이 없어 alt 도 없다 */
   ];
   for (const [p, re] of CASES) assert.match(read(p), re, p);
   /* 노트 피드의 두 자리 — 44px·36px 모두 */
