@@ -32,18 +32,17 @@ export default async function TodayPage() {
     const emptyAreas = DEAL_CARD_AREAS.filter((a) => !cards.some((c) => c.area === a.area && c.top));
     /* [1229 · B5] 서울 구 묶음마다 빈 줄 — 구 칩으로 고른 묶음에 카드가 없을 때만 보인다 */
     const emptyGus = DEAL_CARD_GUS.filter((g) => !cards.some((c) => c.gu === g.gu));
-    const emptyText = failed ? "불러오기 실패 · 잠시 후 다시" : "해당 거래 없음";
     panels[t.kind] = (
       <>
         {cards.length > 0 && <DealCardGrid cards={cards} />}
         {emptyAreas.map((a) => (
           <p key={a.area} data-area={a.area} data-gu={a.area === "seoul" ? "all" : undefined} className="m-0 px-1 py-6 text-center t-sub text-text-3">
-            {emptyText}
+            {failed ? "불러오기 실패 · 잠시 후 다시" : "해당 거래 없음"}
           </p>
         ))}
         {emptyGus.map((g) => (
           <p key={g.gu} data-area="seoul" data-gu={g.gu} className="m-0 px-1 py-6 text-center t-sub text-text-3">
-            {emptyText}
+            {failed ? "불러오기 실패 · 잠시 후 다시" : "해당 거래 없음"}
           </p>
         ))}
       </>

@@ -123,3 +123,14 @@ test("[1229 · B5 · B6] 서울 구 묶음 칩 · 카드 → 단지 실거래 �
   assert.match(mig, /delete from ops\.home_deal_cards where rank > 20 and \(group_rank is null or group_rank > 20\);/);
   assert.match(code("lib/market/deal-cards.ts"), /"home-deal-cards-v3"/);
 });
+
+test("[1229 · A2] 단지 머리 배지 — 이 단지가 신고가 · 거래 많은 표에 들 때만", async () => {
+  const { complexDealSignals } = await import("../../lib/market/deal-cards-view");
+  const row = { kind: "new_high" as const, area: "seoul" as const, rank: 2, regionName: "서울 송파구", complexName: "헬리오시티", areaM2: 84.9, floor: 12, priceMan: 235000, contractYm: "202611", contractDay: 7, prevPriceMan: null, prevMaxMan: 230000, monthMedianMan: null, trades30d: 9 };
+  const rows = [row, { ...row, kind: "busy" as const, rank: 3 }, { ...row, complexName: "다른단지" }];
+  const s = complexDealSignals(rows, "서울 송파구", "헬리오시티");
+  assert.deepEqual(s.map((x) => x.label), ["역대 최고가 23억 5,000 · 26.11.07 · 85㎡", "30일 거래 9건 · 서울 3위"]);
+  assert.equal(s[0].href, "/today?tab=new_high&area=seoul");
+  assert.deepEqual(complexDealSignals(rows, "서울 강남구", "헬리오시티"), [], "다른 지역 같은 이름은 아님");
+  assert.match(readFileSync("app/complex/[id]/page.tsx", "utf8"), /complexDealSignals\(dealRows, signalKey\.region, signalKey\.name\)/);
+});
