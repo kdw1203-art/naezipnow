@@ -131,3 +131,9 @@ test("24 · 폰 하단 바 — 판 하나(유리 · 그림자 한 번) · 왼쪽
   /* 클라이언트 무게 — 지연 청크 그대로(라우트 번들 밖) */
   assert.match(strip(read(`${D}/MobileActionBarLazy.tsx`)), /nextDynamic\(\(\) => import\("\.\/MobileActionBar"\)/);
 });
+
+test("[1222 · 6] ISR 수명 게이트 — 부분 렌더 전용 2분 캐시는 ALLOW 에 이유와 함께(배포 빌드가 이걸로 멈췄다)", () => {
+  const g = readFileSync("scripts/check-isr-ttl.mjs", "utf8");
+  assert.match(g, /"complex\/\[id\]\|cx-degraded-life-v1": "[^"]+"/);
+  assert.match(readFileSync("lib/complex/degraded-page-life.ts", "utf8"), /cx-degraded-life-v1/);
+});

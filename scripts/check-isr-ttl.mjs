@@ -52,6 +52,9 @@ const ALLOW = {
   "town/news/[id]|related-notes-pool-v1": "공개 노트 상세(RelatedNotes)만 부른다 — 같은 청크에 함께 묶였다",
   "complex/[id]|related-town-posts-v1": "단지 화면은 태그 없는 판(related-town-posts-stale-v1)을 부른다 — 같은 모듈(board-posts)이라 번들에 함께 있다",
   "town/news/[id]|related-town-posts-v1": "뉴스 상세는 태그 없는 판(related-town-posts-stale-v1)을 부른다 — 같은 모듈이라 번들에 함께 있다",
+  /* [1222 · 6] 일부러 짧게 — 조회가 실패한 "부분 렌더"에서만 부른다(lib/complex/degraded-page-life · shortenComplexPageLife).
+     실패 화면을 7일 붙잡지 않으려고 그 렌더만 2분으로 내린다. 정상 렌더는 부르지 않아 7일 그대로(tests/unit/p1222-complex 가 호출 자리를 잠근다). */
+  "complex/[id]|cx-degraded-life-v1": "실패한 부분 렌더에서만 부르는 의도된 2분 수명 — 정상 렌더는 부르지 않는다",
 };
 
 const declaredRevalidate = (route) => {
