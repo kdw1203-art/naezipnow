@@ -76,7 +76,8 @@ test("[1216] 노트 중심 홈 2차 — 깔때기 앞 단계 · 노트만 받는
   assert.match(nss, /onClick=\{\(\) => homeFunnel\("home_note_pick", \{ complex: true \}\)\}/);
   assert.match(readFileSync("app/admin/traffic/page.tsx", "utf8"), /home_note_search: "노트 쓰기 0 · 홈 단지 검색 입력",/);
   const page = readFileSync("app/page.tsx", "utf8");
-  assert.match(page, /const data = await loadHomeNotes\(\);/);
+  /* [1224] 소유자 "새 화면 + 홈 입구" — 오늘의 실거래 미리보기(캐시 표 한 번 읽기)를 노트와 나란히 받는다. 시세 판 로더(loadNewHomeData)는 여전히 없다 */
+  assert.match(page, /const \[data, deals\] = await Promise\.all\(\[loadHomeNotes\(\), loadDealCards\(\)\]\);/);
   assert.doesNotMatch(page, /loadNewHomeData/);
   assert.match(page, /<HomeMine \/>/);
   assert.match(readFileSync("lib/newui/home-data.ts", "utf8"), /export async function loadHomeNotes\(\)/);
