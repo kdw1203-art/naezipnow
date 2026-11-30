@@ -8,15 +8,7 @@ import Link from "next/link";
 import { Icon } from "./Icon";
 import { useTabBarCompact } from "@/lib/client/use-scroll-state";
 import { tabBarActive } from "@/lib/client/shell-gates";
-import {
-  QUICK_NOTE_HOLD_MS,
-  QUICK_NOTE_MOVE_PX,
-  isPlainClick,
-  isSameTabPath,
-  readQuickNoteHref,
-  scrollToTop,
-} from "@/lib/client/tab-gestures";
-import { tapHaptic } from "@/lib/client/haptics";
+import { QUICK_NOTE_HOLD_MS, QUICK_NOTE_MOVE_PX, isPlainClick, isSameTabPath, scrollToTop } from "@/lib/client/tab-tap";
 
 /** 균형 5슬롯(2-＋-2) — ＋가 정중앙에 오도록 재배치(2026-07-21 리디자인).
  *  홈·지도·기록(＋)·동네·마이. 통일 라인 아이콘 사용.
@@ -117,8 +109,13 @@ export function TabBar() {
         fired: false,
         t: window.setTimeout(() => {
           hold.current.fired = true;
-          tapHaptic();
-          router.push(readQuickNoteHref());
+          /* [1219 · 번들] 길게 누른 순간에만 받는다 — 주소 고르기(저장소 파싱) · 진동은 모든 화면 첫 로드에서 뺀다(탭바는 어디에나 실린다) */
+          void Promise.all([import("@/lib/client/tab-gestures"), import("@/lib/client/haptics")])
+            .then(([g, h]) => {
+              h.tapHaptic();
+              router.push(g.readQuickNoteHref());
+            })
+            .catch(() => router.push("/notes/new"));
         }, QUICK_NOTE_HOLD_MS),
       };
     },

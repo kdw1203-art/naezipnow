@@ -30,7 +30,7 @@ import {
 } from "@/lib/inspection/store-db";
 import { NotePhotoCarousel } from "../NotePhotoCarousel";
 /* [1218 · 20] 카카오톡 공유는 상단 "공유" 메뉴(NoteShareMenu) 안으로 — 따로 선 단추는 걷었다 */
-import { NoteAudioToolsLazy as NoteAudioTools, NoteCommentsLazy as NoteComments, NoteSoftWallLazy as NoteSoftWall, ShareArrivalBandLazy } from "../NoteLazyParts";
+import { NoteAudioToolsLazy as NoteAudioTools, NoteCommentsLazy as NoteComments, NoteSoftWallLazy as NoteSoftWall, ShareArrivalBandLazy, NoteHelpfulLazy } from "../NoteLazyParts";
 import { safeAuth } from "@/lib/safe-auth";
 import { findPaidReportIdByNote } from "@/lib/reports/store-db";
 import { hasPurchased } from "@/lib/report-purchases/store-db";
@@ -1676,6 +1676,10 @@ export default async function NoteDetailPage({
           className="rise-in-2 card mt-5 flex scroll-mt-24 flex-col gap-3 rounded-3xl p-6"
         >
           {/* [1043 · 임장노트 참여] 독자 평가 — 댓글과 한 카드. id="rating" 은 평가 알림(/notes/[id]#rating)의 착지점 */}
+          {/* [1219 · 22] 도움됐어요 — 공개 노트만(독자 평가와 한 카드) */}
+          {realNote.isPublic && (
+            <NoteHelpfulLazy noteId={realNote.id} loggedIn={Boolean(viewerEmail)} isOwner={isOwner} />
+          )}
           {wantsRating && ratingR.ok && (
             <div className="border-b border-line pb-4">
               <NoteRatingLazy

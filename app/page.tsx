@@ -8,6 +8,7 @@ import { AdZone } from "./components/ads/AdZone";
 import { AdSenseUnit } from "./components/ads/AdSenseUnit";
 import { Footer } from "./components/Footer";
 import { FooterNote } from "./components/FooterNote";
+import { scoreBandClass } from "@/lib/format/score-band";
 import { CoverImage } from "./components/CoverImage";
 import { NoteStartSearch } from "./components/home/NoteStartSearch";
 import { HomeMine } from "./components/home/HomeMine";
@@ -139,7 +140,7 @@ export default async function Home() {
                       ) : (
                         <span className="absolute inset-0 flex items-center justify-center p-2 text-center t-caption font-bold text-text-2">{n.title}</span>
                       )}
-                      <span className={`absolute bottom-1 right-1 rounded-md px-1.5 py-0.5 t-caption font-bold tabular-nums ${n.hot ? "bg-primary text-on-dark" : "bg-surface text-text-2"}`}>
+                      <span className={`absolute bottom-1 right-1 rounded-md px-1.5 py-0.5 t-caption font-bold tabular-nums ${scoreBandClass(Number(n.score) || 0)}`}>
                         {n.score}
                       </span>
                     </span>

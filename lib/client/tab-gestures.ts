@@ -2,9 +2,7 @@
    43 지금 화면의 탭을 다시 누르면 이동 대신 맨 위로(움직임 줄이기면 바로).
    44 "기록" 탭 길게(500ms) — 마지막 단지로 바로 노트 쓰기(/notes/new?apt=&region=&complexId=). 짧게 누르면 예전 그대로. */
 
-export const QUICK_NOTE_HOLD_MS = 500;
-/** 누른 채 이만큼 움직이면 길게 누르기가 아니라 스크롤 */
-export const QUICK_NOTE_MOVE_PX = 10;
+export { QUICK_NOTE_HOLD_MS, QUICK_NOTE_MOVE_PX, isSameTabPath, scrollToTop, isPlainClick } from "./tab-tap";
 /** = lib/notes/form-steps CARRY_OVER_KEY(노트 저장 때 남기는 단지) — 그 모듈 전체를 탭바 번들에 싣지 않으려 문자열로 둔다(테스트가 맞춰 본다) */
 export const QUICK_NOTE_CARRY_KEY = "nz_note_last_complex";
 /** = lib/recent-complexes/storage RECENT_KEY(최근 본 단지) */
@@ -12,13 +10,6 @@ export const QUICK_NOTE_RECENT_KEY = "nz_recent_complexes";
 /** = CARRY_OVER_MAX_AGE_MS(14일) — 그보다 오래된 단지는 "지난번 그 단지"가 아니다 */
 export const QUICK_NOTE_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 export const QUICK_NOTE_BASE = "/notes/new";
-
-/** 43 — 지금 주소가 탭 주소와 같은가(끝 / 무시). 하위 화면(/notes/123)에서 누르면 탭 첫 화면으로 간다(예전 그대로) */
-export function isSameTabPath(href: string, pathname: string | null): boolean {
-  if (!pathname) return false;
-  const norm = (p: string) => (p.length > 1 && p.endsWith("/") ? p.slice(0, -1) : p);
-  return norm(pathname) === norm(href);
-}
 
 type Pick = { apt: string; region: string; complexId: string | null; at: number };
 
@@ -67,18 +58,3 @@ export function readQuickNoteHref(now = Date.now()): string {
   }
 }
 
-/** 43 — 맨 위로. 움직임 줄이기면 부드럽게 말고 바로 */
-export function scrollToTop(): void {
-  let reduced = false;
-  try {
-    reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    reduced = false;
-  }
-  window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
-}
-
-/** 새 탭 · 새 창으로 여는 누름(⌘/Ctrl/Shift/Alt · 가운데 단추)은 건드리지 않는다 */
-export function isPlainClick(e: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }): boolean {
-  return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
-}

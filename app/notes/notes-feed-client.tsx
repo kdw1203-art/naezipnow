@@ -15,6 +15,8 @@ import { PageHead } from "../components/PageHead";
 import { ExampleBadge } from "../components/ExampleBadge";
 import { EmptyState } from "@/app/components/ui/EmptyState";
 import { CoverImage } from "@/app/components/CoverImage";
+import { ScoreBadge } from "@/app/components/ScoreBadge";
+import { coverTint } from "@/lib/notes/cover-tint";
 import { Icon } from "@/app/components/Icon";
 import { useScrollRestore, useScrollRestoreKey } from "@/lib/client/use-scroll-restore";
 import type { FeedNote, TagTone } from "@/lib/notes/feed-note";
@@ -119,7 +121,8 @@ function PostMedia({ n, priority }: { n: FeedNote; priority: boolean }) {
           /* [1015] 단색 면(한지·연파랑·연회색) 위 잉크색 글자 */
           <div
             className="absolute inset-0 flex items-center justify-center p-2 text-center text-ink"
-            style={{ background: seedGradient(n.id) }}
+            /* [1219 · 1] 표지 없는 카드의 단색 면 — 단지 이름으로 세 색 중 하나(같은 단지 = 같은 색 · lib/notes/cover-tint) */
+            style={{ background: coverTint(n.title || n.id).bg }}
           >
             <span className="line-clamp-3 t-caption font-bold">{n.title}</span>
           </div>
@@ -167,7 +170,8 @@ function PostCard({ n, priority = false }: { n: FeedNote; priority?: boolean }) 
         </div>
         <div className="flex items-center justify-between gap-2">
           {n.score > 0 ? (
-            <span className="rounded-full bg-brand-hanji px-2 py-0.5 t-caption font-bold tabular-nums text-brand-hanji-ink">{n.score}점</span>
+            /* [1219 · 2] 점수 배지 = 구간 색(80↑ 초록 · 60↑ 회색 · 그 아래 주황) */
+            <ScoreBadge score={n.score} />
           ) : (
             <span />
           )}

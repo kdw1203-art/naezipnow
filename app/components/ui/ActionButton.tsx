@@ -1,7 +1,6 @@
 "use client";
 
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { tapHaptic } from "@/lib/client/haptics";
 
 /**
  * [961] 4상태 실행 버튼 — 인터랙션 라이브러리 v2.0 §02.
@@ -57,7 +56,8 @@ export function ActionButton({
       onClick={
         haptic
           ? (e) => {
-              tapHaptic();
+              /* [1219 · 번들] 진동은 켠 단추를 누를 때만 받는다(ActionButton 은 여러 화면 첫 로드에 실린다) */
+              void import("@/lib/client/haptics").then((m) => m.tapHaptic()).catch(() => {});
               onClick?.(e);
             }
           : onClick

@@ -14,8 +14,6 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { NAV, menuOrder, navGroupOf } from "./nav-data";
 import { ThemeToggle } from "./ThemeToggle";
-import { FontSizeToggle } from "./FontSizeToggle";
-import { isReachMode, setReachMode } from "@/lib/client/reach-mode";
 import nextDynamic from "next/dynamic";
 
 /* [1058] PushSubscribe(+ lib/push/subscribe-client)는 시트가 열린 뒤에만 내려받는다 — 이 메뉴는 레이아웃에 있어 정적 import 는 모든 화면의 첫 번들에 실린다(1058 에서 커져 /my/settings 497KB · /complex 479KB). */
@@ -33,29 +31,9 @@ import {
   useInstallPromptAvailable,
 } from "@/lib/client/pwa-install-prompt";
 
-/** [1219 · 50] "한 손 모드" 스위치 — 글자 크게(FontSizeToggle)와 같은 줄 모양. 상태는 <html data-reach> 가 원본(lib/client/reach-mode) */
-function ReachToggle() {
-  const [on, setOn] = useState(false);
-  useEffect(() => setOn(isReachMode()), []);
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      onClick={() => {
-        setReachMode(!on);
-        setOn(!on);
-      }}
-      className="flex items-center gap-2.5 rounded-lg px-3 py-[9px] t-body font-semibold text-text-2 transition-colors active:text-primary"
-    >
-      <Icon name="phone" size={17} />
-      <span className="truncate">한 손 모드</span>
-      <span aria-hidden="true" className={`ml-auto t-sub font-bold ${on ? "text-primary" : "text-text-3"}`}>
-        {on ? "켬" : "끔"}
-      </span>
-    </button>
-  );
-}
+/* [1219 · 번들] 화면 설정 스위치 둘(글자 크게 · 한 손 모드)은 따로 받는 조각 — 전체 메뉴는 모든 화면에 실린다(시트가 마운트된 뒤 받는다) */
+const FontSizeToggle = nextDynamic(() => import("./FontSizeToggle").then((m) => m.FontSizeToggle), { ssr: false, loading: () => null });
+const ReachToggle = nextDynamic(() => import("./ReachToggle").then((m) => m.ReachToggle), { ssr: false, loading: () => null });
 
 /** [968 · 36] 시트를 오른쪽(가장자리 쪽)으로 이만큼 끌면 닫힌다 */
 const SWIPE_CLOSE_PX = 60;

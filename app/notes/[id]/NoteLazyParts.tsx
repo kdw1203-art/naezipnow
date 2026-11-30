@@ -6,6 +6,7 @@ import type { NoteComments as Comments } from "./NoteComments";
 import type { NoteAudioTools as AudioTools } from "./NoteAudioTools";
 import type { NoteSoftWall as SoftWall } from "./NoteSoftWall";
 import type { KakaoShareButton as KakaoShare } from "@/app/components/KakaoShareButton";
+import type { NoteHelpfulButton as Helpful } from "./NoteHelpfulButton";
 
 /* [1051 · 배포 막힘] 노트 상세(/notes/[id])가 Vercel 빌드에서 496KB 로 미등재 상한(495KB)을 넘어 1047·1048 배포가 실패했다
    (로컬 495.2KB — Vercel 은 로컬에 없는 공개 설정값이 번들에 들어가 조금 더 크다). 독자 평가(NoteRatingLazy, 1043)와 같은 방식으로
@@ -20,6 +21,8 @@ const LazySoftWall = nextDynamic(() => import("./NoteSoftWall").then((m) => m.No
 const LazyKakaoShare = nextDynamic(() => import("@/app/components/KakaoShareButton").then((m) => m.KakaoShareButton));
 /* [1219 · 23] 공유 링크 첫 방문 띠 — 따로 받는 청크. 주소 · 저장소를 마운트 뒤에 보므로 서버 렌더 결과는 늘 빈 자리(null)다 */
 const LazyShareArrivalBand = nextDynamic(() => import("./ShareArrivalBand").then((m) => m.ShareArrivalBand));
+/* [1219 · 22] 도움됐어요 — 따로 받는 청크(수는 마운트 뒤 조회라 서버 렌더는 빈 자리) */
+const LazyHelpful = nextDynamic(() => import("./NoteHelpfulButton").then((m) => m.NoteHelpfulButton));
 
 export function NoteCommentsLazy(props: ComponentProps<typeof Comments>) {
   return <LazyComments {...props} />;
@@ -39,4 +42,8 @@ export function NoteKakaoShareLazy(props: ComponentProps<typeof KakaoShare>) {
 
 export function ShareArrivalBandLazy() {
   return <LazyShareArrivalBand />;
+}
+
+export function NoteHelpfulLazy(props: ComponentProps<typeof Helpful>) {
+  return <LazyHelpful {...props} />;
 }

@@ -62,8 +62,11 @@ test("43 지금 탭을 다시 누르면 이동 대신 맨 위로 — 같은 주�
   const t = strip(read("app/components/TabBar.tsx"));
   assert.match(t, /if \(isSameTabPath\(tab\.href, pathname\) && isPlainClick\(e\)\) \{\s*e\.preventDefault\(\);\s*scrollToTop\(\);/);
   assert.match(t, /onClick=\{onTabClick\(tab\)\}/);
-  const g = strip(read("lib/client/tab-gestures.ts"));
+  /* [1219 · 번들] 탭바가 첫 로드에 들고 가는 작은 판정은 tab-tap(길게 누르기 몸통 tab-gestures 는 누른 순간에만) */
+  const g = strip(read("lib/client/tab-tap.ts"));
   assert.match(g, /behavior: reduced \? "auto" : "smooth"/, "움직임 줄이기면 바로");
+  assert.match(t, /from "@\/lib\/client\/tab-tap"/);
+  assert.doesNotMatch(t, /from "@\/lib\/client\/tab-gestures"/, "길게 누르기 몸통을 정적으로 가져오지 않는다");
 });
 
 test("44 기록 길게(500ms) — 마지막 단지(노트 이어받기 · 최근 본 단지 중 최신)로 쓰기 · 이 링크만 길게 누르기 메뉴 막음", () => {
@@ -98,7 +101,7 @@ test("44 기록 길게(500ms) — 마지막 단지(노트 이어받기 · 최근
   assert.match(t, /\{\.\.\.\(tab\.center \? quickNote : null\)\}/, "기록 칸에만");
   assert.match(t, /onContextMenu: \(e: ReactMouseEvent\) => e\.preventDefault\(\)/);
   assert.match(t, /WebkitTouchCallout: "none"/);
-  assert.match(t, /router\.push\(readQuickNoteHref\(\)\)/);
+  assert.match(t, /router\.push\(g\.readQuickNoteHref\(\)\)/);
   /* 길게 눌러 이동했으면 뒤따르는 click 은 삼킨다 */
   assert.match(t, /if \(tab\.center && hold\.current\.fired\) \{\s*hold\.current\.fired = false;\s*e\.preventDefault\(\);/);
   /* 탭바 번들에 노트 폼 모듈을 싣지 않는다 */
@@ -197,7 +200,7 @@ test("49 손끝 진동 — 진동 지원 · 움직임 줄이기 아님일 때만
   assert.deepEqual(calls, [10]);
   const b = strip(read("app/components/ui/ActionButton.tsx"));
   assert.match(b, /haptic = false,/);
-  assert.match(b, /haptic\s*\?\s*\(e\) => \{\s*tapHaptic\(\);\s*onClick\?\.\(e\);/);
+  assert.match(b, /haptic\s*\?\s*\(e\) => \{[\s\S]{0,200}import\("@\/lib\/client\/haptics"\)\.then\(\(m\) => m\.tapHaptic\(\)\)[\s\S]{0,60}onClick\?\.\(e\);/);
 });
 
 test("50 한 손 모드 — 전체 메뉴 스위치 · html[data-reach] · 그리기 전 스크립트 · 폰에서만 머리줄 내림 · 두 번 탭 손짓 없음", () => {
@@ -238,8 +241,11 @@ test("50 한 손 모드 — 전체 메뉴 스위치 · html[data-reach] · 그�
   assert.match(layout, /<script dangerouslySetInnerHTML=\{\{ __html: REACH_SCRIPT \}\} \/>/);
   const menu = strip(read("app/components/MobileMenu.tsx"));
   assert.match(menu, /<FontSizeToggle \/>\s*<ReachToggle \/>/, "글자 크게 옆");
-  assert.match(menu, /한 손 모드/);
-  assert.match(menu, /role="switch"/);
+  /* [1219 · 번들] 스위치 몸통은 따로 받는 조각(app/components/ReachToggle) — 메뉴에는 지연 선언만 */
+  assert.match(menu, /const ReachToggle = nextDynamic\(\(\) => import\("\.\/ReachToggle"\)/);
+  const rt = strip(read("app/components/ReachToggle.tsx"));
+  assert.match(rt, /한 손 모드/);
+  assert.match(rt, /role="switch"/);
   const css = read("app/behaviors-1219.css");
   assert.match(css, /@media \(max-width: 767px\) \{\s*html\[data-reach="1"\] \.site-header \{\s*transform: translateY\(28vh\);/);
   /* 전역 두 번 탭 손짓은 두지 않는다(화면 확대와 겹침) */

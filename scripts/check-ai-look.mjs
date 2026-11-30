@@ -113,7 +113,6 @@ const PRIMARY_ALLOW = [
   ["app/listings/ListingsListClient.tsx", 2, "[1014] 개편(v4) 전 구조 복원 — 주인님 지시(원래 디자인 컨셉 유지). 보조 버튼을 outline 으로 내리는 일은 다음 판"],
   ["app/my/points/CopyLink.tsx", 2, "[1014] 개편(v4) 전 구조 복원 — 주인님 지시(원래 디자인 컨셉 유지). 보조 버튼을 outline 으로 내리는 일은 다음 판"],
   ["app/notes/[id]/card/NoteCardStudio.tsx", 2, "[1014] 개편(v4) 전 구조 복원 — 주인님 지시(원래 디자인 컨셉 유지). 보조 버튼을 outline 으로 내리는 일은 다음 판"],
-  ["app/notes/new/NoteForm.tsx", 2, "[1014] 개편(v4) 전 구조 복원 — 주인님 지시(원래 디자인 컨셉 유지). 보조 버튼을 outline 으로 내리는 일은 다음 판"],
   ["app/subscription/payment-methods/page.tsx", 2, "[1014] 개편(v4) 전 구조 복원 — 주인님 지시(원래 디자인 컨셉 유지). 보조 버튼을 outline 으로 내리는 일은 다음 판"],
   ["app/town/write/page.tsx", 2, "[1014] 개편(v4) 전 구조 복원 — 주인님 지시(원래 디자인 컨셉 유지). 보조 버튼을 outline 으로 내리는 일은 다음 판"],
 ];

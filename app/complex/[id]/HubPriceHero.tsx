@@ -1,5 +1,5 @@
 import { areaBandDisplayLabel } from "@/lib/complex/area-band-label";
-import { Won } from "@/app/components/num/Won";
+import { PriceBig } from "@/app/components/PriceBig";
 import { Delta } from "@/app/components/num/Delta";
 import { ExplainLazy as Explain } from "./ExplainLazy";
 import { changeLabel, pctChange } from "@/lib/format/delta";
@@ -103,7 +103,8 @@ export function HubPriceHero({
             source={source}
           />
         </div>
-        <Won manwon={h.priceManwon} className="mt-1 block t-display leading-none text-on-dark" />
+        {/* [1219 · 3] "10억" 크게 · "8,250만" 작게 */}
+        <PriceBig manwon={h.priceManwon} size="display" className="mt-1 block leading-none text-on-dark" />
         <p className="mt-1.5 t-sub text-on-dark-muted">
           {d ? `${dealDateLabel(d.ym, d.day)} 계약` : range} · 한 건 거래(평균 아님)
         </p>
@@ -145,7 +146,7 @@ export function HubPriceHero({
         />
       </div>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <Won manwon={h.priceManwon} className="t-display leading-none text-on-dark" />
+        <PriceBig manwon={h.priceManwon} size="display" className="leading-none text-on-dark" />
         {pct !== null && <Delta pct={pct} className="t-section" srContext={since} />}
       </div>
       <p className="mt-1.5 t-sub text-on-dark-muted">
