@@ -1,6 +1,6 @@
 import Link from "@/app/components/IntentLink";
 import { formatKrwWon } from "@/lib/format/krw";
-import { formatYm } from "@/lib/market/format";
+import { shortDate, shortYm } from "@/lib/format/short";
 import { decisionBand, decisionLabel, type NoteDecision } from "@/lib/inspection/decision";
 import { AreaBandText } from "./AreaBandText";
 import { FooterNote } from "@/app/components/FooterNote";
@@ -101,6 +101,8 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
         </div>
         <b className="shrink-0 t-sub tabular-nums text-ink">{p.totalScore != null ? `${p.totalScore}/100` : "미입력"}</b>
       </div>
+      {/* [1218 · 재검수] 대표 실거래가 칸의 세 줄 캡션(규칙 · 기준월 · 출처) → 칸에는 면적대 · 기준월만, 규칙 · 출처는 푸터 */}
+      {p.price ? <FooterNote label="대표 실거래가">면적대 최근 최대 6건 평균 · 국토부 실거래</FooterNote> : null}
       <FooterNote label="기록 점수">{scoreHint} · {decision ? "작성자가 직접 고른 판단" : isLlm ? "AI 생성 결론" : "규칙 기반 요약"}</FooterNote>
 
       {decision ? (
@@ -148,7 +150,8 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
       <div className={`grid gap-2 ${p.price ? "grid-cols-3" : "grid-cols-2"}`}>
         <div className="rounded-lg bg-bg px-3 py-2.5">
           <div className="t-caption font-bold text-text-3">방문</div>
-          <div className="mt-0.5 t-body font-bold tabular-nums text-ink">{p.visitDate}</div>
+          {/* [1218 · 재검수] "2026-11-29" 가 좁은 칸에서 두 줄로 접혔다 → "26.11.29" */}
+          <div className="mt-0.5 truncate t-body font-bold tabular-nums text-ink">{shortDate(p.visitDate) || p.visitDate}</div>
         </div>
         <div className="rounded-lg bg-bg px-3 py-2.5">
           <div className="t-caption font-bold text-text-3">체크</div>
@@ -170,8 +173,7 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
               {formatKrwWon(p.price.priceKrw, { style: "short" })}
             </div>
             <div className="t-caption text-text-3">
-              <AreaBandText m2={p.price.bandLabel} pyeong={p.price.bandLabelPyeong ?? p.price.bandLabel} /> 최근 최대 6건 평균 · 기준{" "}
-              {formatYm(p.price.latestYm)} · 국토부
+              <AreaBandText m2={p.price.bandLabel} pyeong={p.price.bandLabelPyeong ?? p.price.bandLabel} /> · {shortYm(p.price.latestYm)}
             </div>
           </Link>
         ) : p.price ? (
@@ -181,8 +183,7 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
               {formatKrwWon(p.price.priceKrw, { style: "short" })}
             </div>
             <div className="t-caption text-text-3">
-              <AreaBandText m2={p.price.bandLabel} pyeong={p.price.bandLabelPyeong ?? p.price.bandLabel} /> 최근 최대 6건 평균 · 기준{" "}
-              {formatYm(p.price.latestYm)} · 국토부
+              <AreaBandText m2={p.price.bandLabel} pyeong={p.price.bandLabelPyeong ?? p.price.bandLabel} /> · {shortYm(p.price.latestYm)}
             </div>
           </div>
         ) : null}

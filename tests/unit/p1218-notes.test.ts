@@ -126,3 +126,10 @@ test("50 · 공유 미리보기 — 첫 og:image = 노트 카드(썸네일 사�
   assert.match(route, /\{lab \? "자료 조사" : "✓ 직접 방문"\}/);
   assert.match(route, /export const runtime = "nodejs";/);
 });
+
+test("[1218 · 재검수] 노트 상세 사실 칸 — 방문일 짧게(26.11.29) · 대표 실거래가 캡션 한 줄 · 규칙은 푸터", () => {
+  const v = readFileSync(new URL("../../app/notes/[id]/NoteVerdictCard.tsx", import.meta.url), "utf8");
+  assert.match(v, /\{shortDate\(p\.visitDate\) \|\| p\.visitDate\}/);
+  assert.doesNotMatch(v, /최근 최대 6건 평균 · 기준/);
+  assert.match(v, /<FooterNote label="대표 실거래가">면적대 최근 최대 6건 평균 · 국토부 실거래<\/FooterNote>/);
+});
