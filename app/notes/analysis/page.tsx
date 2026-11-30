@@ -18,6 +18,7 @@ import { HubNoteAnalysis } from "@/app/analysis/hub-picker";
 import { ToolRows } from "@/app/analysis/hub-tool-rows";
 import { CompareTrayCount } from "@/app/analysis/tool-cards-client";
 import { RECORD_LIVE } from "@/app/analysis/tool-catalog";
+import { NoteScoreCard } from "./NoteScoreCard";
 
 export const revalidate = 86_400;
 
@@ -108,6 +109,9 @@ export default async function NotesAnalysisPage() {
             )
           }
         />
+
+        {/* [1219 · AI 분석에도] ?noteId= 로 온 노트의 판단 카드(출처 배지 · 기록 점수 · 축 레이더) — 노트 상세와 같은 꼴 · 없으면 안 그린다 */}
+        <NoteScoreCard />
 
         {/* 노트 AI 실행 카드 — 로그인 여부 · ?noteId= 는 카드가 스스로 읽는다. 채움 파랑("분석 실행")은 이 화면에 이것 하나 */}
         <HubNoteAnalysis />

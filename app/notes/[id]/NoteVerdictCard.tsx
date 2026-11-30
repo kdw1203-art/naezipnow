@@ -52,6 +52,8 @@ export type NoteVerdictProps = {
   decision?: NoteDecision | null;
   /** [996 · 4] 판단이 없을 때 소유자에게만 보이는 "판단 남기기" 링크(수정 화면 3단계) */
   decisionEditHref?: string | null;
+  /** [1219 · AI 분석에도] 이 카드를 임장노트 분석(/notes/analysis?noteId=)에서 이어 보기 */
+  analysisHref?: string | null;
 };
 
 function scoreTone(score: number | null): "strong" | "mixed" | "weak" | "thin" {
@@ -150,6 +152,12 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
             <ScoreRadar items={p.radar} />
           </div>
         </div>
+      )}
+      {/* [1219 · AI 분석에도] 소유자 "AI 분석에도 들어갈 수 있게" — 같은 카드가 임장노트 분석 맨 위에 선다. 점수가 있을 때만 */}
+      {p.analysisHref && p.totalScore != null && (
+        <Link href={p.analysisHref} prefetch={false} className="tap-line self-end t-sub font-bold text-text-2 no-underline">
+          AI 분석에서 보기 ›
+        </Link>
       )}
 
       {/* [1015 · 규칙 J] 실거래 매칭이 없으면 "매칭 없음" 빈 타일을 그리지 않는다(2칸). 방문 칸의 설명 캡션도 뺐다 */}
