@@ -581,15 +581,21 @@ body::after {
    모달·토스트를 포함해 무엇보다 위에 있어야 한다(그 밑으로 내용이 흐르면
    시스템 글자와 겹쳐 읽힌다). pointer-events 는 끈다 — 그리기만 한다.
    ============================================================ */
+/* [1229 · 상태바] 소유자 폰 캡처(iOS 26 · 홈 화면 앱) "빨간 부분도 화면이 나오도록" — iOS 26 은 상태바 글자색을 아래 화면에 맞춰
+   스스로 바꾸고(캡처의 시각 · 5G 가 검정) 그 위에 시스템 유리 면을 얹는다. 그래서 이 남색 띠가 유리에 덮여 회색 띠로 보였다.
+   띠는 상태바 글자가 늘 흰색인 옛 iOS(≤18)에서만 깐다 — 사파리 26 부터 들어온 CSS 앵커 위치(anchor-name)를 못 알아듣는 엔진만.
+   iOS 26 · 안드로이드(세이프에어리어 0)는 띠 없이 페이지(머리 줄 면)가 상태바 밑까지 그대로 보인다. */
 @media (display-mode: standalone) {
-  html::before {
-    content: "";
-    position: fixed;
-    inset: 0 0 auto 0;
-    height: env(safe-area-inset-top, 0px);
-    background: var(--brand-navy);
-    z-index: 300;
-    pointer-events: none;
+  @supports not (anchor-name: --nz-status) {
+    html::before {
+      content: "";
+      position: fixed;
+      inset: 0 0 auto 0;
+      height: env(safe-area-inset-top, 0px);
+      background: var(--brand-navy);
+      z-index: 300;
+      pointer-events: none;
+    }
   }
 }
 
