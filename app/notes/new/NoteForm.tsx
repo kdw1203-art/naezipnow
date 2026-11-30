@@ -84,17 +84,14 @@ import {
   STAR_MAX,
   STAR_WORD,
   QUICK_CHECK_MORE,
-  lastNoteLine,
   memoPlaceholderForStars,
   noteSummaryForSave,
   quickCheckKeys,
   satisfactionFromStars,
   starsFromSatisfaction,
   tapSummary,
-  type MineNoteLite,
 } from "@/lib/notes/tap-summary";
-/* [1218 · 13] 비회원 저장 = 이 기기 목록에 한 편 · ?device=<id> 로 올리기 */
-import { addDeviceNote, listDeviceNotes, moveDeviceNoteToDraft, removeDeviceNote, withDeviceParam } from "@/lib/notes/device-notes";
+import type { MineNoteLite } from "@/lib/notes/device-notes";
 import {
   localDateIso,
   makeCoverPhoto,
@@ -239,6 +236,9 @@ type Level = NoteLevel;
    지어낸 점수가 흘렀다. 이제 고른 항목만 남고(빈 객체에서 시작), 축 점수 합성은
    lib/notes/note-scores(미선택 축 = 0 = 미입력)가 맡는다. */
 const CHECK_KEYS: readonly string[] = CHECK_ITEMS;
+/* [1218 · 13 · 14] 이 기기 노트 목록(lib/notes/device-notes) — 비회원 저장 · ?device= 올리기 · 지난번 한 줄에서만 쓴다.
+   첫 로드 예산(470KB)을 지키려 그 순간에만 내려받는다 */
+const loadDeviceNotes = () => import("@/lib/notes/device-notes");
 
 const VISIT_GROUPS: { label: string; options: string[] }[] = [
   { label: "유형", options: ["아파트", "빌라", "오피스텔"] },
@@ -1258,31 +1258,31 @@ export function NoteForm({
   const [lastNote, setLastNote] = useState<string | null>(null);
   const mineNotesRef = useRef<Promise<MineNoteLite[]> | null>(null);
   useEffect(() => {
-    if (isEdit || isGuest === null) return;
+    if (isEdit || !quickMode || isGuest === null) return;
     const target = { complexId: loc.complexId ?? null, aptName: loc.aptName.trim() };
     if (!target.complexId && !target.aptName) {
       setLastNote(null);
       return;
     }
     let alive = true;
-    const device = () => listDeviceNotes().filter((n) => n.id !== deviceNoteIdRef.current);
-    if (isGuest) {
-      setLastNote(lastNoteLine(target, [], device()));
-      return;
-    }
-    if (!mineNotesRef.current) {
+    if (!isGuest && !mineNotesRef.current) {
       mineNotesRef.current = fetch("/api/inspection/notes/mine", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((j: { items?: unknown } | null) => (Array.isArray(j?.items) ? (j.items as MineNoteLite[]) : []))
         .catch(() => []);
     }
-    void mineNotesRef.current.then((mine) => {
-      if (alive) setLastNote(lastNoteLine(target, mine, []));
-    });
+    const mine = isGuest ? Promise.resolve([] as MineNoteLite[]) : (mineNotesRef.current as Promise<MineNoteLite[]>);
+    void Promise.all([mine, loadDeviceNotes()])
+      .then(([m, dn]) => {
+        if (!alive) return;
+        const device = isGuest ? dn.listDeviceNotes().filter((n) => n.id !== deviceNoteIdRef.current) : [];
+        setLastNote(dn.lastNoteLine(target, m, device));
+      })
+      .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [isEdit, isGuest, loc.complexId, loc.aptName]);
+  }, [isEdit, quickMode, isGuest, loc.complexId, loc.aptName]);
 
   /* [1006] 설정 기본값 조회 — 로그인이 확정(isGuest === false)된 작성 모드에서 1회.
      비회원·모름(null)은 부르지 않는다(비회원 응답은 어차피 기본값이고, 모름은 세션이
@@ -1369,39 +1369,64 @@ export function NoteForm({
   /* [1086 · A1] 가입·로그인 뒤 돌아온 작성 화면(?resume=note_save) — 초안을 배너 없이 바로 채우고 저장을 한 번 잇는다.
      표식은 읽자마자 주소에서 지운다(새로고침에 또 저장하지 않게). 아래 resume effect 가 이 ref 를 본다. */
   const resumeSaveRef = useRef<"note_save" | "note_continue" | null>(null);
+  /* [1218 · 13] ?device=<id> — 마운트 때 한 번 읽고 주소에서 지운다(새로고침에 낡은 편으로 다시 덮지 않게). undefined = 아직 안 읽음 */
+  const deviceParamRef = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    try {
-      const resume = readResume(window.location.search);
-      if (resume) {
-        window.history.replaceState(window.history.state, "", withoutResume(window.location.pathname + window.location.search + window.location.hash));
+    if (deviceParamRef.current === undefined) {
+      let id: string | null = null;
+      try {
+        id = isEdit ? null : new URLSearchParams(window.location.search).get("device");
+        if (id) {
+          const u = new URL(window.location.href);
+          u.searchParams.delete("device");
+          window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
+        }
+      } catch {
+        /* 주소 접근 불가 — 표식 없이 */
       }
-      /* [1218 · 13] ?device=<id> — 이 기기에 저장한 한 편을 초안 키로 옮긴 **뒤에** 초안을 읽는다(그래야 그 편이 채워진다).
-         표식은 주소에서 지운다(새로고침에 낡은 편으로 다시 덮지 않게) · id 는 기억해 정식 저장 뒤 목록에서 뺀다 */
-      const deviceId = isEdit ? null : new URLSearchParams(window.location.search).get("device");
-      let fromDevice = false;
-      if (deviceId) {
-        fromDevice = moveDeviceNoteToDraft(deviceId, draftKey);
-        if (fromDevice) deviceNoteIdRef.current = deviceId;
-        const u = new URL(window.location.href);
-        u.searchParams.delete("device");
-        window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
-      }
-      const d = parseDraft(window.localStorage.getItem(draftKey));
-      if (!d) return;
-      if (!isEdit) {
-        if (resume) resumeSaveRef.current = resume;
-        else if (fromDevice) resumeSaveRef.current = "note_continue";
-        setPendingDraft(d);
-        return;
-      }
-      const worth =
-        isDraftNewerThan(d.savedAt, initialNote?.updatedAt) &&
-        draftComparable(d) !== editBaseline;
-      if (worth) setPendingDraft(d);
-      else window.localStorage.removeItem(draftKey);
-    } catch {
-      /* 프라이빗 모드 등 접근 불가 — 배너 없이 진행 */
+      deviceParamRef.current = id;
     }
+    const readDraft = (fromDevice: boolean) => {
+      try {
+        const resume = readResume(window.location.search);
+        if (resume) {
+          window.history.replaceState(window.history.state, "", withoutResume(window.location.pathname + window.location.search + window.location.hash));
+        }
+        const d = parseDraft(window.localStorage.getItem(draftKey));
+        if (!d) return;
+        if (!isEdit) {
+          if (resume) resumeSaveRef.current = resume;
+          else if (fromDevice) resumeSaveRef.current = "note_continue";
+          setPendingDraft(d);
+          return;
+        }
+        const worth =
+          isDraftNewerThan(d.savedAt, initialNote?.updatedAt) &&
+          draftComparable(d) !== editBaseline;
+        if (worth) setPendingDraft(d);
+        else window.localStorage.removeItem(draftKey);
+      } catch {
+        /* 프라이빗 모드 등 접근 불가 — 배너 없이 진행 */
+      }
+    };
+    const deviceId = deviceParamRef.current;
+    if (!deviceId) {
+      readDraft(false);
+      return;
+    }
+    /* [1218 · 13] 그 편을 초안 키로 옮긴 **뒤에** 초안을 읽는다(그래야 그 편이 채워진다) · id 는 기억해 정식 저장 뒤 목록에서 뺀다 */
+    let alive = true;
+    void loadDeviceNotes()
+      .then((m) => m.moveDeviceNoteToDraft(deviceId, draftKey))
+      .catch(() => false)
+      .then((moved) => {
+        if (!alive) return;
+        if (moved) deviceNoteIdRef.current = deviceId;
+        readDraft(moved);
+      });
+    return () => {
+      alive = false;
+    };
     // editBaseline 은 마운트 시 고정값 — 초기 1회만 판단하면 된다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEdit, draftKey]);
@@ -1475,20 +1500,28 @@ export function NoteForm({
   /* [1218 · 13] 비회원 저장(401 · 30초 노트) — 초안 키 하나에만 두면 다음 노트가 덮는다. 이 기기 목록에 한 편으로 쌓고
      (같은 편이면 바꾼다) 목록에 들어갔을 때만 초안 키를 비운다(다음 새 노트는 깨끗하게 · 이 편은 목록에 안전) */
   const saveToDevice = (aptName: string, region: string) => {
-    const dn = addDeviceNote({
+    /* 값은 지금 잡는다(모듈을 받는 사이 입력이 바뀌어도 누른 순간의 노트) */
+    const input = {
       id: deviceNoteIdRef.current ?? undefined,
       aptName,
       region,
       stars: starsFromSatisfaction(satisfaction),
       summary: noteSummaryForSave(memo, checks) ?? "",
       draft: buildDraft(),
-    });
-    if (dn) {
-      deviceNoteIdRef.current = dn.id;
-      clearDraft();
-      setDraftPending(false);
-    }
-    setDeviceCount(listDeviceNotes().length);
+    };
+    void loadDeviceNotes()
+      .then(({ addDeviceNote, listDeviceNotes }) => {
+        const dn = addDeviceNote(input);
+        if (dn) {
+          deviceNoteIdRef.current = dn.id;
+          clearDraft();
+          setDraftPending(false);
+        }
+        setDeviceCount(listDeviceNotes().length);
+      })
+      .catch(() => {
+        /* 모듈을 못 받음(오프라인) — 초안 키(writeDraft)에 그대로 남아 있다 */
+      });
   };
 
   /* 입력 변경 시 1초 디바운스 자동 저장 (첫 렌더 제외).
@@ -2372,7 +2405,8 @@ export function NoteForm({
       clearDraft();
       setDraftPending(false);
       /* [1218 · 13] 이 기기 목록에서 올린 편이면 목록에서 뺀다(같은 노트가 두 곳에 남지 않게) */
-      if (deviceNoteIdRef.current) removeDeviceNote(deviceNoteIdRef.current);
+      const doneDeviceId = deviceNoteIdRef.current;
+      if (doneDeviceId) await loadDeviceNotes().then((m) => m.removeDeviceNote(doneDeviceId)).catch(() => {});
       /* [984 · 05] 다음 노트가 이어받을 수 있게 이 단지를 기기에 남긴다.
          저장이 **확정된 뒤에만** 남긴다 — 실패한 시도를 "지난번 그 단지"로
          제안하면 있지도 않은 기록을 있었던 것처럼 말하게 된다. */
@@ -2467,6 +2501,12 @@ export function NoteForm({
 
   /* [1005 · B2] 업로드가 끝나는 순간 예약된 저장을 잇는다. handleSave 는 렌더마다 새
      클로저라 ref 로 최신 것을 잡는다 — 예약 시점의 낡은 상태로 저장하지 않게. */
+  /* [1218 · 13] 지금 주소 + ?device=<id>(id 가 있을 때만) */
+  const hereWithDevice = (id: string | null) => {
+    const u = new URL(window.location.href);
+    if (id) u.searchParams.set("device", id);
+    return u.pathname + u.search;
+  };
   /* [1217] 기기 저장 뒤 "가입하고 올리기" — 예전 401 즉시 창과 같은 인자(돌아오면 저장 재개) */
   const openSaveSignup = () =>
     promptSignup({
@@ -2475,7 +2515,7 @@ export function NoteForm({
       benefit: "가입하면 방금 작성한 기록을 저장하고 AI 정리·지도 비교로 이어갈 수 있어요.",
       /* [1218 · 13] 초안 키는 비웠다 — 돌아오면 ?device=<id> 로 그 편을 다시 초안에 옮겨 저장을 잇는다 */
       callbackUrl: withResume(
-        typeof window !== "undefined" ? withDeviceParam(window.location.pathname + window.location.search, deviceNoteIdRef.current) : "/notes/new",
+        typeof window !== "undefined" ? hereWithDevice(deviceNoteIdRef.current) : "/notes/new",
         "note_save",
       ),
     });

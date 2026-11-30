@@ -111,12 +111,63 @@ export function moveDeviceNoteToDraft(id: string, draftKey = "nz_note_draft"): b
   }
 }
 
-/** [1218 · 13] 주소에 ?device=<id> 를 단다(id 가 없으면 그대로) — 가입 뒤 돌아올 주소가 그 편을 다시 초안으로 옮기게 */
-export function withDeviceParam(path: string, id: string | null | undefined): string {
-  if (!id) return path;
-  const [head, hash = ""] = path.split("#");
-  const [base, query = ""] = head.split("?");
-  const sp = new URLSearchParams(query);
-  sp.set("device", id);
-  return `${base}?${sp.toString()}${hash ? `#${hash}` : ""}`;
+/* ── [1218 · 14] "지난번 ★4 · 3일 전" — 같은 단지의 내 최근 노트 한 줄 ──────────────
+   작성 화면(/notes/new)은 이 모듈을 지연 로드한다(첫 로드 예산 470KB) — 그래서 이 한 줄 셈도 여기 둔다. */
+
+/** /api/inspection/notes/mine 의 items(FeedNote) 중 쓰는 필드만 */
+export type MineNoteLite = { aptName?: string; complexHref?: string; score?: number; createdAt?: string };
+/** 이 기기에 저장한 노트(lib/notes/device-notes DeviceNote) 중 쓰는 필드만 */
+export type DeviceNoteLite = { aptName: string; stars: number; savedAt: string };
+
+const nameKey = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, "").toLowerCase();
+
+function hrefHasComplex(href: string | undefined, complexId: string): boolean {
+  if (!href || !complexId) return false;
+  const tail = href.split("?")[0].split("/").pop() ?? "";
+  let dec = tail;
+  try {
+    dec = decodeURIComponent(tail);
+  } catch {
+    /* 깨진 인코딩 — 원문으로 비교 */
+  }
+  return tail === complexId || dec === complexId;
+}
+
+function ageLabel(t: number, now: number): string {
+  const days = Math.floor((now - t) / (24 * 60 * 60 * 1000));
+  if (days <= 0) return "오늘";
+  if (days === 1) return "어제";
+  return `${days}일 전`;
+}
+
+/**
+ * 같은 단지(complexId 우선, 없으면 단지명)의 가장 최근 노트 → "지난번 ★4 · 3일 전". 없으면 null.
+ * 내 노트 별 = 기록 점수(0~100) ÷ 20 반올림(0 이면 별 없이 "지난번 노트 · 3일 전").
+ */
+export function lastNoteLine(
+  target: { complexId?: string | null; aptName?: string | null },
+  mine: readonly MineNoteLite[],
+  device: readonly DeviceNoteLite[],
+  now: number = Date.now(),
+): string | null {
+  const cid = (target.complexId ?? "").trim();
+  const key = nameKey(target.aptName);
+  if (!cid && !key) return null;
+  let best: { t: number; stars: number } | null = null;
+  const take = (t: number, stars: number) => {
+    if (Number.isFinite(t) && (!best || t > best.t)) best = { t, stars };
+  };
+  for (const n of mine) {
+    const hit = (cid && hrefHasComplex(n.complexHref, cid)) || (key && nameKey(n.aptName) === key);
+    if (!hit || !n.createdAt) continue;
+    const score = typeof n.score === "number" && Number.isFinite(n.score) ? n.score : 0;
+    take(Date.parse(n.createdAt), Math.max(0, Math.min(5, Math.round(score / 20))));
+  }
+  for (const d of device) {
+    if (!key || nameKey(d.aptName) !== key) continue;
+    take(Date.parse(d.savedAt), Math.max(0, Math.min(5, Math.round(d.stars || 0))));
+  }
+  if (!best) return null;
+  const b = best as { t: number; stars: number };
+  return `지난번 ${b.stars > 0 ? `★${b.stars}` : "노트"} · ${ageLabel(b.t, now)}`;
 }

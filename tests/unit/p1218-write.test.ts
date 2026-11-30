@@ -7,12 +7,11 @@ import {
   MEMO_PLACEHOLDER_DEFAULT,
   QUICK_CHECK_FIRST,
   QUICK_CHECK_MORE,
-  lastNoteLine,
   memoPlaceholderForStars,
   quickCheckKeys,
 } from "../../lib/notes/tap-summary";
 import { CHECK_ITEMS } from "../../lib/notes/note-scores";
-import { withDeviceParam } from "../../lib/notes/device-notes";
+import { lastNoteLine } from "../../lib/notes/device-notes";
 
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const strip = (s: string) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/[^\n]*$/gm, "");
@@ -72,7 +71,8 @@ test("[1218 · 14] 지난번 한 줄 — 같은 단지(complexId → 단지명) 
   /* NoteForm — 로그인 = /mine 한 번(약속 ref) · 비회원 = 이 기기 목록 · 위치 바로 아래 한 줄 */
   assert.ok(form.includes('fetch("/api/inspection/notes/mine", { cache: "no-store" })'));
   assert.equal((form.match(/\/api\/inspection\/notes\/mine/g) ?? []).length, 1);
-  assert.match(form, /if \(isGuest\) \{\s*setLastNote\(lastNoteLine\(target, \[\], device\(\)\)\);/);
+  assert.match(form, /const device = isGuest \? dn\.listDeviceNotes\(\)\.filter\(\(n\) => n\.id !== deviceNoteIdRef\.current\) : \[\];\s*setLastNote\(dn\.lastNoteLine\(target, m, device\)\);/);
+  assert.match(form, /if \(isEdit \|\| !quickMode \|\| isGuest === null\) return;/, "30초 노트 화면에서만");
   assert.ok(quick.indexOf("{lastNote ?") > quick.indexOf("<NoteLocationSearch") && quick.indexOf("{lastNote ?") < quick.indexOf('aria-label="별점"'));
 });
 
@@ -106,22 +106,22 @@ test("[1218 · 13] 비회원 저장 = 이 기기 목록에 한 편 + 초안 키 
   const i = form.indexOf("if (res.status === 401) {");
   const seg = form.slice(i, i + 900);
   assert.match(seg, /noteFunnel\("note_save_device"\);\s*saveToDevice\(aptName, region\);/);
-  const fn = form.slice(form.indexOf("const saveToDevice = "), form.indexOf("const saveToDevice = ") + 700);
-  assert.match(fn, /addDeviceNote\(\{[\s\S]*stars: starsFromSatisfaction\(satisfaction\),\s*summary: noteSummaryForSave\(memo, checks\) \?\? "",\s*draft: buildDraft\(\),/);
-  assert.match(fn, /if \(dn\) \{\s*deviceNoteIdRef\.current = dn\.id;\s*clearDraft\(\);/);
+  const fn = form.slice(form.indexOf("const saveToDevice = "), form.indexOf("const saveToDevice = ") + 900);
+  assert.match(fn, /stars: starsFromSatisfaction\(satisfaction\),\s*summary: noteSummaryForSave\(memo, checks\) \?\? "",\s*draft: buildDraft\(\),/);
+  assert.match(fn, /const dn = addDeviceNote\(input\);\s*if \(dn\) \{\s*deviceNoteIdRef\.current = dn\.id;\s*clearDraft\(\);/);
   assert.match(fn, /setDeviceCount\(listDeviceNotes\(\)\.length\);/);
   assert.match(panel, /이 기기에 저장됨\{deviceCount > 0 \? ` · \$\{deviceCount\}편` : ""\}/);
-  const mv = form.indexOf("moveDeviceNoteToDraft(deviceId, draftKey)");
-  const rd = form.indexOf("parseDraft(window.localStorage.getItem(draftKey))");
+  /* 지연 로드(첫 로드 예산) — 정적 import 없음 */
+  assert.ok(form.includes('const loadDeviceNotes = () => import("@/lib/notes/device-notes");'));
+  assert.doesNotMatch(form, /^import \{[^}]*\} from "@\/lib\/notes\/device-notes";/m, "값 import 는 지연만(type import 만 허용)");
+  const mv = form.indexOf("m.moveDeviceNoteToDraft(deviceId, draftKey)");
+  const rd = form.indexOf("readDraft(moved);");
   assert.ok(mv > 0 && mv < rd, "옮긴 뒤 읽는다");
   assert.match(form, /else if \(fromDevice\) resumeSaveRef\.current = "note_continue";/);
-  assert.match(form, /if \(deviceNoteIdRef\.current\) removeDeviceNote\(deviceNoteIdRef\.current\);/);
-  assert.ok(form.indexOf("removeDeviceNote(deviceNoteIdRef.current)") > form.indexOf("if (!res.ok || !noteId) {"), "정식 저장 뒤에만");
-  assert.match(form, /withDeviceParam\(window\.location\.pathname \+ window\.location\.search, deviceNoteIdRef\.current\)/);
-  /* 순수 함수 */
-  assert.equal(withDeviceParam("/notes/new", null), "/notes/new");
-  assert.equal(withDeviceParam("/notes/new", "dn_1"), "/notes/new?device=dn_1");
-  assert.equal(withDeviceParam("/notes/new?apt=a&device=old#x", "dn_2"), "/notes/new?apt=a&device=dn_2#x");
+  assert.match(form, /if \(doneDeviceId\) await loadDeviceNotes\(\)\.then\(\(m\) => m\.removeDeviceNote\(doneDeviceId\)\)/);
+  assert.ok(form.indexOf("m.removeDeviceNote(doneDeviceId)") > form.indexOf("if (!res.ok || !noteId) {"), "정식 저장 뒤에만");
+  assert.match(form, /callbackUrl: withResume\(\s*typeof window !== "undefined" \? hereWithDevice\(deviceNoteIdRef\.current\) : "\/notes\/new",\s*"note_save",/);
+  assert.match(form, /if \(id\) u\.searchParams\.set\("device", id\);/);
 });
 
 test("[1218 · 9] 저장 완료 카드 — 같은 단지 다시 쓰기(작성 프리필 키 apt · region · complexId) · 다른 단지 쓰기", () => {
