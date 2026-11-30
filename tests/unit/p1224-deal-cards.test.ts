@@ -94,3 +94,9 @@ test("[1228] 단추 색 — 채움 · 테두리 단추를 브랜드 면으로(�
   assert.match(blk, /\.btn-outline \{\s*border-color: var\(--btn-line\);\s*color: var\(--btn-line\);/);
   assert.match(blk, /:is\(a, button\)\.bg-primary\.text-white/);
 });
+
+test("[1229] 머리 '노트 쓰기' — 홈 · 공개 노트 · 작성 화면에서는 감춘다(본문 단추와 중복)", () => {
+  const src = readFileSync(new URL("../../app/components/Header.tsx", import.meta.url), "utf8");
+  assert.match(src, /const HIDE_HEADER_WRITE = new Set\(\["\/", "\/notes", "\/notes\/new"\]\);/);
+  assert.match(src, /\{!HIDE_HEADER_WRITE\.has\(pathname \?\? ""\) && \(\s*<Link\s+href="\/notes\/new"/);
+});
