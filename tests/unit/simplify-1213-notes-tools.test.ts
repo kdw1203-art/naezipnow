@@ -104,11 +104,12 @@ test("8 · 대출 계산기 — 결과 숫자 셋(월 상환 · 총이자 · 필
 test("9 · 49 · 마이 첫 화면 — 알림 · 저장 조건 바로가기(배지) · 메뉴 설명 줄 없음", () => {
   const hub = read("app/my/MyHubView.tsx");
   const c = strip(hub);
-  assert.match(c, /<nav aria-label="알림 · 저장 조건"/);
+  /* [1218] 첫 화면 두 칸(알림 · 저장 조건) → 「더 보기」 목록 맨 위 두 줄(배지 그대로) — 첫 화면은 숫자 칸 셋만(1218 · 40) */
+  assert.doesNotMatch(c, /<nav aria-label="알림 · 저장 조건"/);
   assert.match(c, /href: "\/notifications"/);
   assert.match(c, /href: "\/my\/watchlist\?tab=searches"/);
-  /* 프로필 판(첫 화면) 안 — 출석 단추보다 위 */
-  assert.ok(c.indexOf('aria-label="알림 · 저장 조건"') < c.indexOf("<AttendanceButton"));
+  const more = c.slice(c.indexOf('<SectionHead title="더 보기" />'));
+  assert.ok(more.indexOf('label: "알림"') > 0 && more.indexOf('label: "알림"') < more.indexOf('label: "설정"'), "더 보기 맨 위");
   assert.doesNotMatch(c, /desc: "/, "메뉴 = 이름 + 배지");
   assert.match(c, /badge: "200P"/);
   assert.match(c, /badge: "300P"/);

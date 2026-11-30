@@ -299,7 +299,7 @@ function toView(n: InspectionNote, visitsOverride?: Visit[]): NoteView {
     chips,
     oneLiner: n.title,
     /* [1030 · 2차] Lab(자료 조사) 노트는 방문일이 있어도 "직접 방문" 도장을 찍지 않는다 — 데스크 리서치다(동네 피드 [959] 와 같은 규칙) */
-    directVisit: directVisitBadge,
+    directVisit: Boolean(n.visitDate) && !isLabAuthor(n.authorLabel),
     /* [#71] 현장 인증 — 작성 시점 위치 확인(거리 버킷만 저장) 통과 여부 */
     fieldVerified: Boolean(n.metadata?.visitVerified),
     visitMeta: meta.join(" · "),

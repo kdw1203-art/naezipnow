@@ -99,7 +99,7 @@ test("36 → [1217] 30초 노트 한 화면 — 단지 → 별점 · 한 줄 →
   const s = form.indexOf("{quickMode && !isEdit && !deviceSaved && (");
   const quick = form.slice(s, form.indexOf("일반 3단계 — 퀵모드가 아닐 때만", s));
   assert.ok(s > 0 && quick.length > 100);
-  const at = ["<NoteLocationSearch", 'aria-label="별점"', 'htmlFor="note-quick-memo"', "renderPhotoPickers()", "renderPhotoStrip()", "CHECK_KEYS.map", 'busyLabel="저장 중"'].map((k) => quick.indexOf(k));
+  const at = ["<NoteLocationSearch", 'aria-label="별점"', 'htmlFor="note-quick-memo"', "renderPhotoPickers()", "renderPhotoStrip()", /* [1218 · 7] */ "quickCheckKeys(checks, checksMore).map", 'busyLabel="저장 중"'].map((k) => quick.indexOf(k));
   for (const i of at) assert.ok(i > 0);
   for (let k = 1; k < at.length; k++) assert.ok(at[k - 1] < at[k], `순서 ${k}`);
   /* 저장 조건은 그대로(위치 하나) */

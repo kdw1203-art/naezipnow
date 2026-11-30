@@ -43,15 +43,12 @@ test("6 · 데이터 출처 — 접힘 안 접힘 없음 · 출처 · 빈 자료
   assert.match(page, /\$\{v\.spec\.kaptCode \? ` · \$\{v\.spec\.kaptCode\}` : ""\}/);
 });
 
-test("31 · 머리 단추 — 보이는 건 관심 · 공유 · 카카오톡 · 거리뷰는 더보기 한 단(JS 없는 details)", () => {
+test("31 · 머리 단추 — 보이는 건 관심 · 공유 · [1218 · 26] 더보기 없음(아이콘 둘)", () => {
   const head = page.slice(page.indexOf("<PageHead"), page.indexOf("<ComplexOverviewStrip"));
-  const more = head.slice(head.indexOf('data-head-more=""'));
   assert.ok(head.indexOf("<WatchlistButton") < head.indexOf("<ShareLinkButton"), "관심 → 공유");
-  assert.ok(head.indexOf("<ShareLinkButton") < head.indexOf('data-head-more=""'), "공유 다음에 더보기");
-  assert.ok(more.includes("<KakaoShareButton") && more.includes("<RoadviewButton"), "카카오톡 · 거리뷰는 더보기 안");
+  /* [1218 · 26] 카카오톡 · 거리뷰 "더보기" 한 단을 걷었다(거리뷰는 위치 지도 카드) */
+  assert.doesNotMatch(head, /data-head-more|<KakaoShareButton|<RoadviewButton/);
   assert.equal(nestedDetails(head), 0);
-  assert.match(head, /\(hasKakaoKey \|\| \(typeof v\.lat === "number" && typeof v\.lng === "number"\)\) &&/, "빈 더보기를 만들지 않는다");
-  assert.match(page, /process\.env\.NEXT_PUBLIC_KAKAO_JS_KEY \|\| process\.env\.NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY/);
 });
 
 test("32 · 그래프 조작 두 줄 — 타입 탭 + (거래 종류 | 기간 고르기 하나)", () => {

@@ -35,7 +35,8 @@ test("[1217] 노트 쓰기 — 저장 요약 · 퀵 화면 별점 · 항목 탭 
   const s = f.indexOf("{quickMode && !isEdit && !deviceSaved && (");
   const quick = f.slice(s, f.indexOf("{!quickMode && (", s));
   assert.match(quick, /onClick=\{\(\) => setSatisfaction\(satisfactionFromStars\(n, satisfaction\)\)\}/);
-  assert.match(quick, /CHECK_KEYS\.map\(\(item\)/);
+  /* [1218 · 7] 앞 5개 + "+4 더 보기" — 같은 9개(CHECK_KEYS)를 quickCheckKeys 가 고른다 */
+  assert.match(quick, /quickCheckKeys\(checks, checksMore\)\.map\(\(item\)/);
   assert.match(quick, /로그인 없이 저장 · 나머지는 나중에/);
   assert.doesNotMatch(quick, /renderUnitPick\(\)/, "타입 카드는 자세히 적기로");
   const p = f.slice(f.indexOf("{quickMode && !isEdit && deviceSaved && ("), s);
@@ -55,7 +56,8 @@ test("[1217 · C] AI 초안 — 30초 노트 화면에서 단지를 고르면 �
   const s = f.indexOf("{quickMode && !isEdit && !deviceSaved && (");
   const quick = f.slice(s, f.indexOf("{!quickMode && (", s));
   assert.match(quick, /\{loc\.region\.trim\(\) \? \(\s*<AiDraftPanel[\s\S]*?onLoginNeeded=\{openAiSignup\}[\s\S]*?onApply=\{applyAiDraft\}/);
-  assert.ok(quick.indexOf("renderPhotoStrip()") < quick.indexOf("<AiDraftPanel") && quick.indexOf("<AiDraftPanel") < quick.indexOf("CHECK_KEYS.map"));
+  /* [1218 · 7] 항목 탭 = quickCheckKeys(…).map */
+  assert.ok(quick.indexOf("renderPhotoStrip()") < quick.indexOf("<AiDraftPanel") && quick.indexOf("<AiDraftPanel") < quick.indexOf("quickCheckKeys(checks, checksMore).map"));
   assert.equal((f.match(/action: "note_ai_draft"/g) ?? []).length, 1, "가입 안내 인자는 한 곳(openAiSignup)");
 });
 

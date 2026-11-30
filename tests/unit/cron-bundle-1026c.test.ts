@@ -26,7 +26,9 @@ test("/my/settings — 표시·기록 탭과 푸시 구독은 next/dynamic(첫 �
 test("/complex/[id] — 방문 기록기는 작은 모듈, 거리뷰 버튼은 지연 조각", () => {
   const page = readFileSync("app/complex/[id]/page.tsx", "utf8");
   assert.ok(page.includes('from "../../components/RecentComplexRecorder"'));
-  assert.ok(page.includes('from "@/components/map/RoadviewButtonLazy"'));
+  /* [1218 · 26] 거리뷰 단추는 머리 "더보기"에서 위치 지도 카드(지연 청크 ComplexAreaMap)로 — 여전히 지연 조각 */
+  assert.ok(!page.includes('from "@/components/map/RoadviewButtonLazy"'));
+  assert.ok(readFileSync("app/complex/[id]/ComplexAreaMap.tsx", "utf8").includes('from "@/components/map/RoadviewButtonLazy"'));
   const rec = readFileSync("app/components/RecentComplexRecorder.tsx", "utf8");
   assert.ok(!rec.includes("useToast") && !rec.includes("next/link"), "칩·토스트 없이 기록만");
   const shared = readFileSync("app/components/RecentComplexes.tsx", "utf8");
