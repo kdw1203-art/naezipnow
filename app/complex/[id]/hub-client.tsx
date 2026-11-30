@@ -583,10 +583,8 @@ export function ComplexHubTabs({
           {/* [1009 · C] 예전엔 "AI" 표식이 붙은 패널(AIPanel)이었는데 AI 가 쓴 글이 아니라 공공데이터를 규칙으로 이은
               문장이다 — AI 분석 결과 요약과 같은 이름("공공데이터 자동 계산")으로 적는다. */}
           <div className="card flex flex-col gap-1.5 rounded-lg px-[15px] py-3.5">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="t-body font-bold text-ink">{aiTitle}</span>
-              <span className="shrink-0 t-caption text-text-3">공공데이터 자동 계산</span>
-            </div>
+            {/* [1220] 소유자 "이런 문구는 생략" — 「공공데이터 자동 계산」 꼬리표를 뺐다(출처는 푸터) */}
+            <span className="t-body font-bold text-ink">{aiTitle}</span>
             {summaryTiles && summaryTiles.length >= 2 ? (
               /* [1107] 숫자 칸 — 열 조각을 이은 세 줄 문단 대신(준공 · 세대 · 전세가율은 위 개요 · 전세가율 카드가 말한다) */
               <>
