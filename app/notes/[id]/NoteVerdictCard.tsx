@@ -4,7 +4,7 @@ import { shortDate, shortYm } from "@/lib/format/short";
 import { decisionBand, decisionLabel, type NoteDecision } from "@/lib/inspection/decision";
 import { AreaBandText } from "./AreaBandText";
 import { FooterNote } from "@/app/components/FooterNote";
-import type { RadarItem } from "@/app/components/viz/ScoreRadar";
+import { ScoreRadar, type RadarItem } from "@/app/components/viz/ScoreRadar";
 
 /* ============================================================
    [993] 임장노트 판단 카드 — 상세 첫 화면.
@@ -26,7 +26,7 @@ import type { RadarItem } from "@/app/components/viz/ScoreRadar";
    ============================================================ */
 
 export type NoteVerdictProps = {
-  /** [1038 · 1] 5축(미입력 null). [1218 · 21] 상세에서는 그리지 않는다(점수는 막대 + 총점 한 번) — 호출부 호환용으로 타입만 남긴다 */
+  /** [1038 · 1] 5축(미입력 null) — 점수가 있을 때 링 + 레이더 한 장 */
   radar?: readonly RadarItem[];
   /** [1038 · 10] 좋았던 점 · 주의할 점 수(기록 없음 제외) — 결과 미리보기 칩 */
   goodCount?: number;
@@ -82,12 +82,10 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
       {/* [1213 간결 · 46] 판단 한 줄(출처 칩 + 결론) + 점수 막대 하나 — 예전엔 점수가 띠 칩 · 캡션 · 링(ScoreRing)으로 세 번,
           출처가 캡션 · 아래 AI 요약 판으로 두 번 보였다. 점수 계산 기준은 푸터 각주로 */}
       <p className="flex min-w-0 items-start gap-2">
-        {/* [1218 · 22] 규칙 요약 앞의 "규칙" 배지는 걷었다 — 배지는 작성자 판단("내 판단")과 실제 AI 결과("AI 생성")일 때만 */}
-        {(decision || isLlm) && (
-          <span className="verdict-band mt-0.5 shrink-0 rounded-md px-2 py-0.5 t-caption font-bold tracking-wider" data-band={tone}>
-            {decision ? "내 판단" : "AI 생성"}
-          </span>
-        )}
+        {/* [1218 · 22 → 되돌림] 소유자 2026-11-30 캡처 "이건 그대로 해줘" — 출처 배지(내 판단 · AI · 규칙) 예전 그대로 */}
+        <span className="verdict-band mt-0.5 shrink-0 rounded-md px-2 py-0.5 t-caption font-bold tracking-wider" data-band={tone}>
+          {decision ? "내 판단" : isLlm ? "AI" : "규칙"}
+        </span>
         <span className={`min-w-0 text-ink ${headline.length > 60 ? "t-body font-bold" : "t-section"}`} style={{ textWrap: "balance" }}>
           {headline}
         </span>
@@ -144,7 +142,15 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
         </p>
       )}
 
-      {/* [1038 · 1] 축 점수 레이더 → [1218 · 21] 걷었다 — 점수가 막대 · 총점 · 레이더 세 번이었다. 막대 + 총점만(ScoreRadar 는 다른 화면용으로 그대로) */}
+      {/* [1038 · 1] 축 점수는 레이더 — 입력 축이 3개 이상일 때만 모양이 된다(ScoreRadar 규칙).
+          [1218 · 21 → 되돌림] 소유자 2026-11-30 캡처 "이건 그대로 해줘" — 레이더 다시 */}
+      {p.totalScore != null && p.radar && p.radar.filter((r) => r.score != null).length >= 3 && (
+        <div className="flex justify-center rounded-lg bg-bg px-2 py-2 md:justify-start">
+          <div className="min-w-0 max-w-full">
+            <ScoreRadar items={p.radar} />
+          </div>
+        </div>
+      )}
 
       {/* [1015 · 규칙 J] 실거래 매칭이 없으면 "매칭 없음" 빈 타일을 그리지 않는다(2칸). 방문 칸의 설명 캡션도 뺐다 */}
       <div className={`grid gap-2 ${p.price ? "grid-cols-3" : "grid-cols-2"}`}>
