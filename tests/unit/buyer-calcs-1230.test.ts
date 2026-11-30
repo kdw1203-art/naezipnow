@@ -91,3 +91,14 @@ test("애드센스·GA4 집계 — 폰 지연 8초 · 동의 모드(미결정은
   assert.doesNotMatch(s, /ad_storage:\s*"denied"/);
   assert.ok(s.indexOf('"consent", "default"') < s.indexOf('"config", GA4_ID'), "동의 기본값이 config 보다 먼저");
 });
+
+test("리뷰 반영 — 거절하면 GA 진입점을 걷고, 청약 합계는 세 칸이 다 찰 때만", () => {
+  const s = readFileSync(new URL("../../components/ga4-gtag-loader.tsx", import.meta.url), "utf8");
+  const i = s.indexOf("} else if (refused) {");
+  assert.ok(i > 0);
+  const seg = s.slice(i, s.indexOf("}, [granted, refused, enabled]);", i));
+  assert.match(seg, /ga-disable-\$\{GA4_ID\}/);
+  assert.match(seg, /window\.gtag = undefined;/);
+  const ui = readFileSync(new URL("../../app/calculator/buyer-tools.tsx", import.meta.url), "utf8");
+  assert.match(ui, /const ready = \(homeless === "no" \|\| years !== ""\) && deps !== "" && months !== "";/);
+});

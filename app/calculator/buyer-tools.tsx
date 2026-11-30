@@ -81,7 +81,7 @@ export function AcquisitionTaxCalc() {
         <Choice label="취득 후 보유 주택 수(이번 집 포함)" options={HOUSES} value={houses} onChange={setHouses} />
         <Choice label="조정대상지역(서울 전역 · 경기 12곳)" options={YES_NO} value={adjusted} onChange={setAdjusted} />
         {h === 2 && adjusted === "yes" && (
-          <Choice label="일시적 2주택(종전 주택 처분 예정)" options={YES_NO} value={temp} onChange={setTemp} />
+          <Choice label="일시적 2주택(기한 안에 종전 주택 처분)" options={YES_NO} value={temp} onChange={setTemp} />
         )}
         <Choice label="전용면적 85㎡ 초과" options={YES_NO} value={over85} onChange={setOver85} />
         {h === 1 && <Choice label="생애최초 주택 구입" options={YES_NO} value={first} onChange={setFirst} />}
@@ -112,7 +112,8 @@ export function SubscriptionScoreCalc() {
   const [deps, setDeps] = useState("");
   const [months, setMonths] = useState("");
 
-  const ready = years !== "" || deps !== "" || months !== "";
+  /* [1230 · 리뷰] 빈 칸을 0으로 넣으면 점수가 붙는다(무주택 0년 2점 · 부양가족 0명 5점) — 세 칸이 다 차야 합계를 낸다 */
+  const ready = (homeless === "no" || years !== "") && deps !== "" && months !== "";
   const s = subscriptionScore({
     homeless: homeless === "yes",
     homelessYears: num(years),

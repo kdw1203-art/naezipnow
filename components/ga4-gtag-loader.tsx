@@ -117,7 +117,11 @@ export function Ga4GtagLoader() {
       const awId = googleAdsId();
       if (awId) window.gtag("config", awId);
     } else if (refused) {
+      /* [1230 · 리뷰] 미결정 중에 gtag 가 실린 뒤 거절하면, consent update 만으로는 다른 호출부(노트 저장·LP 버튼 등
+         window.gtag 존재로 판정)가 계속 쿠키 없는 이벤트 핑을 보낸다. 거절은 "요청 없음"이라 GA 를 끄고 진입점을 걷는다. */
       window.gtag("consent", "update", { analytics_storage: "denied" });
+      (window as unknown as Record<string, unknown>)[`ga-disable-${GA4_ID}`] = true;
+      window.gtag = undefined;
     }
   }, [granted, refused, enabled]);
 
