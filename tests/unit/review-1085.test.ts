@@ -102,10 +102,10 @@ test("단지 화면 지도 — 뷰포트 600px 앞에서 받는다(SDK·타일·
 });
 
 test("광고 — 폰은 첫 스크롤·터치 또는 20초 뒤(6초 → 20초) · 데스크톱은 그대로 즉시", () => {
-  assert.equal(ADSENSE_MOBILE_DELAY_MS, 20_000);
+  assert.equal(ADSENSE_MOBILE_DELAY_MS, 8_000); // [1230] 20초 → 8초(조회수 집계)
   assert.deepEqual([...ADSENSE_WAKE_EVENTS], ["scroll", "pointerdown", "keydown", "touchstart"]);
   const boot = buildAdSenseBootScript("ca-pub-0", ["/my"]);
-  assert.match(boot, /setTimeout\(go,20000\)/);
+  assert.match(boot, /setTimeout\(go,8000\)/);
   assert.match(boot, /matchMedia\("\(min-width: 1024px\)"\)\.matches\)\{add\(\);return;\}/);
 });
 

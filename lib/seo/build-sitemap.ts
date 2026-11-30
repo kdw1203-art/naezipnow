@@ -105,6 +105,10 @@ const STATIC_ROUTES: Array<{ path: string; priority: number }> = [
   { path: "/calculator/jeonse-monthly", priority: 0.6 },
   { path: "/calculator/gap", priority: 0.6 },
   { path: "/calculator/rental-yield", priority: 0.6 },
+  /* [1230] 취득세·청약 가점·분담금 */
+  { path: "/calculator/acquisition-tax", priority: 0.6 },
+  { path: "/calculator/subscription-score", priority: 0.6 },
+  { path: "/calculator/contribution", priority: 0.6 },
   /* [1025 · 담당 S] 살까·빌릴까 — 매매·전세·월세 총비용(app/calculator/rent-vs-buy) */
   { path: "/calculator/rent-vs-buy", priority: 0.6 },
   { path: "/widget", priority: 0.5 }, // N17 — 시세 위젯 배포 안내
