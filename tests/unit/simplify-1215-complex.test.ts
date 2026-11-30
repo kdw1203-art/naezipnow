@@ -138,7 +138,8 @@ test("31 · 첫 화면 순서 — 머리 → 그래프(가격 · 등락 · 그�
   assert.match(head, /href=\{topPair\.href\}/);
   assert.match(head, /\{topPair\.other\} 비교 ›/);
   /* 지연 래퍼 12 · JSON-LD 그대로 */
-  assert.equal(readdirSync(D).filter((f) => /Lazy\.tsx$/.test(f)).length, 12);
+  /* [1229 · A4] 13 = 같은 동네 최근 실거래(RegionDealCardsLazy · 번들 예산 밖 청크) 하나 추가 */
+  assert.equal(readdirSync(D).filter((f) => /Lazy\.tsx$/.test(f)).length, 13);
   assert.match(page, /dangerouslySetInnerHTML=\{\{ __html: jsonLdScript\(complexJsonLd\) \}\}/);
   assert.equal((page.match(/\bbtn-primary\b/g) ?? []).length, 1);
 });
