@@ -33,6 +33,7 @@ import {
   regionForFocus,
   type MapEntryBudget,
   type MapEntryParams,
+  defaultMyNotesLayer,
 } from "@/lib/map/entry-params";
 
 const LazyInner = nextDynamic(() => import("./map-client").then((m) => m.MapClient), {
@@ -193,9 +194,9 @@ async function resolveComplexFocus(
 /** 로그인 사용자의 개인분 — 내 노트 수·온보딩 예산. 실패는 조용히 빈 값(레이어는 손으로 켤 수 있다) */
 async function resolvePersonal(
   needBudget: boolean,
-): Promise<{ signedIn: boolean; counts: Map<string, number>; budget: MapEntryBudget | null }> {
+): Promise<{ signedIn: boolean; counts: Map<string, number>; budget: MapEntryBudget | null; noteCount: number | null }> {
   const s = await getSessionLite();
-  if (!s?.user?.email) return { signedIn: false, counts: new Map(), budget: null };
+  if (!s?.user?.email) return { signedIn: false, counts: new Map(), budget: null, noteCount: 0 };
   const [notes, prefs] = await Promise.all([
     fetchJson<{ items?: { aptName?: string | null }[] }>("/api/inspection/notes", { cache: "no-store" }),
     needBudget
@@ -215,7 +216,9 @@ async function resolvePersonal(
         label: typeof b.label === "string" ? b.label : null,
       }
     : null;
-  return { signedIn: true, counts, budget };
+  /* [1218 · 37] 노트 수(못 읽으면 null) — 내 노트 레이어 기본값에 쓴다. 새 요청 없이 위 목록 그대로 */
+  const noteCount = Array.isArray(notes?.items) ? notes.items.length : null;
+  return { signedIn: true, counts, budget, noteCount };
 }
 
 async function resolveEntry(search: string): Promise<Entry> {
@@ -239,7 +242,7 @@ async function resolveEntry(search: string): Promise<Entry> {
     initialBudget,
     initialListingType: listingTypeFromEntry(p, initialBudget),
     initialLevel: p.initialLevel,
-    initialMyNotes: personal.signedIn,
+    initialMyNotes: defaultMyNotesLayer(personal.signedIn, personal.noteCount),
     myNoteCounts: personal.counts,
   };
 }

@@ -32,7 +32,9 @@ test("404 — 몸체는 클라이언트 조각(모든 화면 RSC 에서 빠진�
   assert.match(body, /<main id="main-content" data-nz-noads=""/);
   assert.match(body, /<form\s+action="\/search"\s+method="get"/);
   assert.match(body, /페이지 없음<span className="text-brand-red">\.<\/span>/);
-  for (const href of ["/complex/browse", "/tx", "/town/news", "/town", "/notes", "/map"]) assert.ok(body.includes(`"${href}"`), href);
+  /* [1218 · 45] 검색 + 홈으로만 — 칩 다섯 · 지도 열기는 걷었다 */
+  assert.ok(body.includes('href="/"'), "홈으로");
+  for (const href of ["/complex/browse", "/tx", "/town/news", "/town", "/notes", "/map"]) assert.ok(!body.replace(/\/\*[\s\S]*?\*\//g, "").includes(`"${href}"`), href);
 });
 
 test("단지 월별 집계 전송 압축 — fromHubTradeWire(toHubTradeWire(tx)) 는 toHubTrades(tx) 와 같다 · 바이트는 절반 아래", () => {

@@ -32,8 +32,9 @@ test("지도 칩 줄 — 요약은 필터 단추 뒤 · PC 머리줄엔 없음 �
   const raw = read("app/map/map-client.tsx");
   const m = strip(raw);
   const bar = m.slice(m.indexOf("const filterBar = ("), m.indexOf("const cxMatchCount = useMemo"));
-  assert.ok(bar.indexOf('data-tour="map-filter"') < bar.indexOf("map-filter-summary"), "요약은 필터 단추 뒤");
-  assert.match(bar, /className="map-filter-summary t-caption lg:hidden"/);
+  /* [1218 · 36] 걸린 필터는 "필터 N" 단추 하나로 접었다 — 칩 줄에 요약 글줄 · 초기화 없음(요약은 단추 title · aria-label) */
+  assert.doesNotMatch(bar, /map-filter-summary/);
+  assert.match(bar, /\{filterActive \? `필터 \$\{activeCount\}` : "필터"\}/);
   assert.doesNotMatch(bar, /개 적용/, "배지와 같은 수를 글로 또 적지 않는다");
   assert.doesNotMatch(bar, /RADIUS_PRESETS|중심 해제/, "반경 크기 · 중심은 카드에");
   assert.match(m, /role="group" aria-label="반경 크기">\s*\{RADIUS_PRESETS\.map/);

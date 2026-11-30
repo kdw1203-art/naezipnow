@@ -9093,3 +9093,25 @@ html[data-mscale] {
 html:not([data-authed="1"]) .nz-authed-only {
   display: none;
 }
+
+/* ============================================================
+   [1218 · 49] "글자 크게" — 전체 메뉴 · 화면 줄 스위치(FontSizeToggle) → html[data-font="lg"] (그리기 전 FONT_LG_SCRIPT · app/layout).
+   글자 단계는 px 토큰(--fs-*)이라 html font-size 만 키우면 t-* 글자가 그대로다 — 토큰을 ×1.12 로 올린다(마지막 정의 [1213 · 시안 F] 기준).
+   html font-size 는 건드리지 않는다: PC 간격 눈금이 rem(--spacing 0.25rem)이라 함께 커져 배치가 넓어진다. 폰 배율(MSCALE · 뷰포트
+   width)도 그대로 — 뷰포트가 아니라 글자만 키우므로 서로 겹치지 않는다. 특이성은 html[data-mscale] 와 같고 뒤에 와서 이긴다.
+   ============================================================ */
+html[data-font="lg"] {
+  --fs-display: calc(22px * 1.12);
+  --fs-title: calc(19px * 1.12);
+  --fs-section: calc(17px * 1.12);
+  --fs-body: calc(15px * 1.12);
+  --fs-sub: calc(13px * 1.12);
+  --fs-caption: calc(12px * 1.12);
+}
+@media (min-width: 768px) {
+  html[data-font="lg"]:not([data-mscale]) {
+    --fs-display: calc(30px * 1.12);
+    --fs-title: calc(22px * 1.12);
+    --fs-section: calc(18px * 1.12);
+  }
+}

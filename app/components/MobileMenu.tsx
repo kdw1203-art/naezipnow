@@ -12,8 +12,9 @@ import {
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { NAV, navGroupOf } from "./nav-data";
+import { NAV, menuOrder, navGroupOf } from "./nav-data";
 import { ThemeToggle } from "./ThemeToggle";
+import { FontSizeToggle } from "./FontSizeToggle";
 import nextDynamic from "next/dynamic";
 
 /* [1058] PushSubscribe(+ lib/push/subscribe-client)는 시트가 열린 뒤에만 내려받는다 — 이 메뉴는 레이아웃에 있어 정적 import 는 모든 화면의 첫 번들에 실린다(1058 에서 커져 /my/settings 497KB · /complex 479KB). */
@@ -51,6 +52,9 @@ const CAT_ICON: Record<string, string> = {
   도구: "calculator",
   요금제: "credit-card",
 };
+
+/* [1218 · 44] 묶음 순서는 하단 탭과 같게 — nav-data menuOrder 주석 */
+const MENU_NAV = menuOrder(NAV);
 
 type LinkItem = { label: string; href: string; icon: string };
 
@@ -369,7 +373,7 @@ export function MobileMenu() {
               {/* [1217 · 메뉴칸] 소유자 "메뉴칸 개선" — 대분류 이름과 하위 링크가 같은 굵기 · 같은 간격의 글자 줄이라 어디까지가 한 묶음인지,
                   어디가 누르는 자리인지 안 보였다. 대분류 = 작은 머리(아이콘 · 이름 · ›), 하위 = 2열 타일(높이 44 · 옅은 면). 묶음 사이만 넓게 */}
               <nav className="flex flex-col gap-4">
-                {NAV.map((item) => (
+                {MENU_NAV.map((item) => (
                   <div key={item.label}>
                     <Link
                     prefetch={false}
@@ -425,6 +429,8 @@ export function MobileMenu() {
                 </div>
                 <div className="grid grid-cols-2 items-center gap-x-1">
                   <ThemeToggle />
+                  {/* [1218 · 49] 글자 크게 — 이 기기에만 기억(nz_font_lg) · 그리기 전 적용은 app/layout FONT_LG_SCRIPT */}
+                  <FontSizeToggle />
                   {/* [1007 · V2a-3] 처음 열릴 때부터 마운트 — 닫힌 시트에서 서비스워커를 두드리지 않는다.
                       [1058] 비로그인은 구독하지 않는다 — 권한을 허용해도 서버 저장이 401 이라 "알림 켜짐"만 남고 알림은 안 왔다.
                       로그인(설정으로 복귀)으로 보낸다. 판정 전(null)은 PushSubscribe 가 로그인 힌트로 스스로 가른다. */}

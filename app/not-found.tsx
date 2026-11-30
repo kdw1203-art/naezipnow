@@ -26,7 +26,8 @@ import { buildPageMetadata } from "@/lib/seo/page-metadata";
    (/tx 는 실거래만 있고, /notes 는 공개 노트 피드) — 하는 일 그대로 쓴다. */
 export const metadata = buildPageMetadata({
   title: "페이지 없음 · 404",
-  description: "주소가 바뀌었거나 삭제된 페이지 · 단지 찾기 · 지역 실거래 · 뉴스룸 · 통합 검색",
+  /* [1218 · 45] 칩 다섯을 걷어 설명도 화면 그대로(검색 · 홈) */
+  description: "주소가 바뀌었거나 삭제된 페이지 · 통합 검색",
 });
 
 /* [1091] 몸체는 클라이언트 조각(app/components/NotFoundBody) — 모든 화면의 RSC 에 실리던 4KB 마크업을 뺀다(그 파일 머리 주석).

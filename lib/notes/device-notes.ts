@@ -110,3 +110,13 @@ export function moveDeviceNoteToDraft(id: string, draftKey = "nz_note_draft"): b
     return false;
   }
 }
+
+/** [1218 · 13] 주소에 ?device=<id> 를 단다(id 가 없으면 그대로) — 가입 뒤 돌아올 주소가 그 편을 다시 초안으로 옮기게 */
+export function withDeviceParam(path: string, id: string | null | undefined): string {
+  if (!id) return path;
+  const [head, hash = ""] = path.split("#");
+  const [base, query = ""] = head.split("?");
+  const sp = new URLSearchParams(query);
+  sp.set("device", id);
+  return `${base}?${sp.toString()}${hash ? `#${hash}` : ""}`;
+}

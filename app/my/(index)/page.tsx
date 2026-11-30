@@ -1,4 +1,5 @@
-/* [1025 · 결정·비서] 마이 화면에 /decide · /my/assistant 진입 링크(게스트 메뉴 1줄 + 로그인 허브 아래 카드 2줄). */
+/* [1025 · 결정·비서] 마이 화면에 /decide · /my/assistant 진입 링크(게스트 메뉴 1줄 + 로그인 허브 아래 카드 2줄).
+   [1218 · 41] 결정 카드(/decide · 30일 방문 약 3회)는 마이 메뉴(게스트 목록 · 「내 분석」)에서 뺐다 — 화면(/decide)은 그대로. */
 import { MyHomeBrief } from "../MyHomeBrief";
 import Link from "@/app/components/IntentLink";
 import { isPaidPlan } from "@/lib/subscriptions/labels";
@@ -53,6 +54,8 @@ import { scheduleLine } from "@/lib/groups/club";
 import { milestoneMessage, tenureMarkRecent } from "@/lib/me/milestones";
 import { loadActivityStats } from "@/lib/me/milestone-stats";
 import { FollowedAuthorsNotes } from "../FollowedAuthorsNotes";
+import { DeviceNotesCard } from "../DeviceNotesCard";
+import { signupHref } from "@/lib/nav/start-steps";
 
 /* 마이 허브 — 프로필·활동 요약·임장노트·관심·구독·포인트를 한 화면에.
    [1006] 이 파일은 **로더**만이다: 실데이터(서버)를 읽어 MyHubData(평범한 JSON)로 만들고
@@ -203,13 +206,15 @@ async function loadMyPurchasedReports(
 /* ── 비로그인 안내 — 공용 GuestGate(h1 포함) ── */
 function GuestView() {
   const menu = [
-    /* [1025 · 결정·비서] 결정 카드는 게스트도 쓴다(이 기기 저장) */
-    { label: "결정 카드", href: "/decide" },
+    /* [1218 · 41] 결정 카드 줄 제거(게스트 메뉴) — /decide 는 그대로 */
     { label: "포인트 상점", href: "/points/shop" },
     { label: "구독 · 멤버십", href: "/subscription" },
     { label: "고객센터", href: "/support" },
   ];
   return (
+    <>
+    {/* [1218 · 39] 이 기기에 저장한 노트(가입 전) — 로그인 카드 위. 0편이면 아무것도 그리지 않는다(클라이언트 · 마운트 뒤) */}
+    <DeviceNotesCard signupHref={signupHref("/my")} />
     <GuestGate
       /* [1028 · 제안 5] 권유 제목·설명 → "로그인이 필요해요" + 이 화면에 있는 것 명사 한 줄 */
       title="로그인 필요"
@@ -231,6 +236,7 @@ function GuestView() {
         ))}
       </div>
     </GuestGate>
+    </>
   );
 }
 
@@ -505,7 +511,7 @@ export default async function MyPage() {
           {[
             { label: "AI 비서", sub: "이번 주 자동 알림 · 임장 일정 · 감시 목록", href: "/my/assistant" },
             { label: "AI 분석 기록", sub: "실행한 분석 다시 보기", href: "/my/analyses" },
-            { label: "결정 카드", sub: "후보 3곳 · 내 기준 · 결정 저장", href: "/decide" },
+            /* [1218 · 41] 결정 카드 줄 제거 — /decide 는 그대로 */
           ].map((m) => (
             <li key={m.href}>
               <Link href={m.href} className="flex min-h-10 items-center justify-between gap-3 py-[13px] no-underline">

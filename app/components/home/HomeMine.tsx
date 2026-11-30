@@ -70,7 +70,7 @@ export function HomeMine() {
               전체 ›
             </Link>
           </div>
-          {/* [1218 · 5] 글 세 줄 → 정사각 썸네일 셋(공개 임장노트 격자와 같은 꼴). 커버가 없으면 무채 칸 + 단지 이름 */}
+          {/* [1218 · 5] 글 세 줄 → 정사각 썸네일 셋(공개 임장노트 격자와 같은 꼴). 커버가 없으면 무채 칸 + 노트 제목 · 아래 한 줄은 단지 이름 */}
           <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0">
             {mine.map((n) => (
               <li key={n.id} className="min-w-0">
@@ -84,7 +84,7 @@ export function HomeMine() {
                     {n.coverUrl ? (
                       <CoverImage src={n.coverUrl} alt="" sizes="(min-width: 768px) 200px, 33vw" imgClassName="absolute inset-0 h-full w-full object-cover" />
                     ) : (
-                      <span className="absolute inset-0 flex items-center justify-center p-2 text-center t-caption font-bold text-text-2">{n.title}</span>
+                      <span className="absolute inset-0 flex items-center justify-center p-2 text-center t-caption font-bold text-text-2">{n.headline || n.title}</span>
                     )}
                     {typeof n.score === "number" ? (
                       <span className="absolute bottom-1 right-1 rounded-md bg-surface px-1.5 py-0.5 t-caption font-bold tabular-nums text-text-2">

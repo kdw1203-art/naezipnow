@@ -5,13 +5,21 @@
  * - 흰 카드 + ✓ 직접 방문 배지 + 제목 + 평가 뱃지 + 점수 링
  * - 폰트: 시스템 기본만 사용 (커스텀 폰트 로드 금지)
  * - 쿼리 값은 60자 절단 후 JSX 텍스트로만 렌더 (XSS 안전)
+ * - [1218 · 50] 공유 미리보기 = 노트 썸네일 + 점수 + 단지명.
+ *     · apt: 단지명(제목 위 한 줄) · lab=1: 배지를 "자료 조사"로(Lab 노트에 "직접 방문"을 찍지 않는다)
+ *     · photo: 대표 사진 주소 — 우리 스토리지 주소만 받는다(loadCoverPhotoDataUri: 허용 호스트 · 리다이렉트 거부 · 5초 · 12MB).
+ *       못 받으면 사진 없이 지금 카드 그대로, 그 그림은 오래 굳히지 않는다(하루 캐시).
  */
 import { ImageResponse } from "next/og";
-import { OG_STATIC_CACHE_CONTROL } from "@/lib/og/cache";
+import { OG_DYNAMIC_CACHE_CONTROL, OG_STATIC_CACHE_CONTROL } from "@/lib/og/cache";
+import { loadCoverPhotoDataUri } from "@/lib/notes/cover/photo";
 import { NextRequest } from "next/server";
 import { OG_SIZE } from "@/lib/og/theme";
 import { fetchStaticMapDataUri } from "@/lib/map/naver-maps-rest";
 import { OG_FONT_FAMILY, ogFonts } from "@/lib/og/font";
+
+/* [1218 · 50] 사진을 받아 sharp 로 줄인다 — Node 런타임(app/api/og/note-cover 와 같다) */
+export const runtime = "nodejs";
 
 /** 쿼리 값 정규화 — 60자 절단 + 공백 정리 */
 function q(req: NextRequest, key: string, fallback: string): string {
@@ -31,6 +39,11 @@ export async function GET(req: NextRequest) {
   const title = q(req, "title", "예시 단지 3차 임장 — 채광은 확실, 주차가 관건");
   const scoreRaw = q(req, "score", "81");
   const badgesRaw = q(req, "badges", "채광 상,소음 중,주차 하,교통 상");
+  const apt = (req.nextUrl.searchParams.get("apt") ?? "").trim().slice(0, 40);
+  const lab = req.nextUrl.searchParams.get("lab") === "1";
+  const photoParam = (req.nextUrl.searchParams.get("photo") ?? "").trim();
+  const photoSrc = photoParam ? await loadCoverPhotoDataUri(photoParam) : null;
+  const photoMissing = Boolean(photoParam) && !photoSrc;
 
   const scoreNum = Number.parseInt(scoreRaw, 10);
   const score = Number.isFinite(scoreNum)
@@ -139,37 +152,59 @@ export async function GET(req: NextRequest) {
                 alignItems: "center",
                 padding: "10px 20px",
                 borderRadius: "12px",
-                background: "#e7f5ee",
-                color: "#177a4a",
+                background: lab ? "#f2f4f8" : "#e7f5ee",
+                color: lab ? "#3a4150" : "#177a4a",
                 fontSize: "22px",
                 fontWeight: 800,
               }}
             >
-              ✓ 직접 방문
+              {lab ? "자료 조사" : "✓ 직접 방문"}
             </div>
           </div>
 
-          {/* 중단: 제목 + 점수 링 */}
+          {/* 중단: [1218 · 50] 썸네일(있을 때) + 단지명 · 제목 + 점수 링 */}
           <div
             style={{
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              gap: "48px",
+              gap: photoSrc ? "36px" : "48px",
             }}
           >
-            <div
-              style={{
-                fontSize: "44px",
-                fontWeight: 800,
-                color: "#111827",
-                lineHeight: 1.35,
-                maxWidth: "760px",
-                display: "flex",
-                wordBreak: "break-all",
-              }}
-            >
-              {title}
+            {photoSrc && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={photoSrc}
+                alt=""
+                width={200}
+                height={200}
+                style={{
+                  width: "200px",
+                  height: "200px",
+                  borderRadius: "24px",
+                  objectFit: "cover",
+                  border: "1px solid rgba(17,24,39,0.10)",
+                  flexShrink: 0,
+                }}
+              />
+            )}
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px", flex: 1, minWidth: 0 }}>
+              {apt && (
+                <div style={{ display: "flex", fontSize: "26px", fontWeight: 700, color: "#1b4b91" }}>{apt}</div>
+              )}
+              <div
+                style={{
+                  fontSize: photoSrc ? "40px" : "44px",
+                  fontWeight: 800,
+                  color: "#111827",
+                  lineHeight: 1.35,
+                  maxWidth: photoSrc ? "560px" : "760px",
+                  display: "flex",
+                  wordBreak: "break-all",
+                }}
+              >
+                {title}
+              </div>
             </div>
             <div
               style={{
@@ -294,7 +329,7 @@ export async function GET(req: NextRequest) {
          `export const revalidate` 는 쓰지 않는다 — searchParams 를 읽는 동적 라우트 핸들러에서는
          효력이 없고(Next 15: GET 핸들러 기본 비캐시), CDN 이 실제로 보는 것은 이 헤더뿐이다
          (app/api/og/complex-trend/route.tsx [1007] 주석의 같은 실측). */
-      "Cache-Control": OG_STATIC_CACHE_CONTROL,
+      "Cache-Control": photoMissing ? OG_DYNAMIC_CACHE_CONTROL : OG_STATIC_CACHE_CONTROL,
       },
     },
   );

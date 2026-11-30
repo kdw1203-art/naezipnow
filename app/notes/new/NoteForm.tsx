@@ -94,7 +94,7 @@ import {
   type MineNoteLite,
 } from "@/lib/notes/tap-summary";
 /* [1218 · 13] 비회원 저장 = 이 기기 목록에 한 편 · ?device=<id> 로 올리기 */
-import { addDeviceNote, listDeviceNotes, moveDeviceNoteToDraft, removeDeviceNote } from "@/lib/notes/device-notes";
+import { addDeviceNote, listDeviceNotes, moveDeviceNoteToDraft, removeDeviceNote, withDeviceParam } from "@/lib/notes/device-notes";
 import {
   localDateIso,
   makeCoverPhoto,
@@ -1170,6 +1170,12 @@ export function NoteForm({
   const [needLogin, setNeedLogin] = useState(false);
   /* [1217 · 30초 노트] 비회원 저장 = 이 기기에 보관(초안 키) → "올리려면 가입" 안내. 가입 창을 먼저 들이밀지 않는다 */
   const [deviceSaved, setDeviceSaved] = useState(false);
+  /* [1218 · 13] 이 기기 목록의 그 한 편(id) — 다시 저장하면 같은 편을 바꾸고, 정식 저장이 끝나면 목록에서 뺀다.
+     ?device=<id>(가입 뒤 "올리기")로 열었으면 그 id. deviceCount = 패널의 "· n편" */
+  const deviceNoteIdRef = useRef<string | null>(null);
+  const [deviceCount, setDeviceCount] = useState(0);
+  /* [1218 · 7] 항목 탭 "+4 더 보기" — 한 번 펼치면 그대로(접는 단추 없음) */
+  const [checksMore, setChecksMore] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   /* [1005 · B2] 업로드 중에 저장을 누르면 무시하지 않고 예약한다 — 업로드가 끝나는
      순간 handleSave 가 이어진다(아래 effect). */
@@ -1246,6 +1252,37 @@ export function NoteForm({
     const what = now.apt !== base.apt ? "location" : now.memo !== base.memo ? "text" : now.checks !== base.checks ? "check" : null;
     if (what) noteFunnel("note_first_input", { guest: isGuest, what });
   }, [isEdit, isGuest, interacted, loc.aptName, memo, checks, noteFunnel]);
+
+  /* [1218 · 14] "지난번 ★4 · 3일 전" — 단지를 고르면(complexId · 단지명) 같은 단지의 가장 최근 내 노트 한 줄.
+     로그인 = /api/inspection/notes/mine 한 번(약속을 ref 에 두고 다시 고르면 재사용) · 비회원 = 이 기기 목록. 실패·없음 = 줄 없음 */
+  const [lastNote, setLastNote] = useState<string | null>(null);
+  const mineNotesRef = useRef<Promise<MineNoteLite[]> | null>(null);
+  useEffect(() => {
+    if (isEdit || isGuest === null) return;
+    const target = { complexId: loc.complexId ?? null, aptName: loc.aptName.trim() };
+    if (!target.complexId && !target.aptName) {
+      setLastNote(null);
+      return;
+    }
+    let alive = true;
+    const device = () => listDeviceNotes().filter((n) => n.id !== deviceNoteIdRef.current);
+    if (isGuest) {
+      setLastNote(lastNoteLine(target, [], device()));
+      return;
+    }
+    if (!mineNotesRef.current) {
+      mineNotesRef.current = fetch("/api/inspection/notes/mine", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { items?: unknown } | null) => (Array.isArray(j?.items) ? (j.items as MineNoteLite[]) : []))
+        .catch(() => []);
+    }
+    void mineNotesRef.current.then((mine) => {
+      if (alive) setLastNote(lastNoteLine(target, mine, []));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [isEdit, isGuest, loc.complexId, loc.aptName]);
 
   /* [1006] 설정 기본값 조회 — 로그인이 확정(isGuest === false)된 작성 모드에서 1회.
      비회원·모름(null)은 부르지 않는다(비회원 응답은 어차피 기본값이고, 모름은 세션이
@@ -1338,10 +1375,22 @@ export function NoteForm({
       if (resume) {
         window.history.replaceState(window.history.state, "", withoutResume(window.location.pathname + window.location.search + window.location.hash));
       }
+      /* [1218 · 13] ?device=<id> — 이 기기에 저장한 한 편을 초안 키로 옮긴 **뒤에** 초안을 읽는다(그래야 그 편이 채워진다).
+         표식은 주소에서 지운다(새로고침에 낡은 편으로 다시 덮지 않게) · id 는 기억해 정식 저장 뒤 목록에서 뺀다 */
+      const deviceId = isEdit ? null : new URLSearchParams(window.location.search).get("device");
+      let fromDevice = false;
+      if (deviceId) {
+        fromDevice = moveDeviceNoteToDraft(deviceId, draftKey);
+        if (fromDevice) deviceNoteIdRef.current = deviceId;
+        const u = new URL(window.location.href);
+        u.searchParams.delete("device");
+        window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
+      }
       const d = parseDraft(window.localStorage.getItem(draftKey));
       if (!d) return;
       if (!isEdit) {
         if (resume) resumeSaveRef.current = resume;
+        else if (fromDevice) resumeSaveRef.current = "note_continue";
         setPendingDraft(d);
         return;
       }
@@ -1421,6 +1470,25 @@ export function NoteForm({
     } catch {
       /* no-op */
     }
+  };
+
+  /* [1218 · 13] 비회원 저장(401 · 30초 노트) — 초안 키 하나에만 두면 다음 노트가 덮는다. 이 기기 목록에 한 편으로 쌓고
+     (같은 편이면 바꾼다) 목록에 들어갔을 때만 초안 키를 비운다(다음 새 노트는 깨끗하게 · 이 편은 목록에 안전) */
+  const saveToDevice = (aptName: string, region: string) => {
+    const dn = addDeviceNote({
+      id: deviceNoteIdRef.current ?? undefined,
+      aptName,
+      region,
+      stars: starsFromSatisfaction(satisfaction),
+      summary: noteSummaryForSave(memo, checks) ?? "",
+      draft: buildDraft(),
+    });
+    if (dn) {
+      deviceNoteIdRef.current = dn.id;
+      clearDraft();
+      setDraftPending(false);
+    }
+    setDeviceCount(listDeviceNotes().length);
   };
 
   /* 입력 변경 시 1초 디바운스 자동 저장 (첫 렌더 제외).
@@ -1547,10 +1615,14 @@ export function NoteForm({
       : lastAutosaveAt
         ? "이 기기에 자동 저장"
         : "입력 시 자동 저장";
-  const draftButtonLabel =
-    !draftPending && !autosaveFailed && lastAutosaveAt
-      ? `저장됨 ${clockLabel(lastAutosaveAt) ?? ""}`.trim()
-      : "임시저장";
+  /* [1218 · 12] 상단 바 한 줄 — 같은 사실(대기 · 실패 · 저장됨 · 아직 없음), 시각은 뺐다 */
+  const topSaveStatus = draftPending
+    ? "저장 중…"
+    : autosaveFailed
+      ? "임시저장 실패"
+      : lastAutosaveAt
+        ? "자동 저장됨"
+        : "임시저장";
 
   /* [995 · 3] "비우기" — 이어받은 칸을 전부 초기값으로. 이미 새로 적은 메모·사진은
      건드리지 않는다(이어받은 게 아니다). 이 뒤로는 회차 메타도 붙지 않는다. */
@@ -2278,6 +2350,7 @@ export function NoteForm({
         if (quickMode) {
           setDeviceSaved(true);
           noteFunnel("note_save_device");
+          saveToDevice(aptName, region);
           try {
             window.scrollTo({ top: 0 });
           } catch {
@@ -2298,6 +2371,8 @@ export function NoteForm({
          (남겨 두면 다음에 열 때 방금 저장한 내용을 "저장하지 않은 수정"이라 묻는다). */
       clearDraft();
       setDraftPending(false);
+      /* [1218 · 13] 이 기기 목록에서 올린 편이면 목록에서 뺀다(같은 노트가 두 곳에 남지 않게) */
+      if (deviceNoteIdRef.current) removeDeviceNote(deviceNoteIdRef.current);
       /* [984 · 05] 다음 노트가 이어받을 수 있게 이 단지를 기기에 남긴다.
          저장이 **확정된 뒤에만** 남긴다 — 실패한 시도를 "지난번 그 단지"로
          제안하면 있지도 않은 기록을 있었던 것처럼 말하게 된다. */
@@ -2398,8 +2473,9 @@ export function NoteForm({
       action: "note_save",
       title: "임장노트를 저장하려면 로그인",
       benefit: "가입하면 방금 작성한 기록을 저장하고 AI 정리·지도 비교로 이어갈 수 있어요.",
+      /* [1218 · 13] 초안 키는 비웠다 — 돌아오면 ?device=<id> 로 그 편을 다시 초안에 옮겨 저장을 잇는다 */
       callbackUrl: withResume(
-        typeof window !== "undefined" ? window.location.pathname + window.location.search : "/notes/new",
+        typeof window !== "undefined" ? withDeviceParam(window.location.pathname + window.location.search, deviceNoteIdRef.current) : "/notes/new",
         "note_save",
       ),
     });
@@ -2526,9 +2602,10 @@ export function NoteForm({
         <span className="truncate">
           {/* [970 · B-23] 퀵모드는 촬영 버튼이 앞에 와 폭이 좁다 — 짧은 라벨 */}
           {/* [1015 · 규칙 D] 권유문("현장이면 지금 찍어 두세요")은 뺐다 */}
+          {/* [1218 · 6] 퀵모드는 "촬영"과 합친 버튼 하나 — "사진"(폰은 OS 시트가 카메라를 같이 준다) */}
           {uploading
             ? "업로드 중…"
-            : `사진 담기${photos.length > 0 ? ` (${photos.length}/${MAX_PHOTOS})` : ""}`}
+            : `${quickMode ? "사진" : "사진 담기"}${photos.length > 0 ? ` (${photos.length}/${MAX_PHOTOS})` : ""}`}
         </span>
       </button>
     );
@@ -2551,7 +2628,8 @@ export function NoteForm({
     return (
       <div className="flex flex-col gap-2">
         <div className="flex gap-2">
-          {quickMode ? [captureBtn, pickBtn] : [pickBtn, captureBtn]}
+          {/* [1218 · 6] 퀵모드 = 버튼 하나(일반 선택 창 · accept=image/*) · 3단계는 담기 + 촬영 그대로 */}
+          {quickMode ? pickBtn : [pickBtn, captureBtn]}
         </div>
         {/* [970 · B-12] 상단에서 담은 사진의 진행·실패를 바로 아래에서 본다 */}
         {renderUploadProgress(false)}
@@ -2661,21 +2739,15 @@ export function NoteForm({
         </div>
         {/* [967 · 10] 수정 모드도 임시저장이 도니 버튼을 같이 보인다.
             [1005 · B3] "저장됨 ✓" 고정이 아니라 상태에서 파생 — 고치면 다시 "임시저장" */}
-        <div className="flex shrink-0 flex-col items-end">
-          <button
-            type="button"
-            onClick={writeDraft}
-            className="min-h-10 whitespace-nowrap t-body font-bold text-primary"
-          >
-            {draftButtonLabel}
-          </button>
-          <span
-            role="status"
-            className={`-mt-1 whitespace-nowrap t-caption ${autosaveFailed ? "font-bold text-danger" : "text-text-3"}`}
-          >
-            {autosaveShort}
-          </span>
-        </div>
+        {/* [1218 · 12] "저장됨 23:10" + "이 기기에 자동 저장" 두 줄 → 한 줄(자동 저장됨 · 저장 중… · 실패). 누르면 지금 저장(writeDraft) 그대로 */}
+        <button
+          type="button"
+          onClick={writeDraft}
+          aria-label={`${topSaveStatus} · 지금 임시저장`}
+          className={`min-h-10 shrink-0 whitespace-nowrap t-sub font-bold ${autosaveFailed ? "text-danger" : "text-primary"}`}
+        >
+          <span role="status">{topSaveStatus}</span>
+        </button>
       </div>
 
       {/* [1015 · 규칙 B·C] 설명 두 문장짜리 파란 띠 → 사실 한 줄, 흰 카드 */}
@@ -2899,7 +2971,10 @@ export function NoteForm({
           <section aria-label="이 기기에 저장됨" className="card flex flex-col gap-3 rounded-2xl p-5">
             <div className="flex items-center gap-2">
               <Icon name="check" size={20} className="shrink-0 text-primary" />
-              <h2 className="m-0 t-section text-ink">이 기기에 저장됨</h2>
+              {/* [1218 · 13] 이 기기 목록의 편수 — 두 번째 노트가 첫 노트를 덮지 않는다 */}
+              <h2 className="m-0 t-section text-ink">
+                이 기기에 저장됨{deviceCount > 0 ? ` · ${deviceCount}편` : ""}
+              </h2>
             </div>
             <p className="m-0 t-body text-text-2">
               {loc.aptName.trim()}
@@ -2927,6 +3002,8 @@ export function NoteForm({
             <div ref={locationRef} className="scroll-mt-24">
               <NoteLocationSearch value={loc} onChange={setLoc} />
             </div>
+            {/* [1218 · 14] 같은 단지의 내 지난 노트 한 줄(로그인 = 내 노트 · 비회원 = 이 기기 목록). 없으면 줄 없음 */}
+            {lastNote ? <p className="m-0 -mt-1 px-1 t-caption text-text-3">{lastNote}</p> : null}
             {!loc.aptName.trim() && <NoteMapPick value={loc} onPick={setLoc} fallbackCenter={carryOverCenter} />}
             <div className="card flex flex-col gap-3 p-4">
               {/* [1217] 별점 — 종합 만족도(0~10)와 같은 값(별 n = n×2). 같은 별을 다시 누르면 지운다 */}
@@ -2964,7 +3041,8 @@ export function NoteForm({
                 maxLength={MEMO_MAX}
                 enterKeyHint="done"
                 className="w-full resize-none rounded-xl bg-bg p-3 t-body leading-[1.55] text-text-1 outline-none placeholder:text-text-3"
-                placeholder="예: 남향이라 오후 채광 좋음. 뒤 도로 소음 약간"
+                /* [1218 · 8] 별점에 따라 예시가 바뀐다(lib/notes/tap-summary memoPlaceholderForStars) */
+                placeholder={memoPlaceholderForStars(starsFromSatisfaction(satisfaction))}
               />
             </div>
             {renderPhotoPickers()}
@@ -2993,7 +3071,9 @@ export function NoteForm({
                   {countCheckedItems(checks)}/{CHECK_KEYS.length}
                 </span>
               </div>
-              {CHECK_KEYS.map((item) => (
+              {/* [1218 · 7] 앞 5개(채광 · 소음 · 주차 · 교통 · 학군)만 — 나머지 4개는 "+4 더 보기"로 그 자리에 펼친다.
+                  숨은 항목에 이미 값이 있으면(초안 · AI 초안) 처음부터 전부. 모든 항목 = CHECK_KEYS.map 과 같은 9개 */}
+              {quickCheckKeys(checks, checksMore).map((item) => (
                 <div key={item} className="flex items-center gap-2">
                   <span className="w-10 shrink-0 t-sub font-semibold text-text-1">{item}</span>
                   <div className="flex flex-1 gap-1.5" role="group" aria-label={`${item} 평가`}>
@@ -3027,6 +3107,16 @@ export function NoteForm({
                   </div>
                 </div>
               ))}
+              {quickCheckKeys(checks, checksMore).length < CHECK_KEYS.length ? (
+                <button
+                  type="button"
+                  aria-expanded={false}
+                  onClick={() => setChecksMore(true)}
+                  className="self-start py-[5px] t-sub font-bold text-primary"
+                >
+                  +{QUICK_CHECK_MORE.length} 더 보기
+                </button>
+              ) : null}
               {tapSummary(checks) && !memo.trim() ? (
                 <p className="m-0 rounded-lg bg-bg px-3 py-2 t-sub text-text-2">
                   <b className="text-ink">요약</b> {tapSummary(checks)}
@@ -3034,38 +3124,34 @@ export function NoteForm({
               ) : null}
             </div>
             <div ref={ctaRef} className="flex flex-col gap-2">
-              {/* [1006 · H2] 공개/비공개 한 줄 — 퀵모드에는 3단계의 스위치가 없어, 설정에서 "공개"를 기본으로
-                  저장한 사람이 아무 표식 없이 공개로 저장할 수 있었다(하단 고정 바는 CTA 가 보이면 숨는다).
-                  같은 상태(isPublic)·같은 손잡이(togglePublic). 40px · 문구는 사실대로. */}
-              <button
-                type="button"
-                role="switch"
-                aria-checked={isPublic}
-                onClick={togglePublic}
-                className="flex min-h-10 items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3.5 py-2 text-left"
-              >
-                <span className="min-w-0">
-                  <span className="block t-sub font-bold text-ink">
-                    {isPublic ? "공개 노트로 저장" : "비공개 노트로 저장"}
-                  </span>
-                  <span className="block t-caption text-text-3">
-                    {isPublic
-                      ? visibilityFromPrefs
-                        ? "설정에서 정한 기본값: 공개 · 공개 피드 노출"
-                        : "공개 피드 노출"
-                      : visibilityFromPrefs
-                        ? "설정에서 정한 기본값: 비공개 · 나만 보기"
-                        : "나만 보기"}
-                  </span>
-                </span>
-                <Switch on={isPublic} />
-              </button>
               {saveError && (
                 <div className="rounded-lg border border-[color:var(--danger-border)] bg-danger-soft px-4 py-3 text-center t-body font-semibold text-danger">
                   {saveError}
                 </div>
               )}
-              <FieldCaptureConsentNotice />
+              {/* [1006 · H2] 공개/비공개 — 퀵모드에도 같은 상태(isPublic)·같은 손잡이(togglePublic).
+                  [1218 · 10] 두 줄 카드 → 저장 버튼 바로 위 한 줄. 설정 기본값이라는 사실은 화면 읽기에만.
+                  [1218 · 11] 두 줄 개인정보 고지(FieldCaptureConsentNotice) → 같은 줄 오른쪽 작은 링크 하나(3단계는 전문 그대로) */}
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isPublic}
+                  onClick={togglePublic}
+                  className="flex min-h-10 min-w-0 items-center gap-2 text-left"
+                >
+                  <Switch on={isPublic} />
+                  <span className="truncate t-sub font-bold text-text-2">
+                    {isPublic ? "공개" : "비공개 · 나만 보기"}
+                    {visibilityFromPrefs ? (
+                      <span className="sr-only">{isPublic ? " · 설정에서 정한 기본값: 공개" : " · 설정에서 정한 기본값: 비공개"}</span>
+                    ) : null}
+                  </span>
+                </button>
+                <Link href="/legal/privacy" className="inline-block shrink-0 py-[5px] t-caption text-text-3">
+                  개인정보 처리 ›
+                </Link>
+              </div>
               <ActionButton
                 state={saving ? "busy" : saveError ? "error" : "idle"}
                 onClick={handleSave}

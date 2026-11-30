@@ -147,3 +147,13 @@ export function overlayMyNoteCounts<T extends { name: string; note: string | nul
     return n > 0 ? { ...it, note: `노트 ${n}건` } : it;
   });
 }
+
+/**
+ * [1218 · 37] "내 노트" 레이어 기본값 — 로그인했고 노트가 있으면 켠다(지도 위 노트 핀).
+ * 노트 수를 못 읽었으면(null) 예전처럼 로그인만으로 켠다 — 레이어가 스스로 /api/map/my-notes 를 읽고, 0건이면 조용하다.
+ * 노트가 0건인 사람에게는 끈다(빈 레이어 · 쓸데없는 요청).
+ */
+export function defaultMyNotesLayer(signedIn: boolean, noteCount: number | null): boolean {
+  if (!signedIn) return false;
+  return noteCount == null || noteCount > 0;
+}

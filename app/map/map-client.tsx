@@ -19,6 +19,8 @@ import { NotificationBell } from "../components/NotificationBell";
 import { MobileMenu } from "../components/MobileMenu";
 import { WelcomeHandoff } from "./WelcomeHandoff";
 import { summarizeMapFilters } from "@/lib/map/filter-summary";
+import { isLowSample } from "@/lib/map/trade-stats";
+import { readStoredMobileView, safeLocalStorage, writeStoredMobileView } from "@/lib/map/mobile-view-pref";
 import {
   CX_STORAGE_KEY,
   EMPTY_CX,
@@ -785,6 +787,21 @@ export function MapClient({
     setMobileView("list");
     setPanelOpen(true);
   }, [mapFallback]);
+  /* [1218 · 34] 폰 "지도 / 목록" 기억(nz_map_view) — 마운트 뒤 한 번 복원(하이드레이션 일치). 주소가 목적지를 말하면
+     (단지 · 노트 · 지역 · 검색어 — lib/map/mobile-view-pref) 저장값을 쓰지 않는다. 저장은 아래 토글 단추를 누른 손만 —
+     목록 카드를 눌러 지도로 돌아가는 것은 "고른 보기"가 아니다. */
+  useEffect(() => {
+    if (hasEntryFocus) return;
+    let search = "";
+    try {
+      search = window.location.search;
+    } catch {
+      search = "";
+    }
+    const saved = readStoredMobileView(search, safeLocalStorage());
+    if (saved) setMobileView(saved);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [center, setCenter] = useState(() => {
     // ?region= 으로 지목된 지역이 있으면 그 좌표가 최우선이다.
     if (initialFocus) return { lat: initialFocus.lat, lng: initialFocus.lng };
@@ -1216,6 +1233,9 @@ export function MapClient({
      그리고 기본값으로 켜진 경우엔 0건 안내를 아예 내지 않는다. 손으로 켠 사람에게만 답한다. */
   const [myNotesLoaded, setMyNotesLoaded] = useState(false);
   const myNotesManualRef = useRef(false);
+  /* [1218 · 37] 내 노트 레이어를 손으로 고른 적이 있는지(이번 방문 · 저장값) — 고른 적이 없으면 저장하지도 복원하지도 않는다.
+     예전엔 늘 저장해서, 손님일 때 써 둔 myNotes:false 가 로그인 뒤 기본값(노트 있으면 켬)을 영영 덮었다. */
+  const myNotesChosenRef = useRef(false);
 
   /* ===== [1023 · 지도] 관심 단지 레이어 — /api/me/watchlist(기존 읽기 API) 목록에 지도가 이미 가진
      좌표(SSR 시드·뷰포트 인기·클러스터 포인트)를 붙인다. 게스트(401)·실패·0건은 내 노트와 같은 규칙. */
@@ -1364,6 +1384,7 @@ export function MapClient({
         redev?: boolean;
         supply?: boolean;
         myNotes?: boolean;
+        myNotesChosen?: boolean;
         watchlist?: boolean;
         rentShare?: boolean;
         auctions?: boolean;
@@ -1382,7 +1403,10 @@ export function MapClient({
       /* [1182] 기본이 켬으로 바뀌기 전에 저장된 false 는 버린다(redevV 2 부터 읽는다) */
       if (typeof p.redev === "boolean" && p.redevV === 2) setShowRedevelopment(p.redev);
       if (typeof p.supply === "boolean") setShowSupply(p.supply);
-      if (typeof p.myNotes === "boolean") setShowMyNotes(p.myNotes);
+      if (typeof p.myNotes === "boolean" && p.myNotesChosen === true) {
+        setShowMyNotes(p.myNotes);
+        myNotesChosenRef.current = true;
+      }
       if (typeof p.watchlist === "boolean") setShowWatchlist(p.watchlist);
       if (typeof p.rentShare === "boolean") setShowRentShare(p.rentShare);
       if (typeof p.auctions === "boolean") setShowAuctions(p.auctions);
@@ -1414,7 +1438,8 @@ export function MapClient({
           redev: showRedevelopment,
           redevV: 2,
           supply: showSupply,
-          myNotes: showMyNotes,
+          myNotes: myNotesChosenRef.current ? showMyNotes : undefined,
+          myNotesChosen: myNotesChosenRef.current || undefined,
           watchlist: showWatchlist,
           rentShare: showRentShare,
           auctions: showAuctions,
@@ -1966,44 +1991,16 @@ export function MapClient({
             return next;
           })
         }
+        aria-label={filterActive ? `필터 ${activeCount} · ${filterSummary.join(", ")}` : undefined}
         className={`map-chip ${filterActive || filtersExpanded ? "map-chip-soft" : ""}`}
       >
-        필터
-        {activeCount > 0 && (
-          <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 t-caption font-bold text-surface">
-            {activeCount}
-          </span>
-        )}{" "}
+        {/* [1218 · 36] 걸린 필터는 이 단추 하나로 접는다 — "필터 N"(N = 걸린 조건 묶음 수 = 요약 토막 수).
+            예전엔 단추 · 채운 파랑 배지 · 요약 글줄 · "초기화" 넷이 칩 줄에 붙었다. 무엇이 걸렸는지는 title · 패널,
+            푸는 길은 패널 아래 "초기화" 하나. */}
+        <span className={filterActive ? "font-bold" : undefined}>{filterActive ? `필터 ${activeCount}` : "필터"}</span>{" "}
         {/* dead-control-ok: 필터 단추(<button aria-expanded>) 안 — 패널 펼침 표시 */}
         <span className={filtersExpanded ? "inline-block rotate-180" : "inline-block"}>▾</span>
       </button>
-      {/* [967 · 23] 접힌 상태의 요약 — "필터 3" 숫자만으로는 무엇이 걸려 있는지
-          알 수 없어 지도가 왜 비었는지 되짚기 어려웠다. 걸린 축을 글자로 적는다
-          (summarizeMapFilters, lib/map/filter-summary.ts). 패널이 열려 있으면 안
-          그린다 — 패널이 곧 요약이다. 폭이 좁은 헤더에서는 잘리고 title 로 전문.
-          [1102] 자리는 필터 버튼 **뒤** — 앞에 있을 때 폰 칩 줄(366px)에서 요약이 필터 버튼을 화면 밖으로 밀었다
-          (운영 재현: 전세 한 번 누르면 필터 버튼이 가로 밀기 뒤로). 끝의 "· N개 적용"은 버튼 배지와 같은 수라 뺐다. */}
-      {!filtersExpanded && filterSummary.length > 0 && (
-        /* [1102] PC 머리줄(lg+)에서는 그리지 않는다 — 검색 칸 · 줌 탭과 한 줄이라 요약이 붙는 순간 검색 칸이 아이콘만큼 눌렸다
-           (운영 1366 실측). 그 폭에서는 필터 단추의 title 과 배지 수가 요약을 맡는다. */
-        <span
-          className="map-filter-summary t-caption lg:hidden"
-          title={filterSummary.join(" · ")}
-          role="status"
-          aria-label={`적용된 필터: ${filterSummary.join(", ")}`}
-        >
-          {filterSummary.join(" · ")}
-        </span>
-      )}
-      {filterActive && (
-        <button
-          type="button"
-          onClick={resetFilters}
-          className="inline-flex min-h-[40px] items-center whitespace-nowrap t-sub font-bold text-text-3 underline transition-colors hover:text-primary md:min-h-6"
-        >
-          초기화
-        </button>
-      )}
 
       {/* [1213 · 지도 첫 화면 단추 줄이기] 반경 · 거리(도구)는 필터 패널 안 "지도 도구" 줄로 — 첫 화면 칩은 거래유형 · 매물 · 필터만 */}
     </>
@@ -2647,6 +2644,7 @@ export function MapClient({
             aria-pressed={showMyNotes}
             onClick={() => {
               myNotesManualRef.current = true;
+              myNotesChosenRef.current = true;
               setShowMyNotes((v) => !v);
             }}
             className={`chip whitespace-nowrap px-2.5 py-1.5 t-sub transition-colors ${
@@ -2916,9 +2914,18 @@ export function MapClient({
         </button>
       </div>
       <div className="flex items-center justify-between border-t border-line pt-2.5">
-        <button type="button" onClick={resetFilters} className="inline-flex min-h-[40px] items-center t-sub font-bold text-text-3 underline md:min-h-6">
-          전체 초기화
-        </button>
+        {/* [1218 · 36] 칩 줄의 "초기화"를 걷었다 — 푸는 길은 여기 하나(필터 · 단지 조건 · 정비사업 조건 모두) */}
+        {filterActive ? (
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="inline-flex min-h-[40px] items-center t-sub font-bold text-text-3 underline md:min-h-6"
+          >
+            초기화
+          </button>
+        ) : (
+          <span aria-hidden="true" />
+        )}
         <button
           type="button"
           onClick={() => setFiltersExpanded(false)}
@@ -5640,10 +5647,21 @@ export function MapClient({
                     <div className="t-body font-bold text-ink">{d.name}</div>
                     <span className="t-sub text-text-3">{d.size}</span>
                   </div>
-                  <div className="t-sub text-text-3">{d.meta}</div>
+                  {/* [1218 · 38] 노트 수 — 단지별 공개 노트 수는 싸게 얻을 곳이 없어(단지마다 /api/map/complex-notes) 내 노트 수만(로그인 · 덧입힘) */}
+                  <div className="t-sub text-text-3">
+                    {d.meta}
+                    {d.note ? <span className="font-bold text-text-2"> · 내 {d.note}</span> : null}
+                  </div>
+                  {/* [1218 · 35] "표본 부족" 꼬리표 대신 가격을 회색으로 — 표본이 적은 값이라는 뜻(전월비는 생략) */}
                   <div className="flex items-baseline gap-2">
-                    <span className="t-section text-ink">{d.price}</span>
-                    <span className={`t-sub ${deltaClass(d.deltaTone)}`}>{d.delta}</span>
+                    {isLowSample(d.latestDealCount) ? (
+                      <span className="t-section text-text-3" title="최근 달 거래 3건 미만">{d.price}</span>
+                    ) : (
+                      <>
+                        <span className="t-section text-ink">{d.price}</span>
+                        <span className={`t-sub ${deltaClass(d.deltaTone)}`}>{d.delta}</span>
+                      </>
+                    )}
                   </div>
                 </button>
               ))}
@@ -5674,7 +5692,12 @@ export function MapClient({
         <button
           type="button"
           inert={chromeCompact}
-          onClick={() => setMobileView((v) => (v === "map" ? "list" : "map"))}
+          onClick={() => {
+            /* [1218 · 34] 고른 보기를 기억한다(다음 방문에 그대로) */
+            const next = mobileView === "map" ? "list" : "map";
+            setMobileView(next);
+            writeStoredMobileView(next, safeLocalStorage());
+          }}
           className={`glass-strong absolute left-1/2 z-40 inline-flex min-h-10 items-center gap-1.5 -translate-x-1/2 rounded-full px-5 py-2.5 t-body font-bold text-ink shadow-[0_8px_22px_rgba(16,28,54,.2)] md:hidden ${chromeFoldDownClass}`}
           style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
         >

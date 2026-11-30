@@ -101,33 +101,34 @@ export function TxTrendSection({ data, complexName }: { data: TxTrendData; compl
 
   return (
     <div className="flex flex-col gap-2">
-      {data.types.length > 0 && (
-        <div
-          role="group"
-          aria-label="타입"
-          className="sticky top-[56px] z-30 -mx-3.5 flex gap-1.5 overflow-x-auto bg-bg px-3.5 pb-1 pt-2 [scrollbar-width:none] md:static md:mx-0 md:px-0 md:pt-0 [&::-webkit-scrollbar]:hidden"
-        >
-          {data.types.map((t) => {
-            const on = pressedKey === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setTypeKey(t.key)}
-                className={`press flex min-h-10 min-w-[76px] shrink-0 flex-col items-center justify-center rounded-lg border px-3 py-1 leading-tight ${
-                  on ? "border-brand-hanji-ink bg-brand-hanji text-brand-hanji-ink" : "border-line bg-surface text-text-2"
-                }`}
-              >
-                <span className="t-body font-bold tabular-nums">{unitAreaLabel(t.areaM2, unit)}</span>
-                <span className={`t-caption tabular-nums ${on ? "" : "text-text-3"}`}>거래 {t.count}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       <section aria-label="실거래 추이" className="card flex flex-col gap-2 rounded-2xl px-4 py-3.5 max-md:px-3.5 max-md:py-3">
+        {/* [1218 · 29] 타입 탭(84㎡ 거래151 · 74㎡ 거래56)은 그래프 카드 맨 위 — 카드 밖에 떠 있어 어느 그래프의 고르기인지 떨어져 보였다.
+            폰 sticky 는 그대로(카드 안에서 붙는다 · 바탕은 카드 면) */}
+        {data.types.length > 0 && (
+          <div
+            role="group"
+            aria-label="타입"
+            className="sticky top-[56px] z-30 -mx-3.5 -mt-3 flex gap-1.5 overflow-x-auto rounded-t-2xl bg-surface px-3.5 pb-1 pt-3 [scrollbar-width:none] md:static md:mx-0 md:mt-0 md:px-0 md:pt-0 [&::-webkit-scrollbar]:hidden"
+          >
+            {data.types.map((t) => {
+              const on = pressedKey === t.key;
+              return (
+                <button
+                  key={t.key}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setTypeKey(t.key)}
+                  className={`press flex min-h-10 min-w-[76px] shrink-0 flex-col items-center justify-center rounded-lg border px-3 py-1 leading-tight ${
+                    on ? "border-brand-hanji-ink bg-brand-hanji text-brand-hanji-ink" : "border-line bg-surface text-text-2"
+                  }`}
+                >
+                  <span className="t-body font-bold tabular-nums">{unitAreaLabel(t.areaM2, unit)}</span>
+                  <span className={`t-caption tabular-nums ${on ? "" : "text-text-3"}`}>거래 {t.count}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className="flex items-center justify-between gap-2">
           <div className="seg" role="group" aria-label="거래 종류">
             {MODES.map((m) => {

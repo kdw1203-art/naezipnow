@@ -42,3 +42,11 @@ export function deltaLabel(pct: number | null, sampleCount?: number | null): Del
     ? { delta: `▲ ${Math.abs(pct).toFixed(1)}%`, tone: "up", lowSample: false }
     : { delta: `▼ ${Math.abs(pct).toFixed(1)}%`, tone: "down", lowSample: false };
 }
+
+/**
+ * [1218 · 35] 표본이 적은 값인지 — 목록 카드는 "표본 부족" 꼬리표 대신 가격을 회색(text-text-3)으로 적는다.
+ * 건수를 모르면(null) 판단하지 않는다(false).
+ */
+export function isLowSample(sampleCount: number | null | undefined): boolean {
+  return sampleCount != null && Number.isFinite(sampleCount) && sampleCount < MIN_DELTA_SAMPLE;
+}

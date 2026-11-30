@@ -13,6 +13,7 @@
  */
 import { AREA_BANDS, areaBandOf } from "@/lib/market/bands";
 import { formatEokMan } from "@/lib/format/eok-man";
+import { formatKrwManwon } from "@/lib/format/krw";
 
 export const ASKING_MIN_TRADES = 3;
 
@@ -281,4 +282,28 @@ export function barScale(values: readonly number[]): (v: number) => number {
   const span = hi - lo;
   if (!(span > 0)) return () => 50;
   return (v: number) => 4 + ((v - lo) / span) * 92;
+}
+
+/* ── [1218 · 30] 단지 화면 머리 한 줄(서버) ───────────────────────────── */
+
+/** [1218 · 30] 호가 점검 머리의 결과 한 줄 — 펼치지 않아도 보이는 요약. 패널과 같은 규칙(기본 면적대 · 12개월 → 3건 미만이면 24개월).
+    "60~85㎡ · 최근 12개월 31건 · 중앙값 12.4억 · 9.8억~13.5억" · 거래 부족이면 "… 2건 · 비교할 거래 부족" · 24개월 거래가 없으면 null */
+export function askingSummaryLine(
+  deals: readonly { ym: string; man: number; area: number | null }[],
+  nowYm: string,
+): string | null {
+  const trades: AskingTrade[] = [];
+  for (const d of deals) {
+    if (typeof d.area === "number" && d.area > 0 && d.man > 0) trades.push({ ym: d.ym, areaM2: d.area, priceManwon: d.man, floor: null });
+  }
+  const options = askingBandOptions(trades, nowYm);
+  const slug = defaultBandSlug(options);
+  if (!slug) return null;
+  const label = options.find((o) => o.slug === slug)?.label ?? "";
+  const win = askingWindow(trades, slug, nowYm);
+  const head = `${label} · 최근 ${win.months}개월 ${win.trades.length.toLocaleString("ko-KR")}건`;
+  if (win.trades.length < ASKING_MIN_TRADES) return `${head} · 비교할 거래 부족`;
+  const prices = win.trades.map((t) => t.priceManwon);
+  const short = (v: number) => formatKrwManwon(v, { style: "short" });
+  return `${head} · 중앙값 ${short(medianOf(prices))} · ${short(Math.min(...prices))}~${short(Math.max(...prices))}`;
 }

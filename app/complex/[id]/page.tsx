@@ -50,13 +50,14 @@ import { buildSummaryTiles } from "@/lib/complex/summary-tiles";
 import type { ComplexInfoFacts } from "./ComplexInfoGrid";
 import { ExplainLazy as Explain } from "./ExplainLazy";
 import { PageHead } from "../../components/PageHead";
-import { ComplexOverviewStrip, overviewChipText, overviewCompactCells } from "./ComplexOverviewStrip";
+import { ComplexOverviewStrip, overviewCompactCells } from "./ComplexOverviewStrip";
+import { askingSummaryLine } from "@/lib/complex/asking-check";
 import { TxTrendLazy } from "./TxTrendLazy";
 import { RecentDealsTable } from "./RecentDealsTable";
 import { JeonseGapCards } from "./JeonseGapCards";
 import { MgmtFeeCard } from "./MgmtFeeCard";
 import { ComplexRail, type RailStat } from "./ComplexRail";
-import { buildTxTrendData, recentDealRows, recentMedian } from "./complex-v2-model";
+import { buildTxTrendData, headFactText, recentDealRows, recentMedian } from "./complex-v2-model";
 /* [995] 읍면동 파싱·평형 요약·최근 12개월 건수 — 순수 함수(단위테스트 complex-seo-995) */
 import {
   parseDong,
@@ -132,7 +133,6 @@ import { ComplexAreaMapLazy } from "./ComplexAreaMapLazy";
 import { ComplexRentSection } from "./ComplexRentSection";
 /* [1213 간결 · 36] 학교 · 역 · 정비사업(NearbyRedevelopment) · 입주 예정(UpcomingSupply) = "주변" 한 칸 */
 import { ComplexAround } from "./ComplexAround";
-import { KakaoShareButton } from "@/app/components/KakaoShareButton";
 import { dongPath } from "@/lib/dong/format";
 import { loadComplexPairLinks } from "@/lib/dong/landing";
 import { complexHrefFromNames } from "@/lib/seo/complex-slug";
@@ -159,7 +159,7 @@ import {
   AI_SUMMARY_SELECTOR,
 } from "@/lib/seo/citable-summary";
 import { seoAlternates } from "@/lib/seo/alternates";
-import { RoadviewButtonLazy as RoadviewButton } from "@/components/map/RoadviewButtonLazy";
+/* [1218 · 26] 거리뷰 단추는 위치 지도 카드(ComplexAreaMap · 따로 받는 청크) "크게 보기" 옆으로 — 머리 "더보기"를 걷었다 */
 import {
   listApprovedListings,
   LISTING_TYPE_LABEL,
@@ -1573,7 +1573,8 @@ export default async function ComplexHubPage({
   const headCount = txFailed
     ? "실거래 불러오기 실패"
     : dealsForV2.length > 0 || (rentHist?.totalCount ?? 0) > 0
-      ? `매매 ${dealsForV2.length.toLocaleString("ko-KR")}${dealsCapped ? "+" : ""}${rentHist ? ` · 전월세 ${rentHist.totalCount.toLocaleString("ko-KR")}` : ""}`
+      ? /* [1218 · 28] 문장 꼴 — 건수 뒤 "건" */
+        `매매 ${dealsForV2.length.toLocaleString("ko-KR")}${dealsCapped ? "+" : ""}건${rentHist ? ` · 전월세 ${rentHist.totalCount.toLocaleString("ko-KR")}건` : ""}`
       : "신고된 실거래 없음";
   const headNote = txFailed
     ? null
@@ -1597,8 +1598,10 @@ export default async function ComplexHubPage({
       ? `지번 ${v.spec.address.trim()}`
       : null;
 
-  /* [1213 간결 · 31] 카카오 키(빌드 시 치환 · lib/kakao/sdk 와 같은 두 이름) — 없고 좌표도 없으면 "더보기"를 만들지 않는다(빈 펼침 금지) */
-  const hasKakaoKey = Boolean(process.env.NEXT_PUBLIC_KAKAO_JS_KEY || process.env.NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY);
+  /* [1218 · 28] 머리 사실 = 문장 한 줄("1,615세대 · 2017년 · 매매 207건") — 칩 셋을 걷었다. 비교 조합은 줄 끝 작은 글 링크 */
+  const headFactLine = [...(overviewChips ?? []).map(headFactText), headCount].join(" · ");
+  /* [1218 · 30] 호가 점검 머리 한 줄 — 같은 면적대 최근 12개월(3건 미만이면 24개월) 매매의 건수 · 중앙값 · 범위. 서버 값(추가 조회 0) */
+  const askingSummary = showAsking && !txFailed && nowYmV2 ? askingSummaryLine(dealsForV2, nowYmV2) : null;
 
   /* [1213 간결 · 35] 하단 행동 = 채움 하나(노트 쓰기) + 둘째 단추 둘(비교 담기 · 호가 점검) — 데스크톱 레일(ComplexRail)과 같은 셋.
      "지도에서 보기"는 위치 지도 카드의 "크게 보기 ›" · 매물 탭 지도 단추와 같은 곳이라 걷었다 · 여정 입구는 상단 메뉴가 맡는다. */
@@ -1680,64 +1683,43 @@ export default async function ComplexHubPage({
           icon="building"
           title={v.name}
           sub={headSub || `${v.dong}${v.city && v.city !== v.dong ? ` · ${v.city}` : ""}`}
+          inlineActions
           actions={
             <>
+              {/* [1218 · 26] 머리 단추 = 아이콘 둘(관심 · 공유 · 이름은 aria-label) — "더보기"(카카오톡 · 거리뷰)를 걷었다.
+                  카카오톡은 폰 "공유"의 시스템 공유 시트가 같은 길 · 거리뷰는 위치 지도 카드 "크게 보기" 옆. */}
               {/* [1215 · 49] 비로그인도 관심 단지 3곳까지 이 기기에 — 로그인이면 원래 단추 그대로 */}
               <GuestWatchGate complexId={v.id} complexName={v.name}>
-                <WatchlistButton complexId={v.id} complexName={v.name} />
+                <WatchlistButton complexId={v.id} complexName={v.name} variant="icon" />
               </GuestWatchGate>
-              {/* 관심 버튼(WatchlistButton 기본형)과 같은 알약 — 아이콘 + "공유" */}
               {/* [1046] 공유 링크에 출처 표시 — 관리자 트래픽의 '공유 유입'과 가입 채널('공유 링크')이 이 값을 센다.
                   지금 화면 경로는 그대로 두고 쿼리만 바꾼다(정규 URL 은 canonical 이 지킨다). */}
               <ShareLinkButton
                 url="?utm_source=share&utm_medium=complex"
                 title={`${v.name} 실거래가·임장노트`}
-                className="press inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-3 text-xs font-bold text-text-1"
+                variant="icon"
+                className="press inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-text-1"
               />
-              {/* [1213 간결 · 31] 보이는 건 관심 · 공유 둘 — 카카오톡 · 거리뷰는 "더보기" 한 단(JS 없는 details · 펼치면 그 줄 아래 한 줄).
-                  폰의 "공유"는 시스템 공유 시트(카카오톡 포함)를 연다. */}
-              {(hasKakaoKey || (typeof v.lat === "number" && typeof v.lng === "number")) && (
-                <details className="group shrink-0 open:basis-full" data-head-more="">
-                  <summary className="press inline-flex min-h-10 cursor-pointer list-none items-center gap-1 rounded-full border border-line bg-surface px-3 text-xs font-bold text-text-1 [&::-webkit-details-marker]:hidden">
-                    <span className="group-open:hidden">더보기</span>
-                    <span className="hidden group-open:inline">접기</span>
-                  </summary>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    {/* [1081 · #23] 카카오톡 공유 — 한국 공유의 대부분. 키 없으면 안 그린다. 설명은 인용 문장(citable) 첫 문장 */}
-                    <KakaoShareButton
-                      url="?utm_source=kakao&utm_medium=complex"
-                      title={`${v.name} 실거래가 · 내집나우`}
-                      description={citable?.sentences[0] ?? `${v.name} 실거래가·임장노트`}
-                      className="shrink-0 text-xs"
-                    />
-                    {typeof v.lat === "number" && typeof v.lng === "number" && (
-                      <RoadviewButton lat={v.lat} lng={v.lng} label={v.name} />
-                    )}
-                  </div>
-                </details>
-              )}
             </>
           }
           facts={
-            /* [1215 · 2 · 3 · 33] 사실 칩 한 줄 — 준공(K-apt 값이 적을 때) · 거래 건수 · 비교 하나 */
-            <span className="flex flex-wrap items-center gap-1.5">
-              {overviewChips?.map((c) => (
-                <span key={c.key} className="chip border border-line bg-surface px-2.5 py-1 t-caption font-bold text-text-2 tabular-nums">
-                  {overviewChipText(c)}
-                </span>
-              ))}
-              <span className="chip border border-line bg-surface px-2.5 py-1 t-caption font-bold text-text-2 tabular-nums">{headCount}</span>
+            /* [1218 · 28] 사실 문장 한 줄(세대 · 준공 · 거래 건수) + 끝에 비교 조합 작은 글 링크 — 예전 칩 셋 */
+            <p className="m-0 t-sub text-text-2 tabular-nums">
+              {headFactLine}
               {topPair && (
-                <Link
-                  href={topPair.href}
-                  prefetch={false}
-                  title={`${v.name} · ${topPair.other} 비교 · 두 단지 최근 12개월 매매 ${topPair.pairTradeCount.toLocaleString("ko-KR")}건`}
-                  className="chip border border-line bg-surface px-2.5 py-1 t-caption font-bold text-text-2 no-underline hover:text-primary"
-                >
-                  {topPair.other} 비교 ›
-                </Link>
+                <>
+                  {" · "}
+                  <Link
+                    href={topPair.href}
+                    prefetch={false}
+                    title={`${v.name} · ${topPair.other} 비교 · 두 단지 최근 12개월 매매 ${topPair.pairTradeCount.toLocaleString("ko-KR")}건`}
+                    className="tap-line text-text-3 no-underline hover:text-primary"
+                  >
+                    {topPair.other} 비교 ›
+                  </Link>
+                </>
               )}
-            </span>
+            </p>
           }
         />
         {headNote && <FooterNote label="실거래">{headNote}</FooterNote>}
@@ -1790,7 +1772,8 @@ export default async function ComplexHubPage({
             <RegionRelative complexId={complexId} compact />
           </div>
 
-          {/* [1008 · Q] 호가 점검 — 머리말은 서버 HTML, 펼침 버튼만 클라이언트, 본체·데이터는 펼칠 때 */}
+          {/* [1008 · Q] 호가 점검 — 머리말은 서버 HTML, 펼침 버튼만 클라이언트, 본체·데이터는 펼칠 때.
+              [1218 · 30] 머리 아래 결과 한 줄(askingSummaryLine) · "열기/접기" → "호가 넣기" 한 번(접기 없음) */}
           {showAsking && (
             <section id="asking-check" aria-labelledby="asking-check-title" className="rise-in-1 mt-3 scroll-mt-24">
               <div className="card flex flex-wrap items-center justify-between gap-x-3 rounded-2xl px-4 py-3.5 max-md:px-3.5 max-md:py-2.5">
@@ -1809,6 +1792,8 @@ export default async function ComplexHubPage({
                       source="국토교통부 실거래가"
                     />
                   </h2>
+                  {/* [1218 · 30] 결과 한 줄은 펼치지 않아도 보인다(서버 HTML) — 단추는 내 호가를 넣는 입력만 연다 */}
+                  {askingSummary && <p className="m-0 mt-0.5 t-sub text-text-2 tabular-nums">{askingSummary}</p>}
                 </div>
                 <AskingCheckToggle apiId={askingApiId} />
               </div>
@@ -1833,7 +1818,7 @@ export default async function ComplexHubPage({
           {/* [1108 → 1213 간결] 이 단지 AI 입구는 위 "AI 한 줄 판정" 칸 하나(줄마다 그 도구 화면) — 예전엔 아래 임장노트 카드 안
               "AI 분석" 소제목 + 단추가 하나 더 섰다(AI 진입 12 → 3 · 화면당 입구 하나). 폰 하단 바의 AI 칸(analysisHref)은 그대로. */}
 
-          {/* 요약·이야기·매물·실거래·내 기록 탭 — [1024] 그래프·최근 실거래 목록은 위 본문이 맡는다(priceChart null · summaryDeals false).
+          {/* 요약·실거래·노트 탭([1218 · 31] 다섯 → 셋 · 이야기 + 내 기록 = 노트 · 매물은 요약 아래) — [1024] 그래프·최근 실거래 목록은 위 본문이 맡는다(priceChart null · summaryDeals false).
               실거래 탭(면적대 필터·정렬·월별 표·계산기)은 그대로. */}
           <div className="mt-3">
             <ComplexHubTabs
