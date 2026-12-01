@@ -6,7 +6,7 @@ import { JsonLd } from "@/app/components/JsonLd";
 import { ComplianceNotice } from "@/app/components/ComplianceNotice";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { breadcrumbJsonLd, faqJsonLd } from "@/lib/seo/jsonld";
-import { EXPERT_TYPES } from "@/lib/experts/taxonomy";
+import { EXPERT_TYPES, expertTypesShortLabel } from "@/lib/experts/taxonomy";
 import { EXPERT_JOIN_FAQ } from "@/lib/experts/faq";
 import { EXPERT_VERIFICATION_PIPELINE, EXPERT_POST_APPROVAL } from "@/lib/experts/verification-policy";
 import { EXPERT_CERT_FEES } from "@/lib/billing/marketplace-fees";
@@ -34,7 +34,8 @@ import { TownCategoryNav } from "../../TownCategoryNav";
 
 /* [1047] 보관 해제 — 전문가 모집 랜딩(명함·SNS·검색으로 보내는 주소). 직업군은 분류 체계에서 읽는다. */
 export const metadata = buildPageMetadata({
-  title: `전문가로 참여하기 — ${EXPERT_TYPES.filter((t) => t.id !== "other").map((t) => t.label).join("·")} 모집`,
+  /* [1232 · G7] 제목에 직업군 13개를 다 늘어놓아 75~81자 — 검색 결과에서 잘리고 탭이 읽히지 않았다. 앞 셋 + "등" · 전체 목록은 설명에 */
+  title: `전문가로 참여하기 — ${expertTypesShortLabel()} 모집`,
   description:
     "개인·개인사업자·법인 전문가 모집. 면허증·사업자등록증 심사 뒤 관리자 승인 · 인증 마크 · 분야별 목록과 단지 화면 무료 노출 · 상담 수신·견적 제안·의뢰자 후기. 심사비 무료.",
   path: "/town/experts/join",

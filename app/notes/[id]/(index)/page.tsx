@@ -35,7 +35,7 @@ import { safeAuth } from "@/lib/safe-auth";
 import { findPaidReportIdByNote } from "@/lib/reports/store-db";
 import { hasPurchased } from "@/lib/report-purchases/store-db";
 import { monthlyPrice } from "@/lib/subscriptions/billing-periods";
-import { resolveComplexHref } from "@/lib/newui/complex-link";
+import { complexIdFromHref as complexIdFromHrefOf, resolveComplexHref } from "@/lib/newui/complex-link";
 import { ErrorState } from "@/app/components/ui/EmptyState";
 import { NoteDetailActions } from "../note-actions";
 import { AiRetryButton } from "../ai-retry-button";
@@ -472,6 +472,9 @@ export async function generateMetadata({
    맡긴다 — 이 파일의 다른 JSON-LD(noteJsonLd)도 이미 그 경로를 쓴다. */
 function articleJsonLd(note: InspectionNote): Record<string, unknown> {
   const displayTitle = note.aptName?.trim() || note.title;
+  /* [1232 · G5] Article 에 image 가 없었다(운영 JSON-LD 실측: 노트 15편 전부) — 표지 사진 → 첫 사진 → 사이트 기본 공유 그림.
+     사진은 우리 스토리지 주소만(공유 카드와 같은 거름 isAllowedCoverPhoto). */
+  const coverPhoto = resolveNoteCover(note).photoUrl ?? note.photos.find((p) => isAllowedCoverPhoto(p)) ?? null;
   return {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -481,6 +484,7 @@ function articleJsonLd(note: InspectionNote): Record<string, unknown> {
       `${note.region} ${displayTitle} ${isLabAuthor(note.authorLabel) ? "자료 조사 기록" : "직접 방문 임장 기록"}`,
     datePublished: note.createdAt,
     dateModified: note.updatedAt,
+    image: coverPhoto ?? `${BASE_URL}/og-image`,
     author: {
       "@type": "Person",
       name: displayAuthorLabel(note.authorLabel) || "내집나우 스카우트",
@@ -502,11 +506,13 @@ function articleJsonLd(note: InspectionNote): Record<string, unknown> {
 }
 
 /* ---------- JSON-LD (항목 H37) — 공유 JsonLd 헬퍼용 오브젝트 빌더 ----------
-   점수(0~100)가 있으면 Review, 없으면 Article. 존재하는 필드만 채워 반환한다. */
+   점수(0~100)가 있으면 Review. 존재하는 필드만 채워 반환한다.
+   [1232 · G4] 점수가 없으면 null — 예전엔 두 번째 Article 을 내 한 쪽에 Article 이 두 개였다(위 articleJsonLd 와 같은 글 ·
+   하나는 image · 발행자 없음). 글 노드는 articleJsonLd 하나로 둔다. */
 function noteJsonLd(
   note: InspectionNote,
   view: NoteView,
-): Record<string, unknown> {
+): Record<string, unknown> | null {
   const apt = note.aptName?.trim() || undefined;
   const author = displayAuthorLabel(note.authorLabel) || "내집나우 스카우트";
   const datePublished = note.createdAt || undefined;
@@ -529,14 +535,7 @@ function noteJsonLd(
     };
   }
 
-  return {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline,
-    author: { "@type": "Person", name: author },
-    ...(apt ? { about: apt } : {}),
-    ...(datePublished ? { datePublished } : {}),
-  };
+  return null;
 }
 
 /* ---------- 페이지 ---------- */
@@ -788,6 +787,7 @@ export default async function NoteDetailPage({
   const noteDecision = decisionFromMetadata(realNote.metadata);
 
   const v = toView(realNote, visits);
+  const noteReviewLd = noteJsonLd(realNote, v); /* [1232 · G4] 점수 있는 노트만 Review — 없으면 null(글 노드는 articleJsonLd 하나) */
   /* [1047] 작성자가 인증 전문가면 메타 줄 끝(작성자 이름) 옆에 마크 — Lab 노트는 사람 작성자가 아니라 붙이지 않는다 */
   const authorExpertBadge = v.lab
     ? null
@@ -804,10 +804,8 @@ export default async function NoteDetailPage({
     commentViews.map((c) => [c.id, relativeTime(c.createdAt)]),
   );
   const canModerateComments = isOwner || isAdmin(session);
-  const complexIdFromHref =
-    complexHref && complexHref.startsWith("/complex/")
-      ? complexHref.slice("/complex/".length)
-      : null;
+  /* [1232 · G6] 단지 href 가 정규 슬러그(`/complex/<지역-단지>.<id>`)로 바뀌어 순수 id 는 공용 되짚기로 */
+  const complexIdFromHref = complexIdFromHrefOf(complexHref);
   const mapCompareParams = new URLSearchParams();
   if (realNote.region.trim()) {
     mapCompareParams.set("region", realNote.region.trim());
@@ -975,7 +973,7 @@ export default async function NoteDetailPage({
       {/* JSON-LD(Article) — 공개 실데이터 노트만 삽입 (20b). 이스케이프는 <JsonLd> 가 한다. */}
       <JsonLd data={articleJsonLd(realNote)} />
       {/* 항목 H37 — 공유 JsonLd 헬퍼로 Article/Review 구조화 데이터 삽입 */}
-      <JsonLd data={noteJsonLd(realNote, v)} />
+      {noteReviewLd && <JsonLd data={noteReviewLd} />}
 
       {/* [개선 #5] 비회원 소프트월 — 하루 3편까지 무료, 4편째부터 가입 안내.
           서버는 항상 전문을 렌더하므로 SEO·봇에 영향이 없다(컴포넌트 주석 참고).

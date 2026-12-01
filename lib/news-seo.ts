@@ -209,3 +209,25 @@ export function buildNewsJsonLd(
     ],
   };
 }
+
+/**
+ * [1232 · G2] 기사 검색 제목 — 수집 작업이 seo_title 을 글자 수로 잘라 낱말 가운데서 끊긴 채 저장된 것이 있다
+ * (운영 12-01 실측: "…역세권 84㎡ 22억 v | 내집나우" · "…인천 46.6%·경기  | 내집나우" — 검색 결과 · 탭 제목에 그대로 보였다).
+ * seo_title 이 원제목의 앞부분을 자른 것이면 마지막 낱말 경계(띄어쓰기 · 쉼표 · 가운뎃점 · 말줄임)까지 물리고 "…"를 붙인다.
+ * 원제목과 다른 문장이면(편집한 제목) 손대지 않는다.
+ */
+export function newsSeoTitle(seoTitle: string | null | undefined, fullTitle: string): string {
+  const full = fullTitle.replace(/\s+/g, " ").trim();
+  const raw = (seoTitle ?? "").replace(/\s+/g, " ").trim();
+  if (!raw) return full;
+  if (raw === full || !full.startsWith(raw)) return raw;
+  const nextCh = full.charAt(raw.length);
+  let cut = raw;
+  /* 다음 글자가 경계가 아니면 낱말 가운데서 끊긴 것 — 마지막 경계까지 물린다 */
+  if (!/[\s,·…]/.test(nextCh)) {
+    const m = /^(.*)[\s,·…]/.exec(raw);
+    if (m && m[1].trim().length >= 12) cut = m[1];
+  }
+  cut = cut.replace(/[\s,·…]+$/, "");
+  return `${cut}…`;
+}

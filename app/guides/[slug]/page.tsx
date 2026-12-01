@@ -141,6 +141,8 @@ export default async function GuidePage({
             inLanguage: "ko-KR",
             author: { "@type": "Organization", name: "내집나우", url: "https://naezipnow.com" },
             publisher: { "@id": "https://naezipnow.com/#organization" },
+            /* [1232 · G5] image 가 없었다(운영 JSON-LD 실측: 가이드 25편 전부) — 공유 카드와 같은 기본 그림 */
+            image: "https://naezipnow.com/og-image",
             ...(guide.updatedAt ? { dateModified: guide.updatedAt } : {}),
             mainEntityOfPage: `https://naezipnow.com/guides/${guide.slug}`,
           }),

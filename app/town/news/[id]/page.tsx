@@ -38,6 +38,7 @@ import {
   canonicalNewsPath,
   splitSummary,
   buildNewsJsonLd,
+  newsSeoTitle,
 } from "@/lib/news-seo";
 import { newsArticleJsonLd, withNewsArticleDefaults } from "@/lib/town/news-jsonld";
 import { seoAlternates } from "@/lib/seo/alternates";
@@ -150,16 +151,18 @@ export async function generateMetadata({
   const ogImage = newsImageUrl(post);
   /* 지역 엔티티까지 키워드에 합친다 — 동 단위 질의는 region 컬럼만으로는 안 잡힌다(GEO). */
   const keywords = [...(seo.keywords ?? []), ...(geo.places ?? []), ...(geo.landmarks ?? [])].filter(Boolean);
+  /* [1232 · G2] 낱말 가운데서 잘린 seo_title 은 경계까지 물려 "…" — 검색 결과 · 탭 · 공유 카드 제목이 같은 값 */
+  const seoTitle = newsSeoTitle(seo.seo_title, post.title);
 
   return {
-    title: `${seo.seo_title ?? post.title} | 내집나우`,
+    title: `${seoTitle} | 내집나우`,
     description,
     ...(keywords.length ? { keywords } : {}),
     alternates,
     robots: { index: indexable, follow: true },
     openGraph: {
       type: "article",
-      title: seo.seo_title ?? post.title,
+      title: seoTitle,
       description,
       url: canonical,
       siteName: "내집나우",
@@ -173,7 +176,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: seo.seo_title ?? post.title,
+      title: seoTitle,
       description,
       ...(ogImage ? { images: [ogImage] } : {}),
     },
@@ -288,7 +291,7 @@ export default async function TownNewsDetailPage({
     renderOwnSummary ? buildNewsJsonLd(seo, uuid, geo, post.sourceName, post.sourceUrl) : null,
     newsArticleJsonLd({
       url: canonical,
-      headline: seo.seo_title ?? title,
+      headline: newsSeoTitle(seo.seo_title, title),
       description: seo.meta_description ?? summary ?? post.body.slice(0, 160),
       datePublished: publishedIso,
       dateModified: post.updatedAt || post.createdAt,

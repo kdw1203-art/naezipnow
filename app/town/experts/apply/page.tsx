@@ -4,7 +4,7 @@ import { monthlyPrice } from "@/lib/subscriptions/billing-periods";
 import { ShellBreadcrumb, ShellNarrow } from "@/app/components/PageShell";
 import { PageHead } from "@/app/components/PageHead";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
-import { EXPERT_TYPES } from "@/lib/experts/taxonomy";
+import { EXPERT_TYPES, expertTypesShortLabel } from "@/lib/experts/taxonomy";
 import { ApplyForm } from "./ApplyForm";
 import { StepStrip } from "@/app/components/StepStrip";
 
@@ -14,7 +14,8 @@ import { StepStrip } from "@/app/components/StepStrip";
 const TYPES = EXPERT_TYPES.filter((t) => t.id !== "other").map((t) => t.label).join("·");
 
 export const metadata = buildPageMetadata({
-  title: `전문가 등록 — ${TYPES}`,
+  /* [1232 · G7] 제목에 직업군 13개를 다 늘어놓아 75~81자 — 검색 결과에서 잘리고 탭이 읽히지 않았다. 앞 셋 + "등" · 전체 목록은 설명에 */
+  title: `전문가 등록 — ${expertTypesShortLabel()}`,
   description: `${TYPES} 등 부동산 전문가 등록. 개인·개인사업자·법인 모두 신청할 수 있고, 면허증·사업자등록증 심사 뒤 관리자가 승인하면 인증 마크와 함께 분야별 전문가 목록에 무료로 실립니다.`,
   path: "/town/experts/apply",
 });

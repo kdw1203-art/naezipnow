@@ -11,7 +11,12 @@ import { countSavedForTarget } from "@/lib/bookmarks/settings-store";
 import { getCreatorSales } from "@/lib/creator/sales";
 
 /* 개인 크리에이터 대시보드 — 세션별 개인 데이터라 색인 대상이 아니다. */
-export const metadata = { robots: { index: false, follow: false } };
+/* [1232 · G3] 제목 · 설명이 없어 홈 제목("아파트 실거래가 조회·임장노트 — 내집나우 | …")이 탭에 떴다 — 운영 크롤 실측 */
+export const metadata = {
+  title: "크리에이터 | 내집나우",
+  description: "내 임장노트 성과 · 유료 리포트 판매",
+  robots: { index: false, follow: false },
+};
 
 /* 시안 22e — 크리에이터 대시보드
    실데이터: 세션(safeAuth) 기준 내 공개·비공개 노트 수 + 유료 리포트 판매 실적 — 조회 불가 시 "—", 비로그인 시 로그인 유도

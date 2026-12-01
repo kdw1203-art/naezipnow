@@ -212,6 +212,12 @@ export const EXPERT_TYPES: readonly ExpertType[] = [
 
 export const EXPERT_TYPE_LABELS = EXPERT_TYPES.map((t) => t.label);
 
+/** [1232 · G7] 화면 제목용 짧은 직업군 — 앞 셋 + "등"(예: "공인중개사·세무사·회계사 등"). 전체 목록은 설명 · 본문에 */
+export function expertTypesShortLabel(n = 3): string {
+  const labels = EXPERT_TYPES.filter((t) => t.id !== "other").map((t) => t.label);
+  return labels.length > n ? `${labels.slice(0, n).join("·")} 등` : labels.join("·");
+}
+
 export function findExpertType(labelOrId: string | null | undefined): ExpertType | null {
   const s = (labelOrId ?? "").trim();
   if (!s) return null;

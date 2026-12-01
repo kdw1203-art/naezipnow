@@ -128,6 +128,8 @@ export default async function BestNotesMonthPage({
     publisher: { "@id": "https://naezipnow.com/#organization" },
     ...(top ? { dateModified: top.note.updatedAt, datePublished: top.note.createdAt } : {}),
     mainEntityOfPage: `https://naezipnow.com/notes/best/${month.ym}`,
+    /* [1232 · G5] Article 에 image 가 없었다(운영 JSON-LD 실측) — 공유 카드 그림을 같이 적는다 */
+    image: "https://naezipnow.com/og-image",
   };
 
   const itemListJsonLd = {

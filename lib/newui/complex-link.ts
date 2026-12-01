@@ -13,6 +13,7 @@ import {
   type ComplexRow,
 } from "@/lib/complex/complex-store";
 import { complexNameKey } from "@/lib/search/complex-match";
+import { complexHrefFromId, pureIdFromParam } from "@/lib/seo/complex-slug";
 
 function hrefForRow(r: ComplexRow): string {
   /* kapt 가 있으면 동명 충돌을 피한 안정 id 를 쓴다. 없으면 기존 name id. */
@@ -172,6 +173,32 @@ const resolveComplexHrefCached = unstable_cache(
   { revalidate: 604_800 },
 );
 
+/* [1232 · G6] 해석 결과(`/complex/{순수 id}`)를 정규 슬러그 주소로 — 예전엔 노트 · 뉴스 · 질문의 단지 링크가 순수 id 라
+   누를 때마다 미들웨어 308 한 홉을 거쳤다(운영 크롤 실측: 노트 "단지 보기" · "대표 실거래가" · "○○ 실거래"). 7일 데이터 캐시에
+   든 값도 꺼낼 때 바꾸므로 캐시를 비울 필요가 없다. 순수 id 가 필요한 곳은 complexIdFromHref 로 되짚는다. */
+export function canonicalComplexHref(href: string | null): string | null {
+  if (!href || !href.startsWith("/complex/")) return href;
+  const rest = href.slice("/complex/".length);
+  if (!rest || rest.includes("/") || rest.includes("?")) return href;
+  return complexHrefFromId(safeDecode(rest));
+}
+
+/** 정규 단지 href → 순수 id(`/complex/<슬러그>.<id>` · `/complex/<id>` 둘 다). 단지 href 가 아니면 null. */
+export function complexIdFromHref(href: string | null | undefined): string | null {
+  if (!href || !href.startsWith("/complex/")) return null;
+  const rest = href.slice("/complex/".length).split(/[?#]/)[0] ?? "";
+  if (!rest) return null;
+  return pureIdFromParam(safeDecode(rest)) || null;
+}
+
+function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
 export const resolveComplexHref = cache(
   async (
     name: string | null | undefined,
@@ -180,7 +207,7 @@ export const resolveComplexHref = cache(
     const query = (name ?? "").trim();
     if (!query) return null;
     try {
-      return await resolveComplexHrefCached(query, (region ?? "").trim());
+      return canonicalComplexHref(await resolveComplexHrefCached(query, (region ?? "").trim()));
     } catch {
       return null;
     }

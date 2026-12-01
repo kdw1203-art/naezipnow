@@ -8,7 +8,7 @@ import { RotatingExpertPromo } from "@/app/components/experts/ExpertPromo";
 import { QuoteRequestBanner } from "./QuoteRequest";
 import { ExpertsClient, type ExpertPublicRow } from "./ExpertsClient";
 import { listExpertsAll, type UserExpertProfile } from "@/lib/experts/store-db";
-import { EXPERT_TYPES } from "@/lib/experts/taxonomy";
+import { EXPERT_TYPES, expertTypesShortLabel } from "@/lib/experts/taxonomy";
 import { countExpertTypes } from "@/lib/experts/type-counts";
 import { EXPERT_FAQ } from "@/lib/experts/faq";
 import { Icon } from "@/app/components/Icon";
@@ -34,10 +34,11 @@ export const revalidate = 86_400;
 
 /* [1047] 보관 해제(소유자 지시 2026-10-09). 인증 전문가가 0명인 동안은 목록이 빈 화면이라 noindex(follow 유지) —
    첫 승인이 나면(승인 라우트가 이 경로를 비운다) 색인 대상이 된다. */
-const EXPERT_TYPE_LIST = EXPERT_TYPES.filter((t) => t.id !== "other").map((t) => t.label).join("·");
+const EXPERT_TYPE_SHORT = expertTypesShortLabel();
 export async function generateMetadata(): Promise<Metadata> {
   const base = buildPageMetadata({
-    title: `전문가 찾기 — ${EXPERT_TYPE_LIST}`,
+    /* [1232 · G7] 제목에 직업군 13개를 다 늘어놓아 75~81자 — 검색 결과에서 잘리고 탭이 읽히지 않았다. 앞 셋 + "등" · 전체 목록은 설명에 */
+    title: `전문가 찾기 — ${EXPERT_TYPE_SHORT}`,
     description:
       "자격과 사업자를 확인한 부동산 전문가를 분야별로 찾습니다. 세무·회계·설계·시공·감정평가·중개 · 인증 마크, 답변 완료 수, 실제 의뢰자 후기 · 견적 요청으로 여러 제안 비교.",
     path: "/town/experts",

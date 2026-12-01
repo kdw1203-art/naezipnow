@@ -224,6 +224,12 @@ export default async function MonthlyReportPage({
       ? { dateModified: report.updatedAt, datePublished: report.updatedAt }
       : {}),
     mainEntityOfPage: `https://naezipnow.com/reports/${report.ym}`,
+    /* [1232 · G5] Article 에 image 가 없었다(운영 JSON-LD 실측) — 공유 카드 그림을 같이 적는다 */
+    image: `https://naezipnow.com/api/og?${new URLSearchParams({
+      title: `${label} 아파트 실거래 리포트`,
+      sub: `${report.regionCount}개 지역 · 매매 신고 ${report.txCount.toLocaleString("ko-KR")}건 · 국토교통부`,
+      badge: "월간 리포트",
+    }).toString()}`,
   };
 
   const crumbs = breadcrumbJsonLd([
