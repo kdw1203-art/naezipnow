@@ -102,7 +102,8 @@ test("[1216 · 디자인] 홈 머리 = 남색 판(지역 머리와 같은 꼴) �
 
 test("[1216] 메인 임장노트 = 정사각 썸네일(자르지 않음) · 폰 3열 · PC 6칸", () => {
   const page = readFileSync("app/page.tsx", "utf8");
-  assert.match(page, /grid list-none grid-cols-3 gap-2 p-0 md:grid-cols-6/);
+  /* [1231] 소유자 "자동 슬라이드" — 격자 → 자동 슬라이드 한 줄(폰 3장 남짓 · PC 150px 칸) */
+  assert.match(page, /<AutoSlide label="공개 임장노트" className="\[&>li\]:w-\[31%\] md:\[&>li\]:w-\[150px\]">/);
   assert.match(page, /relative block aspect-square w-full overflow-hidden rounded-xl/);
   assert.match(page, /alt=\{`\$\{n\.title\} 노트 커버`\}/);
   assert.doesNotMatch(page, /aspect-\[4\/3\]/);
