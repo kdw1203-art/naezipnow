@@ -164,35 +164,41 @@ export function RentView({
       )}
 
       {/* [968 · 6] 767px 이하 — 월별 2행 카드. md+ 는 아래 표. */}
-      {/* [1015 · 규칙 I] 전월세 실거래 목록(폰) = blue 리퀴드 판 */}
-      <ul className="lq-panel flex flex-col divide-y md:hidden" data-tone="blue">
-        {shown.map((m) => (
-          <li key={m.month} className="flex flex-col gap-1 py-2.5">
-            <div className="flex items-baseline justify-between gap-2">
+      {/* [1230 · B5] 파란 판(lq-panel blue) → 흰 카드 안 줄(아래 PC 표 · 위 그래프 카드와 같은 면). 줄마다 되풀이되던 "중앙값 · 건수"
+          (12개월이면 12번)는 카드 머리 한 번 · 이름표는 "전세" · "월세(보증금/월세)"로 짧게 */}
+      <div className="card rounded-2xl px-4 pb-1 pt-2.5 md:hidden">
+        <p className="m-0 flex items-baseline justify-between gap-2 t-caption text-text-3">
+          <span>계약월</span>
+          <span>중앙값 · 건수</span>
+        </p>
+        <ul className="lq-panel m-0 flex list-none flex-col divide-y p-0" data-tone="plain">
+          {shown.map((m) => (
+            <li key={m.month} className="flex flex-col gap-1 py-2.5">
               <span className="t-sub font-bold text-ink tabular-nums">{ymDot(m.month)}</span>
-              <span className="t-caption text-text-3">중앙값 · 건수</span>
-            </div>
-            <div className="flex items-baseline justify-between gap-3 t-body">
-              <span className="shrink-0 text-text-3">전세 보증금</span>
-              <span className="flex min-w-0 items-baseline gap-2">
-                <span className="font-bold text-ink tabular-nums">{eok1(m.jeonseMedianDepositKrw)}</span>
-                <span className="t-sub text-text-2 tabular-nums">{m.jeonseCount > 0 ? `${m.jeonseCount}건` : "—"}</span>
-              </span>
-            </div>
-            <div className="flex items-baseline justify-between gap-3 t-body">
-              <span className="shrink-0 text-text-3">월세 (보증금/월세)</span>
-              <span className="flex min-w-0 items-baseline gap-2">
-                <span className="font-bold text-ink tabular-nums">
-                  {m.wolseCount > 0
-                    ? `${eok1(m.wolseMedianDepositKrw)} / ${formatKrwWon(m.wolseMedianMonthlyKrw)}`
-                    : "—"}
+              <div className="flex items-baseline justify-between gap-3 t-body">
+                <span className="shrink-0 text-text-3">전세</span>
+                <span className="flex min-w-0 items-baseline gap-2">
+                  <span className="font-bold text-ink tabular-nums">{eok1(m.jeonseMedianDepositKrw)}</span>
+                  <span className="t-sub text-text-2 tabular-nums">{m.jeonseCount > 0 ? `${m.jeonseCount}건` : "—"}</span>
                 </span>
-                <span className="t-sub text-text-2 tabular-nums">{m.wolseCount > 0 ? `${m.wolseCount}건` : "—"}</span>
-              </span>
-            </div>
-          </li>
-        ))}
-      </ul>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 t-body">
+                <span className="shrink-0 text-text-3">
+                  월세 <span className="t-caption">보증금/월세</span>
+                </span>
+                <span className="flex min-w-0 items-baseline gap-2">
+                  <span className="font-bold text-ink tabular-nums">
+                    {m.wolseCount > 0
+                      ? `${eok1(m.wolseMedianDepositKrw)} / ${formatKrwWon(m.wolseMedianMonthlyKrw)}`
+                      : "—"}
+                  </span>
+                  <span className="t-sub text-text-2 tabular-nums">{m.wolseCount > 0 ? `${m.wolseCount}건` : "—"}</span>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
       <div className="card hidden overflow-x-auto rounded-2xl px-4 py-2 md:block">
         <table className="w-full min-w-[520px] t-body">
           <thead>

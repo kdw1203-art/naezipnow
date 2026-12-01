@@ -29,15 +29,14 @@ export function ExpandableComplexRows({
     <>
       {open ? expanded : collapsed}
       {canExpand && !open && (
-        <div className="mt-2 text-right">
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="press inline-flex min-h-[40px] items-center px-2 t-sub font-bold text-primary"
-          >
-            {total ? `전체 ${total.toLocaleString("ko-KR")}곳` : "전체"}
-          </button>
-        </div>
+        /* [1230 · B12] 오른쪽 끝 파란 글자 → 한 줄 전체 단추(동 화면 "나머지 N곳 보기"와 같은 꼴 · 폰 40px) — 엄지가 닿는 자리 */
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="press mt-2 flex min-h-10 w-full items-center justify-center rounded-lg border border-line t-sub font-bold text-text-2 hover:bg-bg"
+        >
+          {total ? `전체 ${total.toLocaleString("ko-KR")}곳` : "전체"} 보기
+        </button>
       )}
     </>
   );

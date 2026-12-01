@@ -103,7 +103,8 @@ function BandTable({
       <p className="mt-0.5 t-caption text-text-3">
         {kind === "area" ? "전용면적 기준" : "거래금액 기준"} · {cells.length}구간
       </p>
-      <div data-tone="blue"><HScroll className="lq-panel mt-3 max-md:mt-2">
+      {/* [1230 · B11] 흰 카드 안 색판(면적대 파랑 · 가격대 초록 — 섹션 순서 자동 순환)을 걷고 줄만(data-tone="plain") — 같은 꼴 표 둘이 색만 달랐다 */}
+      <div data-tone="plain"><HScroll className="lq-panel mt-3 max-md:mt-2">
         {/* [1054] min-w-[460px] 걷음 — 다섯 열 값이 짧아(구간·억·건·곳) 폰 334px 틀에 다 들어간다. 칸은 nowrap 으로
             한 값이 두 줄로 갈라지지 않게 하고, 그래도 넘치면 HScroll 이 "옆으로 밀어" 단서를 낸다. */}
         <table className="w-full whitespace-nowrap text-left t-body">
@@ -248,11 +249,12 @@ export default async function TxRegionPage({
       {/* [1101 · 지역 화면 한 벌] 카탈로그 지역이면 지역 탭 줄(개요 · 실거래 구간 · 전월세 · 시장 온도 · 동네 · 월간 리포트) */}
       {catalogId && <RegionTabs id={catalogId} current="tx" txSlug={region.slug} className="rise-in mb-3" />}
 
-      {/* [1015 · 규칙 B] 사실 한 줄 */}
+      {/* [1015 · 규칙 B] 사실 한 줄 — [1230 · B11] 폰에서 두 줄로 꺾이던 꼬리("신고 기준 · 국토교통부 실거래 · 매물 호가 아님")를 걷었다.
+          출처 · 기간은 옆 출처 줄(FooterNote)이 말한다. 남는 것: 건수 · 단지 수 · 기간 */}
       <p className="rise-in mb-4 t-sub text-text-2 max-md:mb-3">
-        <strong className="text-ink">{region.txCount.toLocaleString("ko-KR")}건</strong>
-        {range && ` · ${range} 신고 기준`} · 단지{" "}
-        <strong className="text-ink">{region.complexCount.toLocaleString("ko-KR")}곳 이상</strong> · 국토교통부 실거래 · 매물 호가 아님
+        <strong className="text-ink">{region.txCount.toLocaleString("ko-KR")}건</strong> · 단지{" "}
+        <strong className="text-ink">{region.complexCount.toLocaleString("ko-KR")}곳 이상</strong>
+        {range && ` · ${range}`}
       </p>
 
       {/* [1015 · 규칙 F·G] 데스크톱 2단 — 본문 + 340px 레일(같은 시/도 다른 지역 · 관련 화면 · 데이터 출처 · 광고 1). 폰은 한 열, 광고는 끝 1. */}
@@ -321,7 +323,9 @@ export default async function TxRegionPage({
             </div>
           </section>
         )}
-        <nav aria-label="관련 화면" data-tone="blue" className="lq-panel flex flex-col divide-y">
+        {/* [1230 · B11] 관련 화면 — 파란 판 → 흰 카드 안 줄(위 "다른 지역" 카드와 같은 면) */}
+        <nav aria-label="관련 화면" className="card rounded-2xl px-4 py-1">
+          <div data-tone="plain" className="lq-panel flex flex-col divide-y">
           {/* 시세(보기) → 임장(가기) 연결 — 같은 지역 원천이라 슬러그가 1:1 이다 */}
           <Link href={`/imjang/${encodeURIComponent(region.slug)}`} className="flex min-h-[40px] items-center justify-between gap-2 py-2 t-sub font-bold text-ink no-underline">
             {region.name} 임장 가이드 <span aria-hidden="true" className="text-text-3">›</span>
@@ -332,6 +336,7 @@ export default async function TxRegionPage({
           <Link href="/tx" className="flex min-h-[40px] items-center justify-between gap-2 py-2 t-sub font-bold text-ink no-underline">
             다른 지역 <span aria-hidden="true" className="text-text-3">›</span>
           </Link>
+          </div>
         </nav>
         <FooterNote as="p" className="px-1 t-caption leading-[1.6] text-text-3">
           출처 · 국토교통부 실거래가 공개시스템 신고분(해제 신고분 제외){range ? ` · ${range}` : ""}

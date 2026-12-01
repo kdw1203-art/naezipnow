@@ -36,8 +36,10 @@ export function RegionComplexList({
     return <p className="py-6 text-center t-body text-text-3">이 지역에서 수집된 단지별 매매 실거래 없음</p>;
   }
   return (
-    /* [1015 · 규칙 I] 단지별 실거래 목록 = blue 리퀴드 판 */
-    <ul className="lq-panel mt-2 flex flex-col divide-y" data-tone="blue">
+    /* [1015 · 규칙 I] 단지별 실거래 목록 = 리퀴드 판
+       [1230 · B12] 흰 카드 안 파란 판(이중 테두리 · 파란 바탕 · 파란 가격) → 판 없이 줄만(data-tone="plain" · 가격은 잉크).
+       동 · 지역 실거래 화면의 표와 같은 면 */
+    <ul className="lq-panel mt-2 flex flex-col divide-y" data-tone="plain">
       {summaries.map((s) => {
         const href = s.regionName
           ? complexHrefFromNames(s.regionName, s.complexName)
@@ -69,7 +71,7 @@ export function RegionComplexList({
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end text-right">
-                <span className="t-body font-bold t-num">
+                <span className="t-body font-bold t-num text-ink">
                   {formatEokMan(s.latestAmountKrw / 10_000)}
                 </span>
                 <span className="t-caption tabular-nums text-text-3">

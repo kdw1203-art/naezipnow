@@ -105,7 +105,9 @@ export function TxTrendSection({ data, complexName }: { data: TxTrendData; compl
       <section aria-label="실거래 추이" className="card flex flex-col gap-2 rounded-2xl px-4 py-3.5 max-md:px-3.5 max-md:py-3">
         {/* [1218 · 29] 타입 탭(84㎡ 거래151 · 74㎡ 거래56)은 그래프 카드 맨 위 — 카드 밖에 떠 있어 어느 그래프의 고르기인지 떨어져 보였다.
             폰 sticky 는 그대로(카드 안에서 붙는다 · 바탕은 카드 면) */}
-        {data.types.length > 0 && (
+        {/* [1230 · B3] 타입이 하나뿐이면 탭 줄을 두지 않는다 — 누를 것 없는 큰 단추 하나("59㎡ 거래 121")가 그래프 위 한 줄을 차지했다.
+            그 면적은 아래 가격 머리 줄("최근 실거래 · 59㎡ · 26.11.17")이 말한다 */}
+        {data.types.length > 1 && (
           <div
             role="group"
             aria-label="타입"
@@ -169,7 +171,10 @@ export function TxTrendSection({ data, complexName }: { data: TxTrendData; compl
             "76㎡ 매매 · 12개월 · 21.01 부터" 줄은 타입 탭 · 거래 종류 · 기간 고르기가 이미 말한다 — 범례 · 기준(푸터)으로. */}
         {mode === "trade" && type && type.latest && (
           <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="t-caption text-text-3 tabular-nums">최근 실거래 · {pointSub(type.latest)}</span>
+            <span className="t-caption text-text-3 tabular-nums">
+              최근 실거래 · {data.types.length === 1 ? `${typeLabel} · ` : ""}
+              {pointSub(type.latest)}
+            </span>
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span className="t-display t-num text-ink">{formatEokMan(type.latest.man)}</span>
               {/* [1028] 신고가 대비 — 최근 실거래가 이 타입의 기간 내 신고가보다 낮을 때만 */}

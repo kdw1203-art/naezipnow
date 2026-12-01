@@ -81,9 +81,13 @@ export function ComplexRail({
             ))}
           </div>
         )}
-        <div className={`grid gap-2 ${askingHref ? "grid-cols-3" : "grid-cols-2"}`}>
-          <Link href={noteHref} className="btn-primary inline-flex min-h-10 items-center justify-center rounded-lg px-2 text-center t-body">
-            노트 쓰기
+        {/* [1230 · B4] "이 단지 노트 쓰기" — 폰 하단 행동과 같은 이름 · 같은 줄 나눔(호가 점검이 있으면 채움은 한 줄 전체) */}
+        <div className="grid grid-cols-2 gap-2">
+          <Link
+            href={noteHref}
+            className={`btn-primary inline-flex min-h-10 items-center justify-center rounded-lg px-2 text-center t-body ${askingHref ? "col-span-2" : ""}`}
+          >
+            이 단지 노트 쓰기
           </Link>
           <CompareTrayButton complexId={complexId} name={name} region={region} />
           {askingHref && (
