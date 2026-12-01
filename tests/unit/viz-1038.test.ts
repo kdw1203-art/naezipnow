@@ -32,8 +32,10 @@ test("[1038 · 1·4·5·8·9·10] 노트 상세 — 링+레이더 · 점 3개 ·
   const card = read("app/notes/[id]/NoteVerdictCard.tsx");
   assert.match(card, /<ScoreRadar items=\{p\.radar\} \/>/);
   assert.match(card, /filter\(\(r\) => r\.score != null\)\.length >= 3/);
-  assert.match(card, /주의할 점 \{p\.cautionCount\}/);
-  assert.match(card, /미확인 \{p\.checklistTotal - p\.checklistDone\}/);
+  /* [1232] owner-approved: 단추 옆 사실 칩(좋았던 점 · 주의할 점 · 미확인)은 걷었다 — 같은 카드의 체크 칸 · 아래 목록과 같은 사실(한 화면 두 번).
+     레이더는 그대로 */
+  assert.doesNotMatch(card, /주의할 점 \{p\.cautionCount\}/);
+  assert.doesNotMatch(card, /미확인 \{p\.checklistTotal - p\.checklistDone\}/);
 });
 
 test("[1038 · 21] 단지 허브 결과 요약 — 투자 점수 링 + 5축 레이더 · 같은 숫자는 한 번(hideMetric)", () => {

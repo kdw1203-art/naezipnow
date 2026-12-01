@@ -55,6 +55,7 @@ export async function RelatedNotes({
       <h2 id="note-next-title" className="mb-2 t-section text-ink">
         다음으로
       </h2>
+      {/* [1232 · F5] 줄 높이 min-h-12 → 44px 고정 — 폰은 간격 눈금이 3.5px 라 min-h-12 가 39px 로 줄어 40px 아래였다(운영 390px 실측) */}
       <ul className="card m-0 flex list-none flex-col divide-y divide-line overflow-hidden rounded-2xl p-0">
         {ordered.map(({ note: n }) => {
           const name = n.aptName?.trim() || n.title;
@@ -63,7 +64,7 @@ export async function RelatedNotes({
             <li key={n.id}>
               <Link
                 href={`/notes/${n.id}`}
-                className="flex min-h-12 items-center gap-3 px-3.5 py-2.5 no-underline tap-ripple"
+                className="flex min-h-[44px] items-center gap-3 px-3.5 py-2.5 no-underline tap-ripple"
               >
                 <span className="min-w-0 flex-1 truncate t-body">
                   <span className="font-bold text-ink">{name}</span>
@@ -80,7 +81,7 @@ export async function RelatedNotes({
         })}
         {txHref && (
           <li>
-            <Link href={txHref} className="flex min-h-12 items-center gap-3 px-3.5 py-2.5 no-underline tap-ripple">
+            <Link href={txHref} className="flex min-h-[44px] items-center gap-3 px-3.5 py-2.5 no-underline tap-ripple">
               <span className="min-w-0 flex-1 truncate t-body font-bold text-ink">{txLabel} 실거래</span>
               <span className="shrink-0 t-sub font-bold text-primary">보기 ›</span>
             </Link>

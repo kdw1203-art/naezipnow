@@ -115,7 +115,8 @@ test("캐시 수명 — 인증 전문가 7일(승인은 태그로 즉시) · 뉴
   assert.match(experts, /\["verified-experts-lite-v2"\],\s*\{ revalidate: 604_800, tags: \["verified-experts"\] \}/);
   assert.match(read("app/api/admin/experts/route.ts"), /revalidateTag\("verified-experts"\);/);
   const link = strip(read("lib/newui/complex-link.ts"));
-  assert.match(link, /\["complex-href-v2"\],\s*\{ revalidate: 604_800 \}/);
+  /* [1232] owner-approved: 다른 지역 단지로 굳은 링크를 비우려 키 v2 → v3(수명 · 태그 규칙은 그대로) */
+  assert.match(link, /\["complex-href-v3"\],\s*\{ revalidate: 604_800 \}/);
 });
 
 test("빌드 게이트 — scripts/check-isr-ttl: next build 뒤 · 단지 · 뉴스 상세는 전역 적재 태그 금지", () => {

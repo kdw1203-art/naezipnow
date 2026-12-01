@@ -148,12 +148,14 @@ export default async function Home() {
                [1218 · 3] 썸네일 아래 지역 → 단지 이름(n.aptName · 한 줄 말줄임) — 어느 단지 노트인지가 먼저. 지역은 aria-label 에 남긴다 */
             /* [1231] 격자(폰 3열 · PC 6칸) → 자동 슬라이드 한 줄(폰 3장 남짓 · PC 150px 칸) · 최대 10편 */
             <AutoSlide label="공개 임장노트" className="[&>li]:w-[31%] md:[&>li]:w-[150px]">
-              {notes.slice(0, 10).map((n) => (
+              {notes.slice(0, 10).map((n, i) => (
                 <li key={n.id} className="min-w-0">
                   <Link href={`/notes/${n.id}`} aria-label={`${n.title} · ${n.region} · 기록 점수 ${n.score}`} className="press flex flex-col gap-1 no-underline">
                     <span className="relative block aspect-square w-full overflow-hidden rounded-xl bg-divider" aria-hidden="true">
                       {n.cover ? (
-                        <CoverImage src={n.cover} alt={`${n.title} 노트 커버`} sizes="(min-width: 768px) 150px, 33vw" imgClassName="absolute inset-0 h-full w-full object-cover" />
+                        /* [1232 · F9] 이 줄(폰 3열 × 2 · PC 6칸 한 줄)은 첫 화면 안 — 운영 실측(390px): 홈 LCP 가 이 줄의 썸네일인데 loading=lazy 라
+                           배치 뒤에야 요청됐다(LCP 1,144~1,916ms). 여섯 장 모두 lazy 를 풀고, 첫 장만 높은 우선순위 */
+                        <CoverImage src={n.cover} alt={`${n.title} 노트 커버`} sizes="(min-width: 768px) 150px, 33vw" imgClassName="absolute inset-0 h-full w-full object-cover" priority={i === 0} eager />
                       ) : (
                         <span className="absolute inset-0 flex items-center justify-center p-2 text-center t-caption font-bold text-text-2">{n.title}</span>
                       )}

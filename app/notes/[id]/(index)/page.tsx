@@ -30,7 +30,8 @@ import {
 } from "@/lib/inspection/store-db";
 import { NotePhotoCarousel } from "../NotePhotoCarousel";
 /* [1218 · 20] 카카오톡 공유는 상단 "공유" 메뉴(NoteShareMenu) 안으로 — 따로 선 단추는 걷었다 */
-import { NoteAudioToolsLazy as NoteAudioTools, NoteCommentsLazy as NoteComments, NoteSoftWallLazy as NoteSoftWall, ShareArrivalBandLazy, NoteHelpfulLazy } from "../NoteLazyParts";
+/* [1232 · F10] AI 피드백 · AI 다시 요청 · AI 정리 기다림 · 비교 담기(작성자 · 저장 직후에만)도 따로 받는 청크 — 보는 사람은 내려받지 않는다 */
+import { NoteAudioToolsLazy as NoteAudioTools, NoteCommentsLazy as NoteComments, NoteSoftWallLazy as NoteSoftWall, ShareArrivalBandLazy, NoteHelpfulLazy, AiFeedbackButtonsLazy as AiFeedbackButtons, AiPendingCardLazy as AiPendingCard, AiRetryButtonLazy as AiRetryButton, CompareTrayButtonLazy as CompareTrayButton } from "../NoteLazyParts";
 import { safeAuth } from "@/lib/safe-auth";
 import { findPaidReportIdByNote } from "@/lib/reports/store-db";
 import { hasPurchased } from "@/lib/report-purchases/store-db";
@@ -38,8 +39,6 @@ import { monthlyPrice } from "@/lib/subscriptions/billing-periods";
 import { complexIdFromHref as complexIdFromHrefOf, resolveComplexHref } from "@/lib/newui/complex-link";
 import { ErrorState } from "@/app/components/ui/EmptyState";
 import { NoteDetailActions } from "../note-actions";
-import { AiRetryButton } from "../ai-retry-button";
-import { AiPendingCard } from "../AiPendingCard";
 import {
   aiStateOf,
   analysisModeOf,
@@ -51,7 +50,6 @@ import {
 import { areaBandLabels } from "@/lib/notes/area-band-label";
 import { noteContentHash, storedContentHash } from "@/lib/notes/content-hash";
 import { NoteToolsRow } from "../NoteToolsRow";
-import { AiFeedbackButtons } from "@/app/components/AiFeedbackButtons";
 import DeepDivePanel from "../DeepDivePanel";
 import { NoteSignals } from "../NoteSignals";
 import { Icon } from "@/app/components/Icon";
@@ -59,7 +57,6 @@ import { Explain } from "@/app/components/explain/Explain";
 import { JsonLd } from "@/app/components/JsonLd";
 import { publisherRef } from "@/lib/seo/jsonld";
 import { RelatedNotes } from "../RelatedNotes";
-import { CompareTrayButton } from "@/app/components/CompareTrayButton";
 import { listComplexesInDistrict } from "@/lib/complex/complex-store";
 import { complexHrefFromId } from "@/lib/seo/complex-slug";
 import { seoAlternates } from "@/lib/seo/alternates";
@@ -107,7 +104,8 @@ const BASE_URL = "https://naezipnow.com";
 /* ---------- 뷰 모델 ---------- */
 
 type AxisLevel = "상" | "중" | "하";
-type Axis = { icon: string; label: string; level: AxisLevel };
+/* [1232 · F3] fromScore — 현장 체크 · 글 낱말이 아니라 축 점수(교통 점수)로만 정한 값. 판단 카드 레이더가 같은 점수를 이미 그린다 */
+type Axis = { icon: string; label: string; level: AxisLevel; fromScore?: boolean };
 /* [1006] id — 같은 단지의 다른 회차로 가는 링크(예전엔 글자만 있고 갈 길이 없었다) */
 type Visit = { id: string; label: string; summary: string; latest: boolean };
 type ScoreBar = { label: string; value: number; bad: boolean };
@@ -252,13 +250,13 @@ function toView(n: InspectionNote, visitsOverride?: Visit[]): NoteView {
     if (hit(pros)) return "상";
     return fallbackScore > 0 ? levelFromScore(fallbackScore) : null;
   };
-  const axisCandidates: { icon: string; label: string; level: AxisLevel | null }[] = [
+  const axisCandidates: { icon: string; label: string; level: AxisLevel | null; fromScore?: boolean }[] = [
     /* [1052] 축 점수로 메우는 것은 교통(= 교통 점수)만. 채광·주차를 '시설' 점수로, 소음을 '입지' 점수로 메우면
        작성자가 매기지 않은 감각 항목을 지어낸다(시설 5점 → "채광 상"). 현장 체크·글 낱말이 없으면 뺀다 */
     { icon: "sun", label: "채광", level: axisOrNull("채광", ["채광", "햇빛", "일조", "남향"], 0) },
     { icon: "volume", label: "소음", level: axisOrNull("소음", ["소음", "시끄", "조용"], 0) },
     { icon: "pin", label: "주차", level: axisOrNull("주차", ["주차", "이중주차"], 0) },
-    { icon: "train", label: "교통", level: axisOrNull("교통", [], s.transport) },
+    { icon: "train", label: "교통", level: axisOrNull("교통", [], s.transport), fromScore: !ratedLevel("교통") && s.transport > 0 },
   ];
   const axes: Axis[] = axisCandidates.filter((a): a is Axis => a.level !== null);
 
@@ -657,7 +655,38 @@ export default async function NoteDetailPage({
   /* [1043 · 임장노트 참여] 독자 평가(별점) — 공개 노트에만. 요약(인원·평균)과 보는 사람의 점수를 한 번에 읽는다.
      실패는 평가 칸만 접는다(노트 본문·댓글이 우선) — "평가 없음"으로 그리지 않는다. */
   const wantsRating = realNote.isPublic;
-  const [purchasedAccess, complexHref, groupedR, nearbyRowsR, commentsR, ratingR] = await Promise.all([
+  /* [1232 · F7] 서버 대기 직렬 셋 → 이 파도 하나로. 예전엔 이 Promise.all 이 끝난 뒤에 ① 단지 대표 실거래가(단지 링크 → 가격)
+     ② 작성자 전문가 마크 ③ 이어받은 노트(revisitOf)를 차례로 await 해 왕복이 최대 셋 더 직렬로 붙었다 — 동적 렌더라 그대로 첫 HTML 지연.
+     운영 실측(390px): 응답 시작 → HTML 끝 약 350ms(본문이 그 뒤에야 그려진다). 셋 다 노트 행만 있으면 시작할 수 있어 여기서 함께 띄운다.
+     가격은 단지 링크 해석에 이어 붙인다(같은 파도 안 · 다른 조회와 겹친다). 실패는 종전처럼 각자 빈칸. */
+  const complexHrefP = resolveComplexHref(realNote.aptName, realNote.region).catch((): string | null => null);
+  const verdictPriceP = complexHrefP.then((href) => {
+    const cid = href && href.startsWith("/complex/") ? href.slice("/complex/".length) : null;
+    if (!cid) return null;
+    return resolveComplexPrice(cid)
+      .then((r) =>
+        r.ok
+          ? {
+              priceKrw: r.price.priceKrw,
+              bandLabel: areaBandDisplayLabel(r.price.bandLabel),
+              /* [1006] 평 표기도 같이 — 설정(면적 단위)이 평인 사람은 클라이언트 섬이 이걸 고른다 */
+              bandLabelPyeong: areaBandLabels(r.price.bandSlug, r.price.bandLabel).pyeong,
+              latestYm: r.price.latestYm,
+            }
+          : null,
+      )
+      .catch((): null => null);
+  });
+  /* [1047] 작성자가 인증 전문가면 메타 줄 끝(작성자 이름) 옆에 마크 — Lab 노트는 사람 작성자가 아니라 붙이지 않는다 */
+  const expertBadgeP = isLabAuthor(realNote.authorLabel)
+    ? Promise.resolve(null)
+    : loadExpertBadges([realNote.authorEmail])
+        .then((m) => m.get(realNote.authorEmail.trim().toLowerCase()) ?? null)
+        .catch(() => null);
+  const revisitOfEarly = revisitOfId(realNote);
+  const prevLoadedP =
+    revisitOfEarly && revisitOfEarly !== realNote.id ? loadNote(revisitOfEarly) : Promise.resolve(null);
+  const [purchasedAccess, complexHref, groupedR, nearbyRowsR, commentsR, ratingR, verdictPrice, authorExpertBadge, prevLoaded] = await Promise.all([
     (async () => {
       if (realNote.isPublic || isOwner || !viewerEmail) return false;
       const reportId = await findPaidReportIdByNote(realNote.id);
@@ -665,7 +694,7 @@ export default async function NoteDetailPage({
       return hasPurchased(reportId, viewerEmail).catch(() => false);
     })(),
     // 아파트명(+지역)으로 실 단지 id 조회 — 못 찾으면 링크 숨김
-    resolveComplexHref(realNote.aptName, realNote.region).catch((): string | null => null),
+    complexHrefP,
     // 방문 기록 비교 — complexId 우선, 없으면 aptName. 비소유자는 공개 회차만.
     visitComplexId || visitApt
       ? (useCachedVisits
@@ -710,6 +739,9 @@ export default async function NoteDetailPage({
           },
         )
       : Promise.resolve({ ok: false as const }),
+    verdictPriceP,
+    expertBadgeP,
+    prevLoadedP,
   ]);
   /* [969 · 20] [note-timing] — 노트 파도(세션∥노트행)와 곁다리 파도를 따로 잰다.
      path=cache 면 노트 행이 데이터 캐시에서 왔다는 뜻이고, visits/comments 는 그 조회가
@@ -739,9 +771,8 @@ export default async function NoteDetailPage({
      같은 단지 묶음의 순번이 아니라 **그 노트**와 견준다. 순번은 단지 id 로 묶은 것이라
      같은 단지를 다른 이름으로 적은 노트·중간에 지운 노트가 있으면 엉뚱한 것과 비교한다.
      열람 규칙은 회차 묶음과 같다: 같은 작성자의 노트만, 비소유자는 공개 노트만. */
-  const revisitOf = revisitOfId(realNote);
-  if (revisitOf && revisitOf !== realNote.id) {
-    const prevLoaded = await loadNote(revisitOf);
+  /* [1232 · F7] 이어받은 노트는 위 파도에서 함께 읽었다(prevLoaded) */
+  if (prevLoaded) {
     if (
       prevLoaded.kind === "ok" &&
       prevLoaded.note.authorEmail.toLowerCase() === realNote.authorEmail.toLowerCase() &&
@@ -788,10 +819,7 @@ export default async function NoteDetailPage({
 
   const v = toView(realNote, visits);
   const noteReviewLd = noteJsonLd(realNote, v); /* [1232 · G4] 점수 있는 노트만 Review — 없으면 null(글 노드는 articleJsonLd 하나) */
-  /* [1047] 작성자가 인증 전문가면 메타 줄 끝(작성자 이름) 옆에 마크 — Lab 노트는 사람 작성자가 아니라 붙이지 않는다 */
-  const authorExpertBadge = v.lab
-    ? null
-    : ((await loadExpertBadges([realNote.authorEmail])).get(realNote.authorEmail.trim().toLowerCase()) ?? null);
+  /* [1047] 작성자 전문가 마크(authorExpertBadge)는 [1232 · F7] 위 파도에서 함께 읽었다 */
   const hasLlmAi = v.aiBadge === "AI 생성";
   const ruleBasedSummary = v.aiBadge.startsWith("규칙");
   /* [967 · 11] 미니맵 좌표 — metadata.lat/lng (NoteForm 이 저장, OG 이미지도 같은 값을 쓴다) */
@@ -817,22 +845,7 @@ export default async function NoteDetailPage({
   }
   const mapCompareHref = `/map?${mapCompareParams.toString()}`;
 
-  /* [993] 판단 카드의 "대표 실거래가 + 기준월" — 단지가 실거래와 매칭될 때만. 실패는 칸을 비운다. */
-  const verdictPrice = complexIdFromHref
-    ? await resolveComplexPrice(complexIdFromHref)
-        .then((r) =>
-          r.ok
-            ? {
-                priceKrw: r.price.priceKrw,
-                bandLabel: areaBandDisplayLabel(r.price.bandLabel),
-                /* [1006] 평 표기도 같이 — 설정(면적 단위)이 평인 사람은 클라이언트 섬이 이걸 고른다 */
-                bandLabelPyeong: areaBandLabels(r.price.bandSlug, r.price.bandLabel).pyeong,
-                latestYm: r.price.latestYm,
-              }
-            : null,
-        )
-        .catch((): null => null)
-    : null;
+  /* [993] 판단 카드의 "대표 실거래가 + 기준월"(verdictPrice) — 단지가 실거래와 매칭될 때만. [1232 · F7] 위 파도에서 함께 읽었다 */
   /* [993] LLM 결론(inspectionReport.verdict·recommendedAction)은 저장만 되고 상세가 안 그렸다 */
   const storedReport = (realNote.metadata?.inspectionReport ?? null) as
     | { verdict?: unknown; recommendedAction?: unknown }
@@ -967,6 +980,42 @@ export default async function NoteDetailPage({
     </AIPanel>
   );
 
+  /* [1232 · F3] 판단 카드 레이더가 서는 조건 — 여기 둔 까닭: 간결 게이트(p1218-copy-a)가 `>` 뒤 한국어 문자열을 화면 글로 잘못 읽는다(NoteVerdictCard 와 같은 규칙 — 점수 있음 · 입력 축 3개 이상) */
+  const radarShown = v.totalScore != null && v.radar.filter((r) => r.score != null).length >= 3;
+  const showAxes = v.axes.some((a) => !a.fromScore) || (!radarShown && v.axes.length > 0);
+  /* [1232 · F4] 머리 단추 묶음 — 작성자는 제목 카드 위 줄, 보는 사람은 제목 카드 첫 줄(아래) */
+  const headActions = (
+    <>
+        {/* [1180] 공개 노트를 저장한 사람 수 — 0명 · 조회 실패면 그리지 않는다 */}
+        {realNote.isPublic && (
+          <Suspense fallback={null}>
+            <NoteSavedCount noteId={realNote.id} />
+          </Suspense>
+        )}
+        {/* [1086 · A7] 공개 노트 카카오톡 공유(키가 없으면 메뉴에 없다) — 노트는 가입 전 사람이 가장 많이 받는 링크다.
+            [1218 · 20] 보는 사람의 단추는 "저장" · "공유" 둘 — 카카오톡은 "공유" 메뉴(링크 복사 · 카카오톡) 안으로 */}
+        <NoteDetailActions
+          noteId={id}
+          isOwner={isOwner}
+          initialIsPublic={realNote.isPublic}
+          noteTitle={realNote.title}
+          shareTitle={noteMetaTitle(noteDisplayTitle(realNote, unitFromMetadata(realNote.metadata)), realNote.region)}
+          shareDescription={(realNote.summary?.trim() || `${realNote.region} 임장노트 · 채광·소음·주차·교통 평가`).slice(0, 100)}
+        />
+        {/* [993] "카드 덱"(/notes/[id]/deck) 버튼 제거 — 노트 출력 3종 중 card 만 남기고 보관(992)
+            [1110] 노트 AI 실행 카드는 임장노트 분석 화면(/notes/analysis)에 */}
+        {isOwner && !hasLlmAi && (
+          <Link
+            href={`/notes/analysis?noteId=${encodeURIComponent(id)}`}
+            className="btn-soft px-3.5 py-2 t-body no-underline"
+          >
+            노트 AI 분석
+          </Link>
+        )}
+        {/* [1217 · 상세 머리] "지도에서 비교"는 위 단추 줄에서 뺐다. [1218 · 25] 아래 다음 행동에서도 뺐다 — 판단 카드의 다음 행동(지역 보기)에 남는다 */}
+    </>
+  );
+
   return (
     <>
       <ShellBreadcrumb>{v.breadcrumb}</ShellBreadcrumb>
@@ -1011,36 +1060,10 @@ export default async function NoteDetailPage({
           딥링크는 판단 카드 바로 아래 "다음 행동" 한 장(nextActionCard)으로 합쳤고, 근처 비교
           후보는 본문 아래(nearbyCard)로 내렸다. 소프트월·구매 안내·한도 안내는 게이트라 그대로. */}
 
-      {/* 상단 액션 — 공유(클립보드)·공개 토글(소유자) 실동작 */}
-      <div className="rise-in mb-4 flex flex-wrap items-center justify-end gap-2">
-        {/* [1180] 공개 노트를 저장한 사람 수 — 0명 · 조회 실패면 그리지 않는다 */}
-        {realNote.isPublic && (
-          <Suspense fallback={null}>
-            <NoteSavedCount noteId={realNote.id} />
-          </Suspense>
-        )}
-        {/* [1086 · A7] 공개 노트 카카오톡 공유(키가 없으면 메뉴에 없다) — 노트는 가입 전 사람이 가장 많이 받는 링크다.
-            [1218 · 20] 보는 사람의 단추는 "저장" · "공유" 둘 — 카카오톡은 "공유" 메뉴(링크 복사 · 카카오톡) 안으로 */}
-        <NoteDetailActions
-          noteId={id}
-          isOwner={isOwner}
-          initialIsPublic={realNote.isPublic}
-          noteTitle={realNote.title}
-          shareTitle={noteMetaTitle(noteDisplayTitle(realNote, unitFromMetadata(realNote.metadata)), realNote.region)}
-          shareDescription={(realNote.summary?.trim() || `${realNote.region} 임장노트 · 채광·소음·주차·교통 평가`).slice(0, 100)}
-        />
-        {/* [993] "카드 덱"(/notes/[id]/deck) 버튼 제거 — 노트 출력 3종 중 card 만 남기고 보관(992)
-            [1110] 노트 AI 실행 카드는 임장노트 분석 화면(/notes/analysis)에 */}
-        {isOwner && !hasLlmAi && (
-          <Link
-            href={`/notes/analysis?noteId=${encodeURIComponent(id)}`}
-            className="btn-soft px-3.5 py-2 t-body no-underline"
-          >
-            노트 AI 분석
-          </Link>
-        )}
-        {/* [1217 · 상세 머리] "지도에서 비교"는 위 단추 줄에서 뺐다. [1218 · 25] 아래 다음 행동에서도 뺐다 — 판단 카드의 다음 행동(지역 보기)에 남는다 */}
-      </div>
+      {/* 상단 액션 — 공유(클립보드)·공개 토글(소유자) 실동작.
+          [1232 · F4] 보는 사람(저장 · 공유 두 단추)은 제목 카드 첫 줄(지역 칩 오른쪽)로 — 폰에서 단추 둘만 든 빈 줄(약 60px)이
+          제목을 한 줄 아래로 밀었다. 단추가 여럿인 작성자(카드 만들기 · 수정 · 썸네일 · 공개 전환 · 삭제)는 종전 줄 그대로 */}
+      {isOwner && <div className="rise-in mb-4 flex flex-wrap items-center justify-end gap-2">{headActions}</div>}
 
       {/* `1fr` 은 `minmax(auto, 1fr)` 이라 왼쪽 트랙이 min-content 아래로 안 줄었다.
           사진 썸네일 10장(가로 1172px)이 트랙을 밀어 올려, 400px 사이드바(판단
@@ -1055,6 +1078,8 @@ export default async function NoteDetailPage({
               제목은 그 아래에 있었다(읽는 순서가 거꾸로). 무엇을 읽는지(제목)가 먼저, 판단은 그다음. 칩·제목·메타 마크업은 그대로. */}
           <div className="rise-in card flex flex-col gap-3 rounded-3xl p-6 max-md:gap-2.5 max-md:p-3.5">
             {/* ① 지역·단지 칩 */}
+            {/* [1232 · F4] 보는 사람의 저장 · 공유 단추가 같은 줄 오른쪽에 */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               {v.chips.map((c, i) => (
                 <span
@@ -1069,6 +1094,8 @@ export default async function NoteDetailPage({
                   {c}
                 </span>
               ))}
+            </div>
+            {!isOwner && <div className="flex flex-wrap items-center justify-end gap-2">{headActions}</div>}
             </div>
 
             {/* ② 한 줄 총평 (= 제목) */}
@@ -1164,8 +1191,6 @@ export default async function NoteDetailPage({
             scoredAxisCount={v.scoredAxisCount}
             weakestAxis={v.weakestAxis}
             radar={v.radar}
-            goodCount={v.goodPoints.length}
-            cautionCount={v.cautionPoints.length}
             visitDate={realNote.visitDate}
             checklistDone={v.checklistDone}
             checklistTotal={v.checklistTotal}
@@ -1219,12 +1244,14 @@ export default async function NoteDetailPage({
           )}
           {/* 노트 카드 — 20a 표준 11항목 */}
           <div className="rise-in card flex flex-col gap-3.5 rounded-3xl p-6 max-md:gap-3 max-md:p-3.5">
-            {/* ④ 4축 항목 평가 — 채광·소음·주차·교통 상중하. [970 · B-10] 미입력 축은 빠지고,
-                하나도 없으면 "미입력"이라고 적는다(보통으로 채우지 않는다) */}
+            {/* ④ 4축 항목 평가 — 채광·소음·주차·교통 상중하. [970 · B-10] 미입력 축은 빠진다(보통으로 채우지 않는다).
+                [1232 · F3] 상자를 그리는 것은 레이더에 없는 사실이 있을 때만 — 운영 실측(Lab 노트): 상자 안이 "교통 ●○○ 하" 한 칸뿐이었고,
+                그 값은 교통 점수(2/5)로 정한 것이라 바로 위 판단 카드의 레이더(교통 40점) · 판단 줄(약점 교통 취약) · 주의할 점과 같은 사실이었다.
+                축이 하나도 없으면 "항목 평가 · 미입력" 빈 상자도 그리지 않는다 */}
+            {showAxes && (
             <div className="flex flex-col gap-1.5 rounded-lg border border-line bg-surface p-3.5">
               <div className="flex items-center gap-1 t-sub font-bold text-text-3">
                 항목 평가
-                {v.axes.length === 0 && <span className="ml-0.5 font-medium">· 미입력</span>}
                 {/* [987 · 28] 이 상/중/하가 무엇인지 밝힌다 — 다녀온 사람의 인상이지 측정값이 아니다.
                     [1015 · 규칙 B] 설명 문장 한 줄이 제목 아래 상주하던 것을 ⓘ 하나로 접었다(데스크톱 hover · 폰 탭). */}
                 {v.axes.length > 0 && (
@@ -1258,6 +1285,7 @@ export default async function NoteDetailPage({
                 ))}
               </div>
             </div>
+            )}
 
             {/* [1032] 임장한 타입 · 세부 기록 — 작성 폼의 1단계(타입·동·층·향)·2단계(측정값)가 적은 값. 없는 칸은 빠지고,
                 둘 다 비면 블록 자체가 없다. 타입은 그 단지 실거래 전용면적에서 고른 값이라 "타입"이라 부르되 평면도는 사진(역할)로만 */}
@@ -1434,34 +1462,27 @@ export default async function NoteDetailPage({
               </div>
             )}
 
-            {/* ⑦⑧⑩ 출처·데이터 기준일 각주 + 지역·단지 실 내부 링크 */}
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-line pt-3 t-sub text-text-3">
-              <span className="h-[5px] w-[5px] rounded-full bg-success" />
-              <span>
+            {/* ⑦⑧⑩ 출처·데이터 기준일 각주 + 지역·단지 실 내부 링크
+                [1232 · F5] 한 줄 나열(점 · 출처 · 기준일 · 링크 · 신고)이 폰에서 접히며 초록 점이 홀로 한 줄, 다음 줄이 "· 서울 노원구 실거래가"처럼
+                구분점으로 시작했다(운영 390px 실측). 출처 한 줄 + 링크 줄(왼쪽 실거래가 · 오른쪽 신고)로 나누고, 링크 둘은 누를 자리 40px
+                (예전 20px · 24px). "○○ 단지 홈" 링크는 [1230 · C4] 대로 걷은 채, Q&A 링크는 [992 · A1] 대로 없다. */}
+            <div className="flex flex-col gap-0.5 border-t border-line pt-3 t-sub text-text-3">
+              <p className="m-0">
+                <span aria-hidden="true" className="mr-1.5 inline-block h-[5px] w-[5px] rounded-full bg-success align-middle" />
                 {v.sourceLabel} · 기준일 {v.baseDate}
-              </span>
-              <span>·</span>
-              {/* 예전엔 "OO 시세"가 `/town/market` 으로 갔다. 그 경로는 모임
-                  리다이렉트 경유지라 시세와 아무 상관이 없었고, 어느 지역인지도
-                  전해지지 않았다. 지도가 ?region= 을 받게 됐으니 그리로 보낸다. */}
-              {/* [1009 · T] "시세" → "실거래가" — 지도가 보여 주는 것은 국토부 실거래(시세 추정이 아니다) */}
-              <Link
-                href={`/map?region=${encodeURIComponent(v.regionLabel)}`}
-                className="font-bold text-primary"
-              >
-                {v.regionLabel} 실거래가
-              </Link>
-              {/* 단지 링크 — 실 단지 id를 찾은 경우에만 (mock-1로 보내지 않음).
-                  [1015 · 규칙 J] 같은 주소의 링크 둘("~ 홈"·"이 단지 노트 더 보기") → 하나 */}
-              {/* [1230 · C4] "○○ 단지 홈" 링크는 걷었다 — 같은 주소가 글 끝 "단지 보기" 단추 · "다음으로"의 실거래 줄에 이미 있다(한 화면 세 곳) */}
-              {/* [992 · A1] "이 단지 Q&A"(/qna) 링크 제거 — Q&A 는 보관(비노출). */}
-              {/* 신고 연결(#81) — 타인의 노트만, POST /api/moderation/content-report */}
-              {!isOwner && (
-                <>
-                  <span>·</span>
-                  <ReportButton postId={realNote.id} />
-                </>
-              )}
+              </p>
+              <div className="flex flex-wrap items-center justify-between gap-x-3">
+                {/* 예전엔 "OO 시세"가 `/town/market` 으로 갔다(모임 리다이렉트 경유지 · 지역도 안 넘어감) → 지도 ?region=.
+                    [1009 · T] "시세" → "실거래가" — 지도가 보여 주는 것은 국토부 실거래(시세 추정이 아니다) */}
+                <Link
+                  href={`/map?region=${encodeURIComponent(v.regionLabel)}`}
+                  className="inline-flex min-h-10 items-center font-bold text-primary no-underline"
+                >
+                  {v.regionLabel} 실거래가 ›
+                </Link>
+                {/* 신고 연결(#81) — 타인의 노트만, POST /api/moderation/content-report */}
+                {!isOwner && <ReportButton postId={realNote.id} className="min-h-10" />}
+              </div>
             </div>
           </div>
 

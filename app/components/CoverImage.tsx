@@ -38,6 +38,12 @@ type CoverImageProps = {
    */
   priority?: boolean;
   /**
+   * [1232 · F9] 첫 화면에 늘 들어오는 칸(홈 공개 임장노트 썸네일 줄 등)은 lazy 를 풀기만 한다(우선순위는 그대로).
+   * lazy 이미지는 미리 읽기(preload scanner)가 집지 못하고 배치가 끝난 뒤에야 요청돼, 첫 화면 칸인데도 LCP 를 늦췄다.
+   * priority 와 달리 여러 장에 줘도 된다.
+   */
+  eager?: boolean;
+  /**
    * [970 · C-12] 원본까지 실패해 폴백으로 떨어진 순간 호출부에 알린다 — 감싼 상자·캡션을
    * 함께 치우려는 화면(뉴스 상세 NewsHero)이 쓴다. 생략하면 종전과 같다.
    */
@@ -60,6 +66,7 @@ export function CoverImage({
   scrim = false,
   sizes = "(max-width: 768px) 50vw, 33vw",
   priority = false,
+  eager = false,
   onFailed,
   tintSeed,
 }: CoverImageProps) {
@@ -113,7 +120,7 @@ export function CoverImage({
         {...(useOptimized ? { srcSet: buildImageSrcSet(src as string, srcSetWidthsFor(sizes)), sizes } : {})}
         alt={alt}
         /* [968 · 17] priority 면 eager + high — 그 외는 종전대로 lazy */
-        loading={priority ? "eager" : "lazy"}
+        loading={priority || eager ? "eager" : "lazy"}
         {...(priority ? { fetchPriority: "high" as const } : {})}
         decoding="async"
         ref={imgRef}
