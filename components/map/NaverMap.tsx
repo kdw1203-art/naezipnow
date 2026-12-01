@@ -1302,7 +1302,7 @@ export function NaverMap({
       ) : null}
       {!loaded ? (
         /* [961] 기본 스피너 → 네이비 덮개 위 궤도 온점(로딩 화면 자체가 로고) */
-        <LoadingOverlay text="지도 불러오는 중" />
+        <LoadingOverlay text="지도 불러오는 중" kind="map" />
       ) : null}
       {/* 지점을 찍는 모드에서는 커서로 "지금 클릭하면 찍힌다"를 알린다.
           [&_*]로 내부 타일까지 내려야 실제로 바뀐다 — SDK 가 그린 자식 요소가

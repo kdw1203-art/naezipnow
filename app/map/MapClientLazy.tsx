@@ -24,6 +24,7 @@ import nextDynamic from "next/dynamic";
 import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import type { MapClient } from "./map-client";
 import { getSessionLite } from "@/lib/client/session-lite";
+import { LoadingStage } from "@/app/components/ui/LoadingStage";
 import {
   budgetFromEntry,
   countNotesByName,
@@ -49,13 +50,14 @@ const LazyInner = nextDynamic(() => import("./map-client").then((m) => m.MapClie
 function MapPlaceholder() {
   return (
     <div
-      className="fixed inset-0 h-[100dvh] w-full animate-pulse bg-bg"
+      className="fixed inset-0 h-[100dvh] w-full bg-bg"
       aria-busy="true"
       aria-label="지도 불러오는 중"
     >
-      <p className="absolute bottom-24 left-1/2 -translate-x-1/2 rounded-full bg-[rgba(16,28,54,.72)] px-4 py-2 t-sub font-semibold text-white">
-        지도를 불러오는 중…
-      </p>
+      {/* [1234] 라우트 스켈레톤과 같은 장면 · 같은 자리(바뀌는 순간 튀지 않게) */}
+      <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center">
+        <LoadingStage kind="map" />
+      </div>
     </div>
   );
 }
