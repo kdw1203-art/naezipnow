@@ -107,8 +107,9 @@ test("[1232 · F8] 노트 사진 — 이웃 장 미리 받기는 무대를 만�
 
 test("[1232 · F9] 홈 공개 임장노트 썸네일 — 여섯 장 lazy 해제 · 첫 장만 높은 우선순위", () => {
   const home = strip(read("app/page.tsx"));
-  assert.match(home, /notes\.slice\(0, 6\)\.map\(\(n, i\) =>/);
-  assert.match(home, /imgClassName="absolute inset-0 h-full w-full object-cover" priority=\{i === 0\} eager \/>/);
+  /* [1231] 자동 슬라이드로 10편 — 첫 화면에 보이는 여섯 장만 lazy 해제 */
+  assert.match(home, /notes\.slice\(0, 10\)\.map\(\(n, i\) =>/);
+  assert.match(home, /imgClassName="absolute inset-0 h-full w-full object-cover" priority=\{i === 0\} eager=\{i < 6\} \/>/);
   const cover = strip(read("app/components/CoverImage.tsx"));
   assert.match(cover, /loading=\{priority \|\| eager \? "eager" : "lazy"\}/);
   assert.match(cover, /\{\.\.\.\(priority \? \{ fetchPriority: "high" as const \} : \{\}\)\}/, "high 는 priority 만");
