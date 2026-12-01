@@ -124,3 +124,11 @@ test("[1230 · A11] 루트 꾸밈 섬 — 조각을 못 받아도 사이트 전�
   assert.match(src, /\.catch\(\(\): ComponentType<P> => \(\) => null\)/);
   assert.equal((src.match(/nextDynamic\(\s*softIsland\(/g) ?? []).length, 4, "넷 다");
 });
+
+test("[1230 · 마무리] 최근 실거래 접힘 머리 — › 는 늘 오른쪽 끝(머리만 줄 안에서 접힘)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync("app/complex/[id]/RecentDealsTable.tsx", "utf8");
+  assert.match(src, /<summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2/);
+  assert.match(src, /<span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">\{head\}<\/span>/);
+  assert.match(src, /className="shrink-0 t-body text-text-3 transition-transform group-open:rotate-90"/);
+});

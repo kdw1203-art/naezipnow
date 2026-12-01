@@ -182,9 +182,10 @@ export function RecentDealsTable({
   if (collapsed && rows.length > 0) {
     return (
       <details className="group card rise-in-1 mt-3 rounded-2xl px-4 py-3.5 max-md:px-3.5 max-md:py-3 group/deals" data-recent-deals="">
-        <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-          <span className="flex flex-wrap items-baseline gap-x-2">{head}</span>
-          <span aria-hidden="true" className="t-body text-text-3 transition-transform group-open:rotate-90">
+        {/* [1230 · 마무리] 운영 캡처: 캡션이 길면(해제 표시까지) › 가 홀로 다음 줄로 떨어졌다 — 머리는 줄 안에서 접히고 › 는 늘 오른쪽 끝 */}
+        <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">{head}</span>
+          <span aria-hidden="true" className="shrink-0 t-body text-text-3 transition-transform group-open:rotate-90">
             ›
           </span>
         </summary>
