@@ -1,3 +1,5 @@
+import { LoadingStage, type LoadingKind } from "./LoadingStage";
+
 /**
  * [961] 로딩 인디케이터 5종 — 인터랙션 라이브러리 v2.0 §01.
  *
@@ -11,7 +13,7 @@
  *  · <LoadingOverlay> 네이비 94% 덮개 + 궤도 + 한 줄 — 지도·실거래처럼 긴 로드에만.
  *  (호흡형은 globals.css 의 .njn-dot--breathe 그대로.)
  *
- * 전부 서버 컴포넌트에서도 쓸 수 있다(순수 마크업 + CSS 애니메이션).
+ * 전부 서버 컴포넌트에서도 쓸 수 있다(순수 마크업 + CSS 애니메이션 · LoadingOverlay 안의 LoadingStage 만 클라이언트 섬).
  * reduced-motion 에서는 정지된 채로 보인다(globals.css 등록).
  */
 
@@ -71,11 +73,19 @@ export function RingLoader({
   );
 }
 
-export function LoadingOverlay({ text = "불러오는 중", className = "" }: { text?: string; className?: string }) {
+/* [1234] 덮개 안은 LoadingStage(어두운 판) — 종류별 장면 + 한 줄 팁. kind 를 안 주면 예전처럼 처마 궤도 */
+export function LoadingOverlay({
+  text = "불러오는 중",
+  kind = "generic",
+  className = "",
+}: {
+  text?: string;
+  kind?: LoadingKind;
+  className?: string;
+}) {
   return (
-    <div className={`njn-overlay ${className}`} role="status">
-      <OrbitLoader label={text} />
-      <span>{text}</span>
+    <div className={`njn-overlay ${className}`}>
+      <LoadingStage kind={kind} tone="dark" title={text} />
     </div>
   );
 }

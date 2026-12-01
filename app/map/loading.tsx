@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/Skeleton";
+import { LoadingStage } from "@/app/components/ui/LoadingStage";
 
 /* 고도화 1 — 지도 스켈레톤. MapClient 는 전체 화면 커스텀 레이아웃이라
    PageShell 없이 지도 캔버스 + 좌측 패널 자리를 그대로 잡는다. */
@@ -32,11 +33,9 @@ export default function MapLoading() {
           </div>
         </div>
       </div>
-      <div
-        role="status"
-        className="absolute bottom-24 left-1/2 -translate-x-1/2 rounded-full bg-[rgba(16,28,54,.72)] px-4 py-2 t-sub font-semibold text-white"
-      >
-        지도를 불러오는 중…
+      {/* [1234] 소유자 "로딩 화면을 다양하게" — 한 줄 알약 → 핀이 떨어지는 장면 + 지도 사용 팁(LoadingStage) */}
+      <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center">
+        <LoadingStage kind="map" />
       </div>
     </div>
   );

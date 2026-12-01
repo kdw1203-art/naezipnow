@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AIPanel } from "@/app/components/AIPanel";
 import { AiRetryButton } from "./ai-retry-button";
 import { AI_POLL_INTERVAL_MS, pollIsSettled, shouldKeepPolling } from "@/lib/notes/ai-status";
+import { LoadingStage } from "@/app/components/ui/LoadingStage";
 
 /* [1005 · A4] AI 정리 대기 카드 — `?ai=pending` 으로 온 상세가 AI 요약 자리에 그린다.
    작성 화면은 AI 응답을 기다리지 않고 넘어오므로, 여기서 GET /api/inspection/notes/{id} 를
@@ -93,14 +94,9 @@ export function AiPendingCard({
   return (
     <AIPanel title="AI 요약" disclaimer={false}>
       {phase === "polling" ? (
-        <div role="status" aria-live="polite" className="flex flex-col gap-1.5">
-          <div className="flex items-center gap-2">
-            <span className="njn-dot njn-dot--breathe shrink-0" aria-hidden="true" />
-            <span className="t-body font-bold text-white">AI 정리 중…</span>
-          </div>
-          <p className="t-sub text-ai-muted">
-            노트 저장됨 · AI 정리 중
-          </p>
+        /* [1234] 숨 쉬는 점 한 줄 → 레이더 장면 + 분석 팁(어두운 판) */
+        <div aria-live="polite" className="flex justify-center py-1">
+          <LoadingStage kind="analysis" tone="dark" title="노트 저장됨 · AI 정리 중" />
         </div>
       ) : (
         <div role="status" aria-live="polite" className="flex flex-col gap-1.5">

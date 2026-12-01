@@ -9403,3 +9403,215 @@ main :is(section, article) > div > :is(h2, h3).t-section::before {
     transform: translateY(0);
   }
 }
+
+/* ============================================================================================================
+   [1234] 로딩 장면(LoadingStage) — 소유자 "로딩 화면을 다양하게". 화면마다 다른 장면 + 한 줄 팁.
+   지도 = 격자 위로 핀이 떨어진다 · 단지 = 막대가 차례로 오른다 · 분석 = 레이더가 돈다 · 노트 = 펜이 줄을 긋는다.
+   light = 밝은 면 위 카드 · dark = 남색 덮개(지도 SDK) 위. 토큰만 · 동작 줄이기면 멈춤.
+   ============================================================================================================ */
+.lstage-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: min(320px, calc(100vw - 48px));
+  text-align: center;
+}
+.lstage-wrap--light {
+  padding: 16px 22px 14px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  color: var(--ink);
+}
+.lstage-wrap--dark {
+  color: var(--on-dark);
+}
+.lstage-title {
+  margin-top: 4px;
+}
+.lstage-tip {
+  min-height: 1.4em;
+  color: var(--text-2);
+  animation: lstage-tip-in 0.4s var(--ease-out, ease-out);
+}
+.lstage-wrap--dark .lstage-tip {
+  color: var(--on-dark-muted);
+}
+@keyframes lstage-tip-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.lstage {
+  position: relative;
+  display: block;
+  width: 56px;
+  height: 48px;
+}
+.lstage i {
+  position: absolute;
+  display: block;
+}
+/* 지도 — 격자 + 떨어지는 핀 + 바닥 그림자 */
+.lstage--map .lstage-grid {
+  inset: 18px 4px 4px;
+  border-radius: 8px;
+  border: 1px solid currentColor;
+  opacity: 0.18;
+  transform: perspective(60px) rotateX(38deg);
+}
+.lstage--map .lstage-grid::before,
+.lstage--map .lstage-grid::after {
+  content: "";
+  position: absolute;
+  border-color: currentColor;
+  border-style: solid;
+  border-width: 0;
+}
+.lstage--map .lstage-grid::before {
+  top: 0;
+  bottom: 0;
+  left: 33%;
+  right: 33%;
+  border-left-width: 1px;
+  border-right-width: 1px;
+}
+.lstage--map .lstage-grid::after {
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top-width: 1px;
+}
+.lstage--map .lstage-pin {
+  left: 50%;
+  top: 4px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50% 50% 50% 0;
+  background: var(--brand-red);
+  transform: rotate(-45deg);
+  animation: lstage-pin 1.4s var(--ease-out, ease-out) infinite;
+}
+.lstage-wrap--dark .lstage--map .lstage-pin {
+  background: var(--brand-red-on-dark);
+}
+.lstage--map .lstage-shadow {
+  left: 50%;
+  bottom: 9px;
+  width: 14px;
+  height: 4px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.2;
+  animation: lstage-shadow 1.4s var(--ease-out, ease-out) infinite;
+}
+@keyframes lstage-pin {
+  0% { transform: translateY(-14px) rotate(-45deg); opacity: 0; }
+  35% { opacity: 1; }
+  55% { transform: translateY(16px) rotate(-45deg); }
+  70% { transform: translateY(12px) rotate(-45deg); }
+  85%, 100% { transform: translateY(16px) rotate(-45deg); opacity: 1; }
+}
+@keyframes lstage-shadow {
+  0%, 35% { transform: scale(0.3); opacity: 0; }
+  55%, 100% { transform: scale(1); opacity: 0.2; }
+}
+/* 단지 — 막대 넷이 차례로 */
+.lstage--complex {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 5px;
+}
+.lstage--complex .lstage-bar {
+  position: static;
+  width: 8px;
+  height: 40px;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: 0.85;
+  transform-origin: bottom;
+  animation: lstage-bar 1.2s var(--ease-out, ease-out) infinite;
+}
+.lstage--complex .lstage-bar:nth-child(2) { animation-delay: 0.12s; }
+.lstage--complex .lstage-bar:nth-child(3) { animation-delay: 0.24s; }
+.lstage--complex .lstage-bar:nth-child(4) { animation-delay: 0.36s; background: var(--brand-red); opacity: 1; }
+@keyframes lstage-bar {
+  0% { transform: scaleY(0.2); }
+  50% { transform: scaleY(1); }
+  100% { transform: scaleY(0.2); }
+}
+/* 분석 — 원 안을 도는 부채꼴 */
+.lstage--analysis .lstage-sweep {
+  left: 50%;
+  top: 2px;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  opacity: 0.9;
+}
+.lstage--analysis .lstage-sweep::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.lstage--analysis .lstage-sweep::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: var(--brand-red);
+  transform-origin: left center;
+  animation: lstage-spin 1.6s linear infinite;
+}
+@keyframes lstage-spin {
+  to { transform: rotate(360deg); }
+}
+/* 노트 — 줄 셋이 차례로 그어진다 */
+.lstage--notes {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 6px;
+}
+.lstage--notes .lstage-line {
+  position: static;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.8;
+  transform-origin: left;
+  animation: lstage-line 1.8s var(--ease-out, ease-out) infinite;
+}
+.lstage--notes .lstage-line:nth-child(2) { width: 80%; animation-delay: 0.3s; }
+.lstage--notes .lstage-line:nth-child(3) { width: 60%; animation-delay: 0.6s; background: var(--brand-red); opacity: 1; }
+@keyframes lstage-line {
+  0% { transform: scaleX(0); }
+  45%, 80% { transform: scaleX(1); }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lstage i,
+  .lstage i::after,
+  .lstage-tip {
+    animation: none !important;
+  }
+}
+.lstage-wrap--plain {
+  color: var(--ink);
+}

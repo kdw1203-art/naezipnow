@@ -70,13 +70,17 @@ const PortfolioMixLazy = dynamic(() => import("./PortfolioMix").then((m) => m.Po
 /* [1021] 오른쪽 레일(내 조건·다음 행동) — 결과가 선 뒤에만. [1026b] 12종 공통(경제지표 알림 패널도 이 청크) */
 /* [1209] 같은 단지 · 다른 판정 셋 — 단지를 고른 뒤에만 쓰므로 첫 로드 번들에 싣지 않는다 */
 const OtherVerdictsLazy = dynamic(() => import("./OtherVerdicts").then((m) => m.OtherVerdicts), { ssr: false });
+/* [1234] 결과 기다림 장면(LoadingStage)은 따로 받는 청크 — 이 라우트 번들 예산(480KB)이 빠듯하다. 회색 막대(스켈레톤)는 그대로 먼저 그린다 */
+const LoadingStageLazy = dynamic(() => import("@/app/components/ui/LoadingStage").then((m) => m.LoadingStage), { ssr: false, loading: () => null });
 const ResultRailLazy = dynamic(() => import("./ResultRail").then((m) => m.ResultRail), { ssr: false });
 
 function ResultSkeleton() {
   return (
     <div className="card flex flex-col gap-3 rounded-2xl p-4" aria-busy="true">
-      <SkLine w="40%" h={14} />
-      <SkLine w="85%" h={18} />
+      {/* [1234] 기다리는 동안 레이더 장면 + 분석 팁(LoadingStage) — 빈 회색 막대만 있던 자리 */}
+      <div className="flex justify-center py-1">
+        <LoadingStageLazy kind="analysis" tone="plain" />
+      </div>
       <SkBlock h={84} />
       <SkBlock h={180} />
     </div>
