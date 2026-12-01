@@ -53,8 +53,10 @@ test("화면 — /today 탭 셋 · 홈 미리보기 · 캐시 표 마이그레�
   assert.match(page, /<TodayTabs tabs=\{DEAL_CARD_TABS\} areas=\{DEAL_CARD_AREAS\} gus=\{DEAL_CARD_GUS\} panels=\{panels\} \/>/);
   assert.match(page, /export const revalidate = 3600;/);
   const home = code("app/page.tsx");
-  assert.match(home, /href="\/today"/);
-  assert.match(home, /r\.kind === "new_high"/);
+  /* [1231] 홈 = 실거래 · 신고가 두 줄(자동 슬라이드) — 각 줄 "전체 ›" 는 /today 그 탭 */
+  assert.match(home, /href: "\/today\?tab=latest"/);
+  assert.match(home, /href: "\/today\?tab=new_high"/);
+  assert.match(home, /seoulFirst\("new_high"\)/);
   const mig = readFileSync("supabase/migrations/20261130090000_home_deal_cards.sql", "utf8");
   assert.match(mig, /cron\.schedule\('home-deal-cards-refresh', '17 \*\/6 \* \* \*'/);
   assert.match(mig, /grant execute on function public\.home_deal_cards\(\) to anon, authenticated;/);
@@ -69,7 +71,8 @@ test("[1225] 지역 칩 — 서울 · 경기·인천 · 지방 · CSS 거르개 
   /* [1229 · B5] 서울 카드에 구 묶음 · 순위 20 안 표시 */
   assert.match(code("app/components/deals/DealCard.tsx"), /<li className="min-w-0" data-area=\{v\.area\} data-gu=\{v\.gu \?\? undefined\} data-top=\{v\.top \? "" : undefined\}>/);
   assert.match(code("app/today/TodayTabs.tsx"), /className="deal-area-scope" data-area-filter=\{area\}/);
-  assert.match(code("app/page.tsx"), /r\.kind === "new_high" && r\.area === "seoul"/);
+  /* [1231] 서울 먼저(순위 20 안) · 경기·인천으로 채움 — 실거래 · 신고가 같은 규칙 */
+  assert.match(code("app/page.tsx"), /r\.kind === kind && r\.area === "seoul" && r\.rank <= 20/);
   assert.match(readFileSync("app/components/nav-data.ts", "utf8"), /\{ label: "오늘의 실거래", href: "\/today" \}/);
   const mig = readFileSync("supabase/migrations/20261130100000_home_deal_cards_area.sql", "utf8");
   assert.match(mig, /primary key \(kind, area, rank\)/);

@@ -1686,7 +1686,7 @@ test("[1197] 홈 가운데 빈자리 — 오른쪽 열 세 줄 · 왼쪽 아래�
   /* [1204] 둘째 줄은 한 흐름 — CSS 다단이 열 높이를 맞춰 채운다(열마다 따로 쌓여 짧은 열 아래가 비던 것) · 빈 칸은 자리 없음 */
   /* [1216] 소유자 "임장노트 작성 위주의 홈" — 홈의 흐름(.home-flow)은 걷혔다 · 공개 임장노트는 한 격자(폰 2열 · md 3열). CSS 규칙은 그대로 */
   assert.doesNotMatch(p, /home-flow/);
-  assert.match(p, /grid-cols-3 gap-2 p-0 md:grid-cols-6/); /* [1216] 소유자 "메인 임장노트는 썸네일로" — 정사각 썸네일 폰 3열 · PC 6칸 */
+  assert.match(p, /<AutoSlide label="공개 임장노트"/); /* [1231] 소유자 "자동 슬라이드" — 정사각 썸네일 한 줄 자동 슬라이드 */
   const css = readFileSync("app/globals.css", "utf8");
   assert.match(css, /\.home-flow-item:empty \{\s*display: none;/);
   assert.match(css, /column-count: 3;/);
@@ -1731,7 +1731,7 @@ test("[1199] 홈 접기 — 처음 순서 · 지역 동향 · 거래 많은 단�
   assert.doesNotMatch(page, /<StartSteps from="home"/);
   /* [1216] 소유자 "임장노트 작성 위주의 홈" — "처음 오신 분께" 설명 · 지역 동향 표는 홈에서 걷혔다 · 공개 임장노트는 펼침 없이 9편까지 */
   assert.doesNotMatch(page, /title="처음 오신 분께"|<HomeRegionTable|chunkPages\(notes/);
-  assert.match(page, /notes\.slice\(0, 6\)/); /* [1216] 공개 임장노트 격자 6칸 */
+  assert.match(page, /notes\.slice\(0, 10\)/); /* [1231] 공개 임장노트 자동 슬라이드 최대 10편 */
   const steps = readFileSync("app/components/nav/StartSteps.tsx", "utf8");
   assert.match(steps, /fold && !open \? START_STEPS\.slice\(0, 2\) : START_STEPS/);
   assert.match(steps, /aria-expanded=\{open\}/);

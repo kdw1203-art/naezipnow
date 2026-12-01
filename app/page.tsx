@@ -19,7 +19,8 @@ import { formatCount } from "@/lib/newui/home-coverage";
 import type { Metadata } from "next";
 import { HOME_PAGE_H1 } from "@/lib/brand/home-copy";
 import { seoAlternates } from "@/lib/seo/alternates";
-import { DealCardGrid } from "./components/deals/DealCard";
+import { DealCard } from "./components/deals/DealCard";
+import { AutoSlide } from "./components/motion/AutoSlide";
 import { loadDealCards, toDealCardView } from "@/lib/market/deal-cards";
 
 /* ============================================================
@@ -81,9 +82,13 @@ export default async function Home() {
   /* [1224] 오늘의 실거래 미리보기(신고가 카드)를 노트와 함께 받는다 — 캐시 표 한 번 읽기(1시간 캐시) */
   const [data, deals] = await Promise.all([loadHomeNotes(), loadDealCards()]);
   /* [1225] 서울 신고가 먼저, 모자라면 경기·인천으로 채운다(전국 순위만 두면 지방 단지로 채워졌다) */
-  const dealPreview = [...deals.rows.filter((r) => r.kind === "new_high" && r.area === "seoul"), ...deals.rows.filter((r) => r.kind === "new_high" && r.area === "metro")]
-    .slice(0, 4)
-    .map((r) => toDealCardView(r));
+  /* [1231] 소유자 "임장노트 · 실거래 · 신고가 자동 슬라이드" — 실거래(최근 신고)와 신고가를 따로 한 줄씩 · 각 10장(서울 먼저 · 경기·인천으로 채움) */
+  const seoulFirst = (kind: "latest" | "new_high") =>
+    [...deals.rows.filter((r) => r.kind === kind && r.area === "seoul" && r.rank <= 20), ...deals.rows.filter((r) => r.kind === kind && r.area === "metro")]
+      .slice(0, 10)
+      .map((r) => toDealCardView(r));
+  const dealPreview = seoulFirst("new_high");
+  const latestPreview = seoulFirst("latest");
   const notes = data.notes;
   const failed = { notes: data.failed };
 
@@ -141,8 +146,9 @@ export default async function Home() {
             /* [1216] 소유자 "메인 임장노트는 썸네일로" — 노트가 고른 썸네일(정사각 · resolveNoteCover)을 자르지 않고 정사각 그대로.
                폰 3열 × 2줄 · PC 6칸 한 줄. 썸네일 안에 제목이 그려져 있어(템플릿) 아래는 단지 이름 한 줄만.
                [1218 · 3] 썸네일 아래 지역 → 단지 이름(n.aptName · 한 줄 말줄임) — 어느 단지 노트인지가 먼저. 지역은 aria-label 에 남긴다 */
-            <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 md:grid-cols-6 md:gap-3">
-              {notes.slice(0, 6).map((n) => (
+            /* [1231] 격자(폰 3열 · PC 6칸) → 자동 슬라이드 한 줄(폰 3장 남짓 · PC 150px 칸) · 최대 10편 */
+            <AutoSlide label="공개 임장노트" className="[&>li]:w-[31%] md:[&>li]:w-[150px]">
+              {notes.slice(0, 10).map((n) => (
                 <li key={n.id} className="min-w-0">
                   <Link href={`/notes/${n.id}`} aria-label={`${n.title} · ${n.region} · 기록 점수 ${n.score}`} className="press flex flex-col gap-1 no-underline">
                     <span className="relative block aspect-square w-full overflow-hidden rounded-xl bg-divider" aria-hidden="true">
@@ -159,25 +165,34 @@ export default async function Home() {
                   </Link>
                 </li>
               ))}
-            </ul>
+            </AutoSlide>
           )}
           {notes.length > 0 && notes.every((n) => n.kind === "lab") && <FooterNote label="공개 임장노트">{LAB_NOTES_CAPTION}</FooterNote>}
         </section>
 
         {/* ③ [1224] 오늘의 실거래 — 소유자 2026-11-30 참고 화면("탭 + 2열 카드") · 소유자 선택 "새 화면 + 홈 입구".
             홈은 노트 중심(1216) 그대로 두고, 신고가 카드 미리보기(폰 2장 · PC 4장)와 "전체 ›"(/today)만. 0건이면 칸째 그리지 않는다 */}
-        {dealPreview.length > 0 && (
-          <section aria-labelledby="home-deals-h" className="mt-4 flex flex-col gap-2 md:mt-5">
-            <div className="flex items-baseline justify-between gap-2 px-1">
-              <h2 id="home-deals-h" className="m-0 t-section text-ink">오늘의 실거래 · 신고가</h2>
-              <Link href="/today" className="tap-line inline-block py-[5px] t-sub font-bold text-text-2 no-underline">
-                전체 ›
-              </Link>
-            </div>
-            <div className="max-md:[&_li:nth-child(n+3)]:hidden">
-              <DealCardGrid cards={dealPreview} />
-            </div>
-          </section>
+        {/* [1231] 실거래 · 신고가 두 줄 — 같은 카드 · 자동 슬라이드(폰 2장 남짓 · PC 220px 칸). 0건인 줄은 칸째 그리지 않는다 */}
+        {([
+          { id: "home-latest-h", title: "오늘의 실거래", href: "/today?tab=latest", cards: latestPreview, ms: 3400 },
+          { id: "home-deals-h", title: "신고가", href: "/today?tab=new_high", cards: dealPreview, ms: 4100 },
+        ] as const).map((row) =>
+          row.cards.length > 0 ? (
+            <section key={row.id} aria-labelledby={row.id} className="mt-4 flex flex-col gap-2 md:mt-5">
+              <div className="flex items-baseline justify-between gap-2 px-1">
+                <h2 id={row.id} className="m-0 t-section text-ink">{row.title}</h2>
+                <Link href={row.href} className="tap-line inline-block py-[5px] t-sub font-bold text-text-2 no-underline">
+                  전체 ›
+                </Link>
+              </div>
+              {/* 두 줄이 같은 박자로 움직이면 기계적으로 보여 간격을 엇갈린다(3.4초 · 4.1초) */}
+              <AutoSlide label={row.title} intervalMs={row.ms} className="[&>li]:w-[46%] md:[&>li]:w-[220px]">
+                {row.cards.map((v) => (
+                  <DealCard key={v.key} v={v} />
+                ))}
+              </AutoSlide>
+            </section>
+          ) : null,
         )}
 
         {/* 광고 — 안 채워지면 칸째 접힌다 */}
