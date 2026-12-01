@@ -303,7 +303,8 @@ export default function ComparePage() {
     <>
       <ShellBreadcrumb>분석 › 단지 비교</ShellBreadcrumb>
       <div className="nz-dot-blue mx-auto w-full max-w-[1200px]">
-        <PageHead icon="scale" title="후보 단지 비교" sub={`국토교통부 실거래 · 최대 ${COMPARE_TRAY_MAX}곳`} />
+        {/* [1232 · E6] 머리 아래 "국토교통부 실거래 · 최대 5곳"은 걷었다 — 출처 캡션 없음 · "최대 5곳"은 검색칸 이름이 이미 말한다(PC 한 화면에 세 번) */}
+        <PageHead icon="scale" title="후보 단지 비교" />
         {/* [1215 · 2] "비교" 입구 하나 — 단지 · 노트 · 매물 비교와 결정 카드가 같은 탭 줄을 둔다(주소는 그대로) */}
         <SectionTabs tabs={COMPARE_TABS} current="/analysis/compare" label="비교" className="mt-2" />
 
@@ -314,7 +315,7 @@ export default function ComparePage() {
           /* [1026b] 빈 상태 — 카드 하나 + 회색 표 윤곽 + 한 문장 + 단지 검색 */
           <section className="card mx-auto mt-3 flex w-full max-w-[640px] flex-col gap-3 rounded-2xl p-4 max-md:p-3.5" aria-label="비교할 단지 담기">
             {/* 비교함을 읽기 전(서버 렌더)에는 문장을 쓰지 않는다 — 담은 사람에게 "없어요"가 먼저 보이지 않게 */}
-            {tray !== null && <p className="m-0 t-body font-bold text-ink">담은 단지 없음 · 최대 {COMPARE_TRAY_MAX}곳</p>}
+            {tray !== null && <p className="m-0 t-body font-bold text-ink">담은 단지 없음</p>}
             {picker}
             {/* [1084] 표 윤곽은 문장·검색 **아래**로 — 맨 위의 점선 격자가 불러오는 중(스켈레톤)처럼 보였다(운영 실측). 두 줄로 줄였다 */}
             <div className="flex flex-col gap-1.5 opacity-70" aria-hidden="true">

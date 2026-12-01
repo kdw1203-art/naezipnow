@@ -82,12 +82,10 @@ function TierHead({ id, count, unit = "종" }: { id: TierId; count: number; unit
         <h2 className="accent-underline t-section text-balance text-ink">{t.question}</h2>
         {/* [1015 · 규칙 C] 제목 옆 배지("단지 1곳 · 12종")는 개수만, 기능 설명 한 줄(hint)은 걷었다.
             [1023] 배지는 그 계열 앵커 링크(24px 하한) — 위 계열 칩과 같은 목적지 */}
-        <a
-          href={`#tier-${id}`}
-          className="tap-line t-caption ml-auto inline-flex min-h-[24px] min-w-[24px] shrink-0 items-center justify-end text-text-3 tabular-nums no-underline hover:underline"
-        >
+        {/* [1232 · E2] 배지는 제 계열(바로 이 머리)로 가는 앵커였다 — 눌러도 제자리라 폰에서 26×32px 짜리 헛 탭. 개수만 적는 글자로 */}
+        <span className="t-caption ml-auto shrink-0 text-text-3 tabular-nums">
           {count}{unit}
-        </a>
+        </span>
       </div>
     </div>
   );

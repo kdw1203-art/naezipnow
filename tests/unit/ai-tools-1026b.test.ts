@@ -207,7 +207,8 @@ test("[1026b] 빈 상태 — 카드 하나 + 회색 견본(12종 모두 윤곽 �
     else assert.match(page, new RegExp(`"${t}": (PICK_WAYS|\`[^\`]*\\$\\{PICK_WAYS\\}\`)`), t);
   }
   assert.doesNotMatch(page, /바로 나와요|채워져요/, "도구별 빈 상태 문장이 남았다");
-  assert.match(page, /emptyLine=\{EMPTY_LINE\[tid\] \?\? null\}/);
+  /* [1232] owner-approved: 고르는 방법 한 줄이 검색칸 · 지도 단추를 되읽기만 하면(PICK_WAYS 그대로) 그리지 않는다 — 서버가 넘기는 것은 그대로 */
+  assert.match(page, /emptyLine=\{EMPTY_LINE\[tid\] && EMPTY_LINE\[tid\] !== PICK_WAYS \? EMPTY_LINE\[tid\] : null\}/);
 });
 
 /* ── 결과 본문 — 결론 히어로 · 대표 그림 · 세부 접힘 ────────────────────────────────────── */

@@ -198,9 +198,7 @@ export function TimingClient({
   const openWords = vc.open.map((o) => monthWord(o.month)).join("·");
   const openUntil = vc.open.length > 0 ? reportingDeadlineLabel(vc.open[vc.open.length - 1].month) : null;
 
-  const sourceLine = trend
-    ? `한국부동산원 ${trend.periodType === "weekly" ? "주간" : "월간"} 매매가격지수 · 국토교통부 실거래 집계 · 규칙 기반 판정(참고용)`
-    : "한국부동산원 지수 · 국토교통부 실거래 집계";
+  /* [1232 · E3] 머리 아래 출처 두 줄("한국부동산원 … 규칙 기반 판정(참고용)")은 걷었다 — 소유자 규칙(출처 · 근거 캡션 없음). 출처(한국부동산원 지수 · 국토교통부 신고 건수)는 그림 아래 FooterNote 가 푸터 "이 화면의 기준 · 출처"에 이미 적는다 */
   const latestIdx = idxValues.length ? idxValues[idxValues.length - 1] : null;
 
   /* [1026] 절차 · 결론 — 화면이 이미 가진 값(trend · temp · 마지막 지수)만 문장으로 */
@@ -248,8 +246,6 @@ export function TimingClient({
       <PageHead
         icon="trending-up"
         title="지역 시세 분석"
-        sub={sourceLine}
-        subOnPhone
         actions={
           <>
             {search && <div className="w-full md:w-[320px]">{search(selectRegion, regions.map((r) => r.id))}</div>}
@@ -269,8 +265,8 @@ export function TimingClient({
         /* 조회 실패 — "데이터 없음"과 다른 사실이다. 캐시 API 실패는 no-store 라
            재시도가 의미 있다. */
         <div className="card mt-3 flex flex-col items-center gap-2 rounded-2xl p-8 text-center">
-          <p className="t-section text-ink">{selected.label}분석 불러오기 실패</p>
-          <p className="t-sub text-text-3">잠시 후 다시 시도해 주세요.</p>
+          {/* [1232 · E4] "서울 강남구분석 불러오기 실패" — 띄어쓰기가 빠져 있었다. 두 줄 → 한 줄 */}
+          <p className="t-section text-ink">{selected.label} 불러오기 실패</p>
           <button
             type="button"
             onClick={() => {
@@ -360,7 +356,6 @@ export function TimingClient({
                     시장 온도
                     <Explain {...TEMPERATURE_EXPLAIN} size={12} />
                   </h2>
-                  <span className="t-caption rounded border border-line px-1.5 py-px font-bold text-text-3">규칙 계산 · 공공데이터</span>
                 </div>
                 {loading ? (
                   <SkBlock h={120} />
@@ -383,13 +378,14 @@ export function TimingClient({
                       ))}
                     </div>
                     {temp.volumeNote && <p className="t-caption text-text-3">{temp.volumeNote}</p>}
-                    <div className="mt-auto flex flex-wrap gap-2 pt-1">
-                      <Link href="/methodology#temperature" className="inline-flex min-h-[24px] items-center t-sub font-bold text-primary no-underline">
+                    {/* [1232 · E4] 두 링크 24px → 40px(폰 탭 면) · 사이 간격 12px */}
+                    <div className="mt-auto flex flex-wrap gap-x-3">
+                      <Link href="/methodology#temperature" className="inline-flex min-h-10 items-center t-sub font-bold text-primary no-underline">
                         계산 공식 ›
                       </Link>
                       <Link
                         href={`/analysis/temperature/${selected.id}`}
-                        className="inline-flex min-h-[24px] items-center t-sub font-bold text-primary no-underline"
+                        className="inline-flex min-h-10 items-center t-sub font-bold text-primary no-underline"
                       >
                         주간 기록 ›
                       </Link>
@@ -402,10 +398,8 @@ export function TimingClient({
 
               {/* ── 월 거래량 사실 — 신고 기한 규칙(1009 리뷰) 그대로 ── */}
               <section className="card flex flex-col gap-2 rounded-2xl p-4 max-md:p-3.5" data-reveal="">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="t-section text-ink">월 거래량</h2>
-                  <span className="t-caption rounded border border-line px-1.5 py-px font-bold text-text-3">국토교통부 실거래</span>
-                </div>
+                {/* [1232 · E3] 카드 머리 오른쪽 출처 꼬리표("규칙 계산 · 공공데이터" · "국토교통부 실거래")를 걷었다 — 제목만 */}
+                <h2 className="t-section text-ink">월 거래량</h2>
                 {loading ? (
                   <SkBlock h={100} />
                 ) : volume.length > 0 && lastVol ? (

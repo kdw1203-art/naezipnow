@@ -81,7 +81,8 @@ function TierNav() {
             key={id}
             href={`#tier-${id}`}
             aria-current={on ? "true" : undefined}
-            className={`chip t-sub shrink-0 px-3 py-1.5 font-bold no-underline transition-colors ${
+            /* [1232 · E2] 칩 32px → 40px · 폰에서 둘째 칩 오른쪽 테두리가 잘렸다(감싼 칸이 내용 폭으로 줄었다 — 아래 actions 칸 w-full) */
+            className={`chip t-sub inline-flex min-h-10 shrink-0 items-center px-3.5 font-bold no-underline transition-colors ${
               on ? "chip-active" : "border border-line bg-surface text-text-2"
             }`}
           >
@@ -169,7 +170,7 @@ export function HubHero({
         }
         subOnPhone
         actions={
-          <div className="flex flex-col items-start gap-2 md:items-end">
+          <div className="flex w-full flex-col items-start gap-2 md:w-auto md:items-end">
             <LastToolChip />
             <TierNav />
           </div>

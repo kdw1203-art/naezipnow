@@ -109,8 +109,9 @@ test("[1110] 허브 — 티저 파일 없음 · 지역 시세 분석 조각을 �
 test("[1023] 허브 — 계열 머리 \"N종\" 배지는 그 계열 앵커 링크(24px) · 기록 시작 카드는 게스트·로그인 같은 .hub-start · 최근 사용 칩은 권유 꼬리 없음", () => {
   const page = code("app/analysis/page.tsx");
   /* [1110] 배지 단위는 계열마다("4종" · "107곳") — {count}{unit} */
-  assert.match(page, /href=\{`#tier-\$\{id\}`\}[\s\S]{0,200}\{count\}\{unit\}/);
-  assert.match(page, /min-h-\[24px\][^"]*tabular-nums/);
+  /* [1232] owner-approved: 배지는 제 계열로 가는 헛 앵커였다 — 개수만 적는 글자(span)로 바꿨다(앵커 · 24px 하한 단언 → 링크 아님 단언) */
+  assert.match(page, /<span className="t-caption ml-auto shrink-0 text-text-3 tabular-nums">\s*\{count\}\{unit\}/);
+  assert.ok(!page.includes("href={`#tier-${id}`}"), "배지는 링크가 아니다");
   /* [1110] 기록 시작 카드(게스트 2벌)는 임장노트 분석 화면으로 옮겼다 */
   assert.equal((page.match(/hub-start/g) ?? []).length, 0, "허브에는 기록 시작 카드 없음");
   assert.equal((code("app/notes/analysis/page.tsx").match(/hub-start/g) ?? []).length, 2, "게스트 카드 2벌 — /notes/analysis");
