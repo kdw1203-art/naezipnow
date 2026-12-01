@@ -28,6 +28,12 @@ const METRO_PREFIX: ReadonlyArray<readonly [string, string]> = [
   ["ulsan-", "울산"],
 ];
 
+/** [1233] 구가 새로 생긴 시 — 실거래는 구 단위로만 적재된다(2024 부천: 원미 · 소사 · 오정). 시 단위 화면 · 월간 리포트는 세 구를 합쳐 읽는다.
+ *  예전엔 "부천시"로만 찾아 지역 실거래 칸이 비고 월간 리포트가 전부 404 였다(사이트맵에서 빼 두었던 것을 되돌린다). */
+const CITY_DISTRICTS: Readonly<Record<string, readonly string[]>> = {
+  부천시: ["부천 원미구", "부천 소사구", "부천 오정구"],
+};
+
 export function marketRegionNameCandidates(regionId: string, regionName: string): string[] {
   const name = regionName.trim();
   if (!name) return [];
@@ -45,6 +51,7 @@ export function marketRegionNameCandidates(regionId: string, regionName: string)
     const sido = METRO_PREFIX.find(([p]) => regionId.startsWith(p))?.[1];
     if (sido) out.add(`${sido} ${name}`);
   }
+  for (const d of CITY_DISTRICTS[name] ?? []) out.add(d);
   return [...out];
 }
 

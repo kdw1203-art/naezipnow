@@ -202,13 +202,20 @@ export async function getRegionMonthlyReport(
   let prevTradeCount: number | null = null;
   let rentCount: number | null = null;
   let avgDealKrw: number | null = null;
+  /* [1233] 여러 행(구가 나뉜 시 — 부천 세 구)이면 평균은 거래 수 가중 — 예전엔 마지막 행의 평균으로 덮어썼다 */
+  let avgSum = 0;
+  let avgN = 0;
   if (monthlyR.status === "fulfilled" && !monthlyR.value.error) {
     for (const r of monthlyR.value.data ?? []) {
       const cnt = Number(r.transaction_count) || 0;
       if (r.deal_type === "trade" && String(r.month) === ym) {
         tradeCount = (tradeCount ?? 0) + cnt;
         const avg = Number(r.avg_deal_amount_krw);
-        if (Number.isFinite(avg) && avg > 0) avgDealKrw = avg;
+        if (Number.isFinite(avg) && avg > 0 && cnt > 0) {
+          avgSum += avg * cnt;
+          avgN += cnt;
+          avgDealKrw = Math.round(avgSum / avgN);
+        }
       } else if (r.deal_type === "trade" && String(r.month) === pym) {
         prevTradeCount = (prevTradeCount ?? 0) + cnt;
       } else if (r.deal_type === "rent" && String(r.month) === ym) {
