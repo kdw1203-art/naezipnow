@@ -410,7 +410,7 @@ function latestOf(a: Date | undefined, b: Date | null | undefined): Date | undef
 export async function loadRegionEntries(): Promise<MetadataRoute.Sitemap> {
   return section("지역", async () => {
     const { getAllRegionSnapshots } = await import("@/lib/market/store");
-    const { recentReportSlugs } = await import("@/lib/region/monthly-report");
+    const { recentReportSlugs, reportSlugMayHaveData } = await import("@/lib/region/monthly-report");
     const { listTxRegions } = await import("@/lib/market/tx-bands");
     const { findByRegionNameCandidates } = await import("@/lib/market/region-name-candidates");
     const snapshots = await getAllRegionSnapshots();
@@ -435,7 +435,12 @@ export async function loadRegionEntries(): Promise<MetadataRoute.Sitemap> {
     const reportSlugs = recentReportSlugs(6);
     for (const s of snapshots.values()) {
       const periodAt = periodToDate(s.period);
-      const txAt = findByRegionNameCandidates(txRegions, s.regionId, s.regionName)?.lastDataAt ?? null;
+      const txRegion = findByRegionNameCandidates(txRegions, s.regionId, s.regionName);
+      const txAt = txRegion?.lastDataAt ?? null;
+      /* [1230 · A10] 이 지역 실거래의 마지막 계약 달 — 그보다 뒤 달의 리포트는 아직 적재 전이라 페이지가 404 다.
+         운영 12-01 실측: 사이트맵의 "2026-11" 리포트 107개 중 다수가 404(그 달 거래 미적재 지역). 그런 주소는 싣지 않는다
+         (실거래 목록을 못 읽었으면 예전처럼 모두 싣는다). */
+      const latestTxYm = txRegion?.latestYm ?? null;
       const at = latestOf(periodAt, txAt);
       entries.push({
         url: `${BASE_URL}/region/${s.regionId}`,
@@ -452,6 +457,7 @@ export async function loadRegionEntries(): Promise<MetadataRoute.Sitemap> {
         priority: 0.5,
       });
       for (const slug of reportSlugs) {
+        if (!reportSlugMayHaveData(slug, latestTxYm)) continue;
         /* [1081 · lastmod] 끝난 달의 표가 **확정되는 시점**(신고 기한 = 다음 달 말 → 두 달 뒤 1일)을 lastmod 로 — 고정값이라
            1069 가 걷어낸 "방금 바뀌었다" 잡음이 아니고, 아직 신고 중인 달은 지역 페이지와 같은 at 을 쓴다. */
         const closedAt = reportClosedAt(slug);

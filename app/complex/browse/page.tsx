@@ -114,12 +114,7 @@ export default async function ComplexBrowsePage({
       {/* [1015 · 규칙 B·D] 사용법 문장("구를 선택해 … 확인하세요")은 걷고 출처 한 줄만 */}
       <FooterNote as="p" className="rise-in mb-4 t-caption text-text-3 max-md:mb-2">국토교통부 실거래가 기준 · 매물 호가 아님</FooterNote>
 
-      {/* A5 — 면적대·가격대 랜딩 진입점 */}
-      <p className="rise-in mb-4 -mt-2 t-body">
-        <Link href="/tx" className="tap-line font-bold text-primary no-underline hover:underline">
-          지역별 면적대·가격대 실거래 보기 ›
-        </Link>
-      </p>
+      {/* [1230 · B13] 첫 화면 파란 링크 줄("지역별 면적대·가격대 실거래 보기 ›")은 아래 다음 행동 줄로 — 폰 첫 화면이 제목 → 구 · 순서 → 목록으로 바로 선다 */}
 
       {/* 해당 구 단지 요약 */}
       <section className="rise-in-2 mb-6 max-md:mb-3">
@@ -127,9 +122,12 @@ export default async function ComplexBrowsePage({
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 px-0.5">
           <h2 className="t-section text-ink">
             {label} 단지별 현황{" "}
-            <span className="t-sub font-medium text-text-3">
-              최근 거래 {summaries.length}곳
-            </span>
+            {/* [1230 · B13] 불러오기 실패 · 0곳이면 "최근 거래 0곳"을 적지 않는다 — 아래 판이 한 번 말한다 */}
+            {!summariesFailed && summaries.length > 0 && (
+              <span className="t-sub font-medium text-text-3">
+                최근 거래 {summaries.length}곳
+              </span>
+            )}
           </h2>
           <details className="group relative">
             <summary className="press flex min-h-10 cursor-pointer list-none items-center gap-1 rounded-lg border border-line bg-surface px-3 t-sub font-bold text-text-2">
@@ -146,8 +144,9 @@ export default async function ComplexBrowsePage({
                     key={r.id}
                     href={`/complex/browse?district=${encodeURIComponent(regionDisplayName(r))}`}
                     aria-current={active ? "page" : undefined}
+                    /* [1230 · B13] 고른 구 = 파란 바탕 → 순서 칩과 같은 선택 꼴(chip-active · 테마) */
                     className={`flex min-h-10 items-center justify-center rounded-lg px-2 t-sub font-bold no-underline ${
-                      active ? "bg-primary-soft text-primary" : "text-text-2 hover:bg-bg"
+                      active ? "chip-active border" : "text-text-2 hover:bg-bg"
                     }`}
                   >
                     {r.name}
@@ -183,20 +182,27 @@ export default async function ComplexBrowsePage({
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="rise-in-3 mb-4 flex flex-wrap gap-2">
-        <Link
-          href={`/region/${region.id}`}
-          className="rounded-xl bg-primary px-5 py-3 t-body font-bold text-white shadow-[var(--shadow-cta)]"
-        >
-          {region.name} 지역 허브 보기
-        </Link>
-        {/* [1102] "지도에서 보기" · "임장노트 쓰기"는 아래 탭바(지도 · 기록)와 같은 길이라 뺐다 */}
-        <Link
-          href="/analysis/compare"
-          className="card tile px-5 py-3 t-body font-bold text-ink"
-        >
-          단지끼리 비교하기
+      {/* CTA — [1230 · B13] 파란 채움 단추 → 사이트 채움(btn-primary · 잉크). 폰은 두 단추가 반반 한 줄(이름이 꺾이지 않게 · 44px),
+          위에서 내려온 면적대·가격대 링크는 그 아래 회색 글자 한 줄 */}
+      <section className="rise-in-3 mb-4 flex flex-col gap-2">
+        <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap">
+          <Link
+            href={`/region/${region.id}`}
+            className="btn-primary inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-center t-body font-bold no-underline"
+          >
+            {region.name} 지역 허브 보기
+          </Link>
+          {/* [1102] "지도에서 보기" · "임장노트 쓰기"는 아래 탭바(지도 · 기록)와 같은 길이라 뺐다 */}
+          <Link
+            href="/analysis/compare"
+            className="card tile inline-flex min-h-11 items-center justify-center px-5 text-center t-body font-bold text-ink no-underline"
+          >
+            단지끼리 비교하기
+          </Link>
+        </div>
+        {/* A5 — 면적대·가격대 랜딩 진입점 */}
+        <Link href="/tx" className="tap-line inline-flex min-h-10 items-center self-start t-sub font-bold text-text-2 no-underline hover:text-ink">
+          지역별 면적대·가격대 실거래 보기 ›
         </Link>
       </section>
     </PageShell>

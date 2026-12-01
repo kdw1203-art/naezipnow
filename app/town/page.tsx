@@ -59,17 +59,18 @@ function TownIndex({ markers }: { markers: RegionMapMarker[] }) {
   return (
     /* [1215 · 22] 동네 홈 고르기는 늘 피드 아래(글이 0건이어도) — 카테고리 줄 바로 아래는 이웃 글 */
     <section id="town-index" className="mt-8 scroll-mt-24 max-md:mt-6" aria-labelledby="town-index-title">
-      <div className="mb-2 flex items-baseline justify-between px-1">
+      {/* [1230 · D9] 제목 옆 "{total}곳"은 바로 아래 "시·도별 전체 목록 {total}곳"과 같은 숫자라 한 번만(목록 줄) */}
+      <div className="mb-2 px-1">
         <h2 id="town-index-title" className="t-section text-ink">
           동네 홈 고르기
         </h2>
-        <span className="t-caption text-text-3">{total}곳</span>
       </div>
       {/* [1215 · 23 · 24] 시·도 칩 + 검색칸 + 지도(실패 문구 · 구 격자) → 검색칸 하나(제안 8곳). 지도를 받지 않아 실패 문구도 없다 */}
       <TownHomeSearch markers={markers} />
       {/* 크롤 경로 — 107곳 링크 전부(닫힘). 시/도 묶음 순서 · 글자는 예전 인덱스 그대로 */}
       <details className="group mt-2 px-1">
-        <summary className="flex cursor-pointer list-none items-center gap-2 py-1.5 t-caption font-bold text-text-3">
+        {/* [1230 · D9] 여는 줄 높이 27 → 40px(폰 누름 하한) */}
+        <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 t-caption font-bold text-text-3">
           시·도별 전체 목록 {total}곳
           <span className="transition-transform group-open:rotate-45" aria-hidden="true">+</span>
         </summary>

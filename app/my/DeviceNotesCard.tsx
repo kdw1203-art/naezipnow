@@ -37,9 +37,10 @@ export function DeviceNotesCard({ signupHref }: { signupHref: string }) {
       <ul className="m-0 flex list-none flex-col p-0">
         {notes.map((n) => (
           <li key={n.id} className="border-b border-divider">
+            {/* [1230 · C12] min-h-11(44px 의도)은 폰 간격 눈금 3px 에서 33px 였다 → 40px 로 고정된 min-h-10 */}
             <Link
               href={deviceNoteHref(n.id)}
-              className="flex min-h-11 items-center justify-between gap-3 py-2.5 no-underline"
+              className="flex min-h-10 items-center justify-between gap-3 py-2.5 no-underline"
             >
               <span className="min-w-0 truncate t-body font-semibold text-text-1">{deviceNoteLine(n)}</span>
               <span className="shrink-0 text-text-3" aria-hidden="true">›</span>
@@ -49,7 +50,7 @@ export function DeviceNotesCard({ signupHref }: { signupHref: string }) {
       </ul>
       <Link
         href={signupHref}
-        className="tap-line inline-flex min-h-11 items-center t-body font-bold text-primary no-underline"
+        className="tap-line inline-flex min-h-10 items-center t-body font-bold text-primary no-underline"
       >
         가입하고 올리기 ›
       </Link>

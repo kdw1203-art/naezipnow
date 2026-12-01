@@ -123,7 +123,8 @@ export function MobileActionBar({
           className="btn-primary press ml-1 inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-4 t-body font-bold no-underline"
         >
           <Icon name="notebook-pen" size={18} />
-          노트 쓰기
+          {/* [1230 · B4] 무엇에 쓰는지까지 — 아래 CTA · PC 레일과 같은 이름 */}
+          이 단지 노트 쓰기
         </Link>
       </div>
     </div>

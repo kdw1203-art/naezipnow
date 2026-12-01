@@ -61,19 +61,46 @@ function num(v: unknown): number | null {
  */
 const RENT_YIELD_MONTHS = 3;
 
+/* [1230 · A3] 운영 "[rent-yield] RPC 조회 실패 57014 statement timeout"(/complex/browse · /notes/[id] — 판정 · AI 문맥 경로).
+   캐시 표(ops.rent_yield_cache)가 비어 있는 순간 RPC 가 전국 라이브 집계로 떨어져 DB 상한 8초를 다 쓰고 죽었다.
+   ① 요청은 3초에 끊는다(8초를 붙잡지 않는다) ② 이 인스턴스가 받아 본 마지막 정상본이 있으면 그것을 낸다(값은 하루 단위 집계)
+   ③ 시간 초과 · 끊김은 예상된 실패라 warn(표본) — 그 밖의 오류만 error. 부르는 쪽 셋은 모두 실패를 접는다. */
+export const RENT_YIELD_RPC_TIMEOUT_MS = 3_000;
+let lastGoodRentYieldRows: Array<Record<string, unknown>> | null = null;
+
+/** [1230 · A3] 예상된 실패(DB 시간 제한 · 우리가 끊음) 판별 */
+export function isExpectedRentYieldFailure(err: { code?: string | null; message?: string | null; name?: string } | null | undefined): boolean {
+  if (!err) return false;
+  if (err.code === "57014" || err.code === "20") return true;
+  return /statement timeout|aborted|AbortError|TimeoutError/i.test(`${err.name ?? ""} ${err.message ?? ""}`);
+}
+
 const loadRentYieldRows = cache(
   unstable_cache(
     async (): Promise<Array<Record<string, unknown>>> => {
       const sb = getServiceSupabase();
       if (!sb) throw new Error("서비스 클라이언트 미구성");
-      const { data, error } = await sb.rpc("region_rent_yield_summary", {
-        p_months: RENT_YIELD_MONTHS,
-      });
+      let res: { data: unknown; error: { code?: string; message: string } | null };
+      try {
+        res = await sb
+          .rpc("region_rent_yield_summary", { p_months: RENT_YIELD_MONTHS })
+          .abortSignal(AbortSignal.timeout(RENT_YIELD_RPC_TIMEOUT_MS));
+      } catch (e) {
+        res = { data: null, error: { code: "20", message: e instanceof Error ? e.message : String(e) } };
+      }
+      const { data, error } = res;
       if (error) {
-        logger.error("[rent-yield] RPC 조회 실패", error);
+        if (lastGoodRentYieldRows) {
+          logger.warnSampled("rent-yield:stale", "[rent-yield] RPC 실패 — 마지막 정상본으로 계속", error.message);
+          return lastGoodRentYieldRows;
+        }
+        if (isExpectedRentYieldFailure(error)) logger.warnSampled("rent-yield:timeout", "[rent-yield] RPC 시간 초과 — 이번엔 생략", error.message);
+        else logger.error("[rent-yield] RPC 조회 실패", error);
         throw new Error(`region_rent_yield_summary 실패: ${error.message}`);
       }
-      return (data ?? []) as Array<Record<string, unknown>>;
+      const rows = (data ?? []) as Array<Record<string, unknown>>;
+      if (rows.length > 0) lastGoodRentYieldRows = rows;
+      return rows;
     },
     ["region-rent-yield-v1"],
     /* [1010] 6시간 → 1일 + market 태그. 키가 고정이라 모든 요청이 한 벌을 공유하고

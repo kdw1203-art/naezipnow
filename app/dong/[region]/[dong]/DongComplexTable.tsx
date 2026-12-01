@@ -15,6 +15,9 @@ import { formatKrwShort } from "@/lib/market/format";
 export type DongComplexWire = [string, number | null, number | null, number, number, number | null, number | null, string?];
 
 const n = (v: number) => v.toLocaleString("ko-KR");
+/* [1230 · B9] 폰(767px 이하)에서는 네 열(단지 · 준공 · 6개월 · 거래 평균)만 — 일곱 열이라 390px 에서 정렬 기준인 "6개월"부터 화면 밖이었다
+   (운영 길음동). 세대(대부분 "—") · 전 기간 · 평균 면적은 md 이상에서만. 행은 HTML 에 그대로(크롤러 · 넓은 화면은 같은 표) */
+const WIDE = "max-md:hidden";
 
 function Row({ region, w }: { region: string; w: DongComplexWire }) {
   const [name, buildYear, households, recent, total, avgManwon, avgArea, rowRegion] = w;
@@ -22,16 +25,17 @@ function Row({ region, w }: { region: string; w: DongComplexWire }) {
     <tr className="border-b border-border last:border-b-0">
       {/* [1092] 고정 열은 폰 화면의 46% 까지 — 긴 이름은 두 줄(break-keep) · 구간 화면 표와 같은 규칙(폭 제한은 링크에 — 표 셀의 max-width 는 무시된다) */}
       <td className="py-2.5 pr-3 font-bold text-ink">
-        <Link href={complexHrefFromNames(rowRegion ?? region, name)} className="tap-line inline-block max-w-[46vw] whitespace-normal break-keep text-primary no-underline md:max-w-none">
+        {/* [1230 · B9] 단지 이름은 잉크(아래 최근 실거래 표와 같은 꼴) — 30줄이 모두 파란 글자였다 */}
+        <Link href={complexHrefFromNames(rowRegion ?? region, name)} className="tap-line inline-block max-w-[46vw] whitespace-normal break-keep text-ink no-underline hover:text-primary md:max-w-none">
           {name}
         </Link>
       </td>
       <td className="py-2.5 pl-3 text-right tabular-nums text-text-2">{buildYear ?? "—"}</td>
-      <td className="py-2.5 pl-3 text-right tabular-nums text-text-2">{households ? n(households) : "—"}</td>
+      <td className={`py-2.5 pl-3 text-right tabular-nums text-text-2 ${WIDE}`}>{households ? n(households) : "—"}</td>
       <td className="py-2.5 pl-3 text-right t-num font-bold text-ink">{n(recent)}건</td>
-      <td className="py-2.5 pl-3 text-right tabular-nums text-text-2">{n(total)}건</td>
+      <td className={`py-2.5 pl-3 text-right tabular-nums text-text-2 ${WIDE}`}>{n(total)}건</td>
       <td className="py-2.5 pl-3 text-right tabular-nums text-text-2">{avgManwon ? formatKrwShort(avgManwon * 10_000) : "—"}</td>
-      <td className="py-2.5 pl-3 text-right tabular-nums text-text-2">{avgArea ? `${Math.round(avgArea)}㎡` : "—"}</td>
+      <td className={`py-2.5 pl-3 text-right tabular-nums text-text-2 ${WIDE}`}>{avgArea ? `${Math.round(avgArea)}㎡` : "—"}</td>
     </tr>
   );
 }
@@ -39,7 +43,8 @@ function Row({ region, w }: { region: string; w: DongComplexWire }) {
 export function DongComplexTable({ region, rows, rest }: { region: string; rows: DongComplexWire[]; rest: DongComplexWire[] }) {
   return (
     <>
-      <div data-tone="blue">
+      {/* [1230 · B9] 흰 카드 안 파란 판(이중 테두리 · 파란 바탕) → 판 없이 줄만(data-tone="plain") */}
+      <div data-tone="plain">
         {/* [1091] 단지 이름 열 고정 — 폰에서 7열 표를 옆으로 밀면 어느 단지의 숫자인지 보이지 않았다(운영 실측 개포동) */}
         <HScroll className="lq-panel mt-3 max-md:mt-2" stickyFirst>
           <table className="w-full whitespace-nowrap text-left t-body">
@@ -47,11 +52,11 @@ export function DongComplexTable({ region, rows, rest }: { region: string; rows:
               <tr className="border-b border-border t-sub text-text-3">
                 <th className="py-2 font-medium">단지</th>
                 <th className="py-2 pl-3 text-right font-medium">준공</th>
-                <th className="py-2 pl-3 text-right font-medium">세대</th>
+                <th className={`py-2 pl-3 text-right font-medium ${WIDE}`}>세대</th>
                 <th className="py-2 pl-3 text-right font-medium">6개월</th>
-                <th className="py-2 pl-3 text-right font-medium">전 기간</th>
+                <th className={`py-2 pl-3 text-right font-medium ${WIDE}`}>전 기간</th>
                 <th className="py-2 pl-3 text-right font-medium">거래 평균</th>
-                <th className="py-2 pl-3 text-right font-medium">평균 면적</th>
+                <th className={`py-2 pl-3 text-right font-medium ${WIDE}`}>평균 면적</th>
               </tr>
             </thead>
             <tbody>
@@ -65,8 +70,11 @@ export function DongComplexTable({ region, rows, rest }: { region: string; rows:
       {rest.length > 0 && (
         /* 나머지 — 네이티브 details(JS 0) · 같은 표 모양 */
         <details className="mt-2">
-          <summary className="cursor-pointer t-sub font-bold text-primary">나머지 {n(rest.length)}곳 보기</summary>
-          <div data-tone="blue">
+          {/* [1230 · B9] 접힘 단추 — 파란 글자 한 줄 → 아래 최근 실거래 "나머지 N건 보기"와 같은 단추 꼴(폰 40px) */}
+          <summary className="tap-line flex min-h-10 cursor-pointer list-none items-center justify-center rounded-lg border border-line t-sub font-bold text-text-2 hover:bg-bg">
+            나머지 {n(rest.length)}곳 보기
+          </summary>
+          <div data-tone="plain">
             <HScroll className="lq-panel mt-2" stickyFirst>
               <table className="w-full whitespace-nowrap text-left t-body">
                 <tbody>

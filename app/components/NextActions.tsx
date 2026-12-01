@@ -11,10 +11,10 @@ export type NextActionItem = {
   primary?: boolean;
 };
 
+/* [1230 · C5] 머리 "추천 기능"은 뺐다 — 쓰는 곳은 노트 상세 한 곳이고, 단추 이름(이 단지 노트 쓰기 · 단지 보기)이 할 일을 말한다 */
 export function NextActions({ actions }: { actions: NextActionItem[] }) {
   return (
-    <div className="card flex flex-col gap-2.5 rounded-lg px-[18px] py-4">
-      <div className="t-sub font-bold text-text-3">추천 기능</div>
+    <div className="card flex flex-col gap-2.5 rounded-lg px-[18px] py-4 max-md:px-3.5 max-md:py-3">
       <div className="flex flex-col gap-2 sm:flex-row">
         {actions.map((a) => (
           <Link

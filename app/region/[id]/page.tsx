@@ -12,6 +12,7 @@ import { QaBlock } from "../../components/QaBlock";
 import {
   getRegionSnapshot,
   getRegionSeries,
+  getRegionSeriesByMetrics,
   getRegionMonthlyVolume,
   listRegionTransactions,
   type RegionTransactionRow,
@@ -64,6 +65,9 @@ import { logger } from "@/lib/log";
 import { buildMarketRead } from "@/lib/region/market-read";
 import { getRegionRentSnapshot, type RegionRentSnapshot } from "@/lib/market/rent";
 import { getRegionTradeAreaBands, type RegionAreaBands } from "@/lib/market/area-bands-lite";
+/* [1230 · B12] 카드 끝 "더 보기" 글자 링크 — 24px 파란 글자(일부는 밑줄 + "→") → 회색 글자 + 꺾쇠 · 폰 40px(동 · 지역 실거래 화면과 같은 꼴) */
+const MORE_LINK = "tap-line inline-flex min-h-10 items-center t-sub font-bold text-text-2 no-underline hover:text-ink md:min-h-8";
+
 /* [1063] 공용 조각 — 작은 비율 막대(이미 센 건수) · 기준·출처 접기 */
 import { MiniBar } from "@/app/components/compact/MiniBar";
 import { Fineprint } from "@/app/components/Fineprint";
@@ -376,6 +380,10 @@ export default async function RegionHubPage({
      다만 이 값은 sideResults 에 넣지 않는다 — 아래 중단 판단은 "화면이 비었나"를
      세는 것이고, 이건 실패해도 내부 링크 하나가 빠질 뿐이라 성격이 다르다. */
   const budget = startDeadline();
+  /* [1230 · A4] 매매가격지수 · 전세가율을 한 번의 왕복으로 — 예전엔 같은 표를 두 번 물었고, 둘째(전세가율)가 공유 예산 8초를 넘겨
+     운영 로그에 오류로 남았다. 지수는 중단 판정(sideResults)에 그대로 들어가고, 전세가율은 실패해도 칸만 빠진다. */
+  const seriesPair = getRegionSeriesByMetrics(id, ["sale_index", "jeonse_ratio"] as const, "monthly", 24, budget.signal);
+  seriesPair.catch(() => undefined);
   const [
     seriesR,
     transactionsR,
@@ -397,7 +405,7 @@ export default async function RegionHubPage({
          13칸이 있어야 계산된다 — 12칸이면 11개월 변화를 "1년"이라 부르게 된다. */
       settle(
         `${id} 매매가격지수`,
-        getRegionSeries(id, "sale_index", "monthly", 24, budget.signal),
+        seriesPair.then((r) => r.sale_index),
         budget.expired,
       ),
       settle(`${id} 최근 실거래`, listRegionTransactions(id, name, 5, budget.signal), budget.expired),
@@ -452,7 +460,10 @@ export default async function RegionHubPage({
       }),
       /* [#52] 평형대별 시세 — 같은 규칙 */
       getRegionTradeAreaBands(id, name, budget.signal).catch((e: unknown): RegionAreaBands | null => {
-        logger.error(`[/region/${id}] 평형대별 시세 조회 실패 — 섹션 생략:`, e instanceof Error ? e.message : String(e));
+        /* [1230 · A4] 예산이 끊은 것은 warn — 같은 규칙 */
+        const msg = e instanceof Error ? e.message : String(e);
+        if (budget.signal.aborted) logger.warn(`[/region/${id}] 평형대별 시세 예산 초과로 접음 — 섹션 생략:`, msg);
+        else logger.error(`[/region/${id}] 평형대별 시세 조회 실패 — 섹션 생략:`, msg);
         return null;
       }),
       /* [1006 · E] 실거래 마지막 적재 성공일(market_ingest_log) — JSON-LD dateModified 재료.
@@ -461,9 +472,12 @@ export default async function RegionHubPage({
       getMarketFreshnessDateLabel(),
       /* [1009 · H] 부동산원 월간 전세가율 — 서울 구는 스냅샷 전세가율이 비어 있어(운영 실측) 숫자 칸·추세 카드가 이 시계열을 쓴다.
          전월세 스냅샷과 같은 보너스 성격: 실패하면 그 칸·탭이 빠질 뿐이라 sideResults(중단 판정)에 넣지 않는다. */
-      getRegionSeries(id, "jeonse_ratio", "monthly", 24, budget.signal).catch(
+      seriesPair.then((r) => r.jeonse_ratio).catch(
         (e: unknown): Array<{ period: string; value: number }> => {
-          logger.error(`[/region/${id}] 전세가율 시계열 조회 실패 — 칸 생략:`, e instanceof Error ? e.message : String(e));
+          /* [1230 · A4] 공유 예산이 끊은 것은 설계대로 접힌 것 — warn(전월세 스냅샷과 같은 구분). 그 밖의 실패만 error. */
+          const msg = e instanceof Error ? e.message : String(e);
+          if (budget.signal.aborted) logger.warn(`[/region/${id}] 전세가율 시계열 예산 초과로 접음 — 칸 생략:`, msg);
+          else logger.error(`[/region/${id}] 전세가율 시계열 조회 실패 — 칸 생략:`, msg);
           return [];
         },
       ),
@@ -967,12 +981,13 @@ export default async function RegionHubPage({
         {/* [970 · B-03] 브라우즈는 서울 25개 구만 다룬다(SEOUL_BROWSE_REGIONS) — 다른 시/도
             지역에서 district=중구 로 보내면 강남구 폴백이 떴다. 서울일 때만 링크한다. */}
         {complexSummaries.length > 0 && txRegion.city === "서울" && (
-          <div className="mt-3 text-right">
+          /* [1230 · B12] 24px 파란 글자 + "→" → 회색 글자 + 꺾쇠(사이트 꼴 · 폰 40px). 이름은 가는 곳 그대로("○○구 단지 목록") */
+          <div className="mt-1 text-right">
             <Link
               href={`/complex/browse?district=${encodeURIComponent(`서울 ${txRegion.name}`)}`}
-              className="inline-flex min-h-[24px] items-center t-sub font-bold text-primary"
+              className={MORE_LINK}
             >
-              서울 전체 단지 보기 →
+              {txRegion.name} 단지 목록 ›
             </Link>
           </div>
         )}
@@ -982,13 +997,12 @@ export default async function RegionHubPage({
           신고 지연·갱신/신규 미구분(원천 한계)은 화면에 명기한다. */}
       {rentSnap && (rentSnap.jeonse.count > 0 || rentSnap.wolse.count > 0) && (
         <section className="rise-in-2 card mb-6 p-[var(--pad-card)]">
-          <h2 className="t-section text-ink">
-            전월세 시장{" "}
-            <span className="t-sub font-medium text-text-3">
-              {rentSnap.periodLabel} 신고분 {rentSnap.sampleCount.toLocaleString("ko-KR")}건
-              {rentSnap.sampleTruncated ? " 표본" : ""} 기준
-            </span>
-          </h2>
+          {/* [1230 · B12] 제목 옆 기준 꼬리("2026.10~2026.12 신고분 825건 기준" · 폰에서 두 줄)는 푸터 "이 화면의 기준 · 출처"로 — 제목은 한 줄 */}
+          <h2 className="t-section text-ink">전월세 시장</h2>
+          <FooterNote label="전월세 시장">
+            {rentSnap.periodLabel} 신고분 {rentSnap.sampleCount.toLocaleString("ko-KR")}건
+            {rentSnap.sampleTruncated ? " 표본" : ""} 기준
+          </FooterNote>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             <div className="rounded-xl bg-bg px-3 py-2.5">
               <div className="t-caption text-text-3">전세 보증금 중앙값</div>
@@ -1066,13 +1080,12 @@ export default async function RegionHubPage({
       {areaBands && areaBands.bands.length > 0 && (
         <section className="rise-in-2 card mb-6 p-[var(--pad-card)]">
           {/* [1015] "시세" 낱말은 실거래만 있는 곳에서 쓰지 않는다 → "평형대별 매매 실거래" */}
-          <h2 className="t-section text-ink">
-            평형대별 매매 실거래{" "}
-            <span className="t-sub font-medium text-text-3">
-              {areaBands.periodLabel} 신고 {areaBands.sampleCount.toLocaleString("ko-KR")}건
-              {areaBands.truncated ? " 표본" : ""} 기준
-            </span>
-          </h2>
+          {/* [1230 · B12] 기준 꼬리는 푸터로(위 전월세 시장과 같은 규칙) */}
+          <h2 className="t-section text-ink">평형대별 매매 실거래</h2>
+          <FooterNote label="평형대별 매매 실거래">
+            {areaBands.periodLabel} 신고 {areaBands.sampleCount.toLocaleString("ko-KR")}건
+            {areaBands.truncated ? " 표본" : ""} 기준
+          </FooterNote>
           {/* [1215 · 중복은 하나로] 막대(건수) + 같은 건수를 되풀이하던 표(가로 스크롤) → 막대 하나. 막대 끝 글자에 건수 · 중앙값을 함께 —
               평당 중앙값 열은 걷었다(단지 · 층 · 연식 차이가 커 지역 평형대 평당가는 읽을 거리가 적었다 · 단지 화면이 말한다). */}
           <MiniBar
@@ -1171,7 +1184,7 @@ export default async function RegionHubPage({
           </ul>
           <Link
             href={`/supply?region=${encodeURIComponent(txRegion.city)}`}
-            className="mt-3 inline-flex min-h-[24px] items-center t-sub font-bold text-primary"
+            className={`mt-1 ${MORE_LINK}`}
           >
             {txRegion.city} 전체 입주 물량 ›
           </Link>
@@ -1212,7 +1225,7 @@ export default async function RegionHubPage({
           <Fineprint className="mt-3">단계 = 공개 고시·언론 참고값 · 확정은 조합·지자체</Fineprint>
           <Link
             href="/redevelopment"
-            className="mt-2 inline-flex min-h-[24px] items-center t-sub font-bold text-primary"
+            className={`mt-1 ${MORE_LINK}`}
           >
             정비사업 지도에서 보기 ›
           </Link>
@@ -1230,7 +1243,7 @@ export default async function RegionHubPage({
             {/* [1045] 검색 칸(?gu=)이 아니라 그 구의 조서 화면으로 — 최근 결정 · 사업별 · 동별이 한 주소에 선다 */}
             <Link
               href={seoulGuByName(shortName) ? seoulGuHref(seoulGuByName(shortName)!.slug) : `/redevelopment?gu=${encodeURIComponent(shortName)}#seoul-plan`}
-              className="inline-flex min-h-[24px] items-center t-sub font-bold text-primary"
+              className={MORE_LINK}
             >
               조서 보기 ›
             </Link>
@@ -1405,15 +1418,15 @@ export default async function RegionHubPage({
           <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 t-sub text-text-3">
             <Link
               href={`/tx/${encodeURIComponent(txBandRegion.slug)}`}
-              className="inline-flex min-h-[24px] items-center font-bold text-primary underline"
+              className={MORE_LINK}
             >
-              {txBandRegion.name} 구간 전체 보기 →
+              {txBandRegion.name} 구간 전체 보기 ›
             </Link>
             <Link
               href={`/imjang/${encodeURIComponent(txBandRegion.slug)}`}
-              className="inline-flex min-h-[24px] items-center font-bold text-primary underline"
+              className={MORE_LINK}
             >
-              {txBandRegion.name} 임장 가이드 →
+              {txBandRegion.name} 임장 가이드 ›
             </Link>
           </p>
         </section>

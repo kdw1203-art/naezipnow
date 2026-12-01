@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
+import { useRoutePath } from "@/lib/client/route-path";
 import { useEffect, useRef, useState, type FocusEvent } from "react";
 
 /* [1088 · 비용] 패널 안쪽(묶음 · 링크)은 지연 조각 — 첫 로드 JS 에서 빠진다(아래 drawn · 미리 받기 주석) */
@@ -23,7 +23,7 @@ const HIDE = /^\/(admin|login|signup|map|embed|welcome)(\/|$)|^\/notes\/[^/]+\/c
 const CLOSE_GRACE_MS = 220;
 
 export function DesktopSideNav() {
-  const pathname = usePathname();
+  const pathname = useRoutePath();
   const [open, setOpen] = useState(false);
   /* [1088 · 비용] 패널 안쪽(묶음 7개 · 링크 30여 개)은 처음 열 때 그린다 — 닫힌 패널이 모든 화면의 HTML 에 14KB 씩
      실려 저장·전송됐다(단지 화면 등 ISR 마다). 링크는 헤더 드롭다운(NAV)·푸터·전체 메뉴에 같은 목적지가 있어 검색 노출과 무관하다.

@@ -41,6 +41,10 @@ import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
 import { logger } from "@/lib/log";
 import { map3dPath, map3dSupported } from "@/lib/map3d/geo";
 import { FooterNote } from "@/app/components/FooterNote";
+import { shortYm } from "@/lib/format/short";
+
+/* [1230 · B10] 머리 아래 글자 링크 — 사이트 꼴(회색 + 꺾쇠 · 폰 40px) */
+const TOP_LINK = "tap-line inline-flex min-h-10 items-center font-bold text-text-2 no-underline hover:text-ink md:min-h-6";
 
 /* 7일 ISR — 원천(국토부 실거래)은 하루 1회 적재. /tx·/region 과 같은 눈금. 빈 배열 = 요청이 오면 그때 만들어 캐시(ISR 분류) */
 export const revalidate = 604_800;
@@ -149,33 +153,37 @@ export default async function DongLandingPage({ params }: { params: Promise<Para
   const shown = complexes.slice(0, 30);
   const rest = complexes.slice(30);
 
-  /* [1120] 최근 실거래 표 한 벌 — 앞 8건 · 나머지 접힘이 같은 꼴을 쓴다 */
+  /* [1120] 최근 실거래 표 한 벌 — 앞 8건 · 나머지 접힘이 같은 꼴을 쓴다
+     [1230 · B8] 열 순서 계약 → 단지 → 전용 → 층 → 금액 이던 것을 단지 → 금액 → 전용 → 층 → 계약으로(네이버부동산 실거래 표 순서 ·
+     /tx 구간 표와 같은 규칙). 폰 390px 에서 금액이 맨 끝 열이라 화면 밖으로 밀려 "단지 · 날짜만 있는 표"로 보였다(운영 길음동).
+     날짜는 짧은 꼴("26.11.21" · lib/format/short 와 같은 꼴) · 단지 이름은 폰 폭 46% 안에서 두 줄 */
+  const dealDate = (d: (typeof deals)[number]) => `${shortYm(d.ym)}${d.day ? `.${String(d.day).padStart(2, "0")}` : ""}`;
   const dealTable = (rows: typeof deals, offset: number) => (
     <table className="w-full whitespace-nowrap text-left t-body">
       <thead>
         <tr className="border-b border-border t-sub text-text-3">
-          <th className="py-2 font-medium">계약</th>
-          <th className="py-2 pl-3 font-medium">단지</th>
+          <th className="py-2 font-medium">단지</th>
+          <th className="py-2 pl-3 text-right font-medium">금액</th>
           <th className="py-2 pl-3 text-right font-medium">전용</th>
           <th className="py-2 pl-3 text-right font-medium">층</th>
-          <th className="py-2 pl-3 text-right font-medium">금액</th>
+          <th className="py-2 pl-3 text-right font-medium">계약</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((d, i) => (
           <tr key={`${d.ym}-${d.day ?? 0}-${d.complexName}-${i + offset}`} className="border-b border-border last:border-b-0">
-            <td className="py-2.5 tabular-nums text-text-2">
-              {ymDot(d.ym)}
-              {d.day ? `.${String(d.day).padStart(2, "0")}` : ""}
-            </td>
-            <td className="py-2.5 pl-3 font-bold text-ink">
-              <Link href={complexCanonicalPathFromNames(region, d.complexName)} className="tap-line text-ink no-underline hover:text-primary">
+            <td className="py-2.5 font-bold text-ink">
+              <Link
+                href={complexCanonicalPathFromNames(region, d.complexName)}
+                className="tap-line inline-block max-w-[46vw] whitespace-normal break-keep text-ink no-underline hover:text-primary md:max-w-none"
+              >
                 {d.complexName}
               </Link>
             </td>
+            <td className="py-2.5 pl-3 text-right t-num font-bold text-ink">{formatKrwShort(d.priceKrw)}</td>
             <td className="py-2.5 pl-3 text-right tabular-nums text-text-2">{d.areaM2 ? `${Math.round(d.areaM2)}㎡` : "—"}</td>
             <td className="py-2.5 pl-3 text-right tabular-nums text-text-2">{d.floor ?? "—"}</td>
-            <td className="py-2.5 pl-3 text-right t-num font-bold text-ink">{formatKrwShort(d.priceKrw)}</td>
+            <td className="py-2.5 pl-3 text-right tabular-nums text-text-2">{dealDate(d)}</td>
           </tr>
         ))}
       </tbody>
@@ -186,15 +194,17 @@ export default async function DongLandingPage({ params }: { params: Promise<Para
     <PageShell breadcrumb={`홈 › 동별 실거래 › ${region} › ${dong}`} title={`${label} 아파트 실거래`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript([crumbs, dataset]) }} />
 
-      {/* 사실 한 줄 */}
-      <p className="rise-in mb-4 t-sub text-text-2 max-md:mb-3">
+      {/* 사실 한 줄 — [1230 · B10] 꼬리("국토교통부 실거래 · 매물 호가 아님")는 걷었다 — 출처는 옆 출처 줄 · 푸터가 말한다 */}
+      <p className="rise-in mb-2 t-sub text-text-2">
         단지 <strong className="text-ink">{n(complexes.length)}곳</strong> · 최근 6개월 매매 신고{" "}
-        <strong className="text-ink">{n(recent)}건</strong> · 국토교통부 실거래 · 매물 호가 아님
+        <strong className="text-ink">{n(recent)}건</strong>
       </p>
       {/* [1206] 동 화면(30일 착지 1,190 · 사람 유입 1위)에 구독이 하나도 없었다 — 그 구 알림(청약 공고 · 새 등록 매물) 한 번 누르기.
           구독 대상은 동이 아니라 구/시(알림 크론 규칙 — lib/alerts/region-value). 문구·로그인 안내는 공용 버튼이 한다 */}
       {/* [1210 · 48] 같은 지역 정보 잇기 — 정비사업(서울은 구 결정 조서 화면) · 청약 공고. 알림 버튼과 한 줄 */}
-      <div className="rise-in -mt-2 mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 t-sub max-md:-mt-1 max-md:mb-3">
+      {/* [1230 · B10] 첫 화면 파란 링크 세 줄(알림 · 정비사업 · 청약 / 구 공개 임장노트 / 3D 보기 + 설명 글)이 표보다 먼저 폰 화면 ⅓을 차지했다 —
+          한 줄(넘치면 감김)로 묶고 글자 링크는 사이트 꼴(회색 + 꺾쇠 · RegionAlertButton TEXT_LINK)로. 3D 설명 글("단지 · 역 · 학교 · 건물 높이")은 title 로 */}
+      <div className="rise-in mb-4 flex flex-wrap items-center gap-x-3 gap-y-0 t-sub max-md:mb-3">
         <RegionAlertButton variant="link" region={region} name={region} />
         <Link
           href={(() => {
@@ -202,41 +212,35 @@ export default async function DongLandingPage({ params }: { params: Promise<Para
             return gu ? seoulGuHref(gu.slug) : "/redevelopment";
           })()}
           prefetch={false}
-          className="tap-line font-bold text-primary"
+          className={TOP_LINK}
         >
           {region.startsWith("서울") ? `${lastToken} 정비사업 ›` : "정비구역 지도 ›"}
         </Link>
-        <Link href="/apply" prefetch={false} className="tap-line font-bold text-primary">
+        <Link href="/apply" prefetch={false} className={TOP_LINK}>
           청약 공고 ›
         </Link>
-      </div>
-      {/* [1127] 0건이어도 줄은 선다(소유자 "데이터가 없더라도") — "없음"으로 적고 첫 노트 쓰기로 잇는다. 조회 실패만 줄 없음 */}
-      {guNotes != null && (
-        <p className="rise-in -mt-2 mb-4 t-sub max-md:-mt-1 max-md:mb-3">
-          {guNotes > 0 ? (
+        {/* [1127] 0건이어도 줄은 선다(소유자 "데이터가 없더라도") — "없음"으로 적고 첫 노트 쓰기로 잇는다. 조회 실패만 줄 없음 */}
+        {guNotes != null &&
+          (guNotes > 0 ? (
             /* [1129] 공개 노트 전체(/notes)가 아니라 그 구 이름으로 찾은 결과로 — 적은 건수와 눌러서 보는 목록이 같은 범위여야 한다 */
-            <Link href={`/search?q=${encodeURIComponent(guToken)}`} prefetch={false} className="tap-line font-bold text-primary">
+            <Link href={`/search?q=${encodeURIComponent(guToken)}`} prefetch={false} className={TOP_LINK}>
               {guToken} 공개 임장노트 {n(guNotes)}건 ›
             </Link>
           ) : (
-            <>
+            <span className="inline-flex min-h-10 items-center md:min-h-6">
               <span className="text-text-3">{guToken} 공개 임장노트 없음 · </span>
-              <Link href="/notes/new" prefetch={false} className="tap-line font-bold text-primary">
+              <Link href="/notes/new" prefetch={false} className={`${TOP_LINK} ml-1`}>
                 첫 노트 쓰기 ›
               </Link>
-            </>
-          )}
-        </p>
-      )}
-      {/* [1086 · 서울 3D] 서울 동은 3D 동네 지도로 — 건물 높이(OpenStreetMap) 위에 이 동 단지(평당 평균 단계)·역·학교 */}
-      {map3dSupported(region) && (
-        <p className="rise-in -mt-2 mb-4 t-sub max-md:-mt-1 max-md:mb-3">
-          <Link href={map3dPath(region, dong)} prefetch={false} className="tap-line font-bold text-primary">
+            </span>
+          ))}
+        {/* [1086 · 서울 3D] 서울 동은 3D 동네 지도로 — 건물 높이(OpenStreetMap) 위에 이 동 단지(평당 평균 단계)·역·학교 */}
+        {map3dSupported(region) && (
+          <Link href={map3dPath(region, dong)} prefetch={false} title={`${dong} 3D 동네 지도 · 단지 · 역 · 학교 · 건물 높이`} className={TOP_LINK}>
             {dong} 3D로 보기 ›
           </Link>
-          <span className="ml-1.5 t-caption text-text-3">단지 · 역 · 학교 · 건물 높이</span>
-        </p>
-      )}
+        )}
+      </div>
 
       <div className="grid grid-cols-1 gap-4 max-md:gap-3 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-5">
         <div className="min-w-0">
@@ -273,15 +277,57 @@ export default async function DongLandingPage({ params }: { params: Promise<Para
             <p className="mb-4 rounded-xl bg-bg px-4 py-3 t-sub text-text-3 max-md:mb-3">월별 추이 불러오기 실패 · 잠시 후 다시</p>
           )}
 
-          {/* 면적대별 — 최근 12개월 · 거래 0 구간은 없음 */}
+          {/* 면적대별 — 최근 12개월 · 거래 0 구간은 없음
+              [1230 · B7] 이 칸에 면적대 표 대신 최근 실거래 표가 들어가 있었다([1127] 의 접힘 바꿈이 엉뚱한 칸에 붙었다) — 제목은 "면적대별 거래금액 · 4구간"인데
+              안은 바로 아래 "최근 실거래"와 같은 20건(같은 표가 한 화면에 두 번). 면적대 표(중앙값 · 평균 · 거래)를 되살리고,
+              "앞 8건 + 나머지 접힘"은 원래 겨냥했던 최근 실거래 칸으로 옮겼다. 흰 카드 안 판은 색을 걷는다(data-tone="plain" · 이중 테두리 없음) */}
           {bands.length > 0 && (
             <section className="rise-in-1 card mb-4 p-[var(--pad-card)] max-md:mb-3">
               <h2 className="t-section text-ink">면적대별 거래금액</h2>
               <p className="mt-0.5 t-caption text-text-3">최근 12개월 · {bands.length}구간</p>
-              {/* [1120] 20줄 표 → 앞 8건 + "나머지 N건" 접힘(같은 표 꼴 · 행은 HTML 에 그대로) */}
+              <div data-tone="plain">
+                <HScroll className="lq-panel mt-3 max-md:mt-2">
+                  <table className="w-full whitespace-nowrap text-left t-body">
+                    <thead>
+                      <tr className="border-b border-border t-sub text-text-3">
+                        <th className="py-2 font-medium">전용면적</th>
+                        <th className="py-2 pl-3 text-right font-medium">중앙값</th>
+                        <th className="py-2 pl-3 text-right font-medium">평균</th>
+                        <th className="py-2 pl-3 text-right font-medium">거래</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {bands.map((b) => (
+                        <tr key={b.slug} className="border-b border-border last:border-b-0">
+                          <td className="py-2.5 font-bold text-ink">
+                            {txRegion ? (
+                              <Link href={`/tx/${encodeURIComponent(regionSlug)}/area/${b.slug}`} className="tap-line text-primary no-underline">
+                                {b.label}
+                              </Link>
+                            ) : (
+                              b.label
+                            )}
+                          </td>
+                          <td className="py-2.5 pl-3 text-right t-num font-bold text-ink">{b.medianKrw ? formatKrwShort(b.medianKrw) : "—"}</td>
+                          <td className="py-2.5 pl-3 text-right tabular-nums text-text-2">{b.avgKrw ? formatKrwShort(b.avgKrw) : "—"}</td>
+                          <td className="py-2.5 pl-3 text-right tabular-nums text-text-2">{n(b.count)}건</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </HScroll>
+              </div>
+            </section>
+          )}
+
+          {/* 최근 실거래 — 계약일 순 20건 · [1120] 앞 8건 + "나머지 N건" 접힘(같은 표 꼴 · 행은 HTML 에 그대로) */}
+          {deals.length > 0 && (
+            <section className="rise-in-2 card mb-4 p-[var(--pad-card)] max-md:mb-3">
+              <h2 className="t-section text-ink">최근 실거래</h2>
+              <p className="mt-0.5 t-caption text-text-3">계약일 순 {n(deals.length)}건 · 신고가 들어오는 중인 달 포함</p>
               {[deals.slice(0, 8), deals.slice(8)].map((part, pi) =>
                 part.length === 0 ? null : pi === 0 ? (
-                  <div key={pi} data-tone="blue">
+                  <div key={pi} data-tone="plain">
                     <HScroll className="lq-panel mt-3 max-md:mt-2">{dealTable(part, 0)}</HScroll>
                   </div>
                 ) : (
@@ -290,53 +336,12 @@ export default async function DongLandingPage({ params }: { params: Promise<Para
                       <span className="group-open:hidden">나머지 {n(part.length)}건 보기</span>
                       <span className="hidden group-open:inline">접기</span>
                     </summary>
-                    <div data-tone="blue">
+                    <div data-tone="plain">
                       <HScroll className="lq-panel mt-2">{dealTable(part, 8)}</HScroll>
                     </div>
                   </details>
                 ),
               )}
-            </section>
-          )}
-
-          {/* 최근 실거래 — 계약일 순 20건 */}
-          {deals.length > 0 && (
-            <section className="rise-in-2 card mb-4 p-[var(--pad-card)] max-md:mb-3">
-              <h2 className="t-section text-ink">최근 실거래</h2>
-              <p className="mt-0.5 t-caption text-text-3">계약일 순 {n(deals.length)}건 · 신고가 들어오는 중인 달 포함</p>
-              <div data-tone="blue">
-                <HScroll className="lq-panel mt-3 max-md:mt-2">
-                  <table className="w-full whitespace-nowrap text-left t-body">
-                    <thead>
-                      <tr className="border-b border-border t-sub text-text-3">
-                        <th className="py-2 font-medium">계약</th>
-                        <th className="py-2 pl-3 font-medium">단지</th>
-                        <th className="py-2 pl-3 text-right font-medium">전용</th>
-                        <th className="py-2 pl-3 text-right font-medium">층</th>
-                        <th className="py-2 pl-3 text-right font-medium">금액</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {deals.map((d, i) => (
-                        <tr key={`${d.ym}-${d.day ?? 0}-${d.complexName}-${i}`} className="border-b border-border last:border-b-0">
-                          <td className="py-2.5 tabular-nums text-text-2">
-                            {ymDot(d.ym)}
-                            {d.day ? `.${String(d.day).padStart(2, "0")}` : ""}
-                          </td>
-                          <td className="py-2.5 pl-3 font-bold text-ink">
-                            <Link href={complexCanonicalPathFromNames(region, d.complexName)} className="tap-line text-ink no-underline hover:text-primary">
-                              {d.complexName}
-                            </Link>
-                          </td>
-                          <td className="py-2.5 pl-3 text-right tabular-nums text-text-2">{d.areaM2 ? `${Math.round(d.areaM2)}㎡` : "—"}</td>
-                          <td className="py-2.5 pl-3 text-right tabular-nums text-text-2">{d.floor ?? "—"}</td>
-                          <td className="py-2.5 pl-3 text-right t-num font-bold text-ink">{formatKrwShort(d.priceKrw)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </HScroll>
-              </div>
             </section>
           )}
 
@@ -393,7 +398,9 @@ export default async function DongLandingPage({ params }: { params: Promise<Para
               </div>
             </section>
           )}
-          <nav aria-label="관련 화면" data-tone="blue" className="lq-panel flex flex-col divide-y">
+          {/* [1230 · B10] 관련 화면 판 — 파란 판 → 흰 카드 안 줄(옆 "다른 동" 카드와 같은 면) */}
+          <nav aria-label="관련 화면" className="card rounded-2xl px-4 py-1">
+            <div data-tone="plain" className="lq-panel flex flex-col divide-y">
             {regionHubId && (
               <Link href={`/region/${encodeURIComponent(regionHubId)}`} className="flex min-h-[40px] items-center justify-between gap-2 py-2 t-sub font-bold text-ink no-underline">
                 {region} 지역 실거래 · 지수 <span aria-hidden="true" className="text-text-3">›</span>
@@ -412,6 +419,7 @@ export default async function DongLandingPage({ params }: { params: Promise<Para
             <Link href="/dong" className="flex min-h-[40px] items-center justify-between gap-2 py-2 t-sub font-bold text-ink no-underline">
               다른 동 <span aria-hidden="true" className="text-text-3">›</span>
             </Link>
+            </div>
           </nav>
           <FooterNote as="p" className="px-1 t-caption leading-[1.6] text-text-3">
             출처 · 국토교통부 실거래가 공개시스템 신고분(해제 신고분 제외){firstYm && lastYm ? ` · ${ymDot(firstYm)}~${ymDot(lastYm)}` : ""}

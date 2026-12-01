@@ -19,7 +19,6 @@ import { faqJsonLd } from "@/lib/seo/jsonld";
 import { TownCategoryNav } from "../TownCategoryNav";
 import { TownHero } from "../TownHero";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
-import { ComplianceNotice } from "@/app/components/ComplianceNotice";
 /* [1012] 규칙 8 — 굵기 3단(400/500/700): 이 파일의 font-bold(800) 를 전부 font-bold(700) 로 내렸다. */
 
 /* 전문가 목록 (953 개편) — expert_profiles 실데이터.
@@ -224,7 +223,7 @@ export default async function TownExpertsPage() {
       <p className="mt-4 text-center t-sub text-text-3">
         상담·견적은 로그인 후 · 전화번호·계좌 기재 금지
       </p>
-      <ComplianceNotice className="mt-3" />
+      {/* [1230 · D10] 수익 보장 고지 상자(기본 = 푸터와 같은 글)는 푸터 한 곳에만 */}
     </>
   );
 }

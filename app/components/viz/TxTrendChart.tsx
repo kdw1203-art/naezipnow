@@ -30,6 +30,13 @@ const PAD_R = 14;
 
 /** 눈금 "8억"·"4억 550만" — 만원 값의 짧은 표기(만원 정수) */
 const tick = (man: number) => formatEokMan(Math.round(man));
+/* [1230 · B1] 세로축 눈금은 짧은 꼴("8.5억" · "5,000만") — 폰 390px 에서 "8억 5,000만"이 왼쪽 여백(44px)을 넘어 잘렸다(운영 동부 단지).
+   억 아래 두 자리까지만(8.25억) · 끝의 0 은 뗀다. 훑기 말풍선 · 표 · 읽기 글은 원값 그대로(tick) */
+export const axisTick = (man: number): string => {
+  const m = Math.round(man);
+  if (m < 10_000) return `${m.toLocaleString("ko-KR")}만`;
+  return `${(m / 10_000).toFixed(2).replace(/\.?0+$/, "")}억`;
+};
 
 export function TxTrendChart({
   months,
@@ -171,7 +178,7 @@ export function TxTrendChart({
               <g key={t.valueMan}>
                 <line x1={PAD_L} x2={width - PAD_R} y1={t.y} y2={t.y} className="stroke-divider" strokeWidth={1} />
                 <text x={PAD_L - 6} y={t.y + 3.5} textAnchor="end" style={SVG_CAPTION} className="fill-text-3">
-                  {tick(t.valueMan)}
+                  {axisTick(t.valueMan)}
                 </text>
               </g>
             ))}
@@ -204,24 +211,12 @@ export function TxTrendChart({
               const up = m.kind === "high";
               const cls = up ? "text-up" : "text-down";
               const tri = up ? `M${m.x} ${m.y - 12} l5 8 h-10z` : `M${m.x} ${m.y + 12} l5 -8 h-10z`;
-              const rightSide = m.x < width / 2;
               return (
                 <g key={`${m.kind}-${m.ym}`} className={cls}>
+                  {/* [1230 · B2] 표식 옆 글("신고가 10억 4,500만")은 걷었다 — 바로 위 머리 줄 "신고가 10.5억 · 신저가 4.5억"과 같은 사실이 한 카드에 두 번이었다.
+                      ▲▼ 표식은 그 달 · 그 값 자리를 그대로 가리키고, 값은 눌러 훑으면(title) 나온다 */}
+                  <title>{`${up ? "신고가" : "신저가"} ${tick(m.valueMan)}`}</title>
                   <path d={tri} fill="currentColor" />
-                  <text
-                    x={rightSide ? m.x + 8 : m.x - 8}
-                    y={up ? m.y - 15 : m.y + 22}
-                    textAnchor={rightSide ? "start" : "end"}
-                    style={SVG_CAPTION}
-                    fontWeight={700}
-                    fill="currentColor"
-                    className="stroke-surface"
-                    strokeWidth={3}
-                    strokeLinejoin="round"
-                    paintOrder="stroke"
-                  >
-                    {up ? "신고가" : "신저가"} {tick(m.valueMan)}
-                  </text>
                 </g>
               );
             })}

@@ -2788,10 +2788,11 @@ export function NoteForm({
         {/* [967 · 10] 수정 모드도 임시저장이 도니 버튼을 같이 보인다.
             [1005 · B3] "저장됨 ✓" 고정이 아니라 상태에서 파생 — 고치면 다시 "임시저장" */}
         {/* [1218 · 12] "저장됨 23:10" + "이 기기에 자동 저장" 두 줄 → 한 줄(자동 저장됨 · 저장 중… · 실패). 누르면 지금 저장(writeDraft) 그대로 */}
+        {/* [1230 · C11] 자동 저장 상태 단추 파랑 → 회색 글자(파랑은 글 속 링크에만 · 실패만 빨강) */}
         <button
           type="button"
           onClick={writeDraft}
-          className={`min-h-10 shrink-0 whitespace-nowrap t-sub font-bold ${autosaveFailed ? "text-danger" : "text-primary"}`}
+          className={`min-h-10 shrink-0 whitespace-nowrap t-sub font-bold ${autosaveFailed ? "text-danger" : "text-text-2"}`}
         >
           <span role="status">{topSaveStatus}</span>
         </button>
@@ -3061,12 +3062,13 @@ export function NoteForm({
                   const on = starsFromSatisfaction(satisfaction) >= n;
                   return (
                     <button
+                      /* [1230 · C12] min-h-11(44px 의도)은 폰 간격 눈금 3px 에서 33px 였다 → 40px 로 고정된 min-h-10 */
                       key={n}
                       type="button"
                       aria-label={`별 ${n}개`}
                       aria-pressed={starsFromSatisfaction(satisfaction) === n}
                       onClick={() => setSatisfaction(satisfactionFromStars(n, satisfaction))}
-                      className={`press flex min-h-11 min-w-11 items-center justify-center t-title leading-none ${on ? "text-primary" : "text-line-strong"}`}
+                      className={`press flex min-h-10 min-w-10 items-center justify-center t-title leading-none ${on ? "text-primary" : "text-line-strong"}`}
                     >
                       ★
                     </button>
@@ -3122,11 +3124,12 @@ export function NoteForm({
                   {renderLevels(item, "h-10 px-1")}
                 </div>
               ))}
+              {/* [1230 · C12] "+4 더 보기" 28px 파랑 → 40px 회색(같은 칸 안에서 펼치는 단추 · 링크 아님) */}
               {quickCheckKeys(checks, checksMore).length < CHECK_KEYS.length ? (
                 <button
                   type="button"
                   onClick={() => setChecksMore(true)}
-                  className="self-start py-[5px] t-sub font-bold text-primary"
+                  className="self-start min-h-10 t-sub font-bold text-text-2"
                 >
                   +{QUICK_CHECK_MORE.length} 더 보기
                 </button>
@@ -3157,7 +3160,7 @@ export function NoteForm({
                   <Switch on={isPublic} />
                   <span className="truncate t-sub font-bold text-text-2">{isPublic ? "공개" : "비공개 · 나만 보기"}</span>
                 </button>
-                <Link href="/legal/privacy" className="inline-block shrink-0 py-[5px] t-caption text-text-3">
+                <Link href="/legal/privacy" className="inline-flex min-h-10 shrink-0 items-center t-caption text-text-3">
                   개인정보 처리 ›
                 </Link>
               </div>
@@ -3170,12 +3173,13 @@ export function NoteForm({
               >
                 저장
               </ActionButton>
+              {/* [1230 · C12] "로그인 없이 저장"은 비회원에게만(로그인한 사람에게 틀린 말이었다) · 개인정보 · 자세히 적기 링크 28px → 40px */}
               <div className="flex items-center justify-between">
-                <span className="t-caption text-text-3">로그인 없이 저장 · 나머지는 나중에</span>
+                <span className="t-caption text-text-3">{isGuest ? "로그인 없이 저장 · " : ""}나머지는 나중에</span>
                 <button
                   type="button"
                   onClick={() => setQuickMode(false)}
-                  className="inline-block shrink-0 py-[5px] t-sub font-bold text-primary"
+                  className="min-h-10 shrink-0 t-sub font-bold text-primary"
                 >
                   자세히 적기 ›
                 </button>

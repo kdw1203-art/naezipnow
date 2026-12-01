@@ -107,8 +107,8 @@ test("일러스트를 쓰는 자리 — 빈 화면·오프라인·설치 안내�
   }
   const login = stripComments(read("app/login/LoginClient.tsx"));
   assert.doesNotMatch(login, emoji);
-  assert.match(login, /label: "임장노트 저장"/);
-  assert.match(login, /label: "관심 지역 알림"/);
+  /* [1230] owner-approved: 아래 혜택 한 줄(ACCOUNT_BENEFITS)은 위 사실 칸(임장노트 · 관심 단지 · AI 분석)과 중복이라 걷었다 */
+  assert.doesNotMatch(login, /ACCOUNT_BENEFITS/);
 });
 
 /* ───────────────────────── 5. 금지 문구·이모지 — 담당 경로 0건 ───────────────────────── */

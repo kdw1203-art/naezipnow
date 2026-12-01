@@ -209,19 +209,19 @@ export default async function RedevelopmentPage() {
               7단계 칩 줄 + 단계별 상세 7줄(같은 단계 이름이 두 번) → 칩 줄 하나. 칩을 누르면 그 단계의 소요 · 설명 · 유의점 · 확인 사항이 창으로 뜬다.
               문장은 그대로다(창 안 · DOM 에 그대로). id — 구역 상세의 "정비사업 7단계" 링크가 여기로 온다. */}
         <section id="stage-guide" className="rise-in card scroll-mt-24 rounded-2xl px-5 py-4 max-md:px-3.5 max-md:py-3">
-          <div className="flex items-baseline justify-between">
-            <h2 className="t-section font-bold text-ink">정비사업 7단계</h2>
-            <span className="t-caption text-text-3">단계를 누르면 설명 · 도시정비법 일반 절차 기준</span>
-          </div>
+          {/* [1230 · D11] 제목 옆 안내("단계를 누르면 설명 · 도시정비법 일반 절차 기준") 때문에 폰에서 제목이 "정비사업 7…"로 잘렸다 —
+              근거 문구는 아래 면책 한 줄(일반 절차 기준)에 이미 있다. 제목만 */}
+          <h2 className="t-section font-bold text-ink">정비사업 7단계</h2>
           <ol className="mt-3 flex list-none flex-wrap items-center gap-1.5 p-0">
             {STAGE_GUIDES.map((s, i) => (
               <li key={s.key} className="flex items-center gap-1">
+                {/* [1230 · D11] 단계 칩 연파랑 면 + 파란 숫자 원 → 중립 칩(흰 면 · 선) + 잉크 숫자 원 — 같은 화면의 다른 칩 · 표와 한 꼴 */}
                 <PopupSheet
                   title={`${i + 1}. ${s.longLabel}`}
-                  className="chip chip-soft press flex min-h-10 items-center gap-1 px-2.5 py-1 t-sub md:min-h-8"
+                  className="chip press flex min-h-10 items-center gap-1 border border-line bg-surface px-2.5 py-1 t-sub text-ink md:min-h-8"
                   trigger={
                     <>
-                      <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary t-caption font-bold text-white">{i + 1}</span>
+                      <span className="flex h-4 w-4 items-center justify-center rounded-full bg-ink t-caption font-bold text-surface">{i + 1}</span>
                       <Icon name={s.icon} size={13} />
                       {s.longLabel}
                     </>

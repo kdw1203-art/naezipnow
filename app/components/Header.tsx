@@ -1,7 +1,7 @@
 "use client";
 /* [1022 · 정렬·글씨·테마] 지시 4 — 임의 px(text-[NNpx]·text-xs) → 램프 유틸(t-caption/t-sub/t-body/t-section/t-title) · 이모지 아이콘 식별자 → 선 아이콘 이름. 구조·데이터 변경 없음. */
 
-import { usePathname } from "next/navigation";
+import { useRoutePath } from "@/lib/client/route-path";
 import Link from "next/link";
 import { Logo } from "./Logo";
 import { HeaderAuth } from "./HeaderAuth";
@@ -20,7 +20,7 @@ import { useScrolledPast } from "@/lib/client/use-scroll-state";
 const HIDE_HEADER_WRITE = new Set(["/", "/notes", "/notes/new"]);
 
 export function Header() {
-  const pathname = usePathname();
+  const pathname = useRoutePath();
   /* [1044] 대분류 활성은 "가장 긴 접두 하나"(nav-data navGroupOf) — 뉴스(/town/news)가 동네(/town)에서 떨어져 나와
      예전 startsWith 로는 뉴스 화면에서 동네·뉴스가 둘 다 켜진다. */
   const activeLabel = navGroupOf(pathname)?.label ?? null;

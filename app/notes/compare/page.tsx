@@ -264,7 +264,7 @@ export default async function NotesComparePage({
               href={`/notes/new?apt=${encodeURIComponent(model.aptName)}${
                 model.region ? `&region=${encodeURIComponent(model.region)}` : ""
               }`}
-              className="btn-primary rounded-xl px-4 py-2.5 t-body no-underline"
+              className="btn-primary inline-flex min-h-10 items-center rounded-xl px-4 py-2.5 t-body no-underline"
             >
               이 단지 노트 쓰기
             </Link>
@@ -287,9 +287,11 @@ export default async function NotesComparePage({
               ? "비교할 단지 선택"
               : "비교할 노트 없음";
 
+  /* [1230 · C2] 빈 상태 글 — 머리 부제(회차별 점수 비교)와 같은 말을 다시 하지 않는다. 로그인 칸은 왜 로그인인지(내 노트만),
+     마지막 칸의 덧붙임("노트 상세의 ‘회차 전체 비교’에서도")은 걷고 한 줄. 빈 상태 단추들은 폰 33px → 40px(inline-flex min-h-10) */
   const emptyDesc =
     result.kind === "need_login"
-      ? "같은 단지 2회 이상 기록 뒤 회차 비교"
+      ? "내 임장노트만 비교 가능"
       : result.kind === "forbidden"
         ? "다른 사람의 임장노트 회차는 비교 화면에서 열 수 없어요."
         : result.kind === "error"
@@ -299,13 +301,13 @@ export default async function NotesComparePage({
             ? "같은 단지 노트 2회 이상 필요"
             : result.kind === "need_note" && result.candidates.length > 0
               ? `같은 단지를 2회 이상 기록한 단지 ${result.candidates.length}곳 · 누르면 회차 비교`
-              : "같은 단지를 2회 이상 기록하면 회차 비교가 열린다 · 노트 상세의 ‘회차 전체 비교’에서도";
+              : "같은 단지를 2회 이상 기록하면 비교 가능";
 
   return (
     <PageShell breadcrumb="임장노트 › 회차 비교">
       <div className="flex flex-col gap-3.5">
         {/* [1022 · 정렬·글씨·테마] 공용 PageHead */}
-        <PageHead icon="repeat" title="노트 다회차 비교" sub="같은 단지의 회차별 점수 축 비교" subOnPhone className="px-1" />
+        <PageHead icon="repeat" title="노트 다회차 비교" sub="같은 단지 회차별 점수 비교" subOnPhone className="px-1" />
         {/* [1121] 비교 묶음 탭 */}
         <SectionTabs tabs={COMPARE_TABS} current="/notes/compare" label="비교" className="mt-2" />
         <div className="card flex flex-col gap-3 rounded-3xl px-[22px] py-8 text-center">
@@ -320,7 +322,7 @@ export default async function NotesComparePage({
                 href={`/login?callbackUrl=${encodeURIComponent(
                   noteId ? `/notes/compare?noteId=${noteId}` : "/notes/compare",
                 )}`}
-                className="btn-primary rounded-xl px-4 py-2.5 t-body no-underline"
+                className="btn-primary inline-flex min-h-10 items-center rounded-xl px-4 py-2.5 t-body no-underline"
               >
                 로그인
               </Link>
@@ -328,13 +330,13 @@ export default async function NotesComparePage({
               <>
                 <Link
                   href={`/notes/new?apt=${encodeURIComponent(result.aptName)}`}
-                  className="btn-primary rounded-xl px-4 py-2.5 t-body no-underline"
+                  className="btn-primary inline-flex min-h-10 items-center rounded-xl px-4 py-2.5 t-body no-underline"
                 >
                   같은 단지 한 번 더 기록
                 </Link>
                 <Link
                   href={`/notes/${encodeURIComponent(result.noteId)}`}
-                  className="btn-secondary rounded-xl px-4 py-2.5 t-body no-underline"
+                  className="btn-secondary inline-flex min-h-10 items-center rounded-xl px-4 py-2.5 t-body no-underline"
                 >
                   노트 상세로
                 </Link>
@@ -358,13 +360,13 @@ export default async function NotesComparePage({
                 )}
                 <Link
                   href="/notes?mine=1"
-                  className="btn-primary rounded-xl px-4 py-2.5 t-body no-underline"
+                  className="btn-primary inline-flex min-h-10 items-center rounded-xl px-4 py-2.5 t-body no-underline"
                 >
                   내 노트 보기
                 </Link>
                 <Link
                   href="/notes/new"
-                  className="btn-secondary rounded-xl px-4 py-2.5 t-body no-underline"
+                  className="btn-secondary inline-flex min-h-10 items-center rounded-xl px-4 py-2.5 t-body no-underline"
                 >
                   임장노트 쓰기
                 </Link>

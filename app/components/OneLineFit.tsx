@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { useRoutePath } from "@/lib/client/route-path";
 import { FIT_SELECTOR, fitAttempts, isTwoLineOverflow } from "@/lib/client/one-line-fit";
 
 /* [1143 · 한 줄 맞춤] 모든 화면의 설명 줄에서 "딱 두 줄로 넘친 짧은 글"을 찾아 자간 → 글자 크기 순으로 줄여 한 줄에 맞춘다.
@@ -58,7 +58,7 @@ function run(reset: boolean): void {
 }
 
 export function OneLineFit() {
-  const pathname = usePathname();
+  const pathname = useRoutePath();
 
   useEffect(() => {
     const idle = (fn: () => void) => {

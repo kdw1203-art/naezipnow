@@ -183,16 +183,7 @@ function authErrorCopy(code: string | null, subCode: string | null): string | nu
 const EMAIL_NOT_CONFIRMED_COPY =
   "이메일 인증이 아직 안 됐어요. 받은 인증 메일의 링크를 눌러 주세요.";
 
-/* 로그인 계정으로 실제로 할 수 있는 것만 적는다 — 각 항목은 코드에 로그인 벽이
-   실제로 걸려 있는 기능이다(노트 저장·관심단지·분석 기록·관심 지역 알림). 없는 기능을
-   미끼로 적지 않는다. [994] Q&A·모임은 992 에서 보관돼 목록에서 뺐다. */
-/* [1015 · 규칙 B] 아이콘 타일 4장(기능 설명 블록) → 한 줄 나열. 항목은 그대로(로그인 벽이 걸린 기능만). */
-const ACCOUNT_BENEFITS: { label: string }[] = [
-  { label: "임장노트 저장" },
-  { label: "관심 단지" },
-  { label: "AI 분석 기록" },
-  { label: "관심 지역 알림" },
-];
+/* [1230 · C9] ACCOUNT_BENEFITS(로그인 후 … 한 줄)는 걷었다 — 위 사실 세 칸(임장노트 · 관심 단지 · AI 분석)과 같은 말을 화면 아래에서 한 번 더 했다 */
 
 /**
  * 소셜 로그인 버튼은 **서버가 확인한 목록**만 그린다.
@@ -697,13 +688,13 @@ export function LoginClient({
             </button>
           </div>
           <CapsLockNote on={caps} />
-          {/* [1076] 자동 로그인 — 20px 체크(1074 규칙) · 줄 전체가 손끝 칸(min-h-10) */}
+          {/* [1076] 자동 로그인 — 20px 체크(1074 규칙) · 줄 전체가 손끝 칸(min-h-10). [1230 · C9] 체크 색 파랑 → 잉크(채움 단추와 같은 색) */}
           <label className="flex min-h-10 cursor-pointer items-center gap-2 px-0.5 t-sub text-text-2">
             <input
               type="checkbox"
               checked={keep}
               onChange={(e) => setKeep(e.target.checked)}
-              className="h-[20px] w-[20px] shrink-0 accent-primary"
+              className="h-[20px] w-[20px] shrink-0 accent-ink"
             />
             {/* 한 줄(폰 390px 포함) — 설명은 지금 상태의 사실 하나만 */}
             <span className="truncate">
@@ -726,25 +717,24 @@ export function LoginClient({
             <Link
               href={forgotHref}
               onClick={() => stashAuthEmail(email)}
-              className="inline-flex min-h-10 items-center px-3 text-xs font-bold text-text-2"
+              /* [1230 · C9] text-xs → 같은 크기 램프 t-sub */
+              className="inline-flex min-h-10 items-center px-3 t-sub font-bold text-text-2"
             >
               비밀번호 찾기
             </Link>
           </div>
         </form>
 
-        <p className="rise-in-4 text-center t-sub leading-[1.6] text-text-3">
-          로그인 후 {ACCOUNT_BENEFITS.map((b) => b.label).join(" · ")}
-        </p>
 
         {/* [1076] 소유자 "회원가입이 잘 보이도록" — 작은 글자 링크("계정이 없다면 회원가입")였다 → 로그인 단추와 같은 폭의
             테두리 단추. 화면의 채움 파랑은 "이메일로 로그인" 하나 그대로.
             [970 · A-14] 가입 링크에 callbackUrl 을 넘긴다 — 구독·페이월에서 로그인 벽을 만나 가입으로 갈아탄 사람이
             가입 뒤 홈(/welcome → 노트)으로 떨어져 하던 일을 잃었다. SignupClient 가 이 값을 읽어 /welcome?next= 로 잇는다. */}
         <div className="rise-in-5 flex flex-col gap-1.5">
+          {/* [1230 · C12] min-h-11(44px 의도)은 폰 간격 눈금 3px 에서 33px 였다 → 40px 로 고정된 min-h-10 */}
           <Link
             href={signupHref}
-            className="btn-outline flex min-h-11 items-center justify-center rounded-lg px-3 text-center t-body font-bold no-underline"
+            className="btn-outline flex min-h-10 items-center justify-center rounded-lg px-3 text-center t-body font-bold no-underline"
           >
             회원가입
           </Link>

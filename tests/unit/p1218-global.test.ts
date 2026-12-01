@@ -34,14 +34,16 @@ test("43 탭바 — 기록 칸은 다른 탭과 같은 한 모양(20px 아이콘
   const t = strip(read("app/components/TabBar.tsx"));
   assert.doesNotMatch(t, /tabbar-write/);
   assert.match(t, /\{ label: "기록", icon: "square-plus", href: "\/notes\/new", center: true \}/);
-  assert.match(t, /isActive\(tab\) \|\| tab\.center \? "text-primary" : "text-text-2"/);
+  /* [1230] owner-approved: 탭바 기록 · 현재 탭 강조색 파랑(text-primary) → 잉크(text-ink) — 머리 메뉴(1229 · E13)와 같은 테마 */
+  assert.match(t, /isActive\(tab\) \|\| tab\.center \? "text-ink" : "text-text-2"/);
   assert.equal((t.match(/<Icon name=\{tab\.icon\} size=\{20\} \/>/g) ?? []).length, 1, "아이콘 칸 하나(다섯 탭 공용)");
   assert.match(read("app/components/Icon.tsx"), /"square-plus":/);
 });
 
 test("44 전체 메뉴 — 묶음 순서 임장노트 · 지도 · 동네 · 도구 · (뉴스 · 요금제) · NAV(PC 머리 메뉴)는 그대로", () => {
-  assert.deepEqual([...MENU_ORDER], ["임장노트", "지도·분석", "동네", "도구"]);
-  assert.deepEqual(menuOrder(NAV).map((g) => g.label), ["임장노트", "지도·분석", "동네", "도구", "뉴스", "요금제"]);
+  /* [1230] owner-approved: 뉴스(가장 많이 읽힘)를 도구 앞으로 — PC 머리 메뉴(NAV)와 같은 순서 */
+  assert.deepEqual([...MENU_ORDER], ["임장노트", "지도·분석", "동네", "뉴스", "도구"]);
+  assert.deepEqual(menuOrder(NAV).map((g) => g.label), ["임장노트", "지도·분석", "동네", "뉴스", "도구", "요금제"]);
   assert.deepEqual(NAV.map((g) => g.label), ["임장노트", "지도·분석", "동네", "뉴스", "도구", "요금제"], "NAV 순서 그대로");
   /* 표에 없는 항목은 원래 순서 · 같은 객체 */
   assert.deepEqual(menuOrder([{ label: "b" }, { label: "도구" }, { label: "a" }]).map((x) => x.label), ["도구", "b", "a"]);

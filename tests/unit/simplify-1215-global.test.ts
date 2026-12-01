@@ -45,7 +45,8 @@ test("40 탭바 — 기록은 바 안의 한 칸(돌출 · 원 · 그림자 없�
   assert.doesNotMatch(t, /-mt-3\.5|njn-fab|h-\[44px\] w-\[44px\]/);
   /* [1218 · 43] 네이비 알약(.tabbar-write)도 걷었다 — 기록 칸은 다른 탭과 같은 한 모양(20px 아이콘 칸) · 라벨만 text-primary */
   assert.doesNotMatch(t, /tabbar-write/);
-  assert.match(t, /isActive\(tab\) \|\| tab\.center \? "text-primary" : "text-text-2"/);
+  /* [1230] owner-approved: 탭바 기록 · 현재 탭 강조색 파랑(text-primary) → 잉크(text-ink) — 머리 메뉴(1229 · E13)와 같은 테마 */
+  assert.match(t, /isActive\(tab\) \|\| tab\.center \? "text-ink" : "text-text-2"/);
   assert.match(t, /grid grid-cols-5 items-stretch/);
   assert.match(t, /\{ label: "기록", icon: "square-plus", href: "\/notes\/new", center: true \}/);
   const tail = cssTail();

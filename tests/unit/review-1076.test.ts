@@ -73,9 +73,10 @@ test("K4 로그인 화면 — 자동 로그인 체크(기본 켬·20px·기억) 
   assert.match(s, /const \[keep, setKeep\] = useState\(true\);\s*useEffect\(\(\) => \{\s*setKeep\(keepLoginDefault\(document\.cookie\)\);\s*\}, \[\]\);/);
   assert.equal((s.match(/applyKeepLoginChoice\(keep\);/g) ?? []).length, 2, "비밀번호 · 소셜");
   assert.ok(s.indexOf("applyKeepLoginChoice(keep);") < s.indexOf('window.location.href = `/api/auth/toss/start'), "토스 시작 전에도");
-  assert.match(s, /<input\s+type="checkbox"\s+checked=\{keep\}\s+onChange=\{\(e\) => setKeep\(e\.target\.checked\)\}\s+className="h-\[20px\] w-\[20px\] shrink-0 accent-primary"/);
+  assert.match(s, /<input\s+type="checkbox"\s+checked=\{keep\}\s+onChange=\{\(e\) => setKeep\(e\.target\.checked\)\}\s+className="h-\[20px\] w-\[20px\] shrink-0 accent-ink"/); /* [1230] owner-approved: 체크 색 파랑 → 잉크(테마) */
   assert.match(s, /<b className="font-bold text-ink">자동 로그인<\/b> · \{keep \? "30일 유지" : "브라우저를 닫을 때 로그아웃"\}/);
-  assert.match(s, /className="btn-outline flex min-h-11 items-center justify-center rounded-lg px-3 text-center t-body font-bold no-underline"\s*>\s*회원가입/);
+  /* [1230] owner-approved: min-h-11 은 폰 간격 눈금(3px)에서 33px 였다 → 40px 고정 눈금 min-h-10 */
+  assert.match(s, /className="btn-outline flex min-h-10 items-center justify-center rounded-lg px-3 text-center t-body font-bold no-underline"\s*>\s*회원가입/);
   assert.doesNotMatch(s, /계정이 없다면\{" "\}/);
   /* 채움 파랑은 ActionButton(btn-primary) 하나 — 가입 단추는 테두리 */
   assert.equal((s.match(/btn-primary/g) ?? []).length, 0);
@@ -89,6 +90,8 @@ test("K5 헤더 · 모바일 메뉴 — 회원가입이 보인다", () => {
   /* 폰 헤더는 회원가입 단추 하나(로그인 글자는 md+) — 검색 칸 폭을 지킨다 */
   assert.match(h, /className="-mx-2 hidden whitespace-nowrap px-2 py-3 t-body font-bold text-text-1 transition-colors hover:text-primary md:inline"\s*>\s*로그인/);
   const m = read("app/components/MobileMenu.tsx");
-  assert.match(m, /\{loggedIn === false \? \(\s*<Link prefetch=\{false\} href=(?:"\/signup"|\{signupHref\}) className="glass flex-1 rounded-xl py-2\.5 text-center t-body font-bold text-primary">\s*회원가입/);
-  assert.match(m, /<Link prefetch=\{false\} href="\/my" className="glass flex-1 rounded-xl py-2\.5 text-center t-body font-bold text-text-1">\s*마이페이지/);
+  /* [1230] owner-approved: 회원가입 글자 파랑 → 잉크 · 로그인한 사람의 아래 "마이페이지" 단추는 "내 계정 · 지원" 첫 칸과 중복이라 걷는다 */
+  assert.match(m, /\{loggedIn === false && \(\s*<Link prefetch=\{false\} href=(?:"\/signup"|\{signupHref\}) className="glass flex-1 rounded-xl py-2\.5 text-center t-body font-bold text-ink">\s*회원가입/);
+  assert.doesNotMatch(m, /<Link prefetch=\{false\} href="\/my" className="glass flex-1/);
+  assert.match(m, /\{ label: "마이페이지", href: "\/my", icon: "user" \}/);
 });

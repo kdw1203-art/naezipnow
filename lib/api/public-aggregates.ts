@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getReadOnlySupabase } from "@/lib/newui/supabase-read";
+import { rangeOverflowTotal } from "@/lib/supabase/pg-error";
 import { readPaged } from "@/lib/supabase/read-paged";
 
 /**
@@ -161,6 +162,10 @@ export async function listRegionMonthly(
     .range(q.offset, q.offset + q.limit - 1);
 
   if (error) {
+    /* [1230 · A8] offset 이 전체 건수를 넘었다(PostgREST 416) — 고장이 아니라 "그 뒤는 비어 있다". 예전엔 503 + 오류 로그였다
+       (운영 ?offset=999999 → 503 "조회 자체가 실패"). 빈 쪽과 전체 건수로 답한다(hasMore=false). */
+    const overflowTotal = rangeOverflowTotal(error);
+    if (overflowTotal != null) return { rows: [], total: typeof count === "number" ? count : overflowTotal };
     throw new Error(
       `market_region_monthly 조회 실패 — ${error.message}${error.code ? ` [${error.code}]` : ""}`,
     );

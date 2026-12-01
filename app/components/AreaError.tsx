@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "@/app/components/IntentLink";
 import { ErrorState } from "@/app/components/ui/EmptyState";
-import { reloadOnceOnChunkFailure, reportClientError } from "@/lib/client/error-report";
+import { chunkReloadStarted, reloadOnceOnChunkFailure, reportClientError } from "@/lib/client/error-report";
 import { useAutoRetryOnce } from "@/lib/client/auto-retry";
 
 /**
@@ -44,6 +44,8 @@ export function AreaError({
   }, [error]);
 
   useEffect(() => {
+    /* [1230 · A7] 위 effect 가 새로고침을 걸었으면 보고하지 않는다 */
+    if (chunkReloadStarted.has(error)) return;
     reportClientError(error, `route:${area}`);
   }, [error, area]);
 

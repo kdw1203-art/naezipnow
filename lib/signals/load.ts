@@ -58,6 +58,9 @@ type RegionSignalParts = {
   volume: { month: string; count: number }[] | Failed;
 };
 
+/** [1230 · A5] 갈래 재시도 전 쉼 */
+const SIGNAL_RETRY_DELAY_MS = 400;
+
 class PartialSignalsError extends Error {
   constructor(readonly partial: RegionSignalParts) {
     super("[signals] 지역 묶음 일부 조회 실패 — 캐시하지 않음");
@@ -146,11 +149,16 @@ async function loadRegionSignalParts(regionName: string): Promise<RegionSignalPa
   const regionId = regionIdForName(regionName);
   const s = sidoForRegionName(regionName);
   const sido = s ? { short: s.short, id: s.id, csiGroup: s.csiGroup } : null;
+  /* [1230 · A5] 갈래마다 한 번 다시 묻는다 — 운영 "PartialSignalsError … 캐시하지 않음" 은 Next 가 오래된 캐시를 뒤에서 새로 고치다
+     던진 것을 그대로 error 로 찍은 것이다(화면은 이전 값을 계속 낸다). 한 갈래의 순간 실패(연결 · 시간 초과)로 묶음 전체가 버려지지 않게,
+     실패한 갈래만 400ms 뒤 1회 재시도한다. 그래도 실패면 예전처럼 캐시하지 않는다. */
+  const again = <T,>(run: () => Promise<T>): Promise<T> =>
+    run().catch(() => new Promise<void>((r) => setTimeout(r, SIGNAL_RETRY_DELAY_MS)).then(run));
   const [bsR, newsR, weeklyR, volR] = await Promise.allSettled([
-    readBuySuperiority(regionId, regionName, sido),
-    readRegionNews(regionName),
-    regionId ? getRegionSeries(regionId, "sale_index", "weekly", 9) : Promise.resolve([]),
-    readRegionVolume(regionId, regionName),
+    again(() => readBuySuperiority(regionId, regionName, sido)),
+    again(() => readRegionNews(regionName)),
+    regionId ? again(() => getRegionSeries(regionId, "sale_index", "weekly", 9)) : Promise.resolve([]),
+    again(() => readRegionVolume(regionId, regionName)),
   ]);
   const val = <T,>(r: PromiseSettledResult<T>, label: string): T | Failed => {
     if (r.status === "fulfilled") return r.value;

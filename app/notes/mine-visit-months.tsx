@@ -20,9 +20,10 @@ export function MineVisitMonths({ visitDates }: { visitDates: ReadonlyArray<stri
           const dark = c.level === 3;
           return (
             <li
+              /* [1230 · C12] min-h-11(44px 의도)은 폰 간격 눈금 3px 에서 33px 였다 → 40px 로 고정된 min-h-10 */
               key={c.ym}
               aria-label={`${c.ym.slice(0, 4)}년 ${c.month}월 ${c.count}건`}
-              className={`flex min-h-11 flex-col items-center justify-center rounded-lg ${c.level === 0 ? "border border-dashed border-line" : ""}`}
+              className={`flex min-h-10 flex-col items-center justify-center rounded-lg ${c.level === 0 ? "border border-dashed border-line" : ""}`}
               style={c.level === 0 ? undefined : { background: `color-mix(in srgb, var(--primary) ${MIX[c.level]}%, var(--surface))` }}
             >
               <span className={`t-caption ${dark ? "text-on-dark" : "text-text-2"}`}>{c.month}월</span>

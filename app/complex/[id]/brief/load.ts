@@ -9,6 +9,7 @@ import { logger } from "@/lib/log";
 import {
   enrichComplexRow,
   getComplexBaseById,
+  getComplexBaseFromSharedTrades,
   getComplexDeals,
   decodeComplexId,
   type ComplexRow,
@@ -24,7 +25,14 @@ import { settle, startDeadline } from "@/lib/data/section-budget";
 import { loadRentHistory, sectionRegionLabel } from "../section-loaders";
 
 /** 대표행 상한 — page.tsx COMPLEX_ROW_TIMEOUT_MS 와 같은 값(평시 수십 ms) */
-const ROW_TIMEOUT_MS = 4_000;
+/* [1230 · A2] 4초 → 2.5초 + 1회 재시도 + 공용 매매 행 폴백. 운영 "단지 정보 조회 시간 초과 (4000ms)" 는 page.tsx 가 [1222] 에
+   2.5초 · 폴백으로 바뀐 뒤에도 이 화면(브리핑)에만 4초 · 즉시 오류가 남아 있었다. 질의 자체는 평시 2ms(실행 계획 실측 —
+   mt_trade_complex_cov2_idx 인덱스 전용 스캔 · 7버퍼)라 색인을 더할 일은 없다 — 느린 건 포화 · 콜드 연결 순간뿐이다. */
+const ROW_TIMEOUT_MS = 2_500;
+/** [1230 · A2] 재시도 전 쉼 — page.tsx COMPLEX_ROW_RETRY_DELAY_MS 와 같은 값 */
+const ROW_RETRY_DELAY_MS = 350;
+/** [1230 · A2] 폴백(공용 매매 행) 대기 상한 — page.tsx COMPLEX_BASE_FALLBACK_WAIT_MS 와 같은 값 */
+const ROW_FALLBACK_WAIT_MS = 3_000;
 /** 대장 보강 상한 — 넘기면 base 로 계속(page.tsx 와 같은 판단) */
 const ENRICH_TIMEOUT_MS = 2_500;
 /** 곁다리 공유 예산 */
@@ -57,8 +65,38 @@ export interface BriefData {
   freshness: string | null;
 }
 
+/* [1230 · A2] 대표행 — 1차 → 350ms 쉬고 2차 → 둘 다 실패면 공용 매매 행(있으면)으로 화면을 세운다. 그마저 없으면 원래 오류를
+   던진다(null 은 404 위장 — 위 머리 주석). 폴백 행은 주소 · 준공년이 비어 있고 대장 보강은 그대로 돈다. */
+async function loadBase(id: string): Promise<ComplexRow | null> {
+  const label = "단지 정보 조회 시간 초과";
+  let cause: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, ROW_RETRY_DELAY_MS));
+    try {
+      return await withTimeout((s) => getComplexBaseById(id, s), ROW_TIMEOUT_MS, label);
+    } catch (e) {
+      cause = e;
+    }
+  }
+  const timer = startDeadline(ROW_FALLBACK_WAIT_MS);
+  let row: ComplexRow | null = null;
+  try {
+    row = await Promise.race([getComplexBaseFromSharedTrades(id), timer.expired]);
+  } catch {
+    row = null;
+  } finally {
+    timer.done();
+  }
+  if (!row) throw cause;
+  logger.warn("[brief] 대표행 조회 실패 — 공용 매매 행으로 계속", {
+    id,
+    message: cause instanceof Error ? cause.message : String(cause),
+  });
+  return row;
+}
+
 const loadRow = cache(async (id: string): Promise<ComplexRow | null> => {
-  const base = await withTimeout((s) => getComplexBaseById(id, s), ROW_TIMEOUT_MS, "단지 정보 조회 시간 초과");
+  const base = await loadBase(id);
   if (!base) return null;
   try {
     return await withTimeout((s) => enrichComplexRow(base, s), ENRICH_TIMEOUT_MS, "단지 대장 보강 시간 초과");

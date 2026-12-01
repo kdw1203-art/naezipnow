@@ -10,7 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { usePathname } from "next/navigation";
+import { useRoutePath } from "@/lib/client/route-path";
 import Link from "next/link";
 import { NAV, menuOrder, navGroupOf } from "./nav-data";
 import { ThemeToggle } from "./ThemeToggle";
@@ -105,7 +105,7 @@ export function MobileMenu() {
      ✕ 는 머리줄 ☰ 와 같은 자리(오른쪽 위)에 있고, ✕ 가 pointerdown 에서 닫으면 시트가 즉시 inert 가 되어
      손을 떼는 순간의 click 이 아래 ☰ 로 떨어져 openMenu 가 다시 불렸다. 닫은 뒤 400ms 동안은 열기를 무시한다. */
   const closedAtRef = useRef(0);
-  const pathname = usePathname();
+  const pathname = useRoutePath();
 
   const openMenu = () => {
     if (Date.now() - closedAtRef.current < 400) return;
@@ -270,10 +270,11 @@ export function MobileMenu() {
   const activeNavLabel = navGroupOf(pathname)?.label ?? null;
 
   /* [1217 · 메뉴칸] 내 계정 · 지원 줄도 위 하위 링크와 같은 타일(높이 44 · 옅은 면) */
+  /* [1230 · D5] 현재 줄 · 누름 표시를 파랑 → 잉크(메뉴는 글자 링크가 아니라 내비 상태 — 머리 메뉴 1229 · E13 · 탭바와 같은 잉크) */
   const rowClass = (href: string) =>
     isActive(href)
-      ? "flex min-h-11 items-center gap-2.5 rounded-xl bg-primary-soft px-3 t-body font-bold text-primary"
-      : "flex min-h-11 items-center gap-2.5 rounded-xl bg-bg px-3 t-body font-semibold text-text-1 transition-colors active:bg-primary-soft active:text-primary";
+      ? "flex min-h-11 items-center gap-2.5 rounded-xl bg-surface px-3 t-body font-bold text-ink ring-1 ring-ink"
+      : "flex min-h-11 items-center gap-2.5 rounded-xl bg-bg px-3 t-body font-semibold text-text-1 transition-colors active:bg-line active:text-ink";
 
   return (
     <>
@@ -285,7 +286,7 @@ export function MobileMenu() {
         onPointerDown={openMenu}
         onClick={openMenu}
         /* [1054] 40×40 실상자(h-10/w-10 은 폰 배율에서도 40px) — after:-inset 히트 영역(33px) 대신 */
-        className="relative -my-[2px] flex h-10 w-10 items-center justify-center rounded-xl text-text-1 transition-colors active:bg-[rgba(27, 75, 145,.08)] md:hidden"
+        className="relative -my-[2px] flex h-10 w-10 items-center justify-center rounded-xl text-text-1 transition-colors active:bg-line md:hidden"
       >
         <Icon name="menu" size={20} />
       </button>
@@ -355,7 +356,7 @@ export function MobileMenu() {
                 aria-label="메뉴 닫기"
                 onPointerDown={closeMenu}
                 onClick={closeMenu}
-                className="relative -mr-[8px] flex h-10 w-10 items-center justify-center rounded-xl text-text-2 transition-colors active:bg-[rgba(27, 75, 145,.08)]"
+                className="relative -mr-[8px] flex h-10 w-10 items-center justify-center rounded-xl text-text-2 transition-colors active:bg-line"
               >
                 <Icon name="x" size={18} />
               </button>
@@ -381,14 +382,15 @@ export function MobileMenu() {
                     <Link
                     prefetch={false}
                       href={item.href}
-                      className={
-                        activeNavLabel === item.label
-                          ? "flex min-h-10 items-center gap-2 px-1 t-body font-bold text-primary"
-                          : "flex min-h-10 items-center gap-2 px-1 t-body font-bold text-ink transition-colors active:text-primary"
-                      }
+                      /* [1230 · D5] 현재 묶음은 파랑 글자 대신 잉크 글자 + 온점(탭바의 현재 표시와 같은 말) */
+                      aria-current={activeNavLabel === item.label ? "true" : undefined}
+                      className="flex min-h-10 items-center gap-2 px-1 t-body font-bold text-ink transition-colors active:text-text-2"
                     >
                       <Icon name={CAT_ICON[item.label] ?? "search"} size={18} />
                       <span className="flex-1">{item.label}</span>
+                      {activeNavLabel === item.label && (
+                        <span aria-hidden="true" className="h-[5px] w-[5px] rounded-full bg-brand-red" />
+                      )}
                       <span aria-hidden="true" className="t-sub text-text-3">›</span>
                     </Link>
                     {item.children && (
@@ -398,7 +400,7 @@ export function MobileMenu() {
                     prefetch={false}
                             key={c.href + c.label}
                             href={c.href}
-                            className="flex min-h-11 items-center truncate rounded-xl bg-bg px-3 t-body font-semibold text-text-1 transition-colors active:bg-primary-soft active:text-primary"
+                            className="flex min-h-11 items-center truncate rounded-xl bg-bg px-3 t-body font-semibold text-text-1 transition-colors active:bg-line active:text-ink"
                           >
                             {/* [970 · A-26] 2열 칸에서 잘리던 긴 라벨은 shortLabel(nav-data) */}
                             {c.shortLabel ?? c.label}
@@ -443,7 +445,7 @@ export function MobileMenu() {
                     <Link
                       prefetch={false}
                       href="/login?callbackUrl=%2Fmy%2Fsettings"
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-[9px] t-body font-semibold text-text-2 transition-colors active:text-primary"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-[9px] t-body font-semibold text-text-2 transition-colors active:text-ink"
                     >
                       <Icon name="bell" size={17} />
                       <span className="truncate">알림 켜기 · 로그인</span>
@@ -457,7 +459,7 @@ export function MobileMenu() {
                     <button
                       type="button"
                       onClick={onInstallClick}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-[9px] t-body font-semibold text-text-2 transition-colors active:bg-[rgba(27, 75, 145,.08)] active:text-primary"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-[9px] t-body font-semibold text-text-2 transition-colors active:bg-line active:text-ink"
                     >
                       <Icon name="square-plus" size={17} />
                       <span className="truncate">홈 화면에 추가</span>
@@ -477,14 +479,11 @@ export function MobileMenu() {
                     로그인
                   </Link>
                 )}
-                {/* [1076] 비회원에게 "마이페이지"는 로그인 벽으로 가는 길일 뿐 — 그 자리에 회원가입(소유자 "잘 보이도록") */}
-                {loggedIn === false ? (
-                  <Link prefetch={false} href={signupHref} className="glass flex-1 rounded-xl py-2.5 text-center t-body font-bold text-primary">
+                {/* [1076] 비회원에게 "마이페이지"는 로그인 벽으로 가는 길일 뿐 — 그 자리에 회원가입(소유자 "잘 보이도록")
+                    [1230 · D5] 회원가입 글자 파랑 → 잉크. 로그인한 사람의 "마이페이지" 단추는 걷는다 — 바로 위 "내 계정 · 지원" 첫 칸과 같은 곳(중복) */}
+                {loggedIn === false && (
+                  <Link prefetch={false} href={signupHref} className="glass flex-1 rounded-xl py-2.5 text-center t-body font-bold text-ink">
                     회원가입
-                  </Link>
-                ) : (
-                  <Link prefetch={false} href="/my" className="glass flex-1 rounded-xl py-2.5 text-center t-body font-bold text-text-1">
-                    마이페이지
                   </Link>
                 )}
                 {loggedIn === true && (

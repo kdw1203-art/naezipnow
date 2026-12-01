@@ -87,32 +87,35 @@ export default async function BestNotesIndexPage() {
         />
 
         {/* 선정 기준 — 문서 N13 의 "선정 기준 공개".
-            [1015 · 규칙 B] 다섯 축(계산식)은 이 페이지의 본체라 그대로. 그 아래 규칙 세 문장은 ⓘ 로 접었다. */}
-        <section className="rise-in-2 card mt-6 p-[var(--pad-card)] max-md:mt-4 max-md:p-3.5">
-          <h2 className="flex items-center gap-1 t-section text-ink">
-            선정 기준 (총 {MAX_SCORE}점)
-            <Explain
-              title="선정 규칙"
-              body={[
-                `${MIN_SCORE}점 미만은 후보로 세지 않습니다. 자격 노트가 ${MIN_NOTES_PER_MONTH}편 미만인 달은 만들지 않습니다.`,
-                `한 달 최대 ${MAX_NOTES_PER_MONTH}편, 같은 작성자 최대 ${MAX_PER_AUTHOR}편.`,
-                "점수는 기록의 충실도만 잽니다. 단지의 좋고 나쁨, 값의 적정성과 무관하며, 노트에 적힌 입지·학군 점수가 높아도 가산점은 없습니다.",
-              ]}
-              source="아래 계산식 · 사람이 고르지 않음"
-              size={12}
-            />
-          </h2>
-          <div className="mt-3 flex flex-col gap-3">
+            [1230 · C7] 다섯 축 설명(다섯 단락 · 폰 한 화면)이 목록보다 먼저 섰다 → 접힌 한 줄(항목 · 배점)만, 누르면 계산식과 규칙.
+            배점 숫자의 파랑(링크 아닌 글자)은 잉크로 · 규칙 세 문장은 ⓘ(24px 단추) 대신 펼친 칸 맨 아래 줄글로 */}
+        <details className="rise-in-2 card group mt-6 p-[var(--pad-card)] max-md:mt-4 max-md:p-3.5">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0">
+              <span className="block t-section text-ink">선정 기준 (총 {MAX_SCORE}점)</span>
+              <span className="block truncate t-sub text-text-3">
+                {SCORE_AXES.map((a) => `${a.label} ${a.max}`).join(" · ")}
+              </span>
+            </span>
+            <span aria-hidden="true" className="shrink-0 t-sub font-bold text-text-3 transition-transform group-open:rotate-90">
+              ›
+            </span>
+          </summary>
+          <div className="mt-3 flex flex-col gap-3 border-t border-line pt-3">
             {SCORE_AXES.map((a) => (
               <div key={a.key} className="border-b border-border pb-3 last:border-b-0 last:pb-0">
                 <p className="t-body font-bold text-ink">
-                  {a.label} <span className="text-primary">{a.max}점</span>
+                  {a.label} <span className="tabular-nums">{a.max}점</span>
                 </p>
                 <p className="mt-0.5 t-sub text-text-3">{a.how}</p>
               </div>
             ))}
+            <p className="t-sub text-text-3">
+              {MIN_SCORE}점 미만은 후보 아님 · 자격 노트 {MIN_NOTES_PER_MONTH}편 미만인 달은 없음 · 한 달 최대 {MAX_NOTES_PER_MONTH}편 · 같은
+              작성자 최대 {MAX_PER_AUTHOR}편 · 기록 충실도만 재고 단지 평가 점수는 보지 않음
+            </p>
           </div>
-        </section>
+        </details>
 
         {loadFailed ? (
           <div className="mt-6 card rounded-2xl px-5 py-8 text-center t-body text-text-3">
@@ -137,9 +140,9 @@ export default async function BestNotesIndexPage() {
           </div>
         ) : (
           <div className="mt-6 card rounded-2xl px-5 py-8 text-center t-body text-text-3">
-            기준을 채운 달 없음 · 한 달에 {MIN_SCORE}점 이상 노트 {MIN_NOTES_PER_MONTH}편부터
-            <br />
-            <Link href="/notes/new" className="mt-2 inline-flex min-h-[24px] items-center font-bold text-primary underline">
+            {/* [1230 · C8] 빈 상태의 다음 행동 = 밑줄 파란 글자(24px) → 테마 채움 단추 하나(40px) */}
+            <p className="m-0">기준을 채운 달 없음 · 한 달에 {MIN_SCORE}점 이상 노트 {MIN_NOTES_PER_MONTH}편부터</p>
+            <Link href="/notes/new" className="btn-primary btn-md mt-3 inline-flex min-h-10 items-center no-underline">
               임장노트 쓰기
             </Link>
           </div>
@@ -149,8 +152,9 @@ export default async function BestNotesIndexPage() {
         <FieldVerifiedLeaderboard />
 
         <p className="mb-8 mt-5 t-sub text-text-3">
-          <Link href="/notes" className="inline-block py-[5px] font-bold text-primary underline">
-            공개 임장노트 전체 보기
+          {/* [1230 · C8] 24px 밑줄 링크 → 40px 줄 링크(탭 크기) */}
+          <Link href="/notes" className="inline-flex min-h-10 items-center font-bold text-primary no-underline">
+            공개 임장노트 전체 보기 ›
           </Link>
         </p>
       </div>

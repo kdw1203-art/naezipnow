@@ -4,7 +4,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { planBadgeLabel } from "@/lib/subscriptions/labels";
 import Link from "@/app/components/IntentLink";
-import { usePathname } from "next/navigation";
+import { useRoutePath } from "@/lib/client/route-path";
 import { getSessionLite } from "@/lib/client/session-lite";
 import { readAuthedHint } from "@/lib/auth/authed-hint";
 import { loginReturnHref, signupReturnHref } from "@/lib/client/shell-gates";
@@ -60,7 +60,7 @@ export function HeaderAuth() {
      useSearchParams 대신 마운트 뒤 window 에서 읽는다 — 헤더는 정적(ISR) 페이지 전부에
      실리므로 useSearchParams 를 쓰면 Suspense 경계 없이는 프리렌더가 깨진다. 첫 렌더
      (서버·하이드레이션)는 경로만, 효과에서 쿼리를 더한다. */
-  const pathname = usePathname() ?? "/";
+  const pathname = useRoutePath() ?? "/";
   const [search, setSearch] = useState("");
   useEffect(() => {
     setSearch(window.location.search);

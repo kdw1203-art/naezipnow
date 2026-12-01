@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useRoutePath } from "@/lib/client/route-path";
 import {
   getAdSenseClient,
   getSlotForPlacementOrDefault,
@@ -43,7 +43,7 @@ export function AdZoneUnit({
 }) {
   const client = getAdSenseClient();
   const slot = getSlotForPlacementOrDefault(placement);
-  const pathname = usePathname() ?? "/";
+  const pathname = useRoutePath() ?? "/";
   const excluded = isAdsExcludedPath(pathname);
   const enabled = Boolean(client && slot) && !excluded;
   const inArticle = placement === "article_end" && hasDedicatedSlot(placement);

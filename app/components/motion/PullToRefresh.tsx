@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useRoutePath } from "@/lib/client/route-path";
 
 /**
  * [962] 당겨서 새로고침 — 모션 시스템 v1.0 §02 "스피너 대신 온점이 물방울처럼 늘어난다".
@@ -35,7 +36,7 @@ export function isPtrDisabledPath(pathname: string | null): boolean {
 
 export function PullToRefresh() {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = useRoutePath();
   const disabled = isPtrDisabledPath(pathname);
   const [state, setState] = useState<"idle" | "pull" | "refresh">("idle");
   const startY = useRef<number | null>(null);

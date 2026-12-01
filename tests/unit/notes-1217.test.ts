@@ -37,7 +37,8 @@ test("[1217] 노트 쓰기 — 저장 요약 · 퀵 화면 별점 · 항목 탭 
   assert.match(quick, /onClick=\{\(\) => setSatisfaction\(satisfactionFromStars\(n, satisfaction\)\)\}/);
   /* [1218 · 7] 앞 5개 + "+4 더 보기" — 같은 9개(CHECK_KEYS)를 quickCheckKeys 가 고른다 */
   assert.match(quick, /quickCheckKeys\(checks, checksMore\)\.map\(\(item\)/);
-  assert.match(quick, /로그인 없이 저장 · 나머지는 나중에/);
+  /* [1230] owner-approved: "로그인 없이 저장"은 비회원에게만 — 로그인한 사람에게는 "나머지는 나중에"만 */
+  assert.match(quick, /\{isGuest \? "로그인 없이 저장 · " : ""\}나머지는 나중에/);
   assert.doesNotMatch(quick, /renderUnitPick\(\)/, "타입 카드는 자세히 적기로");
   /* [1218 · 13] 패널은 지연 조각(QuickDeviceSaved) — 같은 문구 · 같은 손잡이를 props 로 */
   /* [1222 · 27] 패널 조건 quickMode && !isEdit && deviceSaved → !isEdit && deviceSaved — 3단계 화면도 비회원 저장 = 이 기기 먼저(로그인 벽 걷음) */

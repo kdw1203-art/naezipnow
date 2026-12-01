@@ -93,7 +93,8 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
         </span>
       </p>
       <div className="flex items-center gap-2" aria-label={scoreText}>
-        <span className="w-14 shrink-0 t-caption font-bold text-text-3">기록 점수</span>
+        {/* [1230 · C6] 폭 56px 고정이라 폰에서 "기록 / 점수" 두 줄로 접혔다 → 제 폭 한 줄 */}
+        <span className="shrink-0 whitespace-nowrap t-caption font-bold text-text-3">기록 점수</span>
         <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-bg" aria-hidden="true">
           {p.totalScore != null && (
             <div className={`absolute inset-y-0 left-0 rounded-full ${barClass}`} style={{ width: `${Math.max(0, Math.min(100, p.totalScore))}%` }} />
@@ -218,7 +219,8 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
           <span className="rounded-md bg-danger-soft px-2 py-1 t-caption font-bold text-danger">주의할 점 {p.cautionCount}</span>
         )}
         {p.checklistTotal - p.checklistDone > 0 && (
-          <span className="rounded-md bg-primary-soft px-2 py-1 t-caption font-bold text-primary">미확인 {p.checklistTotal - p.checklistDone}</span>
+          /* [1230 · C6] 미확인 칩 파랑(링크 아닌 사실) → 중립 회색 — 옆 좋았던 점(초록) · 주의할 점(빨강)과 달리 상태 색이 아니다 */
+          <span className="rounded-md bg-bg px-2 py-1 t-caption font-bold text-text-2">미확인 {p.checklistTotal - p.checklistDone}</span>
         )}
       </div>
     </section>

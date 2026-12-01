@@ -585,7 +585,8 @@ export function ComplexHubTabs({
               문장이다 — AI 분석 결과 요약과 같은 이름("공공데이터 자동 계산")으로 적는다. */}
           <div className="card flex flex-col gap-1.5 rounded-lg px-[15px] py-3.5">
             {/* [1220] 소유자 "이런 문구는 생략" — 「공공데이터 자동 계산」 꼬리표를 뺐다(출처는 푸터) */}
-            <span className="t-body font-bold text-ink">{aiTitle}</span>
+            {/* [1230 · B6] 탭 이름("요약")과 같은 카드 제목은 그리지 않는다 — 탭 바로 아래 "요약"이 두 번 */}
+            {aiTitle && <span className="t-body font-bold text-ink">{aiTitle}</span>}
             {summaryTiles && summaryTiles.length >= 2 ? (
               /* [1107] 숫자 칸 — 열 조각을 이은 세 줄 문단 대신(준공 · 세대 · 전세가율은 위 개요 · 전세가율 카드가 말한다) */
               <>

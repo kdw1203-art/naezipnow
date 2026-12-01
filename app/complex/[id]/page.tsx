@@ -1701,11 +1701,13 @@ export default async function ComplexHubPage({
 
   /* [1213 간결 · 35] 하단 행동 = 채움 하나(노트 쓰기) + 둘째 단추 둘(비교 담기 · 호가 점검) — 데스크톱 레일(ComplexRail)과 같은 셋.
      "지도에서 보기"는 위치 지도 카드의 "크게 보기 ›" · 매물 탭 지도 단추와 같은 곳이라 걷었다 · 여정 입구는 상단 메뉴가 맡는다. */
+  /* [1230 · B4] 다음 행동 하나가 또렷하게 — "노트 쓰기" → "이 단지 노트 쓰기"(무엇에 쓰는지). 셋째 단추(호가 점검)가 있으면 채움은 한 줄을
+     다 쓰고 둘째 둘이 아래 줄(폰 3칸에서는 이름이 두 줄로 꺾였다). 레일 · 폰 하단 바도 같은 이름 */
   const cta = (
-    <div className={`grid gap-2 ${showAsking ? "grid-cols-3" : "grid-cols-2"}`}>
+    <div className="grid grid-cols-2 gap-2">
       {/* 연결성: 단지명·지역·단지ID·좌표 프리필로 임장노트 작성 진입 */}
-      <Link href={noteHref} className="btn-primary btn-cta rounded-lg p-3 text-center t-body">
-        노트 쓰기
+      <Link href={noteHref} className={`btn-primary btn-cta rounded-lg p-3 text-center t-body ${showAsking ? "col-span-2" : ""}`}>
+        이 단지 노트 쓰기
       </Link>
       <CompareTrayButton complexId={complexId} name={v.name} region={v.dong} />
       {showAsking && (
@@ -1930,7 +1932,8 @@ export default async function ComplexHubPage({
               실거래 탭(면적대 필터·정렬·월별 표·계산기)은 그대로. */}
           <div className="mt-3">
             <ComplexHubTabs
-              aiTitle="요약"
+              /* [1230 · B6] 빈 제목 — 탭 이름 "요약"이 곧 제목(같은 낱말 두 번 금지) */
+              aiTitle=""
               aiBody={summaryBody}
               listingsLabel={v.listingsLabel}
               tradesWire={v.tradesWire}

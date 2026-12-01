@@ -35,7 +35,9 @@ test("P3 단지 목록 — 구 칩 폰 40px · 사이트 꼴 화살표", () => {
 test("P4 24px 미만 표적 — 단독 링크 tap-line · 단추 40px · 체크박스 20px", () => {
   assert.match(read("app/messages/page.tsx"), /className="tap-line text-xs font-semibold text-primary no-underline"/);
   const lib = read("app/town/library/page.tsx");
-  assert.equal((lib.match(/className="tap-line (ml-auto )?t-sub font-bold text-primary no-underline"/g) ?? []).length, 6);
+  /* [1230] owner-approved: 자료 화면 중복 링크 셋(내 노트 판매하기 · 공개 임장노트 보기 · 빈 칸 판매하기 줄 모양) 정리 → 같은 꼴 링크 6 → 3 · 빈 칸 판매하기 1(tap-line mt-3) */
+  assert.equal((lib.match(/className="tap-line (ml-auto )?t-sub font-bold text-primary no-underline"/g) ?? []).length, 3);
+  assert.equal((lib.match(/className="tap-line mt-3 inline-block t-sub font-bold text-primary no-underline"/g) ?? []).length, 1);
   assert.doesNotMatch(lib, /className="(ml-auto )?t-sub font-bold text-primary no-underline"/);
   assert.match(read("app/town/experts/join/page.tsx"), /className="tap-line mt-3 inline-block t-caption font-bold text-primary/);
   assert.match(read("app/notes/templates/TemplateBrowser.tsx"), /className="flex min-h-\[40px\] items-center justify-between text-left"/);

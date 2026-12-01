@@ -16,7 +16,6 @@ import { seoAlternates } from "@/lib/seo/alternates";
 import { logger } from "@/lib/log";
 import { ApplySearchClient } from "../ApplySearchClient";
 import type { ApplyInitialResult } from "../ApplySearchClient";
-import { ComplianceNotice } from "@/app/components/ComplianceNotice";
 
 const APPLYHOME_URL = "https://www.applyhome.co.kr";
 
@@ -202,8 +201,8 @@ export default async function ApplyPage() {
             </div>
           </aside>
         </div>
-        {/* 수익 문구 미기재 방침(소유자 방침 2026-08-11) — 청약·분양 표면 고지 */}
-        <ComplianceNotice variant="market" className="mt-6" />
+        {/* [1230 · D10] 본문 아래 수익 보장 고지 상자는 걷는다 — 같은 글(NO_PROFIT_GUARANTEE_TEXT)이 바로 아래 푸터에 늘 보인다(한 화면 두 번).
+            "정보 책임은 등록자" 줄은 사람이 올리는 매물 · 개발물건용이라 공공데이터(청약홈) 화면과 맞지 않았다 */}
       </div>
     </>
   );
