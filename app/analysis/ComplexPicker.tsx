@@ -418,6 +418,7 @@ export function ComplexPicker({
       {label && (
         <span className={`t-sub font-bold ${labelClassName}`}>{label}</span>
       )}
+      {/* [1230 · D13] "지도로 찾기" 테두리 단추 글자 파랑 → 잉크(보조 단추는 테두리 · 잉크 — 1228 단추 테마). 입력 칸 포커스 선도 잉크 */}
       {/* 검색 입력 + 지도로 찾기 — 이름을 모르면 지도에서 눌러 고른다.
           지도(/map)는 단지 선택 시 '/analysis?complexId=' 로 되돌려보내고,
           이 선택기가 그 값을 읽어 자동 선택한다(맞물린 왕복). */}
@@ -444,8 +445,8 @@ export function ComplexPicker({
           aria-label={label || "단지 검색"}
           className={
             size === "lg"
-              ? "h-12 w-0 min-w-0 flex-1 rounded-xl border-2 border-ink bg-surface px-4 t-body font-bold text-ink outline-none placeholder:text-text-2 focus:border-primary"
-              : "w-0 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-bold text-ink outline-none focus:border-primary"
+              ? "h-12 w-0 min-w-0 flex-1 rounded-xl border-2 border-ink bg-surface px-4 t-body font-bold text-ink outline-none placeholder:text-text-2 focus:border-ink"
+              : "w-0 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-bold text-ink outline-none focus:border-ink"
           }
         />
         {/* [975] 지도 단추 — 부르는 쪽이 서랍을 갖고 있으면 화면을 떠나지 않는다.
@@ -454,7 +455,7 @@ export function ComplexPicker({
           <button
             type="button"
             onClick={onMapClick}
-            className="press flex shrink-0 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 t-sub font-bold text-primary hover:border-primary"
+            className="press flex shrink-0 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 t-sub font-bold text-ink hover:border-ink"
             aria-label="지도에서 단지 찾기"
           >
             <Icon name="map" size={14} /> 지도로 찾기
@@ -462,7 +463,7 @@ export function ComplexPicker({
         ) : (
           <Link
             href="/map"
-            className="flex shrink-0 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 t-sub font-bold text-primary no-underline hover:border-primary"
+            className="flex shrink-0 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 t-sub font-bold text-ink no-underline hover:border-ink"
             aria-label="지도에서 단지 찾기"
           >
             <Icon name="map" size={14} /> 지도로 찾기

@@ -165,7 +165,9 @@ export function navItemActive(item: NavItem, pathname: string, items: readonly N
 /* [1218 · 44] 폰 전체 메뉴(MobileMenu)의 묶음 순서를 하단 탭과 맞춘다 — 임장노트 · 지도 · 동네 · 도구(마이 = 메뉴 아래 "내 계정 · 지원").
    NAV 자체는 그대로 둔다(PC 머리 메뉴 넷 + 더보기 틀[1127] · ia-1108 이 NAV 순서를 잠근다) — 전체 메뉴가 그릴 때만 고른다.
    표에 없는 대분류(뉴스 · 요금제)는 NAV 순서대로 뒤에 붙는다. */
-export const MENU_ORDER = ["임장노트", "지도·분석", "동네", "도구"] as const;
+/* [1230 · D4] 뉴스를 도구 앞으로 — 뉴스는 가장 많이 읽히는 화면(30일 937)인데 폰 전체 메뉴에서만 쓰임이 적은 도구 뒤(다섯째)에 있었다.
+   PC 머리 메뉴(NAV)와 같은 순서가 된다: 임장노트 · 지도·분석 · 동네 · 뉴스 · 도구 · 요금제 */
+export const MENU_ORDER = ["임장노트", "지도·분석", "동네", "뉴스", "도구"] as const;
 export function menuOrder<T extends { label: string }>(items: readonly T[]): T[] {
   const rank = (l: string) => {
     const i = (MENU_ORDER as readonly string[]).indexOf(l);

@@ -30,7 +30,6 @@ import type { AreaJson, IntentJson, NextWordJson, RelatedJson } from "./unified-
 import { ghostRest, keywordPhrases } from "@/lib/search/ghost";
 import GhostText from "./GhostText";
 import {
-  NO_MATCH_EXAMPLE,
   NO_MATCH_HINT,
   QUERY_TOO_LONG,
   SEARCH_QUERY_MAX,
@@ -639,6 +638,9 @@ export function SearchClient() {
     }
   };
 
+  /* [1230 · D7] 어느 묶음에도 결과가 없음(실패 · 너무 긴 검색어 · 검색 중 제외) — 아래 "결과 없음" 칸이 그려지는 조건 하나 */
+  const noResults = hasQuery && !busy && !notice && failed.length === 0 && total === 0;
+
   return (
     /* [1031 · 성능] min-h — 서버 HTML 은 빈 상태, 마운트 뒤 ?q= 를 읽어 결과로 바뀐다. 아래 영역 높이를 미리 잡아
        푸터가 튀지 않게(CLS p75 0.816 → 실측 뒤 재확인). 결과가 더 길면 그대로 늘어난다. */
@@ -646,7 +648,8 @@ export function SearchClient() {
        (머리 190px + 70vh < 화면 높이). 한 화면 높이를 잡으면 푸터는 처음부터 화면 밖이라 결과가 와도 보이는 것이 움직이지 않는다. */
     <div className="flex min-h-[100dvh] flex-col gap-4">
       {/* 큰 검색 입력 */}
-      <div className="rise-in flex w-full max-w-[560px] items-center gap-2.5 rounded-2xl border-[1.5px] border-primary bg-surface px-4 py-3 text-ink shadow-[0_8px_28px_rgba(16,28,54,.08)]">
+      {/* [1230 · D6] 입력 칸 테두리 파랑 → 잉크(채움 단추 · 머리 메뉴와 같은 테마) */}
+      <div className="rise-in flex w-full max-w-[560px] items-center gap-2.5 rounded-2xl border-[1.5px] border-ink bg-surface px-4 py-3 text-ink shadow-[0_8px_28px_rgba(16,28,54,.08)]">
         <Icon name="search" size={19} className="shrink-0 text-text-3" />
         <span className="relative min-w-0 flex-1">
         <input
@@ -686,7 +689,8 @@ export function SearchClient() {
           /* [1055] 콤보박스 표식을 걷었다 — 결과 칸은 필터·제목·카드가 섞인 일반 목록이라 listbox/option 이 아니고,
              activedescendant 가 option 아닌 요소를 가리켜 보조기기가 ↑↓ 이동을 읽지 못했다. 이동은 aria-current 로 알린다. */
           aria-describedby="search-kbd-hint"
-          placeholder="단지·지역·조건 — 예: 마포구 신축 · 잠실 30평대"
+          /* [1230 · D6] 안내가 길어 폰에서 "…잠실 3(" 로 잘렸다 — 한 줄에 다 보이는 길이로 */
+          placeholder="단지 · 지역 · 예: 마포구 신축"
           aria-label="통합 검색"
           autoComplete="off"
           /* [968 · 29] <form> 밖의 입력이라 iOS 자판에 "검색" 키가 없었다 — 힌트로 붙인다 */
@@ -715,11 +719,12 @@ export function SearchClient() {
 
       {/* 검색↔지도 연동 (#9b) — 현재 검색어로 지도 이동
           [1102] 단지 결과가 있으면 그 묶음 머리의 "지도 ›"가 같은 주소라 큰 알약은 그리지 않는다(첫 화면에 같은 링크 두 개) */}
-      {hasQuery && results.complexes.length === 0 && (
+      {/* [1230 · D7] 결과가 아예 없으면 아래 "결과 없음" 칸의 "지도에서 찾기"와 같은 곳이라 이 알약은 그리지 않는다(같은 링크 두 개) */}
+      {hasQuery && results.complexes.length === 0 && !noResults && (
         <Link
           href={`/map?q=${encodeURIComponent(q.trim())}`}
           onClick={() => saveRecent(q)}
-          className="btn-soft rise-in inline-flex w-fit max-w-full items-center gap-1.5 rounded-xl px-3.5 py-2 t-body font-bold text-primary"
+          className="btn-soft rise-in inline-flex w-fit max-w-full items-center gap-1.5 rounded-xl px-3.5 py-2 t-body font-bold text-ink"
         >
           <Icon name="🗺" size={16} className="shrink-0" />
           {/* 띄어쓰기 없는 긴 검색어(최대 80자)도 390px 안에서 접힌다 — body 의 keep-all 이 낱말 안에서 끊지 않았다 */}
@@ -814,7 +819,7 @@ export function SearchClient() {
           {recentShown.length > 0 && (
             <div data-testid="search-recent">
               <div className="mb-2 flex items-center justify-between px-1">
-                <span className="text-xs font-bold text-text-3">최근 검색</span>
+                <span className="t-caption font-bold text-text-3">최근 검색</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -841,17 +846,16 @@ export function SearchClient() {
             </div>
           )}
           <div>
-            <div className="mb-2 px-1 text-xs font-bold text-text-3">
-              추천 검색{" "}
-              <span className="font-medium text-text-3">(인기 순위 아님)</span>
-            </div>
+            {/* [1230 · D6] 괄호 단서("인기 순위 아님") 걷기 — 제목만 */}
+            <div className="mb-2 px-1 t-caption font-bold text-text-3">추천 검색</div>
             <div className="flex flex-wrap gap-[6px]">
               {SUGGESTED_REGIONS.map((k) => (
                 <button
                   key={k}
                   type="button"
                   onClick={() => runSearch(k)}
-                  className="chip bg-bg px-3 py-1.5 t-sub text-text-2"
+                  /* [1230 · D6] bg-bg 칩이 화면 바탕(bg-bg)과 같은 색이라 칩 모양이 안 보이고 글자만 떠 있었다 — 최근 검색 칩과 같은 흰 칩 + 선 */
+                  className="chip flex min-h-10 items-center border border-line bg-surface px-3 t-sub font-semibold text-text-2"
                 >
                   {k}
                 </button>
@@ -862,10 +866,8 @@ export function SearchClient() {
               추천 지역과 달리 이건 진짜 측정값이라 근거를 그대로 적는다. */}
           {popular.length > 0 && (
             <div>
-              <div className="mb-2 px-1 t-caption font-bold text-text-3">
-                많이 찾는 단지{" "}
-                <span className="font-medium">(최근 6개월 실거래·조회 기준)</span>
-              </div>
+              {/* [1230 · D6] 근거 괄호("최근 6개월 실거래·조회 기준") 걷기 — 줄마다 "6개월 거래 N건"이 이미 적혀 있다 */}
+              <div className="mb-2 px-1 t-caption font-bold text-text-3">많이 찾는 단지</div>
               <div className="flex flex-col gap-1.5">
                 {popular.map((c) => (
                   <Link
@@ -925,7 +927,7 @@ export function SearchClient() {
       )}
 
       {/* 빈 결과 + A8 대안 단지 제안 */}
-      {hasQuery && !busy && !notice && failed.length === 0 && total === 0 && (
+      {noResults && (
         <div className="mt-8 flex flex-col items-center gap-2 text-center">
           {/* [1008 · S] 결과 없음 — 사실 한 줄 + 다음 할 일(띄어 쓰는 요령). 예전 문구("검색 결과가 없어요")는
               무엇을 바꿔 쳐야 하는지 말해 주지 않았다 — 결과 없음 82% 의 대부분이 띄어쓰기·괄호 차이였다. */}
@@ -937,12 +939,10 @@ export function SearchClient() {
           ) : (
             <>
               <div className="break-words t-section text-ink">{noMatchTitle(q.trim())}</div>
-              <div className="break-words t-sub text-text-3">
-                {NO_MATCH_HINT} · {NO_MATCH_EXAMPLE}
-              </div>
+              {/* [1230 · D7] 안내 두 줄(요령 · 예시) → 요령 한 줄. "매물·임장노트·이웃 이야기·뉴스에도 없음" 줄은 걷는다(결과 없음 제목이 이미 말한다) */}
+              <div className="break-words t-sub text-text-3">{NO_MATCH_HINT}</div>
             </>
           )}
-          <div className="t-caption text-text-3">매물·임장노트·이웃 이야기·뉴스에도 없음</div>
 
           {/* 항목 13 — 막다른 화면 금지: 결과가 없어도 다음 행동은 있어야 한다.
               지도는 텍스트 매칭이 아니라 위치 탐색이라 같은 검색어로도 찾아질 수
@@ -951,19 +951,19 @@ export function SearchClient() {
             <Link
               href={`/map?q=${encodeURIComponent(q.trim())}`}
               onClick={() => saveRecent(q)}
-              className="chip border border-line bg-bg px-3.5 py-2 t-sub font-bold text-primary"
+              className="chip border border-line bg-surface px-3.5 py-2 t-sub font-bold text-ink"
             >
               지도에서 찾기
             </Link>
             <Link
               href="/complex/browse"
-              className="chip border border-line bg-bg px-3.5 py-2 t-sub font-bold text-text-2"
+              className="chip border border-line bg-surface px-3.5 py-2 t-sub font-bold text-text-2"
             >
               단지 둘러보기
             </Link>
             <Link
               href="/tx"
-              className="chip border border-line bg-bg px-3.5 py-2 t-sub font-bold text-text-2"
+              className="chip border border-line bg-surface px-3.5 py-2 t-sub font-bold text-text-2"
             >
               실거래가 허브
             </Link>
@@ -1057,14 +1057,13 @@ export function SearchClient() {
                   type="button"
                   aria-pressed={filter === t.key}
                   onClick={() => setFilter(t.key)}
-                  className={`chip inline-flex min-h-10 items-center gap-1 rounded-full border px-3.5 py-2 t-sub font-bold ${
-                    filter === t.key
-                      ? "border-primary bg-primary-soft text-primary"
-                      : "border-line bg-surface text-text-2"
+                  /* [1230 · D8] 고른 칸 = 파랑 테두리 + 연파랑 면 → 사이트 공용 선택 칩(잉크 채움 · .chip-active) */
+                  className={`inline-flex min-h-10 items-center gap-1 rounded-full border px-3.5 py-2 t-sub font-bold ${
+                    filter === t.key ? "chip-active" : "chip border-line bg-surface text-text-2"
                   }`}
                 >
                   {t.label}
-                  <span className="t-caption font-semibold text-text-3">{t.count}</span>
+                  <span className={`t-caption font-semibold ${filter === t.key ? "opacity-70" : "text-text-3"}`}>{t.count}</span>
                 </button>
               ))}
             </div>
@@ -1116,7 +1115,8 @@ export function SearchClient() {
                         ? "mt-1 flex flex-col gap-2"
                         : "lq-panel mt-1 flex flex-col divide-y"
                   }
-                  data-tone={g.key === "complexes" ? "blue" : g.key === "listings" ? "mint" : g.key === "notes" ? "hanji" : undefined}
+                  /* [1230 · D8] 묶음 판 색(단지 파랑 · 매물 민트 · 노트 한지) → 흰 카드 안 목록 한 꼴(plain — 카드 안에 액자를 또 두지 않는다) */
+                  data-tone={g.key === "news" || g.key === "stories" ? undefined : "plain"}
                 >
                   {g.rows.map((r) => {
                     const optId = `search-opt-${flatIndexOf.get(`${g.key}:${r.id}`) ?? ""}`;
@@ -1217,7 +1217,8 @@ export function SearchClient() {
                           onClick={() => saveRecent(q)}
                           aria-label={`${r.complex.name} 노트 쓰기`}
                           data-testid="search-row-note"
-                          className="tap-line inline-flex min-h-10 shrink-0 items-center px-1 t-sub font-bold text-primary no-underline"
+                          /* [1230 · D8] 줄마다 파란 "노트 쓰기"가 스무 번 반복돼 목록이 파랗게 읽혔다 — 묶음 머리 "지도 ›" · "더 보기 ›"와 같은 회색 글자 */
+                          className="tap-line inline-flex min-h-10 shrink-0 items-center px-1 t-sub font-bold text-text-2 no-underline"
                         >
                           노트 쓰기
                         </Link>

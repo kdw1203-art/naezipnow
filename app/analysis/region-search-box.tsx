@@ -176,13 +176,14 @@ export function RegionSearchBox({
           enterKeyHint="search"
           placeholder={pickIds ? "다른 지역 검색 (시 · 구 · 동)" : "시 · 구 · 동 이름"}
           aria-label="지역 검색"
-          className="w-0 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2 t-sub font-bold text-ink outline-none focus:border-primary"
+          className="w-0 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2 t-sub font-bold text-ink outline-none focus:border-ink"
         />
+        {/* [1230 · D13] "지도로 찾기" 테두리 단추 글자 파랑 → 잉크(보조 단추 테마) · 입력 칸 포커스 선도 잉크 */}
         {pickIds ? null : onMapClick ? (
           <button
             type="button"
             onClick={onMapClick}
-            className="press flex shrink-0 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 t-sub font-bold text-primary hover:border-primary"
+            className="press flex shrink-0 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 t-sub font-bold text-ink hover:border-ink"
             aria-label="지도에서 지역 찾기"
           >
             <Icon name="map" size={14} /> 지도로 찾기
@@ -190,7 +191,7 @@ export function RegionSearchBox({
         ) : (
           <Link
             href="/map"
-            className="flex shrink-0 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 t-sub font-bold text-primary no-underline hover:border-primary"
+            className="flex shrink-0 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 t-sub font-bold text-ink no-underline hover:border-ink"
             aria-label="지도에서 지역 찾기"
           >
             <Icon name="map" size={14} /> 지도로 찾기

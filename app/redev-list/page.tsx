@@ -1,5 +1,6 @@
 import Link from "@/app/components/IntentLink";
 import { PageShell } from "@/app/components/PageShell";
+import { FooterNote } from "@/app/components/FooterNote";
 import { SectionTabs } from "@/app/components/nav/SectionTabs";
 import { REDEV_TABS } from "@/app/town/hub-tabs";
 import { getServiceSupabase } from "@/lib/supabase/service";
@@ -75,14 +76,16 @@ export default async function RedevListPage({ searchParams }: { searchParams: Pr
       <div className="mx-auto flex w-full max-w-[960px] flex-col gap-3">
         {/* [1215 · 4] 정비사업 입구 하나 — 지도(/redevelopment) | 전국 목록(여기). 정비사업 화면과 같은 탭 줄 */}
         <SectionTabs tabs={REDEV_TABS} current="/redev-list" label="정비사업" />
-        <p className="m-0 px-1 t-sub text-text-2">
+        {/* [1230 · D11] 탭 줄 아래 출처 · 범위 설명 세 줄(폰)은 푸터 "이 화면의 기준 · 출처"로 — 다른 화면과 같은 자리([1213] 설명은 푸터로).
+            목록이 첫 화면에서 한 칸 위로 올라온다. 글 · 링크는 그대로 */}
+        <FooterNote label="전국 정비구역 목록">
           재개발 · 재건축 · 주거환경개선 정비구역 ·{" "}
           <a href={NATIONAL_DATASET_URL} target="_blank" rel="noreferrer" className="tap-line font-bold text-primary">
             {NATIONAL_DATASET}
           </a>{" "}
           · 서울은 대표 지번이 확인된 구역만 지도에 표시
           {/* [1215 · 4] "지도에서 보기 ›"는 위 탭 줄 "지도"와 같은 곳이라 뺐다 */}
-        </p>
+        </FooterNote>
 
         <form action="/redev-list" method="get" role="search" className="card flex flex-wrap items-center gap-2 rounded-2xl p-3">
           <label htmlFor="rl-sido" className="sr-only">

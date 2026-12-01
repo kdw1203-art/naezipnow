@@ -35,7 +35,7 @@ const TABS: Array<{
   { label: "홈", icon: "house", href: "/" },
   { label: "지도", icon: "map", href: "/map" },
   // 중앙 ＋는 핵심 전환 동선 '노트 쓰기'(/notes/new) 고정
-  /* [1218 · 43] 네이비 알약(.tabbar-write) 대신 다른 탭과 같은 20px 아이콘 칸 · 라벨만 text-primary(center) */
+  /* [1218 · 43] 네이비 알약(.tabbar-write) 대신 다른 탭과 같은 20px 아이콘 칸 · 라벨만 강조(center) — [1230 · D3] 강조색은 잉크 */
   { label: "기록", icon: "square-plus", href: "/notes/new", center: true },
   /* [1003] 동네이야기 카테고리 다섯 칸 중 넷은 라우트가 app/town 밖이다
      (/apply·/auctions·/supply·/redevelopment — lib/town/category-links). 거기서도
@@ -186,7 +186,8 @@ export function TabBar() {
                    [975] 비활성 text-3 → text-2: 탭바는 반투명 유리라 뒤 배경이
                    비쳐 실제 바탕이 #d1d6dc 정도가 된다. 거기서 text-3 는 3.75:1
                    이었다(axe 실측). 이 라벨은 모든 화면 아래에 늘 떠 있다. */
-                isActive(tab) || tab.center ? "text-primary" : "text-text-2"
+                /* [1230 · D3] 파랑(text-primary) → 잉크 — 탭바는 링크 글자가 아니라 내비 상태라 머리 메뉴(1229 · E13)와 같은 잉크. 기록 칸도 잉크 */
+                isActive(tab) || tab.center ? "text-ink" : "text-text-2"
               }`}
             >
               {/* [1000 · 리퀴드 글래스] 현재 탭 뒤에 떠 있는 연한 유리 알약 — 온점(아래)과 함께
@@ -195,7 +196,7 @@ export function TabBar() {
                 aria-hidden="true"
                 className={`absolute inset-x-0.5 bottom-0.5 top-1 -z-10 rounded-lg transition-opacity duration-200 ${
                   isActive(tab)
-                    ? "opacity-100 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] [box-shadow:inset_0_1px_0_var(--glass-edge)]"
+                    ? "opacity-100 bg-[color-mix(in_srgb,var(--ink)_8%,transparent)] [box-shadow:inset_0_1px_0_var(--glass-edge)]"
                     : "opacity-0"
                 }`}
               />

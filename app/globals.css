@@ -9323,3 +9323,48 @@ html.dark {
   filter: none;
   background: color-mix(in srgb, var(--ink) 12%, var(--surface));
 }
+
+/* ============================================================================================================
+   [1230 · D1] 선택 칩 한 꼴 — 잉크 채움. 공용 칩(components/ui/Chip · .chip-active)은 한지(베이지) 면 + 남색 글자였고,
+   오늘의 실거래 · 청약 정렬 · 검색 같은 화면은 손으로 그린 잉크 채움 칩이라 같은 "선택됨"이 화면마다 두 꼴이었다
+   (뉴스룸 지역 · AI 분석 탭 · 전문가 · 자료 · 청약 경쟁률 탭 = 베이지 / 오늘의 실거래 · 청약 정렬 = 검정).
+   잉크 채움 하나로 맞춘다(Apple 테마의 채움 단추와 같은 말). 다중선택 칩(.chip-check-active) · 옅은 칩(.chip-soft)의 파랑도 잉크로.
+   다크는 --ink 가 밝은 글자색이라 밝은 면 + 어두운 글자로 뒤집힌다. 토큰만.
+   ============================================================================================================ */
+.chip-active {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink) !important;
+}
+.chip-check-active {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, var(--surface));
+  color: var(--ink);
+}
+.chip-soft:not(:where(.tool-scope *)) {
+  background: color-mix(in srgb, var(--ink) 7%, var(--surface));
+  color: var(--ink);
+}
+
+/* ============================================================================================================
+   [1230 · D2] 목록 판(리퀴드 판 · divide-y 목록) 색 순환을 걷는다 — 화면 안 섹션 순서대로 파랑 · 한지 · 민트 · 모래 판이 돌아가
+   같은 사이트의 목록이 화면마다(검색 단지 = 파란 판 · 청약 = 모래 테두리 · 분석 = 민트) 다른 색이었다. 1015(plain) · 1018(노란 판 → 흰 판)에
+   이어 남은 색을 전부 중립 한 꼴로: 흰 면 + 기본 선. 섹션 제목 앞 색 점도 함께 걷는다(색이 없어지면 점은 뜻 없는 장식).
+   html.dark 를 함께 적는 이유: 위 [v4.1] 다크 블록(html.dark)이 :root 보다 명시도가 높아 한지 · 모래 값을 다시 넣는다. 토큰만.
+   ============================================================================================================ */
+:root,
+html.dark {
+  --lq-blue: var(--border);
+  --lq-blue-ink: var(--ink);
+  --lq-hanji: var(--border);
+  --lq-hanji-ink: var(--ink);
+  --lq-mint: var(--border);
+  --lq-mint-ink: var(--ink);
+  --lq-sand: var(--border);
+  --lq-sand-ink: var(--ink);
+  --lq-fill: var(--surface);
+}
+main :is(section, article) > :is(h2, h3).t-section::before,
+main :is(section, article) > div > :is(h2, h3).t-section::before {
+  content: none;
+}

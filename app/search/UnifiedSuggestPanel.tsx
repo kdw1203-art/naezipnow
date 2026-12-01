@@ -7,7 +7,7 @@ import { Icon } from "@/app/components/Icon";
 import { FuzzyBadge, Hl } from "./complex-hit";
 import { ComplexShade, RelatedChips, ScopeBar, areaDetail, hasScope, nameHighlightQuery } from "./SearchScope";
 import type { FlatItem, IntentJson, RelatedJson } from "./unified-suggest";
-import { NO_MATCH_EXAMPLE, NO_MATCH_HINT, noMatchTitle } from "@/lib/search/complex-preview";
+import { NO_MATCH_HINT, noMatchTitle } from "@/lib/search/complex-preview";
 
 /* ============================================================
    [1008 · S] 헤더 검색·홈 검색의 드롭다운 — 친 뒤에만 필요한 부분이라 next/dynamic 으로 따로 싣는다.
@@ -59,8 +59,9 @@ export default function UnifiedSuggestPanel(p: Props) {
   const hero = p.variant === "hero";
   const q = p.query;
   const rowClass = (i: number) =>
-    `flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left no-underline transition-colors hover:bg-primary-soft ${
-      p.active === i ? "bg-primary-soft" : ""
+    /* [1230 · D8] 고른 줄 · 마우스 올린 줄 연파랑 → 중립 회색 면(검색 결과 목록 · 전체 메뉴의 누름 면과 같은 꼴) */
+    `flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left no-underline transition-colors hover:bg-bg ${
+      p.active === i ? "bg-bg" : ""
     }`;
   const shell = hero
     ? "absolute inset-x-0 top-[calc(100%+8px)] z-40"
@@ -129,9 +130,8 @@ export default function UnifiedSuggestPanel(p: Props) {
           <div className="flex flex-col gap-1 px-3 pb-1 pt-2.5">
             <div role="status" className="flex flex-col gap-1">
               <p className="break-words t-body font-bold text-ink">{noMatchTitle(q)}</p>
-              <p className="break-words t-sub text-text-3">
-                {NO_MATCH_HINT} · {NO_MATCH_EXAMPLE}
-              </p>
+              {/* [1230 · D7] 요령 · 예시 두 줄 → 요령 한 줄(통합 검색 결과 없음과 같은 말) */}
+              <p className="break-words t-sub text-text-3">{NO_MATCH_HINT}</p>
             </div>
             <Link
               href={`/map?q=${encodeURIComponent(q)}`}
@@ -197,7 +197,8 @@ export default function UnifiedSuggestPanel(p: Props) {
                   <Icon name="pin" size={14} />
                 </span>
               ) : (
-                <span className="shrink-0 rounded bg-primary-soft px-1.5 py-px t-caption font-bold text-primary">
+                /* [1230 · D8] 종류 딱지 연파랑 → 중립(흰 면 · 선 · 회색 글자) — 지역 줄의 회색 핀 칸과 한 꼴 */
+                <span className="shrink-0 rounded bg-surface px-1.5 py-px t-caption font-bold text-text-2 ring-1 ring-line">
                   {it.label}
                 </span>
               )}

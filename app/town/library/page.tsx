@@ -12,7 +12,7 @@ import { seedGradient, maskNoteAuthor } from "../shared";
 import { resolveNoteCover } from "@/lib/notes/cover/resolve";
 import { Icon } from "@/app/components/Icon";
 import { TownCategoryNav } from "../TownCategoryNav";
-import { TownHero } from "../TownHero";
+import { PageHead } from "@/app/components/PageHead";
 import { ErrorState } from "../../components/ui/EmptyState";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
@@ -80,14 +80,9 @@ export default async function TownLibraryPage() {
           할 일**을 놓는 자리인데(전문가=참여, 모임=만들기), 여기만 옆 카테고리로
           보내는 링크였다 — 그 이동은 바로 위 카테고리 줄이 이미 한다. 9칸이 같은
           자리에서 다른 종류의 것을 말하고 있었다. */}
-      <TownHero
-        href="/town/library"
-        stats={[
-          { label: "리포트", value: reports.length, unit: "건" },
-          { label: "공개 임장노트", value: notes.length, unit: "건" },
-        ]}
-        note="이 화면에 실린 것 기준"
-      />
+      {/* [1230 · D12] 제목이 없던 화면 — TownHero 는 동네 카테고리 목록에서 머리를 찾는데 자료(/town/library)는 그 목록에 없어 아무것도 그리지 않았다
+          (전문가 · 청약은 제목이 있고 여기만 경로 줄 다음에 바로 칩 줄). 같은 머리 부품(PageHead)으로 제목 "자료"를 세운다 */}
+      <PageHead title="자료" />
       {/* 카테고리 줄 고정 — 여기서 바로 다른 카테고리로 넘어갈 수 있게 (뒤로가기 불필요) */}
       <TownCategoryNav stick />
 
@@ -106,18 +101,13 @@ export default async function TownLibraryPage() {
             </span>
           )}
           {/* 판매자 모집 — 구매 쪽 발견 경로만 있고 파는 쪽 초대가 없었다.
-              /creators 는 입점 피치 랜딩(성장 U4) — 절차·요율·정직 고지를 담는다 */}
+              /creators 는 입점 피치 랜딩(성장 U4) — 절차·요율·정직 고지를 담는다
+              [1230 · D12] "내 노트 판매하기 ›"(/my/creator)는 입점 안내 화면 안에서 닿는다 — 머리 링크 둘 → 하나(폰에서 두 줄로 접혔다) */}
           <Link
             href="/creators"
             className="tap-line ml-auto t-sub font-bold text-primary no-underline"
           >
             크리에이터 입점 안내 ›
-          </Link>
-          <Link
-            href="/my/creator"
-            className="tap-line t-sub font-bold text-primary no-underline"
-          >
-            내 노트 판매하기 ›
           </Link>
         </div>
 
@@ -133,20 +123,13 @@ export default async function TownLibraryPage() {
             {notes.length > 0 && (
               <p className="mt-1 t-sub text-text-2">아래 공개 임장노트 {notes.length}편은 열람할 수 있어요.</p>
             )}
-            <div className="mt-3 flex flex-wrap gap-4">
-              <Link
-                href="/notes"
-                className="tap-line t-sub font-bold text-primary no-underline"
-              >
-                공개 임장노트 보기 ›
-              </Link>
-              <Link
-                href="/my/creator"
-                className="tap-line t-sub font-bold text-primary no-underline"
-              >
-                내 노트를 리포트로 판매하기 ›
-              </Link>
-            </div>
+            {/* [1230 · D12] 빈 칸의 링크 둘을 걷는다 — "공개 임장노트 보기"는 바로 아래 묶음 머리 "모두 보기 ›"와, "리포트로 판매하기"는 위 입점 안내와 같은 곳 */}
+            <Link
+              href="/my/creator"
+              className="tap-line mt-3 inline-block t-sub font-bold text-primary no-underline"
+            >
+              내 노트를 리포트로 판매하기 ›
+            </Link>
           </div>
         ) : (
           /* 상세·구매 화면이 생겼으므로 링크를 건다(예전 주석의 약속). 가격 단위는
