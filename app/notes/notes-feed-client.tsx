@@ -1060,7 +1060,8 @@ export function NotesFeedClient({
                     <Fragment key={n.id}>
                       <PostCard n={n} priority={i === 0} />
                       {/* [1145] 목록 사이 전문가 홍보 한 칸 — 공개 목록의 세 번째 글 뒤(내 노트 보기에는 넣지 않는다) */}
-                      {promo && !mine && i === PROMO_AFTER_INDEX ? <div className="md:col-span-2">{promo}</div> : null}
+                      {/* [1230 · C1] 홍보가 비면(RotatingExpertPromo 가 null) 빈 칸이 격자 한 줄을 차지했다 — PC 는 세 번째 카드 옆이 구멍, 폰은 카드 사이 간격이 두 배 → empty:hidden */}
+                      {promo && !mine && i === PROMO_AFTER_INDEX ? <div className="md:col-span-2 empty:hidden">{promo}</div> : null}
                     </Fragment>
                   ))}
               {/* [1186] 피드는 10장씩 — 피드를 기본으로 한 뒤 폰 화면이 13,573px 였다(운영 실측 2026-11-15 · 카드 30장) */}

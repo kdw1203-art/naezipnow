@@ -513,7 +513,7 @@ export function SignupClient({
           <div className="flex flex-wrap items-center justify-center gap-x-2">
             <button
               type="button"
-              className="inline-flex min-h-10 items-center px-2 text-xs font-bold text-text-2"
+              className="inline-flex min-h-10 items-center px-2 t-sub font-bold text-text-2"
               onClick={() => {
                 setDone(false);
                 setConfirmHint(null);
@@ -522,7 +522,7 @@ export function SignupClient({
             >
               이메일 고치기
             </button>
-            <Link href="/" className="inline-flex min-h-10 items-center px-2 text-xs text-text-3">
+            <Link href="/" className="inline-flex min-h-10 items-center px-2 t-sub text-text-3">
               홈으로
             </Link>
           </div>
@@ -531,8 +531,9 @@ export function SignupClient({
     );
   }
 
-  const consentRow = "-mx-2.5 flex min-h-[40px] items-center gap-3 rounded-lg px-2.5 py-1 text-xs text-text-2";
-  const consentBox = "h-[20px] w-[20px] shrink-0 accent-[#1b4b91]";
+  /* [1230 · C10] 동의 줄 text-xs → 같은 크기 램프 t-sub · 체크 색 원시 색값(남색 hex) → 잉크 토큰 */
+  const consentRow = "-mx-2.5 flex min-h-[40px] items-center gap-3 rounded-lg px-2.5 py-1 t-sub text-text-2";
+  const consentBox = "h-[20px] w-[20px] shrink-0 accent-ink";
   const consentHit = "-ml-[10px] -mr-[4px] grid h-[40px] w-[40px] shrink-0 place-items-center";
 
   return (
@@ -629,8 +630,10 @@ export function SignupClient({
             [968 · 29] 키보드 힌트 — 이름·이메일은 "다음"(Enter 로 다음 칸), 비밀번호는 "완료". */}
         {/* [1142 · 가입 두 걸음] 계정(이름 · 이메일 · 비밀번호) → 기본 정보 · 동의. 필수 칸이 9개로 늘어 한 화면에 다 세우면 길다(991 의 이탈 교훈).
             같은 폼 · 같은 단추 — 첫 걸음에서는 계정 칸만 검사하고 다음 걸음을 연다. 숨긴 걸음도 DOM 에 남아 입력값을 잃지 않는다 */}
-        <p className="m-0 t-caption font-bold text-text-3" aria-live="polite">
-          {formStep === 1 ? "1 / 2 · 계정" : "2 / 2 · 기본 정보 · 동의"}
+        {/* [1230 · C10] 폼 걸음 "1 / 2 · 계정" 이 바로 위 가입 단계 띠(1 계정 · 2 메일 인증 · 3 관심 지역)와 다른 수를 셌다(2단계? 3단계?) →
+            첫 걸음은 띠가 말하므로 줄을 비우고, 둘째 걸음에서만 숫자 없이 "기본 정보 · 동의" 한 줄(읽기 프로그램 알림은 그대로) */}
+        <p className="m-0 t-caption font-bold text-text-3 empty:hidden" aria-live="polite">
+          {formStep === 1 ? "" : "기본 정보 · 동의"}
         </p>
         <div className={formStep === 1 ? "flex flex-col gap-2" : "hidden"}>
         <div className="njn-field">
@@ -887,9 +890,10 @@ export function SignupClient({
             이전 · 계정 고치기
           </button>
         )}
-        <div className="text-center text-xs text-text-3">
+        {/* [1230 · C10] 로그인 링크 26px → 40px 손끝 칸 · text-xs → t-sub */}
+        <div className="text-center t-sub text-text-3">
           이미 계정이 있다면{" "}
-          <Link href={loginHref} className="tap-line inline-block py-[5px] font-bold text-primary">
+          <Link href={loginHref} className="tap-line inline-flex min-h-10 items-center font-bold text-primary">
             로그인
           </Link>
         </div>

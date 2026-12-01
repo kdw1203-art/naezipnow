@@ -273,11 +273,12 @@ export function NotePhotoLightbox({
           )}
           {total > 1 && (
             <>
+              {/* [1230 · C12] h-11 w-11(폰 33px) → 40px 고정 눈금 h-10 w-10 — 사진 넘김 단추 */}
               <button
                 type="button"
                 aria-label="이전 사진"
                 onClick={onPrev}
-                className="brand-photo-chip absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full t-title transition"
+                className="brand-photo-chip absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full t-title transition"
               >
                 ‹
               </button>
@@ -285,7 +286,7 @@ export function NotePhotoLightbox({
                 type="button"
                 aria-label="다음 사진"
                 onClick={onNext}
-                className="brand-photo-chip absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full t-title transition"
+                className="brand-photo-chip absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full t-title transition"
               >
                 ›
               </button>

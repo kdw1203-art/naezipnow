@@ -264,7 +264,8 @@ function toView(n: InspectionNote, visitsOverride?: Visit[]): NoteView {
 
   const doneCount = n.checklist.filter((c) => c.done).length;
   const meta: string[] = [`방문 ${n.visitDate}`];
-  if (n.weather) meta.push(n.weather);
+  /* [1230 · C3] Lab 노트의 날씨 칸에는 "자료 조사(현장 방문 아님)"가 들어 있다 — 바로 앞 "자료 조사" 배지와 같은 말이 한 줄에 두 번이었다 */
+  if (n.weather && !(isLabAuthor(n.authorLabel) && n.weather.includes("자료 조사"))) meta.push(n.weather);
   /* [983] Lab 표기 7종을 하나로 — 저장값은 그대로 둔다(lib/notes/author-label)
      [1056 · B8] 작성자는 meta 줄에 섞지 않고 따로 — 사람 이름이면 /u/{이름} 링크를 단다(/u 로 들어오는
      링크가 사이트에 0개였다). Lab·마스킹·익명은 글자 그대로. */
@@ -1454,14 +1455,7 @@ export default async function NoteDetailPage({
               </Link>
               {/* 단지 링크 — 실 단지 id를 찾은 경우에만 (mock-1로 보내지 않음).
                   [1015 · 규칙 J] 같은 주소의 링크 둘("~ 홈"·"이 단지 노트 더 보기") → 하나 */}
-              {complexHref && (
-                <>
-                  <span>·</span>
-                  <Link href={complexHref} className="font-bold text-primary">
-                    {v.complexLabel} 단지 홈
-                  </Link>
-                </>
-              )}
+              {/* [1230 · C4] "○○ 단지 홈" 링크는 걷었다 — 같은 주소가 글 끝 "단지 보기" 단추 · "다음으로"의 실거래 줄에 이미 있다(한 화면 세 곳) */}
               {/* [992 · A1] "이 단지 Q&A"(/qna) 링크 제거 — Q&A 는 보관(비노출). */}
               {/* 신고 연결(#81) — 타인의 노트만, POST /api/moderation/content-report */}
               {!isOwner && (
@@ -1775,6 +1769,7 @@ export default async function NoteDetailPage({
         ];
         return bottomActions.length > 0 ? (
           <div className="mt-5 max-md:mt-3">
+            {/* [1230 · C5] 단추 둘(이 단지 노트 쓰기 · 단지 보기) 위 "추천 기능" 머리는 뺐다 — 단추 이름이 할 일을 말한다(한 줄 절약) */}
             <NextActions actions={bottomActions} />
           </div>
         ) : null;

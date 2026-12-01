@@ -71,9 +71,10 @@ export function QuickLocHint({ photoXY, onPick }: { photoXY: LatLng | null; onPi
     <div className="flex flex-col gap-1">
       {photoHit ? (
         <button
+          /* [1230 · C12] min-h-11(44px 의도)은 폰 간격 눈금 3px 에서 33px 였다 → 40px 로 고정된 min-h-10 */
           type="button"
           onClick={() => pick(photoHit)}
-          className="card flex min-h-11 items-center gap-2 rounded-lg px-3.5 py-2 text-left t-sub text-text-2"
+          className="card flex min-h-10 items-center gap-2 rounded-lg px-3.5 py-2 text-left t-sub text-text-2"
         >
           <span className="min-w-0 flex-1 truncate">
             사진 위치: <b className="text-ink">{photoHit.name}</b>
@@ -85,7 +86,7 @@ export function QuickLocHint({ photoXY, onPick }: { photoXY: LatLng | null; onPi
         <button
           type="button"
           onClick={() => pick(here)}
-          className="card flex min-h-11 items-center gap-2 rounded-lg px-3.5 py-2 text-left t-sub text-text-2"
+          className="card flex min-h-10 items-center gap-2 rounded-lg px-3.5 py-2 text-left t-sub text-text-2"
         >
           <span className="min-w-0 flex-1 truncate">
             지금 여기: <b className="text-ink">{here.name}</b>

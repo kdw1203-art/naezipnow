@@ -227,11 +227,12 @@ export function NoteMapPick({
           <span className="truncate t-body font-bold text-ink">지도에서 고르기</span>
           {open && <span className="hidden truncate t-caption text-text-3 sm:inline">{status}</span>}
         </div>
+        {/* [1230 · C11] 접기 · 펼치기 파랑 → 회색 굵은 글자 · 28px → 40px */}
         <button
           type="button"
           onClick={toggle}
           aria-expanded={open}
-          className="tap-line shrink-0 py-[5px] t-sub font-bold text-primary"
+          className="min-h-10 shrink-0 t-sub font-bold text-text-2"
         >
           {open ? "접기" : "펼치기"}
         </button>
