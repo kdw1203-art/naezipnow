@@ -79,6 +79,16 @@ export function recentReportSlugs(n = 12): string[] {
   return out;
 }
 
+/**
+ * [1230 · A10] 리포트 달(slug "YYYY-MM")에 실거래가 적재됐을 수 있나 — 지역 실거래의 마지막 계약 달(latestTxYm "YYYYMM")보다
+ * 뒤 달이면 아직 적재 전이라 월 페이지가 404 다(운영 12-01: 사이트맵의 "2026-11" 리포트 107개 중 다수 404).
+ * latestTxYm 을 모르면(목록 조회 실패) 예전처럼 싣는다(true).
+ */
+export function reportSlugMayHaveData(slug: string, latestTxYm: string | null | undefined): boolean {
+  if (!latestTxYm || !/^\d{6}$/.test(latestTxYm)) return true;
+  return slug.replace("-", "") <= latestTxYm;
+}
+
 function prevYm(ym: string): string {
   const y = Number(ym.slice(0, 4));
   const m = Number(ym.slice(4, 6));

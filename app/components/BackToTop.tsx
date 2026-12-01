@@ -1,7 +1,7 @@
 "use client";
 /* [1012 · 규칙 2] 손으로 적은 큰 그림자(rgba 16~60px) → 토큰(--shadow-md/lg) 또는 그림자 없이 1px 선 · 호버 들림(-translate-y) 제거 */
 
-import { usePathname } from "next/navigation";
+import { useRoutePath } from "@/lib/client/route-path";
 import { useScrolledPast } from "@/lib/client/use-scroll-state";
 import { backToTopLane } from "@/lib/client/shell-gates";
 
@@ -31,7 +31,7 @@ const SHOW_AFTER_PX = 800;
  * 이라 탭 순서·보조기술에도 안 잡힌다. 감속 모션 설정이면 전환 없이 즉시 바뀐다.
  */
 export function BackToTop() {
-  const pathname = usePathname();
+  const pathname = useRoutePath();
   /* [968 · 12] 자체 scroll 리스너 대신 공용 스크롤 상태(헤더·탭바와 리스너 하나를 공유).
      800px 경계를 넘나들 때만 리렌더한다. */
   const visible = useScrolledPast(SHOW_AFTER_PX);

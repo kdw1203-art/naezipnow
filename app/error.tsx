@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Link from "@/app/components/IntentLink";
 import { useRouter } from "next/navigation";
 import { ErrorState } from "@/app/components/ui/EmptyState";
-import { reportClientError } from "@/lib/client/error-report";
+import { chunkReloadStarted, isChunkLoadFailure, reportClientError } from "@/lib/client/error-report";
 import { useAutoRetryOnce } from "@/lib/client/auto-retry";
 
 /**
@@ -23,12 +23,13 @@ export default function AppError({
      코드 문제가 아니라 파일이 바뀐 것이므로 한 번만 새로고침한다 — 같은 세션에서 두 번째면 그대로 보여 준다(무한 새로고침 방지). */
   useEffect(() => {
     try {
-      const msg = String(error?.message ?? "");
-      const chunkFail = /Loading chunk [\w-]+ failed|ChunkLoadError|Failed to fetch dynamically imported module/i.test(msg);
-      if (!chunkFail) return;
+      /* [1230 · A7] 판정을 공용(isChunkLoadFailure)으로 — 예전 이 화면의 정규식은 CSS 청크 · 파이어폭스 · 사파리 문구와
+         이름만 ChunkLoadError 인 경우를 놓쳤다. 새로고침을 걸었으면 보고하지 않는다(새로고침이 고치는 일 — 아래 보고 effect). */
+      if (!isChunkLoadFailure(error?.message, error?.name)) return;
       const key = "nz:chunk-reload:" + window.location.pathname;
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, String(Date.now()));
+      chunkReloadStarted.add(error);
       window.location.reload();
     } catch {
       /* noop */
@@ -46,6 +47,7 @@ export default function AppError({
   useEffect(() => {
     // 서버 모니터링 싱크로 전달(실패해도 무시 — 에러 화면이 또 깨지면 안 된다)
     // [1027 · 제안 28] 브라우저 스택·오류 이름·빌드 표식을 같이 싣는다(lib/client/error-report)
+    if (chunkReloadStarted.has(error)) return;
     reportClientError(error, "route");
   }, [error]);
 

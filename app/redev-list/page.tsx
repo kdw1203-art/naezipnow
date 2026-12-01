@@ -18,6 +18,7 @@ import {
 } from "@/lib/redevelopment/national";
 import { locateId } from "@/lib/redevelopment/zone-locate-run";
 import { logger } from "@/lib/log";
+import { RangeOverflowError, lastPageFor, throwListError } from "@/lib/supabase/pg-error";
 
 /* [1149 · 전국 정비구역 목록] 국토교통부 공표 목록(약 1,600곳)을 시도 · 시군구 · 구역 이름으로 찾아본다.
    이 자료에는 좌표가 없어 지도에는 찍지 않는다(지도는 좌표가 확인된 구역만 — /redevelopment). 검색 화면이라 색인하지 않는다. */
@@ -50,7 +51,7 @@ async function load(p: NationalListParams): Promise<{ rows: Row[]; total: number
     if (list.error) {
       /* 표 추가(sql 215) 전 */
       if (/does not exist|schema cache|PGRST205|42P01/i.test(`${list.error.code} ${list.error.message}`)) return "missing";
-      throw new Error(list.error.message);
+      throwListError(list.error);
     }
     const sidos = [...new Set(((sidoRes.data ?? []) as Array<{ sido: string }>).map((r) => r.sido))].sort((a, b) => a.localeCompare(b, "ko"));
     const rows = (list.data ?? []) as Row[];
@@ -60,6 +61,11 @@ async function load(p: NationalListParams): Promise<{ rows: Row[]; total: number
     const placed = new Set(((placedRes.data ?? []) as Array<{ id: string }>).map((x) => x.id));
     return { rows, total: list.count ?? 0, sidos, placed };
   } catch (e) {
+    /* [1230 · A1] 쪽 번호가 끝을 넘었다(416) — 오류 대신 마지막 쪽을 보여 준다(한 번만) */
+    if (e instanceof RangeOverflowError) {
+      const last = lastPageFor(e.total, NATIONAL_PAGE_SIZE);
+      if (last < p.page) return load({ ...p, page: last });
+    }
     logger.error("[redev-list] 목록 조회 실패", e);
     return null;
   }

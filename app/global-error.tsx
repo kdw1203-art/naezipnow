@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { readBuildMark, reportClientError } from "@/lib/client/error-report";
+import { chunkReloadStarted, isChunkLoadFailure, readBuildMark, reportClientError } from "@/lib/client/error-report";
 import { useAutoRetryOnce } from "@/lib/client/auto-retry";
 
 /**
@@ -20,12 +20,13 @@ export default function GlobalError({
      (2026-10-01 운영 결제 화면 캡처 1회 관측, 같은 조건 6회 재시도는 정상). 같은 세션 두 번째면 이 화면을 그대로 둔다. */
   useEffect(() => {
     try {
-      const msg = String(error?.message ?? "");
-      const chunkFail = /Loading chunk [\w-]+ failed|ChunkLoadError|Failed to fetch dynamically imported module/i.test(msg);
-      if (!chunkFail) return;
+      /* [1230 · A7] 판정을 공용(isChunkLoadFailure)으로 — 예전 이 화면의 정규식은 CSS 청크 · 파이어폭스 · 사파리 문구와
+         이름만 ChunkLoadError 인 경우를 놓쳤다. 새로고침을 걸었으면 보고하지 않는다(새로고침이 고치는 일 — 아래 보고 effect). */
+      if (!isChunkLoadFailure(error?.message, error?.name)) return;
       const key = "nz:chunk-reload:" + window.location.pathname;
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, String(Date.now()));
+      chunkReloadStarted.add(error);
       window.location.reload();
     } catch {
       /* noop */
@@ -37,6 +38,7 @@ export default function GlobalError({
   useState(() => readBuildMark());
   useEffect(() => {
     /* [1027 · 제안 28] 브라우저 스택·오류 이름·빌드 표식을 같이 싣는다(lib/client/error-report — 스타일 의존 없음) */
+    if (chunkReloadStarted.has(error)) return;
     reportClientError(error, "global", "unknown global error");
   }, [error]);
 

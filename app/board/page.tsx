@@ -18,6 +18,7 @@ import {
   type BoardParams,
 } from "@/lib/community/board-query";
 import { logger } from "@/lib/log";
+import { RangeOverflowError, lastPageFor, throwListError } from "@/lib/supabase/pg-error";
 
 /* [1143 · 게시판 보기] 동네 글 · 뉴스를 쪽 번호로 넘겨 보고, 제목 · 내용 · 키워드로 찾는다.
    피드(/town)는 "더 보기"로 이어 붙여 오래된 글을 찾기 어렵다 — 여기는 20개씩 번호로 넘긴다. 검색 결과 화면이라 색인하지 않는다. */
@@ -46,7 +47,7 @@ async function load(p: BoardParams): Promise<{ rows: Row[]; total: number } | nu
         .range(from, from + BOARD_PAGE_SIZE - 1);
       if (or) q = q.or(or);
       const { data, error, count } = await q;
-      if (error) throw new Error(error.message);
+      if (error) throwListError(error);
       const rows = ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
         id: String(r.id),
         title: String(r.title ?? "제목 없음"),
@@ -66,7 +67,7 @@ async function load(p: BoardParams): Promise<{ rows: Row[]; total: number } | nu
         .range(from, from + BOARD_PAGE_SIZE - 1);
       if (or) q = q.or(or);
       const { data, error, count } = await q;
-      if (error) throw new Error(error.message);
+      if (error) throwListError(error);
       const rows = ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
         id: String(r.id),
         title: String(r.title ?? r.apt_name ?? "제목 없음"),
@@ -84,7 +85,7 @@ async function load(p: BoardParams): Promise<{ rows: Row[]; total: number } | nu
       .range(from, from + BOARD_PAGE_SIZE - 1);
     if (or) q = q.or(or);
     const { data, error, count } = await q;
-    if (error) throw new Error(error.message);
+    if (error) throwListError(error);
     const rows = ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
       id: String(r.id),
       title: String(r.title ?? "제목 없음"),
@@ -94,6 +95,11 @@ async function load(p: BoardParams): Promise<{ rows: Row[]; total: number } | nu
     }));
     return { rows, total: count ?? rows.length };
   } catch (e) {
+    /* [1230 · A1] 쪽 번호가 끝을 넘었다(416) — 오류 대신 마지막 쪽을 보여 준다(/redev-list 와 같은 판단) */
+    if (e instanceof RangeOverflowError) {
+      const last = lastPageFor(e.total, BOARD_PAGE_SIZE);
+      if (last < p.page) return load({ ...p, page: last });
+    }
     logger.error("[town/board] 목록 조회 실패", e);
     return null;
   }

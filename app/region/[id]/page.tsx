@@ -12,6 +12,7 @@ import { QaBlock } from "../../components/QaBlock";
 import {
   getRegionSnapshot,
   getRegionSeries,
+  getRegionSeriesByMetrics,
   getRegionMonthlyVolume,
   listRegionTransactions,
   type RegionTransactionRow,
@@ -379,6 +380,10 @@ export default async function RegionHubPage({
      다만 이 값은 sideResults 에 넣지 않는다 — 아래 중단 판단은 "화면이 비었나"를
      세는 것이고, 이건 실패해도 내부 링크 하나가 빠질 뿐이라 성격이 다르다. */
   const budget = startDeadline();
+  /* [1230 · A4] 매매가격지수 · 전세가율을 한 번의 왕복으로 — 예전엔 같은 표를 두 번 물었고, 둘째(전세가율)가 공유 예산 8초를 넘겨
+     운영 로그에 오류로 남았다. 지수는 중단 판정(sideResults)에 그대로 들어가고, 전세가율은 실패해도 칸만 빠진다. */
+  const seriesPair = getRegionSeriesByMetrics(id, ["sale_index", "jeonse_ratio"] as const, "monthly", 24, budget.signal);
+  seriesPair.catch(() => undefined);
   const [
     seriesR,
     transactionsR,
@@ -400,7 +405,7 @@ export default async function RegionHubPage({
          13칸이 있어야 계산된다 — 12칸이면 11개월 변화를 "1년"이라 부르게 된다. */
       settle(
         `${id} 매매가격지수`,
-        getRegionSeries(id, "sale_index", "monthly", 24, budget.signal),
+        seriesPair.then((r) => r.sale_index),
         budget.expired,
       ),
       settle(`${id} 최근 실거래`, listRegionTransactions(id, name, 5, budget.signal), budget.expired),
@@ -455,7 +460,10 @@ export default async function RegionHubPage({
       }),
       /* [#52] 평형대별 시세 — 같은 규칙 */
       getRegionTradeAreaBands(id, name, budget.signal).catch((e: unknown): RegionAreaBands | null => {
-        logger.error(`[/region/${id}] 평형대별 시세 조회 실패 — 섹션 생략:`, e instanceof Error ? e.message : String(e));
+        /* [1230 · A4] 예산이 끊은 것은 warn — 같은 규칙 */
+        const msg = e instanceof Error ? e.message : String(e);
+        if (budget.signal.aborted) logger.warn(`[/region/${id}] 평형대별 시세 예산 초과로 접음 — 섹션 생략:`, msg);
+        else logger.error(`[/region/${id}] 평형대별 시세 조회 실패 — 섹션 생략:`, msg);
         return null;
       }),
       /* [1006 · E] 실거래 마지막 적재 성공일(market_ingest_log) — JSON-LD dateModified 재료.
@@ -464,9 +472,12 @@ export default async function RegionHubPage({
       getMarketFreshnessDateLabel(),
       /* [1009 · H] 부동산원 월간 전세가율 — 서울 구는 스냅샷 전세가율이 비어 있어(운영 실측) 숫자 칸·추세 카드가 이 시계열을 쓴다.
          전월세 스냅샷과 같은 보너스 성격: 실패하면 그 칸·탭이 빠질 뿐이라 sideResults(중단 판정)에 넣지 않는다. */
-      getRegionSeries(id, "jeonse_ratio", "monthly", 24, budget.signal).catch(
+      seriesPair.then((r) => r.jeonse_ratio).catch(
         (e: unknown): Array<{ period: string; value: number }> => {
-          logger.error(`[/region/${id}] 전세가율 시계열 조회 실패 — 칸 생략:`, e instanceof Error ? e.message : String(e));
+          /* [1230 · A4] 공유 예산이 끊은 것은 설계대로 접힌 것 — warn(전월세 스냅샷과 같은 구분). 그 밖의 실패만 error. */
+          const msg = e instanceof Error ? e.message : String(e);
+          if (budget.signal.aborted) logger.warn(`[/region/${id}] 전세가율 시계열 예산 초과로 접음 — 칸 생략:`, msg);
+          else logger.error(`[/region/${id}] 전세가율 시계열 조회 실패 — 칸 생략:`, msg);
           return [];
         },
       ),

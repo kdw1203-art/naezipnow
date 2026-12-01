@@ -2,7 +2,7 @@
 
 import { getSessionLite } from "@/lib/client/session-lite";
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useRoutePath } from "@/lib/client/route-path";
 import { getAdSenseClient, isAdsExcludedPath } from "@/lib/ads/adsense-policy";
 import { ensureAdSenseScript } from "@/lib/ads/adsense-boot";
 import { adSenseAdFree } from "@/lib/ads/ad-free";
@@ -49,7 +49,7 @@ function setPaused(paused: boolean) {
 
 export function AdSenseLoader() {
   const client = getAdSenseClient();
-  const pathname = usePathname() ?? "/";
+  const pathname = useRoutePath() ?? "/";
   const excludedPath = isAdsExcludedPath(pathname);
   const shouldCheckPlan = Boolean(client) && !excludedPath;
 

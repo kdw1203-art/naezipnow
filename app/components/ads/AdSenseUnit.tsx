@@ -2,7 +2,7 @@
 /* [1022 · 정렬·글씨·테마] 지시 4 — 임의 px(text-[NNpx]·text-xs) → 램프 유틸(t-caption/t-sub/t-body/t-section/t-title) · 이모지 아이콘 식별자 → 선 아이콘 이름. 구조·데이터 변경 없음. */
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useRoutePath } from "@/lib/client/route-path";
 import { getAdSenseClient, isAdsExcludedPath } from "@/lib/ads/adsense-policy";
 import { getSessionLite } from "@/lib/client/session-lite";
 import { adSenseAdFree } from "@/lib/ads/ad-free";
@@ -38,7 +38,7 @@ export function AdSenseUnit({ className }: { className?: string }) {
   /* 슬롯 ID — 소유자 제공(2026-08-03, "nuguzip" 디스플레이 광고 단위).
      페이지 소스에 노출되는 공개 값이라 기본값으로 둔다. env 우선. */
   const slot = process.env.NEXT_PUBLIC_ADSENSE_SLOT_WEB?.trim() || "9196083291";
-  const pathname = usePathname() ?? "/";
+  const pathname = useRoutePath() ?? "/";
   const excluded = isAdsExcludedPath(pathname);
   const enabled = Boolean(client && slot) && !excluded;
 

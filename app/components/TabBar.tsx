@@ -3,7 +3,8 @@
 
 import { useEffect, useRef } from "react";
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useRoutePath } from "@/lib/client/route-path";
 import Link from "next/link";
 import { Icon } from "./Icon";
 import { useTabBarCompact } from "@/lib/client/use-scroll-state";
@@ -63,7 +64,7 @@ const TAB_PREFETCH_WAKE = ["scroll", "pointerdown", "touchstart", "keydown"] as 
 const TAB_PREFETCH_FALLBACK_MS = 15_000;
 
 export function TabBar() {
-  const pathname = usePathname();
+  const pathname = useRoutePath();
   const router = useRouter();
 
   useEffect(() => {

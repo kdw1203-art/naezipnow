@@ -1,7 +1,7 @@
 "use client";
 
 import nextDynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { isInstalled } from "@/lib/client/pwa-install";
 import { isIosSafari } from "@/lib/client/pwa-install-prompt";
 import {
@@ -38,21 +38,32 @@ function readEnv(): IslandEnv {
   return { standalone: isInstalled(), finePointer, iosSafari: isIosSafari() };
 }
 
+/* [1230 · A11] 조각을 못 받으면 1.5초 뒤 한 번 더 받고, 그래도 안 되면 **아무것도 그리지 않는다**.
+   넷 다 꾸밈(당겨서 새로고침 · 시작 로고 · 끌어 넘기기 · 설치 안내)인데, 운영 "ChunkLoadError … app/layout" 은 이 조각 하나를
+   못 받아 사이트 전체가 최후 오류 화면(global-error)으로 바뀐 것이었다(인앱 브라우저 · 순간 끊김). 꾸밈 하나가 화면을 죽이지 않게. */
+const ISLAND_RETRY_MS = 1_500;
+function softIsland<P extends object>(load: () => Promise<ComponentType<P>>): () => Promise<ComponentType<P>> {
+  return () =>
+    load()
+      .catch(() => new Promise<void>((r) => setTimeout(r, ISLAND_RETRY_MS)).then(load))
+      .catch((): ComponentType<P> => () => null);
+}
+
 /* 넷 다 ssr:false — 서버가 그리던 마크업이 없거나 보이지 않는다(위 주석). loading 은
    기본(null): 자리표시가 필요한 UI 가 아니다. */
 const PullToRefresh = nextDynamic(
-  () => import("./motion/PullToRefresh").then((m) => m.PullToRefresh),
+  softIsland(() => import("./motion/PullToRefresh").then((m) => m.PullToRefresh)),
   { ssr: false },
 );
 const BrandSplash = nextDynamic(
-  () => import("./motion/BrandSplash").then((m) => m.BrandSplash),
+  softIsland(() => import("./motion/BrandSplash").then((m) => m.BrandSplash)),
   { ssr: false },
 );
-const DragScroll = nextDynamic(() => import("./motion/DragScroll").then((m) => m.DragScroll), {
+const DragScroll = nextDynamic(softIsland(() => import("./motion/DragScroll").then((m) => m.DragScroll)), {
   ssr: false,
 });
 const IosInstallHint = nextDynamic(
-  () => import("./IosInstallHint").then((m) => m.IosInstallHint),
+  softIsland(() => import("./IosInstallHint").then((m) => m.IosInstallHint)),
   { ssr: false },
 );
 

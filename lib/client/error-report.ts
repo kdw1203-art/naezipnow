@@ -27,6 +27,10 @@ export function isChunkLoadFailure(message: unknown, name?: unknown): boolean {
 
 export const CHUNK_RELOAD_KEY_PREFIX = "nz:chunk-reload:";
 
+/** [1230 · A7] 새로고침을 건 오류 — 오류 경계의 보고 effect 가 보고 건너뛴다(새로고침이 고치는 일을 운영 오류로 세지 않는다).
+ *  운영 3일 "[monitoring] exception ChunkLoadError" 3건이 새로고침과 같은 순간 보고된 것이었다. */
+export const chunkReloadStarted = new WeakSet<object>();
+
 /** 청크 실패면 이 화면에서 한 번만 새로고침한다. 새로고침을 걸었으면 true. 저장소가 막혀 있으면 걸지 않는다. */
 export function reloadOnceOnChunkFailure(error: { message?: unknown; name?: unknown } | null | undefined): boolean {
   try {
@@ -35,6 +39,7 @@ export function reloadOnceOnChunkFailure(error: { message?: unknown; name?: unkn
     if (sessionStorage.getItem(key)) return false;
     sessionStorage.setItem(key, String(Date.now()));
     window.location.reload();
+    if (error && typeof error === "object") chunkReloadStarted.add(error);
     return true;
   } catch {
     return false;

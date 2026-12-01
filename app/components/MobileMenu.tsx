@@ -10,7 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { usePathname } from "next/navigation";
+import { useRoutePath } from "@/lib/client/route-path";
 import Link from "next/link";
 import { NAV, menuOrder, navGroupOf } from "./nav-data";
 import { ThemeToggle } from "./ThemeToggle";
@@ -105,7 +105,7 @@ export function MobileMenu() {
      ✕ 는 머리줄 ☰ 와 같은 자리(오른쪽 위)에 있고, ✕ 가 pointerdown 에서 닫으면 시트가 즉시 inert 가 되어
      손을 떼는 순간의 click 이 아래 ☰ 로 떨어져 openMenu 가 다시 불렸다. 닫은 뒤 400ms 동안은 열기를 무시한다. */
   const closedAtRef = useRef(0);
-  const pathname = usePathname();
+  const pathname = useRoutePath();
 
   const openMenu = () => {
     if (Date.now() - closedAtRef.current < 400) return;

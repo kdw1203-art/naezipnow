@@ -510,6 +510,45 @@ export async function getRegionSeries(
 }
 
 /**
+ * [1230 · A4] 한 지역의 여러 지표를 **한 번의 왕복**으로 — /region/[id] 가 매매가격지수 · 전세가율을 따로 두 번 물어,
+ * DB 가 밀리는 순간 둘째 질의가 공유 예산(8초)을 넘겨 "전세가율 시계열 조회 실패"가 운영 로그에 남았다.
+ * 지표마다 최근 limitEach 칸만 남긴다(지표 사이 길이 차이를 덮게 상한을 넉넉히 · 각 지표 순서는 오래된 → 최근). 실패는 던진다.
+ */
+export async function getRegionSeriesByMetrics<M extends MarketMetric>(
+  regionId: string,
+  metrics: readonly M[],
+  periodType: PeriodType,
+  limitEach = 24,
+  signal?: AbortSignal,
+): Promise<Record<M, Array<{ period: string; value: number }>>> {
+  const out = Object.fromEntries(metrics.map((m) => [m, [] as Array<{ period: string; value: number }>])) as Record<
+    M,
+    Array<{ period: string; value: number }>
+  >;
+  const sb = getServiceSupabase();
+  if (!sb || metrics.length === 0) return out;
+  let q = sb
+    .from("market_region_series")
+    .select("metric,period,value")
+    .eq("region_id", regionId)
+    .eq("property_type", "apt")
+    .in("metric", [...metrics])
+    .eq("period_type", periodType)
+    .order("period", { ascending: false })
+    .limit(limitEach * metrics.length * 2);
+  if (signal) q = q.abortSignal(signal);
+  const { data, error } = await q;
+  if (error || !data) throwQueryFailure(`market_region_series(${regionId}/${metrics.join("+")})`, error);
+  for (const r of data as Array<{ metric: string; period: unknown; value: unknown }>) {
+    const list = out[r.metric as M];
+    if (!list || list.length >= limitEach) continue;
+    list.push({ period: String(r.period), value: Number(r.value) });
+  }
+  for (const m of metrics) out[m].reverse();
+  return out;
+}
+
+/**
  * [1115 · 지역 시세 시세판] 전 지역 시계열 한 번에 — sincePeriod("2025-08-01") 이후 행을 쪽(1,000행)으로 나눠 받는다(PostgREST 기본 상한).
  * 지역마다 getRegionSeries 를 107번 부르지 않는다. 실패는 던진다(못 읽은 것을 "값 없음"으로 위장하지 않는다).
  */

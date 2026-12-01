@@ -67,3 +67,38 @@ export function isMissingColumnError(err: PgErrorLike | null | undefined): boole
   const m = err.message ?? "";
   return /could not find the .* column|column .* does not exist/i.test(m);
 }
+
+/* [1230 · A1] 쪽 번호가 전체 줄 수를 넘었다(PostgREST 416 · PGRST103 "Requested range not satisfiable").
+   고장이 아니라 "그 쪽은 비어 있다"는 뜻인데 운영 /redev-list 에서 오류로 기록됐다(주소창에 큰 page 를 넣은 방문).
+   details("An offset of 40 was requested, but there are only 12 rows.")에서 전체 줄 수를 읽는다.
+   돌려주는 값: 넘친 경우 전체 줄 수(읽지 못하면 0) · 그 밖의 오류는 null. */
+export function rangeOverflowTotal(err: (PgErrorLike & { details?: string | null }) | null | undefined): number | null {
+  if (!err) return null;
+  const hit = err.code === "PGRST103" || /requested range not satisfiable/i.test(err.message ?? "");
+  if (!hit) return null;
+  const m = /only\s+(\d+)\s+rows?/i.exec(err.details ?? "");
+  return m ? Number(m[1]) : 0;
+}
+
+/** [1230 · A1] 넘친 쪽 → 마지막 쪽 번호(줄 0개면 1) */
+export function lastPageFor(total: number, size: number): number {
+  if (!(total > 0) || !(size > 0)) return 1;
+  return Math.ceil(total / size);
+}
+
+/** [1230 · A1] 넘친 쪽을 알리는 표식 — 목록 로더가 마지막 쪽으로 한 번 다시 읽는다 */
+export class RangeOverflowError extends Error {
+  readonly total: number;
+  constructor(total: number) {
+    super(`requested page beyond ${total} rows`);
+    this.name = "RangeOverflowError";
+    this.total = total;
+  }
+}
+
+/** [1230 · A1] PostgREST 오류 → 넘친 쪽이면 RangeOverflowError, 아니면 일반 Error 로 던진다 */
+export function throwListError(err: PgErrorLike & { details?: string | null }): never {
+  const total = rangeOverflowTotal(err);
+  if (total != null) throw new RangeOverflowError(total);
+  throw new Error(err.message ?? "query failed");
+}

@@ -137,6 +137,8 @@ interface Spec {
   expectedDays: number;
   /** is_sample 컬럼 보유 여부 */
   hasSample?: boolean;
+  /** [1230 · A6] 큰 표 — 행 수를 실집계(count(*)) 대신 통계 추정으로 */
+  estimateRows?: boolean;
   /**
    * market_ingest_log.source 중 이 테이블을 채우는 것들. 여러 개면 가장 최근 실행을 쓴다.
    * 비워 두면 "수집 로그 없음" 으로 표시한다 — 아무 로그나 갖다 붙이지 않는다.
@@ -156,6 +158,8 @@ const SPECS: Spec[] = [
     asOfCol: "contract_ym",
     expectedDays: 10,
     logSources: ["molit"],
+    /* [1230 · A6] 수십만 행 count(*) 가 /admin 렌더 중 DB 상한에 걸려 "행 수 집계 실패"(빈 메시지)로 행 전체가 "확인불가"가 됐다 */
+    estimateRows: true,
   },
   {
     key: "apt-master",
@@ -379,7 +383,7 @@ async function loadOne(
 
   try {
     const [countRes, writeAt, insertAt, asOfRes, sampleRes] = await Promise.all([
-      sb.from(spec.table).select("*", { count: "exact", head: true }),
+      sb.from(spec.table).select("*", { count: spec.estimateRows ? "estimated" : "exact", head: true }),
       latest(spec.writeCol),
       /* insertCol 이 writeCol 과 같으면 한 번만 읽는다 (apartment_supply) */
       spec.insertCol && spec.insertCol !== spec.writeCol
@@ -395,11 +399,18 @@ async function loadOne(
 
     /* count 가 null 이 되는 건 행이 0개일 때가 아니라 쿼리가 실패했을 때다.
        `?? 0` 으로 눌러 버리면 읽지 못한 테이블이 "0행 · 비어 있음" 으로 그려진다. */
-    if (countRes.error) throw new Error(`${spec.table} 행 수 집계 실패: ${countRes.error.message}`);
-    if (typeof countRes.count !== "number") {
-      throw new Error(`${spec.table} 행 수 집계 결과가 숫자가 아닙니다`);
+    /* [1230 · A6] 행 수만 못 셌으면 나머지(최신 쓰기 · 기준 시점)는 살린다 — 행 수 칸만 비우고(null, 0 으로 누르지 않는다)
+       지연 판정은 그대로 한다. 경고 한 줄(표본) — 화면이 이미 "확인불가"로 말한다. */
+    let rows: number | null = null;
+    if (countRes.error || typeof countRes.count !== "number") {
+      logger.warnSampled(
+        `data-freshness:count:${spec.table}`,
+        `[data-freshness] ${spec.table} 행 수 집계 실패 — 행 수 칸만 비움`,
+        countRes.error?.message || countRes.error?.code || "count 없음",
+      );
+    } else {
+      rows = countRes.count;
     }
-    const rows = countRes.count;
     const lastWriteAt = writeAt;
     const lastInsertAt = spec.insertCol
       ? spec.insertCol === spec.writeCol
@@ -423,7 +434,7 @@ async function loadOne(
       lastInsertAt,
       lagDays,
       lagBasis: basis,
-      status: statusOf(rows, lagDays, spec.expectedDays),
+      status: rows == null ? (lagDays == null ? "unknown" : statusOf(1, lagDays, spec.expectedDays)) : statusOf(rows, lagDays, spec.expectedDays),
     };
   } catch (e) {
     /* 테이블 1개가 안 읽힌다고 화면 전체를 죽이지는 않는다 — 나머지 12개 데이터셋의
