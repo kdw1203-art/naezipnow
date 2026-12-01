@@ -12,7 +12,9 @@ import {
   searchComplexes,
   type ComplexRow,
 } from "@/lib/complex/complex-store";
-import { complexNameKey } from "@/lib/search/complex-match";
+import { complexHrefFromId, pureIdFromParam } from "@/lib/seo/complex-slug";
+/* [1232 · F1] 후보 고르기(이름 · 지역 판정)는 순수 모듈로 — 단위 검사가 next/cache 없이 부른다 */
+import { districtTokenOf, pickComplexRow } from "@/lib/newui/complex-pick";
 
 function hrefForRow(r: ComplexRow): string {
   /* kapt 가 있으면 동명 충돌을 피한 안정 id 를 쓴다. 없으면 기존 name id. */
@@ -20,24 +22,6 @@ function hrefForRow(r: ComplexRow): string {
     return `/complex/${encodeKaptComplexId(r.kapt_code)}`;
   }
   return `/complex/${r.id}`;
-}
-
-/* [1008 · S] 이름 비교 키 — 공백만 빼던 것을 검색과 같은 정규화 키(소문자·한글/영숫자만)로.
-   노트에 적힌 "한가람삼성" 이 실거래 표기 "한가람(삼성)" 과 괄호 하나 차이로 링크를 잃었다. */
-function normalize(s: string): string {
-  return complexNameKey(s);
-}
-
-/** "관양동·평촌", "안양시 동안구" 등 지역 문자열 → 매칭용 토큰 (2자 이상) */
-function regionTokens(region: string | null | undefined): string[] {
-  return (region ?? "")
-    .split(/[\s·,\/]+/)
-    .map((t) => t.trim())
-    .filter((t) => t.length >= 2);
-}
-
-function rowHaystack(r: ComplexRow): string {
-  return `${r.city} ${r.district} ${r.address ?? ""} ${r.road_address ?? ""}`;
 }
 
 /**
@@ -110,30 +94,14 @@ async function resolveComplexHrefUncached(
   region: string,
 ): Promise<string | null> {
   const rows = await searchComplexes(query, undefined, 10);
-  if (rows.length === 0) return null;
-
-  // 이름이 실제로 겹치는 후보만 (검색 RPC의 느슨한 결과에서 오매칭 방지)
-  const nq = normalize(query);
-  const nameMatches = rows.filter((r) => {
-    const rn = normalize(r.name);
-    /* 기호뿐인 이름은 정규화 키가 빈 문자열 — "".includes 는 늘 참이라 빼고 본다 */
-    return !!rn && (rn.includes(nq) || nq.includes(rn));
-  });
-  if (nameMatches.length === 0) return null;
-
-  const tokens = regionTokens(region);
-  if (tokens.length > 0) {
-    // 지역 정보가 있으면 지역까지 일치하는 단지만 신뢰
-    const regionHit = nameMatches.find((r) => {
-      const hay = rowHaystack(r);
-      return tokens.some((t) => hay.includes(t));
-    });
-    if (regionHit) return hrefForRow(regionHit);
-    // 동명 타지역 단지로의 오연결 방지 — 유일 후보가 아니면 숨김
-    return nameMatches.length === 1 ? hrefForRow(nameMatches[0]) : null;
-  }
-
-  return hrefForRow(nameMatches[0]);
+  const first = pickComplexRow(rows, query, region);
+  if (first.row) return hrefForRow(first.row);
+  /* [1232 · F1] 이름 겹친 후보가 다른 지역뿐이면 시군구로 좁혀 한 번 더(못 찾은 키만 · 7일 캐시라 드물다) */
+  const district = districtTokenOf(region);
+  if (!district || (!first.regionMiss && rows.length < 10)) return null;
+  const narrowed = await searchComplexes(query, district, 10);
+  const second = pickComplexRow(narrowed, query, region);
+  return second.row ? hrefForRow(second.row) : null;
 }
 
 /* [948 · 최적화 2차] (단지명, 지역) → href 를 데이터 캐시에 6시간 보관.
@@ -168,9 +136,36 @@ async function resolveComplexHrefUncached(
    새 단지가 기사 속 링크로 잡히기까지 최대 7일 늦어지는 것이 대가다. */
 const resolveComplexHrefCached = unstable_cache(
   async (query: string, region: string) => resolveComplexHrefUncached(query, region),
-  ["complex-href-v2"],
+  /* [1232 · F1] v2 → v3 — 다른 지역 단지로 굳은 링크(7일)를 배포 즉시 다시 푼다 */
+  ["complex-href-v3"],
   { revalidate: 604_800 },
 );
+
+/* [1232 · G6] 해석 결과(`/complex/{순수 id}`)를 정규 슬러그 주소로 — 예전엔 노트 · 뉴스 · 질문의 단지 링크가 순수 id 라
+   누를 때마다 미들웨어 308 한 홉을 거쳤다(운영 크롤 실측: 노트 "단지 보기" · "대표 실거래가" · "○○ 실거래"). 7일 데이터 캐시에
+   든 값도 꺼낼 때 바꾸므로 캐시를 비울 필요가 없다. 순수 id 가 필요한 곳은 complexIdFromHref 로 되짚는다. */
+export function canonicalComplexHref(href: string | null): string | null {
+  if (!href || !href.startsWith("/complex/")) return href;
+  const rest = href.slice("/complex/".length);
+  if (!rest || rest.includes("/") || rest.includes("?")) return href;
+  return complexHrefFromId(safeDecode(rest));
+}
+
+/** 정규 단지 href → 순수 id(`/complex/<슬러그>.<id>` · `/complex/<id>` 둘 다). 단지 href 가 아니면 null. */
+export function complexIdFromHref(href: string | null | undefined): string | null {
+  if (!href || !href.startsWith("/complex/")) return null;
+  const rest = href.slice("/complex/".length).split(/[?#]/)[0] ?? "";
+  if (!rest) return null;
+  return pureIdFromParam(safeDecode(rest)) || null;
+}
+
+function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
 
 export const resolveComplexHref = cache(
   async (
@@ -180,7 +175,7 @@ export const resolveComplexHref = cache(
     const query = (name ?? "").trim();
     if (!query) return null;
     try {
-      return await resolveComplexHrefCached(query, (region ?? "").trim());
+      return canonicalComplexHref(await resolveComplexHrefCached(query, (region ?? "").trim()));
     } catch {
       return null;
     }

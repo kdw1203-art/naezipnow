@@ -144,7 +144,9 @@ export default async function AiToolPage({
           llmAvailable={isOpenAiConfigured() || isAnthropicConfigured()}
           quickPicks={quickPicks}
           header={complexHeader}
-          emptyLine={EMPTY_LINE[tid] ?? null}
+          /* [1232 · E7] "이름 검색 · 지도에서 찾기" 한 줄은 바로 아래 검색칸("단지 이름") · "지도로 찾기" 단추를 글로 다시 읽어 줄 뿐이다 —
+             그 말만 있는 도구는 줄을 그리지 않는다. 그 도구에만 있는 단추를 앞에 단 줄(비교 "2~3곳 담기" · 자산 구성)은 남긴다 */
+          emptyLine={EMPTY_LINE[tid] && EMPTY_LINE[tid] !== PICK_WAYS ? EMPTY_LINE[tid] : null}
         />
 
         {/* 면책 — check-ai-compliance.mjs 가 이 마커의 존재를 검사한다

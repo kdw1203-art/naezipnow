@@ -9,6 +9,7 @@ import { PageShell } from "@/app/components/PageShell";
 import { findCatalogRegionById } from "@/lib/region/catalog";
 import {
   getRegionMonthlyReport,
+  listRegionReportSlugsWithData,
   parseReportMonth,
   recentReportSlugs,
   type RegionMonthlyReport,
@@ -199,7 +200,10 @@ export default async function RegionMonthlyReportPage({
     );
   }
 
-  const slugsNear = recentReportSlugs(12);
+  /* [1232 · G1] 앞뒤 달 단추도 데이터 있는 달로만 — 예전엔 2026-05 의 "← 2026년 4월"이 404 였다(넉 달 미적재). 못 읽으면 달력 그대로. */
+  const calendarNear = recentReportSlugs(12);
+  const nearWithData = await listRegionReportSlugsWithData(id, region.name, calendarNear).catch(() => null);
+  const slugsNear = nearWithData ? calendarNear.filter((s) => s === slug || nearWithData.has(s)) : calendarNear;
   const idxInList = slugsNear.indexOf(slug);
   const newer = idxInList > 0 ? slugsNear[idxInList - 1] : null;
   const older = idxInList >= 0 && idxInList < slugsNear.length - 1 ? slugsNear[idxInList + 1] : null;

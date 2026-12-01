@@ -245,7 +245,8 @@ test("[1026] 빈 상태 — 카드 하나 + 회색 견본(제자리 · 흐린 �
   assert.match(frameBranch, /\{emptyLine && <p className="t-sub text-text-3">\{emptyLine\}<\/p>\}/);
   assert.match(frameBranch, /최근 6개월 거래가 많은 단지 \{quickPicks\.length\}곳/);
   /* 문장은 서버 페이지(page.tsx)에만 — 첫 로드 번들에 싣지 않는다 */
-  assert.match(page, /emptyLine=\{EMPTY_LINE\[tid\] \?\? null\}/);
+  /* [1232] owner-approved: 고르는 방법 한 줄이 검색칸 · 지도 단추를 되읽기만 하면(PICK_WAYS 그대로) 그리지 않는다 — 서버가 넘기는 것은 그대로 */
+  assert.match(page, /emptyLine=\{EMPTY_LINE\[tid\] && EMPTY_LINE\[tid\] !== PICK_WAYS \? EMPTY_LINE\[tid\] : null\}/);
   /* [1028] 도구마다 달랐던 문장 → 공통 한 줄(무엇이 나오는지는 머리 한 줄이 말한다) */
   /* [1072] "단지 선택 → 결과" → PICK_WAYS(이름 검색 · 지도에서 찾기) */
   for (const t of FRAME_TOOLS) assert.ok(page.includes(`"${t}": PICK_WAYS,`), t);

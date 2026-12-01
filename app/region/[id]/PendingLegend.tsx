@@ -10,8 +10,10 @@ export function PendingLegend({ points, className = "" }: { points: readonly Pen
         <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-primary opacity-40" />
         신고 중
       </span>
+      {/* [1232 · G8] 값 글자 opacity-60 → 줄 색(text-3) 그대로 — 흰 바탕 대비 2.5:1 로 읽기 기준(4.5:1) 미달이었다(운영 접근성 검사).
+          옅은 표시는 앞의 점이 맡는다 */}
       {points.map((p) => (
-        <span key={p.label} className="t-num opacity-60">
+        <span key={p.label} className="t-num">
           {p.label} {p.value}
         </span>
       ))}

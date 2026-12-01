@@ -161,8 +161,9 @@ test("15 · 좋았던 점 · 주의할 점 — 비면 그 칸을 그리지 않�
   assert.doesNotMatch(page, /"기록 없음"/);
   assert.match(page, /\{v\.goodPoints\.length > 0 && \(/);
   assert.match(page, /\{v\.cautionPoints\.length > 0 && \(/);
-  assert.match(page, /goodCount=\{v\.goodPoints\.length\}/);
-  assert.match(page, /cautionCount=\{v\.cautionPoints\.length\}/);
+  /* [1232] owner-approved: 판단 카드의 개수 칩은 걷었다(아래 목록과 같은 사실) — 개수를 넘기지 않는다 */
+  assert.doesNotMatch(page, /goodCount=\{v\.goodPoints\.length\}/);
+  assert.doesNotMatch(page, /cautionCount=\{v\.cautionPoints\.length\}/);
   /* 판단 카드 레이더는 그대로(소유자 "이건 그대로") */
   assert.match(strip(read("app/notes/[id]/NoteVerdictCard.tsx")), /<ScoreRadar items=\{p\.radar\} \/>/);
 });

@@ -55,6 +55,9 @@ export function NotePhotoCarousel({ photos, label = "현장 사진", roles, capt
      (변환 → 원본 → 실패). 변환 실패를 곧장 "실패" 로 적으면 멀쩡한 원본까지 숨긴다. */
   const [rawOnly, setRawOnly] = useState<Record<number, boolean>>({});
   const stageRef = useRef<HTMLDivElement | null>(null);
+  /* [1232 · F8] 무대를 만지기(터치 · 마우스 올림 · 포커스) 전엔 이웃 장을 미리 받지 않는다 */
+  const [warm, setWarm] = useState(false);
+  const warmUp = useCallback(() => setWarm(true), []);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   /* [968 · 35] 팝업이 떠 있는 동안 배경 스크롤 잠금 — body.style.overflow 는 iOS Safari 가
@@ -84,8 +87,11 @@ export function NotePhotoCarousel({ photos, label = "현장 사진", roles, capt
   // 이미지에서 빈 무대가 눈에 띈다. 다음·이전 한 장씩만 미리 받는다.
   // [968 · 17] 무대와 같은 srcset·sizes 로 받아야 캐시가 맞는다 — 원본 src 만 주면
   // 원본을 미리 받아 놓고 무대는 변환본을 또 받는 이중 다운로드가 된다.
+  /* [1232 · F8] 예전엔 하이드레이션 직후 다음 장 · 마지막 장(이전)을 곧장 받았다 — 운영 실측(390px): 넘겨 보지 않을 수도 있는
+     사진 두 장(22KB · 24KB)이 첫 장 · 스크립트와 같은 때 내려왔다(첫 로드 사진 72KB 중 46KB). 무대를 만지는 순간(넘기기 전 · 손가락이
+     닿을 때)부터 받는다 — 넘김은 손을 뗄 때라 그 사이에 받기 시작한다. 한 번 넘긴 뒤(첫 장이 아니면)는 종전대로 늘 받는다. */
   useEffect(() => {
-    if (total < 2) return;
+    if (total < 2 || (!warm && idx === 0)) return;
     for (const i of [(idx + 1) % total, (idx - 1 + total) % total]) {
       const img = new Image();
       if (isOptimized(i)) {
@@ -94,7 +100,7 @@ export function NotePhotoCarousel({ photos, label = "현장 사진", roles, capt
       }
       img.src = photos[i];
     }
-  }, [idx, total, photos, isOptimized]);
+  }, [idx, total, photos, isOptimized, warm]);
 
   if (total === 0) return null;
 
@@ -134,6 +140,7 @@ export function NotePhotoCarousel({ photos, label = "현장 사진", roles, capt
      예전엔 |dx|>40 만 봐서 세로 스크롤 중 손가락이 조금만 비껴도 사진이 넘어갔다.
      이제 |dx|>40 이면서 |dx|>1.5·|dy| 일 때만 넘긴다(lib/client/swipe-gesture). */
   const onStageTouchStart = (e: React.TouchEvent) => {
+    warmUp();
     const t = e.touches[0];
     touchStart.current = t ? { x: t.clientX, y: t.clientY } : null;
   };
@@ -157,6 +164,8 @@ export function NotePhotoCarousel({ photos, label = "현장 사진", roles, capt
         tabIndex={0}
         onKeyDown={stageKey}
         onTouchStart={onStageTouchStart}
+        onPointerEnter={warmUp}
+        onFocus={warmUp}
         onTouchEnd={onStageTouchEnd}
         /* [968 · 37] touch-pan-y — 세로 스크롤은 브라우저에 맡기고 가로만 우리가 본다.
            [968 · 27] data-ptr-ignore — 설치 앱의 당겨서 새로고침이 무대 위 끌기에 끼어들지 않게. */
@@ -191,6 +200,7 @@ export function NotePhotoCarousel({ photos, label = "현장 사진", roles, capt
               alt={`${label} ${idx + 1} / ${total}`}
               // 첫 장은 바로 보여야 하므로 lazy 를 걸지 않는다.
               // [968 · 17] 첫 장은 이 화면의 LCP 후보 — fetchPriority="high" 로 선점한다.
+              // ([1232 · F4] 머리 단추 줄을 제목 카드로 올려 폰 첫 화면에 사진 윗부분이 들어온다 — 그대로 둔다)
               loading={idx === 0 ? "eager" : "lazy"}
               {...(idx === 0 ? { fetchPriority: "high" as const } : {})}
               decoding="async"
@@ -255,7 +265,8 @@ export function NotePhotoCarousel({ photos, label = "현장 사진", roles, capt
             type="button"
             onClick={() => setZoom(true)}
             aria-label="사진 전체화면으로 보기"
-            className="brand-photo-chip absolute right-2 top-2 z-10 rounded-full px-2.5 py-1 t-sub font-bold backdrop-blur-sm transition"
+            /* [1232 · F5] 누를 자리 28px → 40px(min-h-10 은 폰 간격 눈금과 무관하게 40px 고정) */
+            className="brand-photo-chip absolute right-2 top-2 z-10 inline-flex min-h-10 items-center rounded-full px-3 t-sub font-bold backdrop-blur-sm transition"
           >
             <span className="njn-dot mr-1.5 inline-block h-[7px] w-[7px] align-middle" aria-hidden="true" />크게 보기
           </button>
@@ -282,7 +293,8 @@ export function NotePhotoCarousel({ photos, label = "현장 사진", roles, capt
               onClick={() => setIdx(i)}
               aria-label={`${i + 1}번째 사진 보기`}
               aria-current={i === idx ? "true" : undefined}
-              className="inline-flex h-6 min-w-6 items-center justify-center"
+              /* [1232 · F5] 점 단추 높이 24 → 40px(보이는 점은 그대로 6px) — 폰 간격 눈금(3.5px)에선 h-6 이 21px 였다 */
+              className="inline-flex h-10 min-w-6 items-center justify-center"
             >
               <span
                 aria-hidden="true"

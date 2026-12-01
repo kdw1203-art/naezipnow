@@ -58,8 +58,9 @@ export function TodayTabs({
     setGu(g);
     setParam("gu", g);
   };
+  /* [1232 · E1] 지역 칩 29px · 구 칩 24px → 탭 면 40px(폰 실측). 구 칩 줄은 가로 스크롤 칸이 고른 칩의 테두리(ring) 왼쪽을 잘랐다 — 테두리를 안쪽(ring-inset)으로 */
   const chip = (on: boolean) =>
-    `rounded-full px-3.5 py-1.5 t-sub font-bold transition-colors ${on ? "bg-ink text-surface" : "bg-surface text-text-2 ring-1 ring-line"}`;
+    `inline-flex min-h-10 items-center rounded-full px-3.5 t-sub font-bold transition-colors ${on ? "bg-ink text-surface" : "bg-surface text-text-2 ring-1 ring-inset ring-line"}`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -99,7 +100,7 @@ export function TodayTabs({
         })}
       </div>
       {area === "seoul" && gus.length > 0 && (
-        <div role="group" aria-label="서울 구" className="-mt-1 flex gap-1 overflow-x-auto">
+        <div role="group" aria-label="서울 구" className="scroll-x-hidden-bar -mt-2 flex gap-1">
           {[{ gu: "all", label: "서울 전체" }, ...gus].map((g) => {
             const on = g.gu === gu;
             return (
@@ -108,7 +109,7 @@ export function TodayTabs({
                 type="button"
                 aria-pressed={on}
                 onClick={() => pickGu(g.gu)}
-                className={`shrink-0 rounded-lg px-2.5 py-1 t-caption font-bold transition-colors ${on ? "bg-surface text-ink ring-1 ring-ink" : "text-text-3"}`}
+                className={`inline-flex min-h-10 shrink-0 items-center rounded-lg px-2.5 t-caption font-bold transition-colors ${on ? "bg-surface text-ink ring-1 ring-inset ring-ink" : "text-text-3"}`}
               >
                 {g.label}
               </button>

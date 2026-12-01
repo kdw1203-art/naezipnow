@@ -38,6 +38,12 @@ export function marketRegionNameCandidates(regionId: string, regionName: string)
   } else if (name.endsWith("구")) {
     const sido = METRO_PREFIX.find(([p]) => regionId.startsWith(p))?.[1] ?? "서울";
     out.add(`${sido} ${name}`);
+  } else if (name.endsWith("군")) {
+    /* [1232 · G10] 광역시의 군(달성군 · 기장군 · 울주군 · 강화군 …)도 실거래 표기는 "<시도> <군>" 이다("대구 달성군").
+       예전엔 "구"만 봐서 /region/daegu-dalseong · busan-gijang · ulsan-ulju 가 실거래를 하나도 못 찾았다 —
+       지역 화면의 면적대 · 전월세 · 거래량 칸이 비고, 월간 리포트 6개월 × 3곳이 전부 404(운영 사이트맵 실측). 도의 군은 접두 없이 그대로. */
+    const sido = METRO_PREFIX.find(([p]) => regionId.startsWith(p))?.[1];
+    if (sido) out.add(`${sido} ${name}`);
   }
   return [...out];
 }

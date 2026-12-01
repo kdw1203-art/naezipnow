@@ -94,12 +94,13 @@ export function RegionSiseEntry({ data, compact = false }: { data: RegionSiseDat
         <RegionTickerBoard pages={data.tickerPages} failed={data.tickerFailed} />
         <RegionSiseClient regions={data.regions} markers={data.markers} sidos={[]} counts={[]} panels={[]} searchOnly />
         {/* [1211] 소유자 "더보기로 옮겨줘" — 지역 비교 화면 셋(온도 지도 · 전세가율·갭 · 시나리오)은 접힌 "더보기" 안으로 */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 t-sub">
-          <Link href="/analysis/timing" className="tap-line font-bold text-primary no-underline">
+        {/* [1232 · E2] 두 글자 링크 줄 34px → 40px(폰 탭 면) */}
+        <div className="flex flex-wrap items-center gap-x-3 px-1 t-sub">
+          <Link href="/analysis/timing" className="inline-flex min-h-10 items-center font-bold text-primary no-underline">
             모든 지역 · 지역 비교 보기 ›
           </Link>
           <details className="group relative">
-            <summary className="tap-line cursor-pointer list-none font-bold text-text-3 [&::-webkit-details-marker]:hidden">
+            <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-1 font-bold text-text-3 [&::-webkit-details-marker]:hidden">
               더보기 <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-180">▾</span>
             </summary>
             <div className="card absolute left-0 z-20 mt-1 flex w-max flex-col rounded-xl p-1.5 shadow-[var(--shadow-md)]">

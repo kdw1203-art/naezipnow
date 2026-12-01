@@ -173,9 +173,11 @@ test("D5 탭 크기 — 헤더 벨·메뉴 h-10/w-10 · 점 40px · 내 위치 4
   /* 운영 전수 점검(폰)에서 남은 20px 소식 링크·밀집 글 링크·✕ */
   assert.match(read("app/components/talk/TalkPanel.tsx"), /tap-line mt-0\.5 block t-sub no-underline/);
   assert.match(read("app/login/LoginClient.tsx"), /inline-flex h-10 w-10 items-center justify-center text-\[15px\] text-text-3" aria-label="닫기"/);
-  for (const f of ["app/login/LoginClient.tsx", "app/signup/SignupClient.tsx", "app/search/search-client.tsx", "app/analysis/page.tsx", "app/complex/browse/page.tsx"]) {
+  /* [1232] owner-approved: AI 분석 허브의 tap-line 은 계열 배지(제 계열로 가는 헛 앵커)뿐이었다 — 배지가 글자가 돼 링크가 없다(목록에서 뺌) */
+  for (const f of ["app/login/LoginClient.tsx", "app/signup/SignupClient.tsx", "app/search/search-client.tsx", "app/complex/browse/page.tsx"]) {
     assert.match(read(f), /tap-line/, f);
   }
+  assert.doesNotMatch(read("app/analysis/page.tsx"), /href=\{`#tier-/);
   assert.match(read("app/error.tsx"), /<main id="main-content"/);
 });
 

@@ -456,7 +456,11 @@ export async function loadRegionEntries(): Promise<MetadataRoute.Sitemap> {
         ...(at ? { lastModified: at } : {}),
         priority: 0.5,
       });
+      /* [1232 · G1] 실거래 목록은 읽었는데 이 지역과 맞는 실거래 지역이 없으면 월 리포트는 싣지 않는다 — 운영 12-01 실측:
+         부천(실거래는 원미·소사·오정 세 구로만 적재) 6개월이 전부 404 였다. 목록을 못 읽었으면(빈 배열) 예전처럼 싣는다. */
+      const noTxMatch = txRegions.length > 0 && !txRegion;
       for (const slug of reportSlugs) {
+        if (noTxMatch) break;
         if (!reportSlugMayHaveData(slug, latestTxYm)) continue;
         /* [1081 · lastmod] 끝난 달의 표가 **확정되는 시점**(신고 기한 = 다음 달 말 → 두 달 뒤 1일)을 lastmod 로 — 고정값이라
            1069 가 걷어낸 "방금 바뀌었다" 잡음이 아니고, 아직 신고 중인 달은 지역 페이지와 같은 at 을 쓴다. */

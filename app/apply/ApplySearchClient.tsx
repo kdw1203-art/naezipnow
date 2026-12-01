@@ -176,16 +176,6 @@ function DetailField({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="card flex min-w-0 flex-col gap-0.5 rounded-2xl px-3.5 py-3">
-      <span className="t-caption font-bold text-text-3">{label}</span>
-      <span className="truncate t-section text-ink">{value}</span>
-      {hint && <span className="truncate t-caption text-text-3">{hint}</span>}
-    </div>
-  );
-}
-
 export function ApplySearchClient({ initial }: Props) {
   const [state, setState] = useState<ViewState>(
     initial.ok ? fromPayload(initial.payload) : EMPTY_STATE,
@@ -359,34 +349,15 @@ export function ApplySearchClient({ initial }: Props) {
         ))}
       </div>
 
-      {/* 요약 타일 — 라벨이 곧 세는 대상이다(추정치 아님).
-          [1015] 폰에서는 타일 세 칸 대신 사실 한 줄(브리프 규칙 E — "표시 중"·"조회 시각"은 더보기 버튼과
-          표 각주에 다시 나오는 값이라 폰에서는 접는다). 데스크톱 타일은 그대로. */}
+      {/* 요약 — 라벨이 곧 세는 대상이다(추정치 아님).
+          [1232 · E9] PC 타일 세 칸(총 공고 · 지금 표시 중 · 조회 시각)을 폰과 같은 사실 한 줄로 — "표시 중 8건 · 더보기로 이어서"는
+          바로 아래 더보기 단추("8 / 56,368건")와 같은 수, "청약홈 공공데이터"는 출처 캡션이었다. 표 위 91px 상자 줄이 한 줄(24px)로 준다. */}
       {showTiles && (
-        <>
-          <p className="rise-in-2 px-1 t-sub text-text-2 md:hidden">
-            {tabLabel} 총 공고 <b className="text-ink">{state.totalCount.toLocaleString()}건</b> ·{" "}
-            {state.region === "전체" ? "전국" : state.region}
-            {state.fetchedAt ? ` · ${fetchedLabel(state.fetchedAt)} 조회` : ""}
-          </p>
-          <div className="rise-in-2 grid grid-cols-2 gap-2 max-md:hidden sm:grid-cols-3">
-            <Tile
-              label={`${tabLabel} 총 공고`}
-              value={`${state.totalCount.toLocaleString()}건`}
-              hint={state.region === "전체" ? "전국" : state.region}
-            />
-            <Tile
-              label="지금 화면에 표시 중"
-              value={`${state.items.length.toLocaleString()}건`}
-              hint={canLoadMore ? "더보기로 이어서" : "전부 표시됨"}
-            />
-            <Tile
-              label="조회 시각"
-              value={state.fetchedAt ? fetchedLabel(state.fetchedAt) : "—"}
-              hint="청약홈 공공데이터"
-            />
-          </div>
-        </>
+        <p className="rise-in-2 px-1 t-sub text-text-2">
+          {tabLabel} 총 공고 <b className="text-ink">{state.totalCount.toLocaleString()}건</b> ·{" "}
+          {state.region === "전체" ? "전국" : state.region}
+          {state.fetchedAt ? ` · ${fetchedLabel(state.fetchedAt)} 조회` : ""}
+        </p>
       )}
 
       {/* 상세 API 미승인 등 데이터 한계 안내 — 서버가 준 사실 그대로 */}
@@ -679,7 +650,8 @@ export function ApplySearchClient({ initial }: Props) {
           type="button"
           disabled={appending}
           onClick={() => void load({ page: state.page + 1, append: true })}
-          className="rise-in-3 press card rounded-2xl px-4 py-3 text-center t-body font-bold text-primary disabled:opacity-60"
+          /* [1232 · E8] 더보기 카드 단추 — 파란 글자 → 잉크 글자(누르는 면은 카드 전체) */
+          className="rise-in-3 press card rounded-2xl px-4 py-3 text-center t-body font-bold text-ink disabled:opacity-60"
         >
           {appending
             ? "불러오는 중…"

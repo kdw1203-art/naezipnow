@@ -52,7 +52,8 @@ test("28 · 머리 사실 = 문장 한 줄 + 비교 작은 글 링크", () => {
   assert.match(page, /const headFactLine = \[\.\.\.\(overviewChips \?\? \[\]\)\.map\(headFactText\), headCount\]\.join\(" · "\);/);
   assert.match(head, /<p className="m-0 t-sub text-text-2 tabular-nums">\s*\{headFactLine\}/);
   assert.doesNotMatch(head, /\bchip\b/, "칩 꼴 없음");
-  assert.match(head, /className="tap-line text-text-3 no-underline hover:text-primary"[\s\S]*?\{topPair\.other\} 비교 ›/);
+  /* [1232] owner-approved: 비교 링크는 본문 속 파란 글자 링크(대비 미달 회색 → text-primary) */
+  assert.match(head, /className="tap-line font-bold text-primary no-underline"[\s\S]*?\{topPair\.other\} 비교 ›/);
 });
 
 test("29 · 타입 탭은 그래프 카드 맨 위", () => {

@@ -2936,7 +2936,8 @@ export function MapClient({
         <button
           type="button"
           onClick={() => setFiltersExpanded(false)}
-          className="btn-primary rounded-lg px-4 py-1.5 t-sub"
+          /* [1232 · E10] 필터 패널을 닫는 단추 32px → 40px(폰 탭 면 · 옆 "초기화"와 같은 높이) */
+          className="btn-primary inline-flex min-h-10 items-center rounded-lg px-4 t-sub md:min-h-8"
         >
           {/* [1102] 조건은 고르는 즉시 걸린다 — 이 단추는 패널을 닫고 지도를 본다. 넓게 볼 때 "단지 0 적용"은 거짓말처럼 읽혔다 */}
           {filteredDanji.length > 0 ? `단지 ${filteredDanji.length.toLocaleString("ko-KR")}곳 보기` : "지도 보기"}
@@ -5631,9 +5632,10 @@ export function MapClient({
                   className="tile card flex items-center gap-3 rounded-lg px-4 py-3 text-left"
                 >
                   {/* 순위를 눈에 보이게 — "왜 이 순서인가"가 목록의 뜻이다 */}
+                  {/* [1232 · E10] 순위 1~3 · 평균가 · 막대가 파랑이었다 — 잉크 테마(파랑은 글 안 링크 · 하락에만): 1~3위 잉크 굵게 · 평균가 잉크 · 막대 회색 */}
                   <span
                     className={`t-num shrink-0 t-body ${
-                      i < 3 ? "text-primary" : "text-text-3"
+                      i < 3 ? "font-bold text-ink" : "text-text-3"
                     }`}
                   >
                     {i + 1}
@@ -5644,10 +5646,10 @@ export function MapClient({
                       <span className="truncate">{p.regionName}</span>
                       {p.buildYear ? <span>· {p.buildYear}년</span> : null}
                       {priceLabel ? (
-                        <span className="t-num font-bold text-primary">· 평균 {priceLabel}</span>
+                        <span className="t-num font-bold text-ink">· 평균 {priceLabel}</span>
                       ) : null}
                     </span>
-                    <span className="rank-track text-primary" aria-hidden="true">
+                    <span className="rank-track text-text-3" aria-hidden="true">
                       <span className="rank-fill" style={{ width: `${barPct}%` }} />
                     </span>
                   </span>

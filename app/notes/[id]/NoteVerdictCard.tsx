@@ -28,9 +28,6 @@ import { ScoreRadar, type RadarItem } from "@/app/components/viz/ScoreRadar";
 export type NoteVerdictProps = {
   /** [1038 · 1] 5축(미입력 null) — 점수가 있을 때 링 + 레이더 한 장 */
   radar?: readonly RadarItem[];
-  /** [1038 · 10] 좋았던 점 · 주의할 점 수(기록 없음 제외) — 결과 미리보기 칩 */
-  goodCount?: number;
-  cautionCount?: number;
   /** LLM 결론(inspectionReport.verdict) 또는 규칙 요약 */
   verdict: string;
   /** 결론의 출처 라벨 — "AI 생성" / "규칙 기반 …" */
@@ -77,6 +74,12 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
   const summaryDuplicate =
     decision != null && (!isLlm || decision.reasons.join(" · ").trim() === p.verdict.trim());
   const headline = decision ? decisionLabel(decision.choice) : p.verdict;
+  /* [1232 · F2] 약한 축 캡션 — 판단 줄에 그 축 이름이 없을 때만(AI 결론 · 내 판단이면 남는다) */
+  const weakestCaption = p.weakestAxis
+    ? headline.includes(p.weakestAxis.label)
+      ? null
+      : `약한 축 ${p.weakestAxis.label} ${p.weakestAxis.score}/5`
+    : "축 점수 없음";
   const barClass = { strong: "bg-success", mixed: "bg-primary", weak: "bg-danger", thin: "bg-text-3" }[tone];
   return (
     /* [1015 · 규칙 E] 폰 안쪽 여백 p-5 → 3.5 */
@@ -156,7 +159,7 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
       )}
       {/* [1219 · AI 분석에도] 소유자 "AI 분석에도 들어갈 수 있게" — 같은 카드가 임장노트 분석 맨 위에 선다. 점수가 있을 때만 */}
       {p.analysisHref && p.totalScore != null && (
-        <Link href={p.analysisHref} prefetch={false} className="tap-line self-end t-sub font-bold text-text-2 no-underline">
+        <Link href={p.analysisHref} prefetch={false} className="tap-line inline-flex min-h-10 items-center self-end t-sub font-bold text-text-2 no-underline">
           AI 분석에서 보기 ›
         </Link>
       )}
@@ -173,9 +176,8 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
           <div className="mt-0.5 t-body font-bold tabular-nums text-ink">
             {p.checklistDone}/{p.checklistTotal}
           </div>
-          <div className="t-caption text-text-3">
-            {p.weakestAxis ? `약한 축 ${p.weakestAxis.label} ${p.weakestAxis.score}/5` : "축 점수 없음"}
-          </div>
+          {/* [1232 · F2] 판단 줄이 이미 약점 축을 말하면(규칙 요약 "약점 교통 취약 (2/5)") 같은 말을 칸 아래 또 적지 않는다 */}
+          {weakestCaption && <div className="t-caption text-text-3">{weakestCaption}</div>}
         </div>
         {/* [1008 · 리뷰 A-14] 대표가 규칙이 화면마다 다르다(AI 분석: 가장 많이 거래된 평형 최근 6건 · 여기: 면적대
             최근 최대 6건, lib/market/complex-price) — 규칙은 두고 "무엇의 평균인지"를 적어 구분한다 */}
@@ -204,25 +206,14 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
         ) : null}
       </div>
 
-      {/* [1038 · 10] 다음 행동 단추 옆 사실 칩 — 장점 n · 주의 n · 미확인 n(체크 미완료). 0 이면 칩을 안 그린다 */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Link
-          href={p.next.href}
-          className="btn-primary btn-cta self-start rounded-lg px-4 py-2.5 t-body font-bold no-underline"
-        >
-          {p.next.label} ›
-        </Link>
-        {(p.goodCount ?? 0) > 0 && (
-          <span className="rounded-md bg-success-soft px-2 py-1 t-caption font-bold text-success">좋았던 점 {p.goodCount}</span>
-        )}
-        {(p.cautionCount ?? 0) > 0 && (
-          <span className="rounded-md bg-danger-soft px-2 py-1 t-caption font-bold text-danger">주의할 점 {p.cautionCount}</span>
-        )}
-        {p.checklistTotal - p.checklistDone > 0 && (
-          /* [1230 · C6] 미확인 칩 파랑(링크 아닌 사실) → 중립 회색 — 옆 좋았던 점(초록) · 주의할 점(빨강)과 달리 상태 색이 아니다 */
-          <span className="rounded-md bg-bg px-2 py-1 t-caption font-bold text-text-2">미확인 {p.checklistTotal - p.checklistDone}</span>
-        )}
-      </div>
+      {/* [1232 · F2] 단추 옆 사실 칩(좋았던 점 n · 주의할 점 n · 미확인 n)은 걷었다 — 좋았던/주의할 점은 바로 아래 노트 카드의 목록이,
+          미확인은 같은 카드의 "체크 0/6" 칸이 이미 말한다(폰에서 칩이 단추 아래 둘째 줄로 접혀 같은 사실이 한 화면에 두 번). 단추 하나만 */}
+      <Link
+        href={p.next.href}
+        className="btn-primary btn-cta self-start rounded-lg px-4 py-2.5 t-body font-bold no-underline"
+      >
+        {p.next.label} ›
+      </Link>
     </section>
   );
 }

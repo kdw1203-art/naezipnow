@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { PageShell } from "@/app/components/PageShell";
 import { ACTIVE_REGION_CATALOG, findCatalogRegionById } from "@/lib/region/catalog";
 import { sameSidoFirst } from "@/lib/market/sido-group";
-import { recentReportSlugs } from "@/lib/region/monthly-report";
+import { listRegionReportSlugsWithData, recentReportSlugs } from "@/lib/region/monthly-report";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { RegionTabs } from "@/app/components/region/RegionTabs";
 
@@ -49,7 +49,11 @@ export default async function RegionReportIndexPage({
   const region = findCatalogRegionById(id);
   if (!region) notFound();
 
-  const slugs = recentReportSlugs(12);
+  /* [1232 · G1] 데이터 있는 달만 칸으로 — 예전엔 달력 12칸을 그대로 그려 넉 달(2026-01~04)이 404 로 가는 링크였다.
+     못 읽으면(null) 예전처럼 12칸 그대로. */
+  const calendar = recentReportSlugs(12);
+  const withData = await listRegionReportSlugsWithData(id, region.name, calendar).catch(() => null);
+  const slugs = withData ? calendar.filter((s) => withData.has(s)) : calendar;
 
   return (
     <PageShell breadcrumb={`지역 › ${region.name} › 월간 리포트`}>
@@ -63,6 +67,7 @@ export default async function RegionReportIndexPage({
         매월 1일 직전 달 고정 · 거래량·평균가·중앙값·지수
       </p>
 
+      {slugs.length === 0 && <p className="rise-in-1 mt-4 t-body text-text-2">아직 고정된 달이 없어요</p>}
       <div className="rise-in-1 mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
         {slugs.map((s) => (
           <Link

@@ -89,6 +89,48 @@ export function reportSlugMayHaveData(slug: string, latestTxYm: string | null | 
   return slug.replace("-", "") <= latestTxYm;
 }
 
+/* [1232 · G1] 리포트 아카이브가 데이터 없는 달로 링크하던 것 — 운영 12-01 실측: 모든 지역의 2026-01~04 월 페이지가 404
+   (그 넉 달 지역 집계 미적재) · 관악·장안 2026-11 도 404. 아카이브 목록 12칸 중 5칸이 404 로 가는 링크였다.
+   달마다 월 페이지가 404 를 내는 조건(getRegionMonthlyReport 의 empty)은 집계 · 지수 · 표본이 모두 비었을 때다 —
+   집계(거래·전월세 건수)와 지수 두 표만 한 번씩 읽어 "있는 달"을 고른다(표본은 집계가 있으면 있다).
+   조회 실패는 null — 호출부가 예전처럼 달력 12칸을 그대로 싣는다(링크를 숨겨 길을 잃게 하지 않는다). */
+export async function listRegionReportSlugsWithData(
+  regionId: string,
+  regionName: string,
+  slugs: readonly string[],
+): Promise<Set<string> | null> {
+  if (slugs.length === 0) return new Set();
+  const sb = getServiceSupabase();
+  if (!sb) return null;
+  const names = transactionNameCandidates(regionId, regionName);
+  const yms = slugs.map((s) => s.replace("-", ""));
+  const [monthlyR, seriesR] = await Promise.all([
+    sb
+      .from("market_region_monthly")
+      .select("month, transaction_count")
+      .in("region_name", names)
+      .eq("property_type", "apartment")
+      .in("month", yms)
+      .gt("transaction_count", 0),
+    sb
+      .from("market_region_series")
+      .select("period")
+      .eq("region_id", regionId)
+      .eq("property_type", "apt")
+      .eq("metric", "sale_index")
+      .eq("period_type", "monthly")
+      .in("period", yms),
+  ]);
+  if (monthlyR.error || seriesR.error) {
+    logger.warn(`[monthly-report] 아카이브 달 목록 조회 실패(${regionId}) — 달력 그대로`, monthlyR.error ?? seriesR.error);
+    return null;
+  }
+  const have = new Set<string>();
+  for (const r of monthlyR.data ?? []) have.add(String(r.month));
+  for (const r of seriesR.data ?? []) have.add(String(r.period));
+  return new Set(slugs.filter((s) => have.has(s.replace("-", ""))));
+}
+
 function prevYm(ym: string): string {
   const y = Number(ym.slice(0, 4));
   const m = Number(ym.slice(4, 6));

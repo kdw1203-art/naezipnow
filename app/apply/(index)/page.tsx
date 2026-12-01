@@ -150,7 +150,8 @@ export default async function ApplyPage() {
             href={APPLYHOME_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="glass press inline-flex min-h-10 items-center rounded-full px-3.5 py-2 t-sub font-bold text-primary no-underline md:min-h-8"
+            /* [1232 · E8] 파란 글자 알약 → 중립 알약(잉크 글자) — 파랑은 글 안 링크 · 하락 표시에만 */
+            className="glass press inline-flex min-h-10 items-center rounded-full px-3.5 py-2 t-sub font-bold text-ink no-underline md:min-h-8"
           >
             청약홈 공고 보기 ↗
           </a>

@@ -125,6 +125,8 @@ export default async function DigestWeekPage({
     publisher: { "@id": "https://naezipnow.com/#organization" },
     datePublished: new Date(data.startMs).toISOString(),
     mainEntityOfPage: `https://naezipnow.com/digest/${data.slug}`,
+    /* [1232 · G5] Article 에 image 가 없었다(운영 JSON-LD 실측) — 공유 카드 그림을 같이 적는다 */
+    image: "https://naezipnow.com/og-image",
   };
 
   const crumbs = breadcrumbJsonLd([

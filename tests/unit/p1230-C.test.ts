@@ -31,7 +31,8 @@ test("[1230 · C3·C4·C5] 노트 상세 — 자료 조사 두 번 · 단지 홈
 test("[1230 · C6] 판정 카드 — 기록 점수 한 줄 · 미확인 칩 중립(레이더는 그대로)", () => {
   const s = read("app/notes/[id]/NoteVerdictCard.tsx");
   assert.match(s, /className="shrink-0 whitespace-nowrap t-caption font-bold text-text-3">기록 점수/);
-  assert.match(s, /bg-bg px-2 py-1 t-caption font-bold text-text-2">미확인/);
+  /* [1232] owner-approved: 미확인 칩 자체를 걷었다(같은 카드 "체크 0/6" 칸과 같은 사실) — 파랑 칩도 물론 없다 */
+  assert.doesNotMatch(s, /">미확인/);
   assert.doesNotMatch(s, /bg-primary-soft px-2 py-1 t-caption font-bold text-primary">미확인/);
 });
 

@@ -1813,7 +1813,8 @@ export default async function ComplexHubPage({
                     href={topPair.href}
                     prefetch={false}
                     title={`${v.name} · ${topPair.other} 비교 · 두 단지 최근 12개월 매매 ${topPair.pairTradeCount.toLocaleString("ko-KR")}건`}
-                    className="tap-line text-text-3 no-underline hover:text-primary"
+                    /* [1232 · G9] 회색 글자 링크 → 파란 글자 링크(본문 속 링크 규칙) — 둘레 글(text-2)과 대비 1.4:1 이라 링크로 안 보였다(운영 접근성 검사) */
+                    className="tap-line font-bold text-primary no-underline"
                   >
                     {topPair.other} 비교 ›
                   </Link>

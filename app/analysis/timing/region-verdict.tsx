@@ -64,18 +64,20 @@ export function RegionActionCard({
   return (
     <section className="card flex flex-col gap-2 rounded-2xl p-4 max-md:p-3.5">
       <h2 className="t-section text-ink">추천 기능</h2>
-      <p className="m-0 t-sub text-text-2">
+      {/* [1232 · E5] 알림 종류 한 줄 · 작은 그림은 알림 단추 짝 — 단추가 레일(lg+)에만 있어 폰에서는 짝 없이 뜻 모를 줄로 남았다(폰 실측). 단추와 같이 lg+ 에서만 */}
+      <p className="m-0 t-sub text-text-2 max-lg:hidden">
         {regionLabel ? `${regionLabel} · ` : ""}
         {REGION_ALERT_KINDS}
       </p>
-      {extra}
+      {extra ? <div className="max-lg:hidden">{extra}</div> : null}
       <div className="hidden lg:block">
         <AlertPrimary regionLabel={regionLabel} />
       </div>
       <ul className="m-0 flex list-none flex-col divide-y p-0" data-tone="plain" aria-label="이어서 할 일">
         {links.map((l) => (
           <li key={l.label}>
-            <Link href={l.href} className="flex min-h-10 items-center justify-between gap-2 t-sub font-bold text-primary no-underline">
+            {/* [1232 · E5] 줄 전체가 누르는 행 — 파랑은 글 안 링크에만(잉크 테마). 행은 잉크 글자 */}
+            <Link href={l.href} className="flex min-h-10 items-center justify-between gap-2 t-sub font-bold text-ink no-underline">
               {l.label}
               <span aria-hidden="true">›</span>
             </Link>
