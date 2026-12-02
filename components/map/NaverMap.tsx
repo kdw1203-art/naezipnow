@@ -634,7 +634,9 @@ export function NaverMap({
         quiet(() => {
           const layer = p.faint
             ? new Polygon({ map, paths: [path], strokeColor: p.color, strokeOpacity: 0.6, strokeWeight: 1, strokeStyle: "shortdash", fillColor: p.color, fillOpacity: 0.04, clickable: false, zIndex: 1 })
-            : new Polygon({ map, paths: [path], strokeColor: p.color, strokeOpacity: 0.9, strokeWeight: 2, fillColor: p.color, fillOpacity: 0.16, clickable: false, zIndex: 2 });
+            /* [1242] 소유자 "지도 더 개선"(구역 위치도 참고) — 구역이 한눈에 덩어리로 읽히게 면을 짙게(0.16 → 0.32) · 테두리 2.5 · 불투명.
+               아래 길 · 역 이름은 비쳐 보이는 정도(0.32)로 둔다 */
+            : new Polygon({ map, paths: [path], strokeColor: p.color, strokeOpacity: 1, strokeWeight: 2.5, fillColor: p.color, fillOpacity: 0.32, clickable: false, zIndex: 2 });
           store.set(p.id, { layer, sig });
           next.add(p.id);
         });

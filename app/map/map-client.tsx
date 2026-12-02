@@ -103,7 +103,7 @@ import {
   isRedevLabelMode,
   redevGroupCounts,
   REDEV_COLOR_MODES,
-  redevLegendEntry,
+  redevLegend as buildRedevLegend,
   redevMarkerColor,
   redevMarkerLabel,
   type RedevColorMode,
@@ -1202,8 +1202,8 @@ export function MapClient({
   const [redevGroups, setRedevGroups] = useState<Set<ProjectGroupKey>>(() => new Set());
   const [redevStages, setRedevStages] = useState<Set<StageKey>>(() => new Set());
   const [redevLabelMode, setRedevLabelMode] = useState<RedevLabelMode>("both");
-  /* [1157] 마커 색 기준 — 사업종류(기본) · 진행단계 */
-  const [redevColorMode, setRedevColorMode] = useState<RedevColorMode>("type");
+  /* [1157] 마커 색 기준 — 진행단계 · 사업종류. [1242] 기본 = 진행단계(구역 위치도처럼 "어디까지 왔나"를 색으로) */
+  const [redevColorMode, setRedevColorMode] = useState<RedevColorMode>("stage");
   /* [1161] 정비구역 경계 도형 — 정비사업 레이어를 처음 켤 때 한 번 받는다(약 0.3MB · 못 받으면 점만 보인다) */
   const [zoneShapes, setZoneShapes] = useState<ZoneShape[] | null>(null);
   /* [1166] 구역 경계 켜고 끄기 · 경계가 있는 구역만 보기 */
@@ -2050,12 +2050,8 @@ export function MapClient({
   /* [1215] 필터 패널의 폰 범례가 읽으므로 패널보다 앞에서 만든다(예전 자리: 지역 마커 위) */
   const redevLegend = useMemo<{ color: string; label: string }[]>(() => {
     if (!showRedevelopment) return [];
-    const seen = new Map<string, { color: string; label: string }>();
-    for (const p of redevShown) {
-      const e = redevLegendEntry(p, redevColorMode);
-      if (!seen.has(e.key)) seen.set(e.key, { color: e.color, label: e.label });
-    }
-    return Array.from(seen.values());
+    /* [1242] 진행단계면 단계 순서(구역지정 → 준공)로 — 예전엔 화면에 처음 나온 순서라 매번 뒤섞였다 */
+    return buildRedevLegend(redevShown, redevColorMode);
   }, [showRedevelopment, redevShown, redevColorMode]);
 
   const filterPanel = filtersExpanded ? (
