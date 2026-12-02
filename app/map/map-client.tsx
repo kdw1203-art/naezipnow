@@ -4998,7 +4998,7 @@ export function MapClient({
           style={
             {
               /* [1215] 폰 범례 알약을 걷어(범례는 필터 패널 안) 안내 자리는 한 값 */
-              "--nz-notice-bottom": "calc(env(safe-area-inset-bottom, 0px) + 142px)",
+              "--nz-notice-bottom": "calc(max(6px, env(safe-area-inset-bottom, 0px)) + 110px)",
             } as CSSProperties
           }
         >
@@ -5123,7 +5123,7 @@ export function MapClient({
       {!infoComplex && (
         <div
           className={`absolute left-4 right-4 z-40 md:hidden ${chromeFoldClass}`}
-          style={{ top: "calc(env(safe-area-inset-top, 0px) + 82px)" }}
+          style={{ top: "calc(env(safe-area-inset-top, 0px) + 70px)" }}
           inert={chromeCompact}
         >
           <MapSearchBox
@@ -5143,7 +5143,7 @@ export function MapClient({
           role="group"
           aria-label="접힌 지도 컨트롤"
           className="glass-strong absolute left-4 z-40 flex items-center gap-1 rounded-full p-1 md:hidden motion-safe:animate-[fadeIn_.16s_ease-out]"
-          style={{ top: "calc(env(safe-area-inset-top, 0px) + 82px)" }}
+          style={{ top: "calc(env(safe-area-inset-top, 0px) + 70px)" }}
         >
           <button
             type="button"
@@ -5186,6 +5186,8 @@ export function MapClient({
         </div>
       )}
 
+      {/* [1238] 소유자 "위아래 빈 공간이 없도록 검색 · 목록 보기를 위아래로 붙여" — 폰: 검색 82→70(머리줄 밑 6px) · 칩 136→120 · 필터 패널 178→164 ·
+          목록 뷰 134→122. 아래: 목록 보기 · 내 위치는 탭바 위 9px(max(6px, 안전 영역) + 62) · 안내 110 · 줌 118 · 매물 등록 216 */}
       {/* ===== 필터 바 (lg 미만 — lg 이상은 헤더에 표시) =====
            상단 오버레이는 서로 겹치지 않는 가로줄(레인)로 나눠 둔다. 값은
            safe-area-inset-top 기준이다.
@@ -5204,7 +5206,7 @@ export function MapClient({
       <div
         data-ptr-ignore=""
         inert={chromeCompact}
-        className={`scroll-x-hidden-bar absolute left-4 right-4 top-[calc(env(safe-area-inset-top,0px)+136px)] z-30 flex items-center gap-1.5 py-0.5 md:left-[356px] md:right-[240px] md:top-[calc(env(safe-area-inset-top,0px)+88px)] lg:hidden [&>*]:shrink-0 ${chromeFoldClass}`}
+        className={`scroll-x-hidden-bar absolute left-4 right-4 top-[calc(env(safe-area-inset-top,0px)+120px)] z-30 flex items-center gap-1.5 py-0.5 md:left-[356px] md:right-[240px] md:top-[calc(env(safe-area-inset-top,0px)+88px)] lg:hidden [&>*]:shrink-0 ${chromeFoldClass}`}
       >
         {filterBar}
         {viewportCountChip}
@@ -5217,7 +5219,7 @@ export function MapClient({
            204 로 내린다. 겹침을 없애되 존재를 지우지 않는다. */}
       {filtersExpanded && (
         <div
-          className="absolute left-4 top-[calc(env(safe-area-inset-top,0px)+178px)] z-[41] w-[300px] max-w-[calc(100vw_-_32px)] [--nz-filter-max-h:calc(100dvh_-_env(safe-area-inset-top,0px)_-_178px_-_var(--nz-map-bottom-lane)_-_8px)] md:left-[var(--nz-filter-left)] md:top-[calc(env(safe-area-inset-top,0px)+204px)] md:max-w-[calc(100vw_-_var(--nz-filter-left)_-_16px)] md:[--nz-filter-max-h:calc(100dvh_-_env(safe-area-inset-top,0px)_-_204px_-_var(--nz-map-bottom-lane)_-_8px)] lg:left-[var(--nz-filter-left-lg)] lg:max-w-[calc(100vw_-_var(--nz-filter-left-lg)_-_16px)]"
+          className="absolute left-4 top-[calc(env(safe-area-inset-top,0px)+164px)] z-[41] w-[300px] max-w-[calc(100vw_-_32px)] [--nz-filter-max-h:calc(100dvh_-_env(safe-area-inset-top,0px)_-_164px_-_var(--nz-map-bottom-lane)_-_8px)] md:left-[var(--nz-filter-left)] md:top-[calc(env(safe-area-inset-top,0px)+204px)] md:max-w-[calc(100vw_-_var(--nz-filter-left)_-_16px)] md:[--nz-filter-max-h:calc(100dvh_-_env(safe-area-inset-top,0px)_-_204px_-_var(--nz-map-bottom-lane)_-_8px)] lg:left-[var(--nz-filter-left-lg)] lg:max-w-[calc(100vw_-_var(--nz-filter-left-lg)_-_16px)]"
           style={
             {
               "--nz-filter-left": `${filterLeftMdPx}px`,
@@ -5673,7 +5675,7 @@ export function MapClient({
           className="absolute inset-x-0 bottom-0 z-30 flex flex-col bg-bg md:hidden"
           /* [970 · B-19] 86px 은 상단 검색 카드 높이에 못 미쳐 목록 헤더("○○ 단지 N")가
              검색창 아래 깔렸다(감사 실측) — 검색 카드 아래(134px)에서 시작한다. */
-          style={{ top: "calc(env(safe-area-inset-top, 0px) + 134px)" }}
+          style={{ top: "calc(env(safe-area-inset-top, 0px) + 122px)" }}
         >
           <div className="flex items-center justify-between gap-2 px-5 pb-2 pt-3">
             {/* [1222 · 23] 머리 이름 = 목록이 실제로 무엇인지(화면 기준 "이 지역 단지" / 줌아웃 "전국 인기 단지") — 예전 "{regionLabel} 단지 30"은
@@ -5788,7 +5790,7 @@ export function MapClient({
             writeStoredMobileView(next, safeLocalStorage());
           }}
           className={`glass-strong absolute left-1/2 z-40 inline-flex min-h-10 items-center gap-1.5 -translate-x-1/2 rounded-full px-5 py-2.5 t-body font-bold text-ink shadow-[0_8px_22px_rgba(16,28,54,.2)] md:hidden ${chromeFoldDownClass}`}
-          style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
+          style={{ bottom: "calc(max(6px, env(safe-area-inset-bottom, 0px)) + 62px)" }}
         >
           {/* [1012 · 규칙 4] 이모지(☰·🗺) → 선 아이콘 */}
           <Icon name={mobileView === "map" ? "menu" : "map"} size={16} />
@@ -5842,10 +5844,9 @@ export function MapClient({
         aria-label="내 위치로 이동"
         title="내 위치로"
         data-testid="map-locate"
-        className={`glass absolute right-[15px] z-30 h-[44px] w-[44px] items-center justify-center rounded-full text-text-1 shadow-md disabled:opacity-60 ${
+        className={`max-md:bottom-[calc(max(6px,env(safe-area-inset-bottom,0px))+62px)] md:bottom-[calc(env(safe-area-inset-bottom,0px)+78px)] glass absolute right-[15px] z-30 h-[44px] w-[44px] items-center justify-center rounded-full text-text-1 shadow-md disabled:opacity-60 ${
           mapFallback ? "hidden" : mobileView === "list" ? "hidden md:flex" : "flex"
         }`}
-        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 78px)" }}
       >
         {locating ? <span className="t-body leading-none">…</span> : <Icon name="pin" size={20} />}
       </button>
@@ -5875,10 +5876,10 @@ export function MapClient({
         inert={chromeCompact}
         /* [1084] 채운 파랑 → 흰 알약 — 한 화면에 채운 파랑이 셋(노트 쓰기 · 매물 등록 · 적용)이었다(운영 실측). 지도의 주 행동은
            "이 지역 노트 쓰기" 하나로 두고 매물 등록은 보조 단추로 */
-        className={`press absolute right-5 z-30 items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-3 t-body font-bold text-ink no-underline shadow-[0_6px_18px_rgba(16,28,54,.18)] ${
+        className={`max-md:bottom-[calc(max(6px,env(safe-area-inset-bottom,0px))+216px)] md:bottom-[calc(env(safe-area-inset-bottom,0px)+232px)] press absolute right-5 z-30 items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-3 t-body font-bold text-ink no-underline shadow-[0_6px_18px_rgba(16,28,54,.18)] ${
           filtersExpanded ? "hidden lg:flex" : "flex"
         } ${chromeFoldDownClass}`}
-        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 232px)" }}
+        
       >
         <span className="t-body leading-none">＋</span>
         매물 등록
@@ -5891,10 +5892,10 @@ export function MapClient({
           [1008 · M] level 은 idle 마다 실제 줌으로 맞춰지므로 한 칸은 "지금 보이는 축척"에서 한 칸이다.
           범위는 SDK 줌 범위(6~21)와 같게 — 예전 1~14 자르기는 핀치로 끝까지 간 뒤 반대로 튀었다. */}
       <div
-        className={`absolute right-5 z-30 flex-col gap-1.5 ${
+        className={`max-md:bottom-[calc(max(6px,env(safe-area-inset-bottom,0px))+118px)] md:bottom-[calc(env(safe-area-inset-bottom,0px)+134px)] absolute right-5 z-30 flex-col gap-1.5 ${
           mapFallback ? "hidden" : mobileView === "list" ? "hidden md:flex" : "flex"
         }`}
-        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 134px)" }}
+        
       >
         {/* [1053] 34px → 40px(폰 탭 하한). 열 높이 74 → 86 이라 아래 매물 등록 버튼을 220 → 232 로 올렸다. */}
         <button
