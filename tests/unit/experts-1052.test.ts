@@ -376,9 +376,10 @@ test("E9 직업군 인원 — findExpertType 으로 센다(예전 저장값 · i
 
 test("E9 /town/experts — 0명 자격 칩은 그리지 않고(고른 칩은 남김), 분야 칸 인원도 같은 규칙", () => {
   const c = code("app/town/experts/ExpertsClient.tsx");
-  assert.match(c, /const typeCounts = useMemo\(\(\) => countExpertTypes\(items\), \[items\]\);/);
-  assert.match(c, /EXPERT_TYPES\.filter\(\(t\) => \(typeCounts\.get\(t\.id\) \?\? 0\) > 0 \|\| filter\.type === t\.id\)/);
-  assert.match(c, /\{typeChips\.map\(\(t\) => \(/);
+  /* [1236] owner-approved: 소유자 "모든 자격 · 기타 전문가 항목 삭제" — 자격 칩 줄 자체를 걷었다(분야 · 지역 · 정렬만 남음) */
+  assert.doesNotMatch(c, /aria-label="자격 유형"/);
+  assert.doesNotMatch(c, /모든 자격/);
+  assert.match(c, /aria-label="상담 분야"/);
   assert.ok(!/\{EXPERT_TYPES\.map\(\(t\) => \(\s*<button/.test(c), "전 직업군을 그대로 칩으로 깔지 않는다");
   const p = code("app/town/experts/page.tsx");
   assert.match(p, /const verifiedByType = countExpertTypes\(verified\);/);

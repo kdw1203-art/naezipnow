@@ -6,8 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "@/app/components/IntentLink";
 import { ExpertCard, type ExpertCardData } from "./ExpertCard";
 import { EXPERT_SUBCATEGORIES, findSub, matchSubcategory } from "@/lib/subcategories";
-import { EXPERT_TYPES, findExpertType } from "@/lib/experts/taxonomy";
-import { countExpertTypes } from "@/lib/experts/type-counts";
+import { findExpertType } from "@/lib/experts/taxonomy";
 import { responseTimeLabel } from "@/lib/experts/review-rules";
 import { Icon } from "@/app/components/Icon";
 
@@ -178,8 +177,6 @@ export function ExpertsClient({ items, truncated }: { items: ExpertPublicRow[]; 
      [1052] 자격 칩도 0명이면 그리지 않는다(누르면 빈 목록뿐인 칩). 세는 규칙은 아래 목록 필터와 같은
      findExpertType — 예전 저장값("건축사")도 "건축사·설계"로 센다. 주소(?type=)로 고른 칩은 0명이어도 남긴다
      (눌린 상태가 사라지면 무엇으로 걸렀는지 안 보인다). */
-  const typeCounts = useMemo(() => countExpertTypes(items), [items]);
-  const typeChips = EXPERT_TYPES.filter((t) => (typeCounts.get(t.id) ?? 0) > 0 || filter.type === t.id);
   const regionKeys = useMemo(() => {
     const freq = new Map<string, number>();
     for (const e of items) {
@@ -206,24 +203,8 @@ export function ExpertsClient({ items, truncated }: { items: ExpertPublicRow[]; 
           바뀔 뿐이다. 지역·정렬 줄과 같은 조건(items > 0)으로 통째로 접는다. */}
       {items.length > 0 && (
       <div className="rise-in-1 mb-4 flex flex-col gap-2">
-        {/* 자격 유형 */}
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="자격 유형">
-          <button type="button" onClick={() => apply({ type: "all" })} aria-pressed={filter.type === "all"} className={chipCls(filter.type === "all")}>
-            모든 자격
-          </button>
-          {typeChips.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => apply({ type: t.id })}
-              aria-pressed={filter.type === t.id}
-              className={chipCls(filter.type === t.id)}
-            >
-              {t.label}
-              {(typeCounts.get(t.id) ?? 0) > 0 && <span className="ml-1 font-normal">{typeCounts.get(t.id)}</span>}
-            </button>
-          ))}
-        </div>
+        {/* [1236] 소유자 "모든 자격 · 기타 전문가 항목 삭제" — 자격 칩 줄을 걷었다(분야 · 지역 · 정렬만).
+            자격별 목록은 "분야별 안내" 창의 분야 화면(/town/experts/c/[type])이 맡고, ?type= 주소는 그대로 걸러진다 */}
         {/* 상담 분야 */}
         <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="상담 분야">
           {EXPERT_SUBCATEGORIES.map((c) => (
