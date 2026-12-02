@@ -28,3 +28,10 @@ test("[1243] 로마 숫자 → 숫자 · 동 이름 후보", () => {
   assert.deepEqual(dongCandidates("행신Ⅰ-1구역", "고양덕양구"), ["행신동", "행신리"]);
   assert.deepEqual(dongCandidates("관산Ⅱ-1구역(새서울아파트)", "고양덕양구"), ["관산동", "관산리"]);
 });
+
+test("[1243] 이미 실린 구역은 쪽으로 나눠 다 읽는다(1,000행 상한에 잘리지 않게)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const r = readFileSync("lib/redevelopment/zone-locate-run.ts", "utf8");
+  assert.doesNotMatch(r, /select\("id,name,sido,sigungu,lat,lng,address"\)\.limit\(5000\)/);
+  assert.match(r, /select\("id,name,sido,sigungu,lat,lng,address"\)\.order\("id"\)\.range\(from, from \+ 999\)/);
+});

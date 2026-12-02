@@ -113,9 +113,16 @@ export async function locateSeoulZones(opts: { budgetMs?: number } = {}): Promis
     if (rows.length < 1000) break;
   }
 
-  const { data: pData, error: pErr } = await sb.from("redevelopment_projects").select("id,name,sido,sigungu,lat,lng,address").limit(5000);
-  if (pErr) throw new Error(`redevelopment_projects 조회 실패: ${pErr.message}`);
-  const projects = (pData ?? []) as ProjRow[];
+  /* [1243] 쪽으로 나눠 다 읽는다 — 예전 .limit(5000) 은 PostgREST 한 번 상한(1,000행)에 잘려, 1,000행 뒤의 구역이 매 실행 "새 구역"으로
+     보여 다시 지오코딩되고(실행마다 "새로 찍음 94" · "유지" 수가 오락가락) 손 정리본과 겹침 검사도 일부만 봤다 */
+  const projects: ProjRow[] = [];
+  for (let from = 0; from < 20_000; from += 1000) {
+    const { data: pData, error: pErr } = await sb.from("redevelopment_projects").select("id,name,sido,sigungu,lat,lng,address").order("id").range(from, from + 999);
+    if (pErr) throw new Error(`redevelopment_projects 조회 실패: ${pErr.message}`);
+    const rows = (pData ?? []) as ProjRow[];
+    projects.push(...rows);
+    if (rows.length < 1000) break;
+  }
   const byId = new Map(projects.map((p) => [p.id, p]));
   const curated = projects.filter((p) => !p.id.startsWith(ID_PREFIX));
 
