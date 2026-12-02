@@ -100,6 +100,7 @@ export function typesInGroup(group: ProjectGroupKey): ProjectTypeMeta[] {
 
 /** 진행단계 — 도시정비법 일반 절차 기준 축약(구역지정→준공). 필터·범례 공용. */
 export type StageKey =
+  | "candidate" // [1244] 신속통합기획 대상지 — 정비구역 지정 전
   | "designated" // 구역지정·후보
   | "committee" // 추진위·준비
   | "union" // 조합설립
@@ -111,6 +112,8 @@ export type StageKey =
 export type StageMeta = { key: StageKey; label: string; order: number };
 
 export const STAGES: StageMeta[] = [
+  /* [1244] 지정 전 단계 — 서울 신속통합기획 대상지(lib/redevelopment/sintong) */
+  { key: "candidate", label: "신속통합기획", order: 0 },
   { key: "designated", label: "구역지정", order: 1 },
   { key: "committee", label: "추진위·준비", order: 2 },
   { key: "union", label: "조합설립", order: 3 },
@@ -130,6 +133,7 @@ export function stageLabel(key: string): string {
 
 /** [1157] 진행단계별 마커 색 — 지도에서 "색: 진행단계"를 고르면 쓴다(앞 단계 회색 → 착공 빨강 → 준공 초록) */
 export const STAGE_COLORS: Record<StageKey, string> = {
+  candidate: "#d97706",
   designated: "#6b7280",
   committee: "#0d9488",
   union: "#2563eb",
