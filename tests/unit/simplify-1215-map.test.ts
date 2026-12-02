@@ -46,12 +46,11 @@ test("13 · 폰 범례 알약 없음 — 범례는 필터 패널 지도 레이�
   const layer = filterPanel.slice(filterPanel.indexOf('id="map-layer-section"'));
   const legendAt = layer.indexOf('data-testid="map-phone-legend"');
   assert.ok(legendAt > 0, "범례는 레이어 칸 안");
-  const legend = layer.slice(legendAt - 120, layer.indexOf('<FooterNote label="지도 레이어"'));
+  const legend = layer.slice(legendAt - 120, layer.indexOf("지도 도구"));
   assert.match(legend, /md:hidden" data-testid="map-phone-legend"/, "md+ 는 좌하단 범례 카드");
   /* [1216 · 중복은 하나로] 폰 범례 · md+ 범례가 같은 상수 하나를 쓴다 — 글은 그대로 */
-  assert.match(legend, /\{PRICE_LEGEND_BASIS\}/);
-  assert.match(map, /const PRICE_LEGEND_BASIS = "국토교통부 실거래가 평균 · 매물 호가 아님";/);
-  assert.match(legend, /\{zoomCaption\(zoom, level\)\}/);
+  /* [1245] owner-approved: 소유자 "필터 정리정돈 · 참조문구는 빼줘" — 축척 설명(시·군·구별 평균 · 동별 평균 · 거래량 · 단지별 실거래) · 실거래가 기준 줄 · 지도 레이어 기준 줄을 걷었다 */
+  assert.doesNotMatch(map, /PRICE_LEGEND_BASIS|zoomCaption\(|<FooterNote label="지도 레이어"|<FooterNote label="구역 경계"/);
   assert.match(legend, /redevLegend\.map/);
   assert.doesNotMatch(legend, /aria-expanded=|<details/, "범례 안에 접는 것 없음");
   /* 패널보다 앞에서 만든다(뒤에 선언된 값을 읽으면 TDZ) */
