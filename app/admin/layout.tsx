@@ -51,7 +51,10 @@ export default async function AdminLayout({
        ① 본문은 긴 낱말도 줄을 바꾼다(overflow-wrap:anywhere) ② 겉 틀은 가로로 넘치는 것을 잘라 화면이 옆으로 밀리지 않게(clip — sticky 는 그대로) */
     <div className="flex min-h-screen flex-col overflow-x-clip bg-[#12161f] md:flex-row">
       {/* 사이드바 (모바일: 상단 바) */}
-      <aside className="flex min-w-0 flex-shrink-0 flex-col border-b border-[rgba(255,255,255,.07)] py-5 md:min-h-screen md:w-[220px] md:border-b-0 md:border-r">
+      {/* [1241] 소유자 "상단 화면이 흐리고 가려져" — 홈 화면 앱(iOS 26)은 상태바 밑까지 화면이 차고 그 위에 시스템 유리 면을 얹는다.
+          관리자 틀은 맨 위(0)부터 그려 로고 · 메뉴 칩 줄이 상태바 유리 밑에 깔렸다. 사이트 머리줄([1229])처럼 위 여백에 안전 영역을 더한다
+          (브라우저 탭 · PC 는 안전 영역 0 이라 예전 그대로 20px) */}
+      <aside className="flex min-w-0 flex-shrink-0 flex-col border-b border-[rgba(255,255,255,.07)] pb-5 pt-[calc(env(safe-area-inset-top,0px)+20px)] md:min-h-screen md:w-[220px] md:border-b-0 md:border-r">
         <Link
           href="/admin"
           className="flex items-center gap-[7px] px-5 pb-[18px]"
