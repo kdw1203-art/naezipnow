@@ -24,6 +24,7 @@ import {
   nationalTypeKey,
   pickComplexPoint,
   pickComplexPointLoose,
+  complexKeyVariants,
   pickUpisLot,
   sameZoneKey,
   shortSido,
@@ -65,6 +66,8 @@ export type ZoneLocateResult = {
   specialNote?: string;
   /** [1191] 법정동 중심 근사 위치로 찍은 수 */
   byDong?: number;
+  /** [1243] 같은 이름 장소(카카오 장소 검색)로 찍은 수 */
+  byPlace?: number;
   /** [1191] 서울 소규모정비(가로주택 · 모아 · 소규모) — 받은 수 / 찍은 수 / 사유 */
   smallRows?: number;
   smallLocated?: number;
@@ -145,6 +148,8 @@ export async function locateSeoulZones(opts: { budgetMs?: number } = {}): Promis
     shapes = null;
   }
   const dongTodo: { id: string; base: Record<string, unknown>; sido: string; sigungu: string; guLabel: string; cands: string[] }[] = [];
+  /* [1243] 같은 이름 장소 찾기 대기열 — 못 찾으면 동 중심(dongTodo)으로 넘긴다 */
+  const placeTodo: { id: string; z: ZoneRow; base: Record<string, unknown>; sido: string; sigungu: string; guLabel: string; cands: string[]; keys: string[]; center: { lat: number; lng: number } }[] = [];
   const shapeTodo: { id: string; base: Record<string, unknown>; lat: number; lng: number; sigungu: string }[] = [];
 
   const r: ZoneLocateResult = { ok: true, ...empty, zones: zones.length, busanRows: busan.length, ...(busan.length === 0 && busanLoad.note ? { busanNote: busanLoad.note } : {}) };
@@ -179,6 +184,14 @@ export async function locateSeoulZones(opts: { budgetMs?: number } = {}): Promis
         if (sc) { shapeTodo.push({ id, base: { ...base, summary: locateSummaryBy(z, "shape"), address: `${guLabel} ${z.name} 구역 중심` }, lat: sc.lat, lng: sc.lng, sigungu: z.sigungu }); continue; }
         /* [1191] 이름 앞 동 이름 → 법정동 중심(근사 위치) — 아래에서 지오코딩 · 그 구 · 그 동일 때만 */
         const cands = dongCandidates(z.name, z.sigungu);
+        /* [1243] 그 전에 같은 이름 장소(카카오 장소 검색) — 단지 이름 재건축("하안주공5단지")은 장소 이름에 그대로 있다.
+           그 구 단지 좌표 평균을 중심으로 묻고, 그 구 주소 · 장소 이름에 구역 열쇠가 들어 있을 때만 쓴다(아래 placeWorker) */
+        const keys = complexKeyVariants(z.name, z.sigungu);
+        if (keys.length && guComplexes.length) {
+          const center = guComplexes.reduce((a, c) => ({ lat: a.lat + c.lat / guComplexes.length, lng: a.lng + c.lng / guComplexes.length }), { lat: 0, lng: 0 });
+          placeTodo.push({ id, z, base, sido: z.sido, sigungu: z.sigungu, guLabel, cands, keys, center });
+          continue;
+        }
         if (cands.length) { dongTodo.push({ id, base: { ...base, summary: locateSummaryBy(z, "dong") }, sido: z.sido, sigungu: z.sigungu, guLabel, cands }); continue; }
         r.noAddress += 1;
         continue;
@@ -262,6 +275,32 @@ export async function locateSeoulZones(opts: { budgetMs?: number } = {}): Promis
       else r.specialMissed.push(z.name);
     }
   }
+
+  /* [1243] 같은 이름 장소 — 구역 열쇠(단지 이름)로 카카오 장소 검색, 그 구 주소 · 이름에 열쇠가 든 첫 장소. 못 찾으면 동 중심으로 */
+  r.byPlace = 0;
+  const placeQueue = [...placeTodo];
+  const placeWorker = async () => {
+    for (;;) {
+      const t = placeQueue.shift();
+      if (!t) return;
+      let hit: { name: string; lat: number; lng: number } | null = null;
+      if (Date.now() <= deadline) {
+        for (const key of t.keys) {
+          const res = await kakaoLocalKeywordSearch({ query: `${t.guLabel.replace(/^경기 /, "")} ${key}`, lat: t.center.lat, lng: t.center.lng, radiusM: 20_000, size: 15 }).catch(() => ({ items: [] as Awaited<ReturnType<typeof kakaoLocalKeywordSearch>>["items"] }));
+          const p = pickPlace(res.items, key, (addr) => hitInSigungu(addr, t.sigungu));
+          if (p) { hit = { name: p.name, lat: p.lat, lng: p.lng }; break; }
+        }
+      } else r.budgetExhausted = true;
+      if (hit) {
+        out.push({ ...t.base, summary: locateSummaryBy(t.z, "complex"), address: `${t.guLabel} ${hit.name}`, lat: hit.lat, lng: hit.lng });
+        r.byPlace = (r.byPlace ?? 0) + 1;
+        continue;
+      }
+      if (t.cands.length) dongTodo.push({ id: t.id, base: { ...t.base, summary: locateSummaryBy(t.z, "dong") }, sido: t.sido, sigungu: t.sigungu, guLabel: t.guLabel, cands: t.cands });
+      else r.noAddress += 1;
+    }
+  };
+  await Promise.all([placeWorker(), placeWorker(), placeWorker(), placeWorker()]);
 
   /* [1191] 법정동 중심 근사 위치 — 같은 동에 여럿이면 원 위에 조금씩 벌려 겹치지 않게(근사 위치라고 적는다) */
   r.byDong = 0;
