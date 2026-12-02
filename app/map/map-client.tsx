@@ -111,8 +111,8 @@ import {
   redevStageCounts,
   type RedevLabelMode,
 } from "@/lib/redevelopment/map-layer";
-import { ZONE_HISTORY_COLOR, ZONE_HISTORY_LABEL, ZONE_SHAPES_CREDIT, ZONE_SHAPES_URL, historyShapesIn, matchZoneShape, type ZoneShape, type ZoneShapeFile } from "@/lib/redevelopment/zone-shapes";
-import { NEWTOWN_SHAPES_NOTE, NEWTOWN_SHAPES_URL } from "@/lib/redevelopment/newtown-shapes";
+import { ZONE_HISTORY_COLOR, ZONE_SHAPES_URL, historyShapesIn, matchZoneShape, type ZoneShape, type ZoneShapeFile } from "@/lib/redevelopment/zone-shapes";
+import { NEWTOWN_SHAPES_URL } from "@/lib/redevelopment/newtown-shapes";
 import { VWORLD_ZONE_SHAPES_URL } from "@/lib/redevelopment/vworld-zone-shapes";
 import { Icon } from "@/app/components/Icon";
 import { FooterNote } from "@/app/components/FooterNote";
@@ -136,10 +136,9 @@ const MAP_LIST_PAGE_SIZE = 40;
     lib/map/price-tiers 의 NO_DATA_LABEL("데이터 없음")은 뜻(실거래 없음)을 범례가 괄호로 풀어야 했다. */
 const NO_PRICE_LABEL = "실거래 없음";
 /** [1216 · 중복은 하나로] 가격 범례의 기준 한 줄 — 폰 범례(필터 패널)와 md+ 좌하단 범례가 같은 말을 쓴다 */
-const PRICE_LEGEND_BASIS = "국토교통부 실거래가 평균 · 매물 호가 아님";
 
 /* [1101 · 첫 화면] A1 첫 방문 안내 카드(가운데 모달)는 걷었다. [1215] 폰 범례 단추 글자("금액 = 실거래 평균")도 걷었다 —
-   같은 사실은 필터 패널의 폰 범례("국토교통부 실거래가 평균 · 매물 호가 아님") · md+ 좌하단 범례에 있다. */
+   [1245] 기준 줄은 걷었다(소유자 "참조문구는 빼줘"). */
 
 /* ============================================================
    지도 탐색 (6a) — 실제 네이버 지도 + 글래스 오버레이 UI
@@ -187,17 +186,6 @@ type Zoom = "city" | "dong" | "danji";
 
 /* [1213 간결] 줌 탭(시·군·구 · 동 · 단지)을 걷었다 — 표시 단계는 지도 축척을 그대로 따른다(zoomForLevel).
    예전엔 탭이 무엇을 그릴지(구 평균 버블 · 단지 이름)를 정해, 핀치로 단지까지 확대해도 탭이 "시·군·구"면 구 버블이 남았다. */
-/* [1028] 단계가 켜는 내용만 한 줄로 말한다. 축척 숫자("줌 레벨 N")는 개발 용어라 화면에 내지 않는다
-   ([1027] 까지는 실제 줌(21 − level)을 앞에 적었다). */
-const ZOOM_CAPTION_TEXT: Record<Zoom, string> = {
-  city: "시·군·구별 평균",
-  dong: "동별 평균 · 거래량",
-  danji: "단지별 실거래",
-};
-function zoomCaption(tab: Zoom, _level: number): string {
-  return ZOOM_CAPTION_TEXT[tab];
-}
-
 /** 내부 level(1~14) — naver zoom = 21 - level (city 9 / dong 12 / danji 15) */
 const LEVEL_BY_ZOOM: Record<Zoom, number> = { city: 12, dong: 9, danji: 6 };
 
@@ -1230,7 +1218,7 @@ export function MapClient({
   >([]);
   const [supplyFailed, setSupplyFailed] = useState(false);
   /* 좌표가 아직 준비되지 않아 지도에 못 올린 단지 수 — 숨기지 않고 말한다 */
-  const [supplyUncoordinated, setSupplyUncoordinated] = useState(0);
+  const [, setSupplyUncoordinated] = useState(0);
 
   /* ===== [#130] 내 노트 레이어 — 로그인 사용자의 임장 기록 (본인 전용) ===== */
   const [showMyNotes, setShowMyNotes] = useState(initialMyNotes);
@@ -1306,7 +1294,7 @@ export function MapClient({
   >([]);
   const [auctionsFailed, setAuctionsFailed] = useState(false);
   const [auctionsLoaded, setAuctionsLoaded] = useState(false);
-  const [auctionsUncharted, setAuctionsUncharted] = useState(0);
+  const [, setAuctionsUncharted] = useState(0);
   /* 새 레이어 발견성 — 한 번도 눌러 본 적 없으면 칩에 펄스 점을 단다.
      SSR 하이드레이션 일치를 위해 mount 후에만 계산(localStorage). */
   const [auctionChipIsNew, setAuctionChipIsNew] = useState(false);
@@ -2419,141 +2407,140 @@ export function MapClient({
               aria-label="정비구역 이름 · 주소 검색"
               className="min-h-[40px] w-full rounded-xl border border-line bg-surface px-3 t-sub text-ink placeholder:text-text-3 md:min-h-9"
             />
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="사업종류">
-              <span className="basis-full t-caption font-bold text-text-2">사업종류</span>
-              <button
-                type="button"
-                aria-pressed={redevGroups.size === 0}
-                onClick={() => setRedevGroups(new Set())}
-                className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${
-                  redevGroups.size === 0
-                    ? "border border-primary bg-primary-soft font-bold text-primary"
-                    : "border border-line bg-surface text-text-2"
-                }`}
-              >
-                전체
-              </button>
-              {PROJECT_GROUPS.map((g) => {
-                const on = redevGroups.has(g.key);
-                const n = redevGroupCount[g.key];
-                return (
-                  <button
-                    key={g.key}
-                    type="button"
-                    aria-pressed={on}
-                    disabled={redevCountsReady && n === 0 && !on}
-                    onClick={() => toggleRedevGroup(g.key)}
-                    className={`chip whitespace-nowrap px-2 py-1 t-caption tabular-nums transition-colors disabled:opacity-40 ${
-                      on ? "border border-primary bg-primary-soft font-bold text-primary" : "border border-line bg-surface text-text-2"
-                    }`}
-                  >
-                    {g.label}
-                    {redevCountsReady ? ` ${n.toLocaleString("ko-KR")}` : ""}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="진행단계">
-              <span className="basis-full t-caption font-bold text-text-2">진행단계</span>
-              <button
-                type="button"
-                aria-pressed={redevStages.size === 0}
-                onClick={() => setRedevStages(new Set())}
-                className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${
-                  redevStages.size === 0
-                    ? "border border-primary bg-primary-soft font-bold text-primary"
-                    : "border border-line bg-surface text-text-2"
-                }`}
-              >
-                전체
-              </button>
-              {STAGES.map((st) => {
-                const on = redevStages.has(st.key);
-                const n = redevStageCount[st.key];
-                return (
-                  <button
-                    key={st.key}
-                    type="button"
-                    aria-pressed={on}
-                    disabled={redevCountsReady && n === 0 && !on}
-                    onClick={() => toggleRedevStage(st.key)}
-                    className={`chip whitespace-nowrap px-2 py-1 t-caption tabular-nums transition-colors disabled:opacity-40 ${
-                      on ? "border border-primary bg-primary-soft font-bold text-primary" : "border border-line bg-surface text-text-2"
-                    }`}
-                  >
-                    {st.label}
-                    {redevCountsReady ? ` ${n.toLocaleString("ko-KR")}` : ""}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="이름표">
-              <span className="basis-full t-caption font-bold text-text-2">이름표</span>
-              {REDEV_LABEL_MODES.map((m) => (
+            <div className="flex flex-col gap-1" role="group" aria-label="사업종류">
+              <span className="t-caption font-bold text-text-2">사업종류</span>
+              <div className="scroll-x-hidden-bar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [&>*]:shrink-0">
                 <button
-                  key={m.key}
                   type="button"
-                  aria-pressed={redevLabelMode === m.key}
-                  onClick={() => setRedevLabelMode(m.key)}
+                  aria-pressed={redevGroups.size === 0}
+                  onClick={() => setRedevGroups(new Set())}
                   className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${
-                    redevLabelMode === m.key
+                    redevGroups.size === 0
                       ? "border border-primary bg-primary-soft font-bold text-primary"
                       : "border border-line bg-surface text-text-2"
                   }`}
                 >
-                  {m.label}
+                  전체
                 </button>
-              ))}
+                {PROJECT_GROUPS.map((g) => {
+                  const on = redevGroups.has(g.key);
+                  const n = redevGroupCount[g.key];
+                  return (
+                    <button
+                      key={g.key}
+                      type="button"
+                      aria-pressed={on}
+                      disabled={redevCountsReady && n === 0 && !on}
+                      onClick={() => toggleRedevGroup(g.key)}
+                      className={`chip whitespace-nowrap px-2 py-1 t-caption tabular-nums transition-colors disabled:opacity-40 ${
+                        on ? "border border-primary bg-primary-soft font-bold text-primary" : "border border-line bg-surface text-text-2"
+                      }`}
+                    >
+                      {g.label}
+                      {redevCountsReady ? ` ${n.toLocaleString("ko-KR")}` : ""}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="구역 경계">
-              <span className="basis-full t-caption font-bold text-text-2">경계</span>
-              <button
-                type="button"
-                aria-pressed={showZoneShapes}
-                onClick={() => setShowZoneShapes((v) => !v)}
-                className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${showZoneShapes ? "border border-primary bg-primary-soft font-bold text-primary" : "border border-line bg-surface text-text-2"}`}
-              >
-                구역 경계
-              </button>
-              <button
-                type="button"
-                aria-pressed={onlyWithShape}
-                disabled={!zoneShapes}
-                onClick={() => setOnlyWithShape((v) => !v)}
-                className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors disabled:opacity-40 ${onlyWithShape ? "border border-primary bg-primary-soft font-bold text-primary" : "border border-line bg-surface text-text-2"}`}
-              >
-                경계 있는 구역만
-              </button>
-            </div>
-            {zoneShapes && showZoneShapes && (
-              <>
-                {/* [1203] 옅은 점선 = 서울시 지정 이력 구역(진행 목록과 짝 없음) — 구 단위로 확대하면 보인다 */}
-                <p className="m-0 flex items-center gap-1.5 t-caption text-text-3">
-                  <span aria-hidden="true" className="inline-block h-2.5 w-4 rounded-sm border border-dashed" style={{ borderColor: ZONE_HISTORY_COLOR }} />
-                  {ZONE_HISTORY_LABEL} · 구 단위로 확대하면 표시
-                </p>
-                <FooterNote label="구역 경계" as="p" className="m-0 t-caption text-text-3">
-                  {ZONE_SHAPES_CREDIT} · {NEWTOWN_SHAPES_NOTE}
-                </FooterNote>
-              </>
-            )}
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="마커 색">
-              <span className="basis-full t-caption font-bold text-text-2">색</span>
-              {REDEV_COLOR_MODES.map((m) => (
+            <div className="flex flex-col gap-1" role="group" aria-label="진행단계">
+              <span className="t-caption font-bold text-text-2">진행단계</span>
+              <div className="scroll-x-hidden-bar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [&>*]:shrink-0">
                 <button
-                  key={m.key}
                   type="button"
-                  aria-pressed={redevColorMode === m.key}
-                  onClick={() => setRedevColorMode(m.key)}
+                  aria-pressed={redevStages.size === 0}
+                  onClick={() => setRedevStages(new Set())}
                   className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${
-                    redevColorMode === m.key
+                    redevStages.size === 0
                       ? "border border-primary bg-primary-soft font-bold text-primary"
                       : "border border-line bg-surface text-text-2"
                   }`}
                 >
-                  {m.label}
+                  전체
                 </button>
-              ))}
+                {STAGES.map((st) => {
+                  const on = redevStages.has(st.key);
+                  const n = redevStageCount[st.key];
+                  return (
+                    <button
+                      key={st.key}
+                      type="button"
+                      aria-pressed={on}
+                      disabled={redevCountsReady && n === 0 && !on}
+                      onClick={() => toggleRedevStage(st.key)}
+                      className={`chip whitespace-nowrap px-2 py-1 t-caption tabular-nums transition-colors disabled:opacity-40 ${
+                        on ? "border border-primary bg-primary-soft font-bold text-primary" : "border border-line bg-surface text-text-2"
+                      }`}
+                    >
+                      {st.label}
+                      {redevCountsReady ? ` ${n.toLocaleString("ko-KR")}` : ""}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="flex flex-col gap-1" role="group" aria-label="이름표">
+              <span className="t-caption font-bold text-text-2">이름표</span>
+              <div className="scroll-x-hidden-bar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [&>*]:shrink-0">
+                {REDEV_LABEL_MODES.map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    aria-pressed={redevLabelMode === m.key}
+                    onClick={() => setRedevLabelMode(m.key)}
+                    className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${
+                      redevLabelMode === m.key
+                        ? "border border-primary bg-primary-soft font-bold text-primary"
+                        : "border border-line bg-surface text-text-2"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col gap-1" role="group" aria-label="구역 경계">
+              <span className="t-caption font-bold text-text-2">경계</span>
+              <div className="scroll-x-hidden-bar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [&>*]:shrink-0">
+                <button
+                  type="button"
+                  aria-pressed={showZoneShapes}
+                  onClick={() => setShowZoneShapes((v) => !v)}
+                  className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${showZoneShapes ? "border border-primary bg-primary-soft font-bold text-primary" : "border border-line bg-surface text-text-2"}`}
+                >
+                  구역 경계
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={onlyWithShape}
+                  disabled={!zoneShapes}
+                  onClick={() => setOnlyWithShape((v) => !v)}
+                  className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors disabled:opacity-40 ${onlyWithShape ? "border border-primary bg-primary-soft font-bold text-primary" : "border border-line bg-surface text-text-2"}`}
+                >
+                  경계 있는 구역만
+                </button>
+              </div>
+            </div>
+            {/* [1245] 소유자 "필터 정리정돈 · 참조문구는 빼줘" — 경계 출처 · 지정 이력 구역 설명 두 줄은 걷었다(데이터 출처 화면에 있다) */}
+            <div className="flex flex-col gap-1" role="group" aria-label="마커 색">
+              <span className="t-caption font-bold text-text-2">색</span>
+              <div className="scroll-x-hidden-bar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [&>*]:shrink-0">
+                {REDEV_COLOR_MODES.map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    aria-pressed={redevColorMode === m.key}
+                    onClick={() => setRedevColorMode(m.key)}
+                    className={`chip whitespace-nowrap px-2 py-1 t-caption transition-colors ${
+                      redevColorMode === m.key
+                        ? "border border-primary bg-primary-soft font-bold text-primary"
+                        : "border border-line bg-surface text-text-2"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -2746,8 +2733,9 @@ export function MapClient({
             </div>
         {/* [1027] 바탕 지도 — 일반/위성은 둘 중 하나, 지적편집도는 그 위에 얹는 선(따로 켜고 끈다).
             지도를 못 그린 폴백 화면에서는 바꿀 바탕이 없어 비활성. */}
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="바탕 지도">
-          <span className="basis-full t-caption font-bold text-text-2">바탕 지도</span>
+        <div className="flex flex-col gap-1" role="group" aria-label="바탕 지도">
+          <span className="t-caption font-bold text-text-2">바탕 지도</span>
+          <div className="scroll-x-hidden-bar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [&>*]:shrink-0">
           {(
             [
               ["normal", "일반"],
@@ -2784,12 +2772,14 @@ export function MapClient({
           >
             지적편집도
           </button>
+          </div>
         </div>
         {/* [1213 · 지도 합치기] 정비사업 걸러 보기는 필터 패널로 옮겼다(정비사업 지도 /redevelopment 의 지도도 여기로 합침) */}
         {/* [940] 구 버블 지표 전환 — 넓은 줌의 구 단위 버블에 어떤 숫자를 띄울지.
             단지 줌·전세 모드에서는 구 버블 자체가 숨으므로 비활성으로 보여 준다. */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="basis-full t-caption font-bold text-text-2">구 표시</span>
+        <div className="flex flex-col gap-1" role="group" aria-label="구 표시">
+          <span className="t-caption font-bold text-text-2">구 표시</span>
+          <div className="scroll-x-hidden-bar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [&>*]:shrink-0">
           {(
             [
               ["avg", "평균가"],
@@ -2816,6 +2806,7 @@ export function MapClient({
           {txType === "rent" && (
             <span className="t-caption text-text-3">전세 모드 · 구 표시 숨김</span>
           )}
+          </div>
         </div>
         {/* [1102] 단지 마커에 적을 값 — 거르는 조건이 아니라 보이는 방식이라 "구 표시" 옆으로(단지 조건 절에서 옮김) */}
         <FilterChipGroup
@@ -2852,7 +2843,6 @@ export function MapClient({
                   <span key={t.slug} className="h-2 flex-1" style={{ background: t.color }} title={t.label} />
                 ))}
               </div>
-              <span className="t-caption text-text-2">{PRICE_LEGEND_BASIS}</span>
             </div>
           )}
           {showRedevelopment && redevLegend.length > 0 && (
@@ -2865,17 +2855,8 @@ export function MapClient({
               ))}
             </div>
           )}
-          <span className="t-caption text-text-3">{zoomCaption(zoom, level)}</span>
         </div>
-        <FooterNote label="지도 레이어" as="p" className="t-caption text-text-3">
-          정비사업 = 공개 자료 참고값 · 단계는 구청 고시
-          {showSupply && supplyItems.length > 0
-            ? ` · 입주 예정 ${supplyItems.length}곳${supplyUncoordinated > 0 ? `(좌표 준비 ${supplyUncoordinated})` : ""} · 청약홈 공고`
-            : ""}
-          {showAuctions && auctionItems.length > 0
-            ? ` · 공매 = 구 중심 건수${auctionsUncharted > 0 ? `(지도 밖 ${auctionsUncharted}건 제외)` : ""}`
-            : ""}
-        </FooterNote>
+        {/* [1245] 소유자 "참조문구는 빼줘" — 범례 아래 기준 줄(가격 기준 · 축척 설명 · 정비사업 · 청약홈 · 공매 기준)은 걷었다 */}
       </div>
       {/* [1213] 지도 도구 — 예전 칩 줄의 반경 · 거리. 켜면 패널을 닫아 지도를 바로 찍을 수 있게 한다(끝내기는 도구 카드에). */}
       <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
@@ -6000,13 +5981,6 @@ export function MapClient({
                     {markerMetric === "price" ? "" : " · 가격 색 없음"}
                   </div>
                 )}
-                <div className="t-caption text-text-3">
-                  {PRICE_LEGEND_BASIS}
-                  {ymLabel(priceMeta.latestYm) ? ` · ~${ymLabel(priceMeta.latestYm)} 신고분` : ""}
-                  {priceMeta.txCount > 0
-                    ? ` · 화면 내 ${priceMeta.txCount.toLocaleString("ko-KR")}건`
-                    : ""}
-                </div>
               </>
             )}
             </>
@@ -6037,7 +6011,6 @@ export function MapClient({
                     </div>
                   </div>
                 )}
-                <div className="t-caption text-text-3">{zoomCaption(zoom, level)}</div>
                 <div className="flex gap-3 t-caption text-text-1">
                   <span className="flex items-center gap-1.5">
                     <span className="h-[8px] w-[8px] rounded-sm bg-primary" />

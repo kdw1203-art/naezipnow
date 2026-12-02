@@ -66,7 +66,8 @@ test("39 · 줌 탭 없음 — 단계는 축척(level)에서 · 홈 level 10 = �
   /* 같은 규칙을 여기서 다시 계산해 경계를 고정한다(LEVEL_BY_ZOOM city 12 · dong 9 · danji 6 · 홈 10) */
   const zf = (l: number) => (l >= 10 ? "city" : l >= 8 ? "dong" : "danji");
   assert.deepEqual([12, 10, 9, 8, 7, 6].map(zf), ["city", "city", "dong", "dong", "danji", "danji"]);
-  assert.match(map, /\{zoomCaption\(zoom, level\)\}/, "단계 설명은 범례 안 한 줄로 남는다");
+  /* [1245] owner-approved: 소유자 "필터 정리정돈 · 참조문구는 빼줘" — 축척 설명(시·군·구별 평균 · 동별 평균 · 거래량 · 단지별 실거래) · 실거래가 기준 줄 · 지도 레이어 기준 줄을 걷었다 */
+  assert.doesNotMatch(map, /zoomCaption\(/);
 });
 
 test("40 · 레이어 셋 + 더보기(인라인 · 팝업 없음)", () => {

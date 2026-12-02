@@ -176,8 +176,8 @@ test("map-client — 첫 화면은 홈 화면(목록 좌표 평균을 쓰지 않
   assert.ok(mapClient.includes("if (level >= MAP_HOME_VIEW.level) return \"city\";"));
   assert.equal(MAP_HOME_VIEW.tab, "city");
   /* [1028] "줌 레벨 N · " 접두는 개발 용어라 화면에 내지 않는다 — 탭이 켜는 내용만 돌려준다 */
-  assert.ok(mapClient.includes("return ZOOM_CAPTION_TEXT[tab];"));
-  assert.ok(mapClient.includes('city: "시·군·구별 평균",') && mapClient.includes('dong: "동별 평균 · 거래량",') && mapClient.includes('danji: "단지별 실거래",'));
+  /* [1245] owner-approved: 소유자 "필터 정리정돈 · 참조문구는 빼줘" — 축척 설명(시·군·구별 평균 · 동별 평균 · 거래량 · 단지별 실거래) · 실거래가 기준 줄 · 지도 레이어 기준 줄을 걷었다 */
+  assert.ok(!mapClient.includes("ZOOM_CAPTION_TEXT") && !mapClient.includes("zoomCaption("));
   assert.ok(!mapClient.includes("`줌 레벨 ${"), "축척 숫자를 문구에 넣지 않는다");
   assert.ok(!/줌 레벨 (9|12|15) ·/.test(mapClient), "탭마다 박아 둔 숫자 없음");
   /* [1213 간결] nearestZoomTab(공유 ?z → 탭)은 지도가 더 쓰지 않는다(단계 = zoomForLevel) — 함수 자체 검사는 아래 "줌 탭" 시험에 남는다 */
