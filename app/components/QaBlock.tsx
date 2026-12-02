@@ -20,15 +20,21 @@ export function QaBlock({ title = "자주 묻는 질문", items }: { title?: str
         dangerouslySetInnerHTML={{ __html: jsonLdScript(faqJsonLd(items)) }}
       />
       <h2 className="t-section font-bold text-ink">{title}</h2>
-      <dl className="mt-3 flex flex-col gap-3">
+      {/* [1237] 소유자 "추가 개선" — 답을 다 펼친 긴 글(지역 화면 Q&A 다섯 문단이 한 화면 반)을 전문가 화면 FAQ 와 같은 접힌 줄로.
+          답은 DOM 에 그대로(JSON-LD · 검색 발췌 유지) 접어 둘 뿐이다 — FaqCompact 와 같은 꼴(.faq-compact · 폰 40px 탭 면) */}
+      <ul className="m-0 mt-2 flex list-none flex-col divide-y divide-line p-0">
         {items.map((it) => (
-          <div key={it.q} className="border-b border-border pb-3 last:border-b-0 last:pb-0">
-            <dt className="t-body font-bold text-ink">{it.q}</dt>
-            {/* [1030 · 4차 · 61] measure — 데스크톱 전폭에서 답이 95자/행까지 늘어났다(시장 온도 Q&A 실측). 72자 상한 */}
-            <dd className="measure mt-1 t-body leading-[1.7] text-text-2">{it.a}</dd>
-          </div>
+          <li key={it.q}>
+            <details className="faq-compact">
+              <summary className="t-body font-bold text-ink">
+                <span className="min-w-0 flex-1">{it.q}</span>
+              </summary>
+              {/* [1030 · 4차 · 61] measure — 데스크톱 전폭에서 답이 95자/행까지 늘어났다(시장 온도 Q&A 실측). 72자 상한 */}
+              <p className="measure m-0 pb-3 t-sub leading-[1.7] text-text-2">{it.a}</p>
+            </details>
+          </li>
         ))}
-      </dl>
+      </ul>
     </section>
   );
 }

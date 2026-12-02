@@ -1470,43 +1470,11 @@ export default async function RegionHubPage({
       {/* [1081 · #15·#16] 관련 — 이 지역의 다른 화면(임장 가이드·시장 온도·월간 리포트·동네 홈·실거래 구간)과 용어·가이드.
           실데이터가 있는 주소만(조건부) — 없는 지역은 그 줄이 빠진다. 872쪽 ↔ 임장 200쪽 ↔ 온도 69쪽이 서로 잇는다. */}
       <section aria-labelledby="region-related" className="card mt-3 flex flex-col gap-2 rounded-2xl p-4">
+        {/* [1237] 소유자 "중복 정리" — 이 칸의 다섯 줄(임장 가이드 · 실거래 구간 · 시장 온도 · 월간 리포트 · 동네이야기)은 위 탭 줄(실거래 구간 · 동네)과
+            머리 칩(시장 온도 · 월간 리포트 · 임장 가이드)에 같은 주소로 이미 있다 — 서로 잇는 링크는 그대로 남고, 여기는 용어 · 가이드만 */}
         <h2 id="region-related" className="t-body font-bold text-ink">
-          관련
+          용어 · 가이드
         </h2>
-        <ul className="m-0 flex list-none flex-col gap-1 p-0">
-          {txBandRegion && (
-            <li>
-              <Link href={`/imjang/${encodeURIComponent(txBandRegion.slug)}`} className="tap-line t-sub font-bold text-primary no-underline">
-                {txBandRegion.name} 임장 가이드 ›
-              </Link>
-            </li>
-          )}
-          {txBandRegion && (
-            <li>
-              <Link href={`/tx/${encodeURIComponent(txBandRegion.slug)}`} className="tap-line t-sub font-bold text-primary no-underline">
-                {txBandRegion.name} 면적대·가격대 실거래 ›
-              </Link>
-            </li>
-          )}
-          {tempRegion && (
-            <li>
-              <Link href={`/analysis/temperature/${encodeURIComponent(id)}`} className="tap-line t-sub font-bold text-primary no-underline">
-                {name} 시장 온도 주간 기록 ›
-              </Link>
-            </li>
-          )}
-          <li>
-            <Link href={`/region/${encodeURIComponent(id)}/report`} className="tap-line t-sub font-bold text-primary no-underline">
-              {name} 월간 리포트 ›
-            </Link>
-          </li>
-          <li>
-            <Link href={`/town/${encodeURIComponent(id)}`} className="tap-line t-sub font-bold text-primary no-underline">
-              {name} 동네이야기 ›
-            </Link>
-          </li>
-        </ul>
-        <p className="m-0 mt-1 t-caption text-text-3">용어 · 가이드</p>
         <ul className="m-0 flex list-none flex-wrap gap-x-3 gap-y-1 p-0">
           <li><Link href="/glossary/maemae-gagyeok-jisu" className="tap-line t-sub text-text-2 no-underline">매매가격지수</Link></li>
           <li><Link href="/glossary/jeonse-garyul" className="tap-line t-sub text-text-2 no-underline">전세가율</Link></li>

@@ -457,7 +457,9 @@ test("[1030 · 4차] 면적대 선반 막대는 가로(width) · 정비사업 �
   /* [1213] 정비사업 탭(RedevelopmentMap.tsx)은 파일째 지웠다(/map 으로 합침) — 그 탭 검사는 걷고, 옛 흰 글자 인라인 색이 /map 으로 따라오지 않았는지만 본다 */
   assert.ok(!src1030("app/map/map-client.tsx").includes('style={active ? { color: "#fff" } : undefined}'));
   assert.equal((src1030("app/apply/(index)/page.tsx").match(/청약 캘린더\n/g) ?? []).length, 0);
-  assert.ok(src1030("app/components/QaBlock.tsx").includes('className="measure mt-1 t-body'));
+  /* [1237] owner-approved: 소유자 "추가 개선" — Q&A 는 접힌 줄(.faq-compact)로, 답의 72자 상한(measure)은 그대로 */
+  assert.ok(src1030("app/components/QaBlock.tsx").includes('className="measure m-0 pb-3 t-sub'));
+  assert.ok(src1030("app/components/QaBlock.tsx").includes('<details className="faq-compact">'));
   assert.ok(src1030("app/globals.css").includes(".measure {\n  max-width: 72ch;\n}"));
 });
 
