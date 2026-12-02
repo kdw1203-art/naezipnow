@@ -137,6 +137,8 @@ const EVENT_LABEL: Record<string, string> = {
   note_save_login_required: "노트 쓰기 3 · 로그인 요구",
   note_save_device: "노트 쓰기 3b · 기기에 저장(비회원)",
   note_save_done: "노트 쓰기 4 · 저장 완료",
+  /* [1240] 저장 없이 떠남 — metadata.reached(open · first_input · save_attempt · login_required) · 채운 칸 · 머문 초 */
+  note_form_leave: "노트 쓰기 ✕ · 저장 없이 떠남",
   onboarding_tour_skip: "온보딩 투어 건너뜀",
   onboarding_tour_complete: "온보딩 투어 완료",
 };

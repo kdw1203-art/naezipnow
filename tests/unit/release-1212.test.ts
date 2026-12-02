@@ -8,7 +8,8 @@ const read = (p: string) => readFileSync(p, "utf8");
 test("노트 깔때기 — 첫 탭 · 키 입력 뒤에만 열림을 세고, 기준선은 그 순간 값", () => {
   const f = read("app/notes/new/NoteForm.tsx");
   assert.match(f, /window\.addEventListener\("pointerdown", on, \{ once: true, passive: true \}\)/);
-  assert.match(f, /if \(isGuest === null \|\| !interacted\) return;\s*noteFunnel\("note_form_open"/);
+  /* [1240] owner-approved: 열린 시각(openedAt)을 같이 잡는다 — "저장 없이 떠남"의 머문 초 */
+  assert.match(f, /if \(isGuest === null \|\| !interacted\) return;\s*if \(openedAt\.current === null\) openedAt\.current = Date\.now\(\);\s*noteFunnel\("note_form_open"/);
   assert.match(f, /if \(!firstInputBase\.current\) firstInputBase\.current = \{ \.\.\.latestInputs\.current \};/);
   assert.match(f, /if \(!base\) return;/);
 });

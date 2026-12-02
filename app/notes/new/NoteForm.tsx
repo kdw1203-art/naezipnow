@@ -1219,7 +1219,7 @@ export function NoteForm({
      계측 모듈은 부를 때만 받는다(작성 화면 첫 로드 예산 470KB) · 실패해도 작성 흐름과 무관. */
   const funnelFired = useRef<Set<string>>(new Set());
   const noteFunnel = useCallback(
-    (step: "note_form_open" | "note_first_input" | "note_save_attempt" | "note_save_login_required" | "note_save_device" | "note_save_done", meta?: Record<string, unknown>) => {
+    (step: "note_form_open" | "note_first_input" | "note_save_attempt" | "note_save_login_required" | "note_save_device" | "note_save_done" | "note_form_leave", meta?: Record<string, unknown>) => {
       if (isEdit || funnelFired.current.has(step)) return;
       funnelFired.current.add(step);
       void import("@/lib/platform-events-client")
@@ -1251,10 +1251,48 @@ export function NoteForm({
       window.removeEventListener("keydown", on);
     };
   }, [isEdit, interacted]);
+  const openedAt = useRef<number | null>(null);
   useEffect(() => {
     if (isGuest === null || !interacted) return;
+    if (openedAt.current === null) openedAt.current = Date.now();
     noteFunnel("note_form_open", { guest: isGuest });
   }, [isGuest, interacted, noteFunnel]);
+
+  /* [1240] 깔때기 끝 칸 — "어디서 손을 놓았나". 손을 댄 뒤(열림) 저장하지 않고 화면을 떠나면(탭 닫기 · 뒤로 · 다른 화면) 한 번,
+     그때까지 닿은 단계와 채운 칸(단지 · 사진 수 · 글자 수 구간 · 점수 칸 수 · 머문 초)을 남긴다. 저장(완료 · 기기 저장)한 사람은 세지 않는다.
+     값은 ref 로 읽어 리스너를 한 번만 건다. pagehide 는 sendBeacon 으로 나간다(lib/platform-events-client). */
+  const leaveState = useRef({ guest: isGuest, apt: "", memoLen: 0, checks: 0, photos: 0 });
+  leaveState.current = { guest: isGuest, apt: loc.aptName, memoLen: memo.length, checks: Object.keys(checks).length, photos: photos.length };
+  useEffect(() => {
+    if (isEdit || !interacted) return;
+    const leave = () => {
+      const fired = funnelFired.current;
+      if (!fired.has("note_form_open") || fired.has("note_save_done") || fired.has("note_save_device")) return;
+      const st = leaveState.current;
+      const reached = fired.has("note_save_login_required")
+        ? "login_required"
+        : fired.has("note_save_attempt")
+          ? "save_attempt"
+          : fired.has("note_first_input")
+            ? "first_input"
+            : "open";
+      const memoBand = st.memoLen === 0 ? "0" : st.memoLen < 20 ? "1-19" : st.memoLen < 100 ? "20-99" : "100+";
+      noteFunnel("note_form_leave", {
+        guest: st.guest === true,
+        reached,
+        apt: st.apt.trim() !== "",
+        photos: st.photos,
+        memo: memoBand,
+        checks: st.checks,
+        sec: openedAt.current ? Math.round((Date.now() - openedAt.current) / 1000) : null,
+      });
+    };
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      leave(); // 앱 안 이동(다른 화면으로) — 언마운트도 떠남
+    };
+  }, [isEdit, interacted, noteFunnel]);
 
   /* [1210 · 27] 깔때기 한 칸 더 — "첫 입력"(위치 고름 · 글자 입력 · 점수 고름). 열림 → 저장 누름 사이 어디서 손을 놓는지.
      [1212] 기준선은 첫 손댐 때의 값(프리필 · 초안 · 자동 채움은 기준선에 들어간다) — 그 뒤 처음 바뀐 칸 하나만 한 번 센다. */
