@@ -9,6 +9,7 @@ import { fetchSeoulOpenApi, isSeoulApiConfigured } from "@/lib/seoul/openapi-cli
 import { SPECIAL_ZONES, complexCentroid, pickPlace, specialAddress } from "./special-zones";
 import { kakaoLocalKeywordSearch } from "@/lib/kakao/rest-client";
 import { isPlaceSearchConfigured, searchPlaces } from "@/lib/search/place-search";
+import { SINTONG_ARCHIVE_URL, SINTONG_MAX_PAGES, SINTONG_SOURCE, parseSintongListing, parseSintongTitle, sintongId, sintongPostUrl, sintongSummary } from "./sintong";
 import { BUSAN_REDEV_URL, findBusanItems, findBusanTotal, parseBusanItem, type BusanZone } from "./busan";
 import {
   LOCATE_SOURCE,
@@ -71,6 +72,11 @@ export type ZoneLocateResult = {
   byPlace?: number;
   /** [1243] 장소 검색을 못 쓴 사유(키 없음) */
   placeNote?: string;
+  /** [1244] 서울 신속통합기획 대상지 — 읽은 수 / 지도에 있는 수 / 이미 있는 구역과 겹쳐 건너뛴 수 / 사유 */
+  sintongRows?: number;
+  sintongLocated?: number;
+  sintongDup?: number;
+  sintongNote?: string;
   /** [1191] 서울 소규모정비(가로주택 · 모아 · 소규모) — 받은 수 / 찍은 수 / 사유 */
   smallRows?: number;
   smallLocated?: number;
@@ -380,6 +386,51 @@ export async function locateSeoulZones(opts: { budgetMs?: number } = {}): Promis
       r.smallNote = e instanceof Error ? e.message.replace(/[A-Za-z0-9]{20,}/g, "***").slice(0, 80) : "조회 오류";
     }
   } else r.smallNote = "키 미설정";
+
+  /* [1244] 서울 신속통합기획 대상지(정비구역 지정 전) — 누리집 아카이브 제목에서 자치구 · 지번/구역명 · 종류 · 기획 상태만.
+     이미 지도에 있는 같은 구역(같은 구 · 같은 이름 열쇠, 또는 같은 지번)은 건너뛴다 — 지정 뒤에는 전국 목록 쪽 점이 그 자리를 맡는다 */
+  r.sintongRows = 0;
+  r.sintongLocated = 0;
+  try {
+    const listed: { postId: string; title: string }[] = [];
+    for (let page = 1; page <= SINTONG_MAX_PAGES; page++) {
+      const url = page === 1 ? SINTONG_ARCHIVE_URL : `${SINTONG_ARCHIVE_URL}/page/${page}`;
+      const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15_000), headers: { "User-Agent": "naezipnow-bot/1.0 (+https://naezipnow.com)" } });
+      if (!res.ok) { if (page === 1) r.sintongNote = `HTTP ${res.status}`; break; }
+      const items = parseSintongListing(await res.text());
+      const fresh = items.filter((x) => !listed.some((y) => y.postId === x.postId));
+      if (fresh.length === 0) break;
+      listed.push(...fresh);
+    }
+    const targets = listed.map((x) => parseSintongTitle(x.postId, x.title)).filter((x): x is NonNullable<typeof x> => x !== null);
+    r.sintongRows = targets.length;
+    const onMap = [...projects, ...(out as unknown as ProjRow[])];
+    for (const t of targets) {
+      const id = sintongId(t.postId);
+      const base = { id, name: t.name, type_key: t.typeKey, stage_key: "candidate", sido: "서울", sigungu: t.gu, households: null, summary: sintongSummary(t), source: SINTONG_SOURCE, source_url: sintongPostUrl(t.postId), is_sample: false, updated_at: now };
+      const have = byId.get(id);
+      if (have) { out.push({ ...base, address: have.address, lat: have.lat, lng: have.lng }); r.sintongLocated = (r.sintongLocated ?? 0) + 1; continue; }
+      const key = zoneNameKey(t.name);
+      const lotText = t.lot ? `${t.lot.dong} ${t.lot.lot}` : null;
+      const dup = onMap.some((p) => p.sido === "서울" && p.sigungu === t.gu && !String(p.id).startsWith("st-") && ((key.length >= 3 && sameZoneKey(key, zoneNameKey(p.name))) || (lotText && String(p.address ?? "").includes(lotText))));
+      if (dup) { r.sintongDup = (r.sintongDup ?? 0) + 1; continue; }
+      if (Date.now() > deadline) { r.budgetExhausted = true; continue; }
+      let hit: { lat: number; lng: number } | null = null;
+      let address = `${t.gu} ${t.name}`;
+      if (t.lot) {
+        hit = await geocodeLot(lotQuery("서울특별시", t.gu, t.lot), t.gu).catch(() => null);
+        address = `${t.gu} ${t.lot.dong} ${t.lot.lot} 일대`;
+      } else {
+        const sc = shapes ? uniqueShapeCenter(t.name, shapes) : null;
+        const gc = complexByGu.get(complexRegionKey("서울특별시", t.gu)) ?? [];
+        const cx = sc ? null : pickComplexPoint(t.name, gc) ?? pickComplexPointLoose(t.name, t.gu, gc);
+        hit = sc ?? (cx ? { lat: cx.lat, lng: cx.lng } : null);
+      }
+      if (hit) { out.push({ ...base, address, lat: hit.lat, lng: hit.lng }); r.sintongLocated = (r.sintongLocated ?? 0) + 1; }
+    }
+  } catch (e) {
+    r.sintongNote = e instanceof Error ? e.message.slice(0, 80) : "조회 오류";
+  }
 
   const rows = out
     .map((o) => (o.lat === null ? (coords.has(String(o.id)) ? { ...o, ...coords.get(String(o.id)) } : null) : o))
