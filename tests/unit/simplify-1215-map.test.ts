@@ -56,7 +56,8 @@ test("13 · 폰 범례 알약 없음 — 범례는 필터 패널 지도 레이�
   assert.doesNotMatch(legend, /aria-expanded=|<details/, "범례 안에 접는 것 없음");
   /* 패널보다 앞에서 만든다(뒤에 선언된 값을 읽으면 TDZ) */
   assert.ok(map.indexOf("const redevLegend = useMemo") < map.indexOf("const filterPanel = filtersExpanded"));
-  assert.match(map, /"--nz-notice-bottom": "calc\(env\(safe-area-inset-bottom, 0px\) \+ 142px\)",/);
+  /* [1238] owner-approved: 소유자 "위아래 빈 공간 없이 붙여" — 폰은 탭바 위 9px 레인(max(6px, 안전 영역) + …), md+ 는 예전 값 그대로 */
+  assert.match(map, /"--nz-notice-bottom": "calc\(max\(6px, env\(safe-area-inset-bottom, 0px\)\) \+ 110px\)",/);
 });
 
 test("14 · 30 · 지도 실패 → 목록으로 저절로 · 지도 ⇄ 목록은 단추 하나", () => {

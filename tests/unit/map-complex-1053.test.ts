@@ -131,7 +131,8 @@ test("③ 지도 조작 폰 40px — 줌 ＋/－ · 매물 고지 버튼 · 거�
   assert.ok(!mapClient.includes("h-[34px] w-[34px]"), "줌 버튼 34px 잔존");
   assert.equal(mapClient.split('className="glass flex h-[40px] w-[40px] items-center justify-center rounded-lg t-body text-text-1"').length - 1, 2);
   /* 줌 열이 86px 로 길어져 매물 등록 버튼을 232 로 올렸다(134+86=220 에 붙지 않게) */
-  assert.ok(mapClient.includes('style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 232px)" }}'));
+/* [1238] owner-approved: 소유자 "위아래 빈 공간 없이 붙여" — 폰은 탭바 위 9px 레인(max(6px, 안전 영역) + …), md+ 는 예전 값 그대로 */
+  assert.ok(mapClient.includes("max-md:bottom-[calc(max(6px,env(safe-area-inset-bottom,0px))+216px)] md:bottom-[calc(env(safe-area-inset-bottom,0px)+232px)]"));
   assert.ok(!mapClient.includes('"calc(env(safe-area-inset-bottom, 0px) + 220px)"'));
   /* [1193] 우하단 범례 열은 없어졌다(좌하단 한 장) */
   const buttonClassFor = (label: string): string => {

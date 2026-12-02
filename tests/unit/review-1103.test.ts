@@ -25,8 +25,9 @@ test("지도 폰 크롬 — 검색 칸과 줌 탭 한 줄 · 칩 줄 136 · 패�
   /* [1213 간결] 줌 탭을 걷어 폰 검색 칸은 늘 줄 전체(right-4) — 초점 때 넓히던 phoneSearchFocus 는 없다 */
   assert.match(m, /className=\{`absolute left-4 right-4 z-40 md:hidden \$\{chromeFoldClass\}`\}/);
   assert.doesNotMatch(m, /phoneSearchFocus|right-\[178px\]/);
-  assert.match(m, /top-\[calc\(env\(safe-area-inset-top,0px\)\+136px\)\] z-30/);
-  assert.match(m, /top-\[calc\(env\(safe-area-inset-top,0px\)\+178px\)\] z-\[41\]/);
+  /* [1238] owner-approved: 소유자 "위아래 빈 공간 없이 붙여" — 폰 검색 70 · 칩 줄 120 · 패널 164(머리줄 밑으로 붙임) */
+  assert.match(m, /top-\[calc\(env\(safe-area-inset-top,0px\)\+120px\)\] z-30/);
+  assert.match(m, /top-\[calc\(env\(safe-area-inset-top,0px\)\+164px\)\] z-\[41\]/);
   assert.doesNotMatch(m, /\+176px\)\] z-30|\+218px\)\] z-\[41\]/);
   assert.match(m, /text: `월세 = 등록 매물 · 단지 금액은 \$\{txType === "rent" \? "전세 보증금" : "매매"\} 실거래`,/);
   assert.match(m, /loading: \(\) => <div aria-hidden="true" className="h-\[96px\] rounded-lg bg-\[rgba\(16,28,54,\.04\)\]" \/>,/);
