@@ -146,6 +146,7 @@ const AiDraftPanel = nextDynamic(
    직접 두면 /notes/new 초기 번들이 471KB 가 되어 예산(470KB)을 1KB 넘겼다(실측).
    예산을 올리지 않는다. 위치를 안 고르면 이 코드는 내려오지도 않는다. */
 /* [1218 · 13 · 14] 30초 노트의 "이 기기에 저장됨" 패널(비회원이 저장을 누른 뒤) · "지난번 ★4 · 3일 전" 한 줄(단지를 고른 뒤) — 그때만 받는다 */
+const NoteLeaveBeacon = nextDynamic(() => import("./NoteLeaveBeacon").then((m) => m.NoteLeaveBeacon), { ssr: false });
 const QuickDeviceSaved = nextDynamic(() => import("./QuickDeviceSaved").then((m) => m.QuickDeviceSaved), { ssr: false });
 const QuickLastNote = nextDynamic(() => import("./QuickLastNote").then((m) => m.QuickLastNote), { ssr: false });
 /* [1219 · 13 · 14] 위치가 비었을 때 "지금 여기: ○○ ›"(위치 권한을 이미 준 기기) · "사진 위치: ○○ · 채우기"(사진 GPS) — 지연 조각 */
@@ -1258,41 +1259,6 @@ export function NoteForm({
     noteFunnel("note_form_open", { guest: isGuest });
   }, [isGuest, interacted, noteFunnel]);
 
-  /* [1240] 깔때기 끝 칸 — "어디서 손을 놓았나". 손을 댄 뒤(열림) 저장하지 않고 화면을 떠나면(탭 닫기 · 뒤로 · 다른 화면) 한 번,
-     그때까지 닿은 단계와 채운 칸(단지 · 사진 수 · 글자 수 구간 · 점수 칸 수 · 머문 초)을 남긴다. 저장(완료 · 기기 저장)한 사람은 세지 않는다.
-     값은 ref 로 읽어 리스너를 한 번만 건다. pagehide 는 sendBeacon 으로 나간다(lib/platform-events-client). */
-  const leaveState = useRef({ guest: isGuest, apt: "", memoLen: 0, checks: 0, photos: 0 });
-  leaveState.current = { guest: isGuest, apt: loc.aptName, memoLen: memo.length, checks: Object.keys(checks).length, photos: photos.length };
-  useEffect(() => {
-    if (isEdit || !interacted) return;
-    const leave = () => {
-      const fired = funnelFired.current;
-      if (!fired.has("note_form_open") || fired.has("note_save_done") || fired.has("note_save_device")) return;
-      const st = leaveState.current;
-      const reached = fired.has("note_save_login_required")
-        ? "login_required"
-        : fired.has("note_save_attempt")
-          ? "save_attempt"
-          : fired.has("note_first_input")
-            ? "first_input"
-            : "open";
-      const memoBand = st.memoLen === 0 ? "0" : st.memoLen < 20 ? "1-19" : st.memoLen < 100 ? "20-99" : "100+";
-      noteFunnel("note_form_leave", {
-        guest: st.guest === true,
-        reached,
-        apt: st.apt.trim() !== "",
-        photos: st.photos,
-        memo: memoBand,
-        checks: st.checks,
-        sec: openedAt.current ? Math.round((Date.now() - openedAt.current) / 1000) : null,
-      });
-    };
-    window.addEventListener("pagehide", leave);
-    return () => {
-      window.removeEventListener("pagehide", leave);
-      leave(); // 앱 안 이동(다른 화면으로) — 언마운트도 떠남
-    };
-  }, [isEdit, interacted, noteFunnel]);
 
   /* [1210 · 27] 깔때기 한 칸 더 — "첫 입력"(위치 고름 · 글자 입력 · 점수 고름). 열림 → 저장 누름 사이 어디서 손을 놓는지.
      [1212] 기준선은 첫 손댐 때의 값(프리필 · 초안 · 자동 채움은 기준선에 들어간다) — 그 뒤 처음 바뀐 칸 하나만 한 번 센다. */
@@ -2776,6 +2742,10 @@ export function NoteForm({
         showSaveBar ? "pb-28" : "pb-10"
       } ${oneHand ? "pb-40" : ""}`}
     >
+      {/* [1240] 저장 없이 떠난 지점(note_form_leave) — 손댄 뒤에만 따로 불러온다(첫 로드 예산 밖) */}
+      {interacted && !isEdit ? (
+        <NoteLeaveBeacon fired={funnelFired} openedAt={openedAt} track={noteFunnel} guest={isGuest} apt={loc.aptName} memoLen={memo.length} checks={Object.keys(checks).length} photos={photos.length} />
+      ) : null}
       {/* [1005 · B5] 숨은 파일 입력 두 개 — 3단계 카드 밖으로: 퀵모드·1단계·3단계 버튼이 모두 연다 */}
       {/* 사진 업로드 — /api/upload 실연결 (최대 10장) */}
       <input
