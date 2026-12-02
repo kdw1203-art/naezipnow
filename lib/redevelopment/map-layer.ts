@@ -13,6 +13,7 @@ import {
   labelForType,
   locationLabel,
   stageLabel,
+  stageOrder,
   typeMeta,
   type ProjectGroupKey,
   type RedevelopmentProject,
@@ -30,11 +31,12 @@ export const REDEV_LABEL_MODES: { key: RedevLabelMode; label: string }[] = [
   { key: "households", label: "세대수" },
 ];
 
-/** [1157] 마커 색 기준 — 사업종류(기본) · 진행단계 */
+/** [1157] 마커 색 기준 — 진행단계 · 사업종류.
+ *  [1242] 소유자 "지도 더 개선"(구역 위치도 참고 화면) — 기본을 진행단계로: 구역 지도는 "어디까지 왔나"를 색으로 읽는 것이 먼저다 */
 export type RedevColorMode = "type" | "stage";
 export const REDEV_COLOR_MODES: { key: RedevColorMode; label: string }[] = [
-  { key: "type", label: "사업종류" },
   { key: "stage", label: "진행단계" },
+  { key: "type", label: "사업종류" },
 ];
 export function redevMarkerColor(p: Pick<RedevelopmentProject, "typeKey" | "stageKey">, mode: RedevColorMode): string {
   return mode === "stage" ? colorForStage(p.stageKey) : colorForType(p.typeKey);
@@ -44,6 +46,19 @@ export function redevLegendEntry(p: Pick<RedevelopmentProject, "typeKey" | "stag
   return mode === "stage"
     ? { key: p.stageKey, color: colorForStage(p.stageKey), label: stageLabel(p.stageKey) }
     : { key: p.typeKey, color: colorForType(p.typeKey), label: labelForType(p.typeKey) };
+}
+
+/** [1242] 화면 구역들의 범례 — 한 칸씩(중복 없음), 진행단계면 단계 순서(구역지정 → 준공)로. 사업종류는 처음 나온 순서 */
+export function redevLegend(
+  items: readonly Pick<RedevelopmentProject, "typeKey" | "stageKey">[],
+  mode: RedevColorMode,
+): { color: string; label: string }[] {
+  const seen = new Map<string, { color: string; label: string; order: number }>();
+  for (const p of items) {
+    const e = redevLegendEntry(p, mode);
+    if (!seen.has(e.key)) seen.set(e.key, { color: e.color, label: e.label, order: mode === "stage" ? stageOrder(e.key) : seen.size });
+  }
+  return [...seen.values()].sort((a, b) => a.order - b.order).map(({ color, label }) => ({ color, label }));
 }
 
 export function isRedevLabelMode(v: unknown): v is RedevLabelMode {

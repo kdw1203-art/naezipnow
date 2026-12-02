@@ -991,7 +991,9 @@ test("[1158] 정비사업 화면 지도 — 색 기준(사업종류 · 진행단
   /* [1213] 정비사업 지도는 /map 으로 합쳤다 — 색 기준 · 범례는 map-client.tsx 에서 본다 */
   const r = read("app/map/map-client.tsx");
   assert.match(r, /pinColor: redevMarkerColor\(p, redevColorMode\)/);
-  assert.match(r, /redevLegendEntry\(p, redevColorMode\)/);
+  /* [1242] owner-approved: 범례는 lib 의 redevLegend(한 칸씩 · 진행단계 순서)로 — 같은 redevLegendEntry 를 그 안에서 쓴다 */
+  assert.match(r, /buildRedevLegend\(redevShown, redevColorMode\)/);
+  assert.match(read("lib/redevelopment/map-layer.ts"), /const e = redevLegendEntry\(p, mode\);/);
   assert.match(r, /REDEV_COLOR_MODES\.map/);
 });
 
