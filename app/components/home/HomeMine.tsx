@@ -10,6 +10,7 @@ import { useRecentComplexes } from "@/app/components/RecentComplexes";
 import { getSessionLite } from "@/lib/client/session-lite";
 import { CoverImage } from "@/app/components/CoverImage";
 import { noteNewHref } from "./NoteStartSearch";
+import { HOME_HEAD, HOME_MORE, HOME_SECTION, HOME_THUMB_NAME, HOME_TITLE } from "./home-rhythm";
 
 /* [1218 · 5] /api/inspection/notes/mine 응답 = FeedNote(lib/notes/feed-note) — title 은 단지 이름(없으면 노트 제목),
    headline 은 노트 제목, coverUrl 은 고른 썸네일 → 첫 사진 → null */
@@ -47,10 +48,12 @@ export function HomeMine() {
   return (
     /* [1226] 소유자 PC 캡처 "정리정돈" — 흰 카드 안 작은 제목 · 큰 썸네일(PC 3칸 = 한 장 300px)이 아래 공개 임장노트(6칸)와 꼴이 달랐다.
        카드 틀을 걷고 공개 임장노트와 같은 꼴: 제목 t-section · 썸네일 폰 3칸 · PC 6칸 */
-    <section aria-label="이어서 쓰기" className="mt-3 flex flex-col gap-3 md:mt-4">
+    <section aria-label="이어서 쓰기" className="flex flex-col">
       {recent.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <h2 className="m-0 px-1 t-section text-ink">최근 본 단지로 쓰기</h2>
+        <div className={HOME_SECTION}>
+          <div className={HOME_HEAD}>
+            <h2 className={HOME_TITLE}>최근 본 단지로 쓰기</h2>
+          </div>
           <div className="scroll-x-hidden-bar flex gap-2 overflow-x-auto px-1">
             {recent.map((c) => (
               <Link
@@ -66,10 +69,10 @@ export function HomeMine() {
         </div>
       )}
       {mine && mine.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-baseline justify-between gap-2 px-1">
-            <h2 className="m-0 t-section text-ink">내 최근 노트</h2>
-            <Link href="/notes?tab=mine" prefetch={false} className="tap-line t-sub font-bold text-text-2 no-underline">
+        <div className={HOME_SECTION}>
+          <div className={HOME_HEAD}>
+            <h2 className={HOME_TITLE}>내 최근 노트</h2>
+            <Link href="/notes?tab=mine" prefetch={false} className={HOME_MORE}>
               전체 ›
             </Link>
           </div>
@@ -83,7 +86,7 @@ export function HomeMine() {
                   aria-label={[n.title, n.headline && n.headline !== n.title ? n.headline : null, typeof n.score === "number" ? `기록 점수 ${n.score}점` : null].filter(Boolean).join(" · ")}
                   className="press flex flex-col gap-1 no-underline"
                 >
-                  <span className="relative block aspect-square w-full overflow-hidden rounded-xl bg-divider" aria-hidden="true">
+                  <span className="relative block aspect-square w-full overflow-hidden rounded-2xl bg-divider" aria-hidden="true">
                     {n.coverUrl ? (
                       <CoverImage src={n.coverUrl} alt="" sizes="(min-width: 768px) 150px, 33vw" imgClassName="absolute inset-0 h-full w-full object-cover" />
                     ) : (
@@ -96,7 +99,7 @@ export function HomeMine() {
                       </span>
                     ) : null}
                   </span>
-                  <span className="truncate px-0.5 t-caption font-bold text-text-2">{n.title}</span>
+                  <span className={HOME_THUMB_NAME}>{n.title}</span>
                 </Link>
               </li>
             ))}

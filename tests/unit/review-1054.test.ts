@@ -160,8 +160,10 @@ test("D5 탭 크기 — 헤더 벨·메뉴 h-10/w-10 · 점 40px · 내 위치 4
   assert.match(today, /-mb-\[10px\] -mt-\[6px\]/);
   assert.match(read("components/map/NaverMap.tsx"), /h-\[44px\] w-\[44px\]/);
   assert.match(read("app/globals.css"), /@media \(pointer: coarse\) \{\s*\.explain-btn \{\s*min-width: 40px;\s*min-height: 40px;/);
+  /* [1235] 홈 "전체 ›" 는 공용 규칙(home-rhythm HOME_MORE · tap-line 40px)으로 */
+  assert.match(read("app/page.tsx"), /className=\{HOME_MORE\}/);
+  assert.match(read("app/components/home/home-rhythm.ts"), /HOME_MORE = "tap-line inline-flex min-h-\[40px\]/);
   for (const f of [
-    "app/page.tsx",
     "app/components/home/HomeTownBlock.tsx",
     "app/components/home/HomeMyRail.tsx",
     "app/components/AreaError.tsx",

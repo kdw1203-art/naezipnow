@@ -34,7 +34,8 @@ test("[1218 · 2] 검색 아래 링크 하나 — 처음 온 사람 임장 가�
 
 test("[1218 · 3] 공개 노트 썸네일 아래 = 단지 이름 · 지역은 aria-label", () => {
   const page = strip(read("app/page.tsx"));
-  assert.match(page, /<span className="truncate px-0\.5 t-caption font-bold text-text-2">\{n\.aptName\}<\/span>/);
+  /* [1235] 썸네일 아래 이름은 공용 규칙(HOME_THUMB_NAME) */
+  assert.match(page, /<span className=\{HOME_THUMB_NAME\}>\{n\.aptName\}<\/span>/);
   assert.doesNotMatch(page, /<span className="truncate px-0\.5 t-caption text-text-3">\{n\.region\}<\/span>/);
   assert.match(page, /aria-label=\{`\$\{n\.title\} · \$\{n\.region\} · 기록 점수 \$\{n\.score\}`\}/);
   const data = read("lib/newui/home-data.ts");
@@ -65,7 +66,8 @@ test("[1218 · 5] 내 최근 노트 = 정사각 썸네일 셋(coverUrl · 없으
   const src = strip(read("app/components/home/HomeMine.tsx"));
   /* [1226] 소유자 PC 캡처 "정리정돈" — PC 는 공개 임장노트와 같은 6칸(한 장이 300px 로 커지던 것) */
   assert.match(src, /<ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 md:grid-cols-6 md:gap-3">/);
-  assert.match(src, /relative block aspect-square w-full overflow-hidden rounded-xl bg-divider/);
+  /* [1235] 모서리 rounded-2xl(홈 공용 규칙과 같은 꼴) */
+  assert.match(src, /relative block aspect-square w-full overflow-hidden rounded-2xl bg-divider/);
   assert.match(src, /\{n\.coverUrl \? \(\s*<CoverImage src=\{n\.coverUrl\}/);
   assert.match(src, /href="\/notes\?tab=mine"[^>]*>\s*전체 ›/);
   assert.match(src, /const SHOW = 3;/);

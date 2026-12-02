@@ -21,6 +21,7 @@ import { HOME_PAGE_H1 } from "@/lib/brand/home-copy";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { DealCard } from "./components/deals/DealCard";
 import { AutoSlide } from "./components/motion/AutoSlide";
+import { HOME_HEAD, HOME_MORE, HOME_SECTION, HOME_THUMB, HOME_THUMB_NAME, HOME_TITLE } from "./components/home/home-rhythm";
 import { loadDealCards, toDealCardView } from "@/lib/market/deal-cards";
 
 /* ============================================================
@@ -129,10 +130,10 @@ export default async function Home() {
         <HomeInstall />
 
         {/* ② 공개 임장노트 — 사진 · 제목 · 점수 */}
-        <section aria-labelledby="home-notes-h" className="mt-3 flex flex-col gap-2 md:mt-4">
-          <div className="flex items-baseline justify-between gap-2 px-1">
-            <h2 id="home-notes-h" className="m-0 t-section text-ink">공개 임장노트</h2>
-            <Link href="/notes" className="tap-line inline-block py-[5px] t-sub font-bold text-text-2 no-underline">
+        <section aria-labelledby="home-notes-h" className={HOME_SECTION}>
+          <div className={HOME_HEAD}>
+            <h2 id="home-notes-h" className={HOME_TITLE}>공개 임장노트</h2>
+            <Link href="/notes" className={HOME_MORE}>
               전체 ›
             </Link>
           </div>
@@ -151,7 +152,7 @@ export default async function Home() {
               {notes.slice(0, 10).map((n, i) => (
                 <li key={n.id} className="min-w-0">
                   <Link href={`/notes/${n.id}`} aria-label={`${n.title} · ${n.region} · 기록 점수 ${n.score}`} className="press flex flex-col gap-1 no-underline">
-                    <span className="relative block aspect-square w-full overflow-hidden rounded-xl bg-divider" aria-hidden="true">
+                    <span className={HOME_THUMB} aria-hidden="true">
                       {n.cover ? (
                         /* [1232 · F9] 이 줄(폰 3열 × 2 · PC 6칸 한 줄)은 첫 화면 안 — 운영 실측(390px): 홈 LCP 가 이 줄의 썸네일인데 loading=lazy 라
                            배치 뒤에야 요청됐다(LCP 1,144~1,916ms). 여섯 장 모두 lazy 를 풀고, 첫 장만 높은 우선순위 */
@@ -163,7 +164,7 @@ export default async function Home() {
                         {n.score}
                       </span>
                     </span>
-                    <span className="truncate px-0.5 t-caption font-bold text-text-2">{n.aptName}</span>
+                    <span className={HOME_THUMB_NAME}>{n.aptName}</span>
                   </Link>
                 </li>
               ))}
@@ -180,17 +181,17 @@ export default async function Home() {
           { id: "home-deals-h", title: "신고가", href: "/today?tab=new_high", cards: dealPreview, ms: 4100 },
         ] as const).map((row) =>
           row.cards.length > 0 ? (
-            <section key={row.id} aria-labelledby={row.id} className="mt-4 flex flex-col gap-2 md:mt-5">
-              <div className="flex items-baseline justify-between gap-2 px-1">
-                <h2 id={row.id} className="m-0 t-section text-ink">{row.title}</h2>
-                <Link href={row.href} className="tap-line inline-block py-[5px] t-sub font-bold text-text-2 no-underline">
+            <section key={row.id} aria-labelledby={row.id} className={HOME_SECTION}>
+              <div className={HOME_HEAD}>
+                <h2 id={row.id} className={HOME_TITLE}>{row.title}</h2>
+                <Link href={row.href} className={HOME_MORE}>
                   전체 ›
                 </Link>
               </div>
               {/* 두 줄이 같은 박자로 움직이면 기계적으로 보여 간격을 엇갈린다(3.4초 · 4.1초) */}
-              <AutoSlide label={row.title} intervalMs={row.ms} className="[&>li]:w-[46%] md:[&>li]:w-[220px]">
+              <AutoSlide label={row.title} intervalMs={row.ms} className="[&>li]:w-[42%] md:[&>li]:w-[200px]">
                 {row.cards.map((v) => (
-                  <DealCard key={v.key} v={v} />
+                  <DealCard key={v.key} v={v} compact />
                 ))}
               </AutoSlide>
             </section>
@@ -198,7 +199,7 @@ export default async function Home() {
         )}
 
         {/* 광고 — 안 채워지면 칸째 접힌다 */}
-        <div className="mt-4">
+        <div className="mt-6 md:mt-8">
           <AdZone placement="home_feed" seed={1} plan={null} />
           <AdSenseUnit />
         </div>
