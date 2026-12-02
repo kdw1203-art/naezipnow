@@ -8,6 +8,7 @@ import { SEOUL_SMALL_SERVICE, SEOUL_SMALL_SOURCE, SEOUL_SMALL_URL, parseSeoulSma
 import { fetchSeoulOpenApi, isSeoulApiConfigured } from "@/lib/seoul/openapi-client";
 import { SPECIAL_ZONES, complexCentroid, pickPlace, specialAddress } from "./special-zones";
 import { kakaoLocalKeywordSearch } from "@/lib/kakao/rest-client";
+import { isPlaceSearchConfigured, searchPlaces } from "@/lib/search/place-search";
 import { BUSAN_REDEV_URL, findBusanItems, findBusanTotal, parseBusanItem, type BusanZone } from "./busan";
 import {
   LOCATE_SOURCE,
@@ -66,8 +67,10 @@ export type ZoneLocateResult = {
   specialNote?: string;
   /** [1191] 법정동 중심 근사 위치로 찍은 수 */
   byDong?: number;
-  /** [1243] 같은 이름 장소(카카오 장소 검색)로 찍은 수 */
+  /** [1243] 같은 이름 장소(네이버 장소 검색)로 찍은 수 */
   byPlace?: number;
+  /** [1243] 장소 검색을 못 쓴 사유(키 없음) */
+  placeNote?: string;
   /** [1191] 서울 소규모정비(가로주택 · 모아 · 소규모) — 받은 수 / 찍은 수 / 사유 */
   smallRows?: number;
   smallLocated?: number;
@@ -283,21 +286,25 @@ export async function locateSeoulZones(opts: { budgetMs?: number } = {}): Promis
     }
   }
 
-  /* [1243] 같은 이름 장소 — 구역 열쇠(단지 이름)로 카카오 장소 검색, 그 구 주소 · 이름에 열쇠가 든 첫 장소. 못 찾으면 동 중심으로 */
+  /* [1243] 같은 이름 장소 — 구역 열쇠(단지 이름)로 **네이버 장소 검색**(소유자 "네이버지도로 하고 있어" · lib/search/place-search 는 Kakao 호출 금지).
+     "그 구 이름 + 열쇠"로 찾고, 그 구 주소이고 장소 이름에 열쇠가 든 첫 장소만(좌표는 그 주소를 네이버 지오코더로). 키(NAVER_SEARCH_*)가 없거나 못 찾으면 동 중심으로 */
   r.byPlace = 0;
+  const placeOn = isPlaceSearchConfigured();
+  if (!placeOn && placeTodo.length) r.placeNote = "네이버 검색 키(NAVER_SEARCH_CLIENT_ID · SECRET) 없음";
   const placeQueue = [...placeTodo];
   const placeWorker = async () => {
     for (;;) {
       const t = placeQueue.shift();
       if (!t) return;
       let hit: { name: string; lat: number; lng: number } | null = null;
-      if (Date.now() <= deadline) {
+      if (placeOn && Date.now() <= deadline) {
+        const gu = t.guLabel.replace(/^경기 /, "");
         for (const key of t.keys) {
-          const res = await kakaoLocalKeywordSearch({ query: `${t.guLabel.replace(/^경기 /, "")} ${key}`, lat: t.center.lat, lng: t.center.lng, radiusM: 20_000, size: 15 }).catch(() => ({ items: [] as Awaited<ReturnType<typeof kakaoLocalKeywordSearch>>["items"] }));
-          const p = pickPlace(res.items, key, (addr) => hitInSigungu(addr, t.sigungu));
+          const items = await searchPlaces(`${gu} ${key}`, 5).catch(() => []);
+          const p = items.find((x) => x.name.replace(/\s/g, "").toLowerCase().includes(key) && hitInSigungu(x.address, t.sigungu));
           if (p) { hit = { name: p.name, lat: p.lat, lng: p.lng }; break; }
         }
-      } else r.budgetExhausted = true;
+      } else if (placeOn) r.budgetExhausted = true;
       if (hit) {
         out.push({ ...t.base, summary: locateSummaryBy(t.z, "complex"), address: `${t.guLabel} ${hit.name}`, lat: hit.lat, lng: hit.lng });
         r.byPlace = (r.byPlace ?? 0) + 1;
