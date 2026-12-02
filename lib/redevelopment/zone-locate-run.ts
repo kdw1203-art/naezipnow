@@ -23,6 +23,7 @@ import {
   nationalStageKey,
   nationalTypeKey,
   pickComplexPoint,
+  pickComplexPointLoose,
   pickUpisLot,
   sameZoneKey,
   shortSido,
@@ -169,7 +170,9 @@ export async function locateSeoulZones(opts: { budgetMs?: number } = {}): Promis
     const busanLot = z.sido === "부산광역시" ? pickBusanLot(z.name, busan) : null;
     const lot = (seoul ? pickUpisLot(z, upis) : null) ?? busanLot ?? nameLotOk;
     if (!lot) {
-      const cx = pickComplexPoint(z.name, complexByGu.get(complexRegionKey(z.sido, z.sigungu)) ?? []);
+      const guComplexes = complexByGu.get(complexRegionKey(z.sido, z.sigungu)) ?? [];
+      /* [1243] 이름이 꼭 같은 단지 → 없으면 표기 차이를 흡수한 느슨한 짝(시 이름 접두 · 단지 꼬리 · 두 단지 묶음 · 괄호 속 단지) */
+      const cx = pickComplexPoint(z.name, guComplexes) ?? pickComplexPointLoose(z.name, z.sigungu, guComplexes);
       if (!cx) {
         /* [1166] 지번도 단지도 없으면 구역 경계 도형(이름이 꼭 같은 것 하나)의 중심 — 자치구는 아래에서 역지오코딩으로 확인 */
         const sc = seoul && shapes ? uniqueShapeCenter(z.name, shapes) : null;
