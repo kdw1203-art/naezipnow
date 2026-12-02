@@ -163,12 +163,27 @@ export default async function TownBoardPage({ searchParams }: { searchParams: Pr
           <p className="card m-0 rounded-2xl p-5 t-body text-text-3">게시글 불러오기 실패 · 잠시 후 다시</p>
         ) : (
           <>
-            <p className="m-0 px-1 t-caption text-text-3">
-              {p.q ? `"${p.q}" · ${BOARD_FIELD_LABEL[p.field]} · ` : ""}
-              {res.total.toLocaleString("ko-KR")}건 · {win.current} / {win.last}쪽
-            </p>
+            {/* [1237] 빈 목록이면 "0건 · 1 / 1쪽" 줄은 뺀다(아래 빈 칸이 같은 말) */}
+            {res.total > 0 || p.q ? (
+              <p className="m-0 px-1 t-caption text-text-3">
+                {p.q ? `"${p.q}" · ${BOARD_FIELD_LABEL[p.field]} · ` : ""}
+                {res.total.toLocaleString("ko-KR")}건 · {win.current} / {win.last}쪽
+              </p>
+            ) : null}
             {res.rows.length === 0 ? (
-              <p className="card m-0 rounded-2xl p-5 t-body text-text-3">{p.q ? "검색 결과 없음" : "게시글 없음"}</p>
+              p.q ? (
+                <p className="card m-0 rounded-2xl p-5 t-body text-text-3">검색 결과 없음</p>
+              ) : (
+                /* [1237] 첫 탭(동네 글)이 비어 빈 칸 한 줄만 떴다 — 글이 있는 다른 종류로 바로 잇는다 */
+                <p className="card m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl p-5 t-body text-text-3">
+                  아직 {BOARD_KIND_LABEL[p.kind]}{p.kind === "story" ? "이" : "가"} 없어요
+                  {BOARD_KINDS.filter((k) => k !== p.kind).map((k) => (
+                    <Link key={k} href={boardHref({ kind: k })} className="tap-line t-sub font-bold text-ink no-underline">
+                      {BOARD_KIND_LABEL[k]} 보기 ›
+                    </Link>
+                  ))}
+                </p>
+              )
             ) : (
               <ol className="card m-0 list-none rounded-2xl p-0" start={(win.current - 1) * BOARD_PAGE_SIZE + 1}>
                 {res.rows.map((r) => (
