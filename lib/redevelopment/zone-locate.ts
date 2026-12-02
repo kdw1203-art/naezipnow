@@ -133,6 +133,43 @@ export function pickComplexPoint(zoneName: string, complexes: readonly ComplexPo
   return hits.length === 1 ? hits[0] : null;
 }
 
+/** [1243] 단지 이름 비교 열쇠 — 구역 열쇠(zoneNameKey)에서 "단지"까지 뺀다("주공5단지" ↔ 단지 표 "주공5") */
+export function complexNameKey(name: string | null | undefined): string {
+  /* "단지"를 먼저 뺀다 — zoneNameKey 가 "단지구역" 속 "지구"를 먼저 지워 "단역"이 됐다 */
+  return zoneNameKey(romanToDigits(String(name ?? "")).replace(/단지/g, ""));
+}
+
+/** [1243] 구역명 → 단지 이름 후보 열쇠들. 소유자 "서울 · 경기 추가 수집" — 경기 재건축 구역 대부분이 단지 이름인데
+ *  표기가 달라 같은 이름 단지 경로(pickComplexPoint)에 안 걸렸다:
+ *   · 시 이름이 앞에 붙음("과천주공5단지" ↔ "주공5") · "단지/아파트/구역" 꼬리("주공10단지구역" ↔ "주공10")
+ *   · 두 단지 묶음("철산주공8,9단지" · "하안주공1·2단지") → 앞 단지("철산주공8")
+ *   · 괄호 속 단지("영통2구역(매탄주공4,5단지)" → "매탄주공4")
+ *  열쇠가 3자 미만이거나 숫자만이면 버린다(같은 구 안에서 하나만 맞아야 쓴다 — pickComplexPointLoose). */
+export function complexKeyVariants(zoneName: string, sigungu: string): string[] {
+  const name = romanToDigits(String(zoneName ?? ""));
+  const parts = [name.replace(/\(.*?\)/g, ""), ...Array.from(name.matchAll(/\(([^)]*)\)/g), (m) => m[1])];
+  const stems = sigunguParts(sigungu).map((p) => p.replace(/(시|군|구)$/, "")).filter((p) => p.length >= 2);
+  const out: string[] = [];
+  const push = (k: string) => {
+    if (k.length >= 3 && /[가-힣]{2}/.test(k) && !out.includes(k)) out.push(k);
+  };
+  for (const part of parts) {
+    const k = complexNameKey(part.replace(/(\d+)\s*[,·ㆍ]\s*\d+/g, "$1"));
+    push(k);
+    for (const st of stems) if (k.startsWith(st)) push(k.slice(st.length));
+  }
+  return out;
+}
+
+/** [1243] 느슨한 단지 짝짓기 — 후보 열쇠를 차례로, 같은 구 안에서 **이름이 꼭 하나** 맞을 때만 */
+export function pickComplexPointLoose(zoneName: string, sigungu: string, complexes: readonly ComplexPoint[]): ComplexPoint | null {
+  for (const k of complexKeyVariants(zoneName, sigungu)) {
+    const hits = complexes.filter((c) => complexNameKey(c.name) === k);
+    if (hits.length === 1) return hits[0];
+  }
+  return null;
+}
+
 /** 요약의 위치 기준 글 — 지번 · 단지 */
 export function locateSummaryBy(z: { stage: string | null; operator: string | null }, by: "lot" | "complex" | "shape" | "dong"): string {
   const base = locateSummary(z);
@@ -155,8 +192,14 @@ export function hitInSigungu(hitAddress: string | null | undefined, sigungu: str
    이름 앞 한글 동 이름의 법정동 중심에 "근사 위치"로 찍는다. 동 이름으로 읽히지 않으면 null(찍지 않는다). */
 const DONG_STRIP = /(주택)?(재개발|재건축|재정비촉진|도시환경|도시정비|정비사업|정비구역|주거환경개선|촉진|구역|지구|사업)/g;
 const NOT_DONG = new Set(["시민공원", "신도시", "역세권", "주변", "일원", "일대", "통합", "아파트", "연립", "주공", "시영", "도심"]);
+/** [1243] 로마 숫자(Ⅰ~Ⅹ) → 아라비아 숫자 — 경기 고양 구역명("행신Ⅰ-1구역" · "관산Ⅱ-1구역")이 숫자로 끊기지 않아 동 이름을 못 뽑았다 */
+const ROMAN: Record<string, string> = { "Ⅰ": "1", "Ⅱ": "2", "Ⅲ": "3", "Ⅳ": "4", "Ⅴ": "5", "Ⅵ": "6", "Ⅶ": "7", "Ⅷ": "8", "Ⅸ": "9", "Ⅹ": "10" };
+export function romanToDigits(s: string): string {
+  return String(s ?? "").replace(/[Ⅰ-Ⅹ]/g, (c) => ROMAN[c] ?? c);
+}
+
 export function dongCandidates(zoneName: string, sigungu: string): string[] {
-  const raw = String(zoneName ?? "").replace(/\(.*?\)/g, "").replace(DONG_STRIP, " ").trim();
+  const raw = romanToDigits(String(zoneName ?? "")).replace(/\(.*?\)/g, "").replace(DONG_STRIP, " ").trim();
   /* 앞쪽 한글 덩어리 — 뒤에 숫자 · "제" · 하이픈 · 공백이 오거나 이름 끝 */
   const m = /^([가-힣]{2,6}?)(?:제?\d|-|\s|$)/.exec(raw) ?? /^([가-힣]{2,6}?(?:동|리|가))(?:\d|\s|$)/.exec(raw);
   if (!m) return [];

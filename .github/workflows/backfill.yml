@@ -36,6 +36,16 @@ on:
         # 기본값 축소(25→5) — 대량 보강이 필요하면 값을 직접 올려 실행.
         default: "5"
         required: true
+      redev_locate:
+        # [1243] 소유자 "서울 및 경기도에 집중해서 추가수집" — 주 1회 크론을 기다리지 않고 정비구역 위치 붙이기를 바로 돌린다.
+        # 1 이면 전국 정비구역 목록 적재 → 위치 붙이기(라운드당 4분 · 못 끝낸 구역은 다음 라운드가 이어서)를 redev_rounds 번.
+        description: "정비구역 목록 · 위치 붙이기 실행(0/1)"
+        default: "0"
+        required: false
+      redev_rounds:
+        description: "정비구역 위치 붙이기 라운드 수"
+        default: "2"
+        required: false
 
 # [1010 · 도메인 사고 방지] 크론 호출 주소는 여기 한 줄로만 바꾼다.
 # 2026-09-25: 구 도메인(nuguzip.com)이 프로젝트에서 빠지자 이 파일의 호출이 전부
@@ -112,6 +122,15 @@ jobs:
               hit "molit $YM slice $s" "${SITE}/api/cron/molit-transactions-ingest?yyyymm=$YM&slice=$s&size=60"
             done
           done
+
+          # [1243] 정비구역 — 목록 적재 → 위치 붙이기(이미 찍힌 구역은 유지 · 새로 찍은 수만 늘어난다)
+          if [ "${{ github.event.inputs.redev_locate }}" = "1" ]; then
+            hit "redev national ingest" "${SITE}/api/cron/redev-national-ingest"
+            for i in $(seq 1 ${{ github.event.inputs.redev_rounds || '2' }}); do
+              hit "redev zone locate round $i" "${SITE}/api/cron/redev-zone-locate"
+              sleep 5
+            done
+          fi
 
           # 4) 집계 MV 재계산 — 적재가 끝난 뒤 한 번.
           hit "market-agg refresh" "${SITE}/api/cron/market-aggregates-refresh"
