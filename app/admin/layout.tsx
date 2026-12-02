@@ -46,9 +46,12 @@ export default async function AdminLayout({
   ]);
   const criticalNames = criticalAlertNames(criticals);
   return (
-    <div className="flex min-h-screen flex-col bg-[#12161f] md:flex-row">
+    /* [1239] 소유자 "화면 깨짐" — 폰에서 관리자 화면이 옆으로 밀려 왼쪽이 잘리고 오른쪽에 흰 띠가 보였다.
+       본문 안의 긴 한 덩어리 글(오류 사유 · 주소 · 키 이름 등)이 화면 폭을 넘어 문서 전체가 가로로 넓어진 것.
+       ① 본문은 긴 낱말도 줄을 바꾼다(overflow-wrap:anywhere) ② 겉 틀은 가로로 넘치는 것을 잘라 화면이 옆으로 밀리지 않게(clip — sticky 는 그대로) */
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-[#12161f] md:flex-row">
       {/* 사이드바 (모바일: 상단 바) */}
-      <aside className="flex flex-shrink-0 flex-col border-b border-[rgba(255,255,255,.07)] py-5 md:min-h-screen md:w-[220px] md:border-b-0 md:border-r">
+      <aside className="flex min-w-0 flex-shrink-0 flex-col border-b border-[rgba(255,255,255,.07)] py-5 md:min-h-screen md:w-[220px] md:border-b-0 md:border-r">
         <Link
           href="/admin"
           className="flex items-center gap-[7px] px-5 pb-[18px]"
@@ -72,7 +75,7 @@ export default async function AdminLayout({
       </aside>
 
       {/* 본문 */}
-      <main className="flex min-w-0 flex-1 flex-col gap-4 p-4 md:p-6">
+      <main className="flex min-w-0 max-w-full flex-1 flex-col gap-4 p-4 [overflow-wrap:anywhere] md:p-6">
         {criticals.length > 0 && (
           <a
             href="/admin/ops"
