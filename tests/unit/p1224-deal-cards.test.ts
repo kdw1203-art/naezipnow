@@ -85,8 +85,10 @@ test("[1226] 홈 정리정돈(PC) — 노트 쓰기 한 줄 · 내 최근 노트
   assert.match(nss, /md:min-w-0 md:flex-1/);
   assert.doesNotMatch(code("app/page.tsx"), /md:max-w-\[560px\]/);
   const mine = code("app/components/home/HomeMine.tsx");
-  assert.match(mine, /<section aria-label="이어서 쓰기" className="mt-3 flex flex-col gap-3 md:mt-4">/);
-  assert.match(mine, /<h2 className="m-0 t-section text-ink">내 최근 노트<\/h2>/);
+  /* [1235] 소유자 "규칙성 · 크기 통일" — 각 줄이 홈 공용 섹션 간격(HOME_SECTION)을 쓴다 */
+  assert.match(mine, /<section aria-label="이어서 쓰기" className="flex flex-col">/);
+  assert.equal((mine.match(/className=\{HOME_SECTION\}/g) ?? []).length, 2);
+  assert.match(mine, /<h2 className=\{HOME_TITLE\}>내 최근 노트<\/h2>/);
   assert.match(mine, /md:grid-cols-6/);
 });
 
