@@ -19,7 +19,7 @@ export default function NoteNewLoading() {
       {/* 상단 바 — 닫기 · 제목/단계 문구 · 임시저장 */}
       <div
         aria-hidden
-        className="glass sticky top-3.5 z-40 mt-3.5 flex h-[60px] items-center justify-between rounded-2xl px-4"
+        className="glass sticky top-[calc(env(safe-area-inset-top,0px)+0.875rem)] z-40 mt-[calc(env(safe-area-inset-top,0px)+0.875rem)] flex h-[60px] items-center justify-between rounded-2xl px-4"
       >
         <Skeleton className="h-4 w-4 rounded" />
         <div className="flex flex-col items-center gap-1.5">

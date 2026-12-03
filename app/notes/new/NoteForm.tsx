@@ -2770,8 +2770,10 @@ export function NoteForm({
         onChange={(e) => onPickFiles(e.target.files)}
       />
 
-      {/* 상단 바 — [1005 · B4] 가운데는 단계, 오른쪽은 임시저장 상태(사실대로) */}
-      <div className="glass sticky top-3.5 z-40 mt-3.5 flex items-center justify-between gap-2 rounded-2xl px-4 py-2.5">
+      {/* 상단 바 — [1005 · B4] 가운데는 단계, 오른쪽은 임시저장 상태(사실대로)
+          [1246] 소유자 "기록에서 윗부분이 가려져 손으로 내려야 보여" — 홈 화면 앱(iOS 26)은 상태바 밑까지 화면이 차고 그 위에 유리 면을 얹는다.
+          이 화면은 사이트 머리줄이 없어 상단 바가 화면 맨 위 14px 에 붙어 상태바에 깔렸다 — 위 여백 · 붙는 자리에 안전 영역을 더한다(브라우저 · PC 는 0) */}
+      <div className="glass sticky top-[calc(env(safe-area-inset-top,0px)+0.875rem)] z-40 mt-[calc(env(safe-area-inset-top,0px)+0.875rem)] flex items-center justify-between gap-2 rounded-2xl px-4 py-2.5">
         <Link
           href={editId ? `/notes/${editId}` : "/notes"}
           aria-label="닫기"
