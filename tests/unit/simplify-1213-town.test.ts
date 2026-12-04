@@ -74,7 +74,8 @@ test("48 · 공매 폰 목록 — 한 줄(D-day · 이름 · 마감일 · 지역
   const a = strip(read("app/auctions/AuctionsClient.tsx"));
   const line = a.slice(a.indexOf("function AuctionLine("), a.indexOf("const AUCTION_SIDO_CHIPS"));
   assert.doesNotMatch(line, /flex-col/, "보조 줄(세로 쌓기) 없음");
-  assert.match(line, /<span className="truncate t-body font-bold text-ink">\{c\.name\}<\/span>/);
+  /* [1247] owner-approved — "정보수집·간결화" 요청(12-04): 보이는 이름은 시도를 줄인 꼴(shortAuctionName) */
+  assert.match(line, /<span className="truncate t-body font-bold text-ink">\{shortAuctionName\(c\.name\)\}<\/span>/);
   assert.match(line, /\{c\.dayShort\}\s*\{region \? ` · \$\{region\}` : ""\}/);
   assert.match(line, /const region = c\.region && !nameHasRegion\(c\.name, c\.region\) \? shortRegion\(c\.region\) : "";/, "이름에 이미 있는 지역은 다시 적지 않는다");
   assert.match(line, /최저 \{c\.minBidValue\}/);

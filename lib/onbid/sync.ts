@@ -1,6 +1,7 @@
 import "server-only";
 import { getServiceSupabase } from "@/lib/supabase/service";
 import { fetchOnbidList, isOnbidConfigured } from "@/lib/onbid/client";
+import { onbidPagePlan } from "@/lib/onbid/page-plan";
 import { logger } from "@/lib/log";
 
 /**
@@ -27,7 +28,7 @@ export type OnbidSyncResult = {
 };
 
 export async function syncOnbidSeoul(
-  opts: { maxPages?: number; sido?: string } = {},
+  opts: { maxPages?: number; sido?: string; window?: number } = {},
 ): Promise<OnbidSyncResult> {
   if (!isOnbidConfigured()) {
     return { ok: false, skipped: true, reason: "ONBID_SERVICE_KEY 미설정" };
@@ -39,15 +40,23 @@ export async function syncOnbidSeoul(
   const maxPages = opts.maxPages ?? 5;
   const rows: Record<string, unknown>[] = [];
   let total: number | undefined;
-  for (let page = 1; page <= maxPages; page += 1) {
-    const res = await fetchOnbidList({ sido, pageNo: page, numOfRows: 100 });
+  /* [1247] 1쪽을 먼저 받아 전체 건수를 보고, 나머지 쪽은 실행마다 옮겨 가며 받는다(lib/onbid/page-plan.ts).
+     1쪽이 비면(시간 초과 등) 한 번 더 묻는다 — 광주광역시가 매일 "응답 없음" 으로 끝났다. */
+  let plan: number[] = [1];
+  for (let idx = 0; idx < plan.length; idx += 1) {
+    const page = plan[idx];
+    let res = await fetchOnbidList({ sido, pageNo: page, numOfRows: 100 });
+    if (!res && page === 1) res = await fetchOnbidList({ sido, pageNo: 1, numOfRows: 100 });
     /* [1201] 첫 페이지부터 응답이 없으면(오류·시간 초과·비JSON) "0건 성공"이 아니라 실패다 —
        광주광역시가 매일 "0" 으로 찍혀 수집이 안 되는 줄 아무도 몰랐다(운영 11-15~11-20). */
     if (!res) {
       if (page === 1) return { ok: false, reason: "조회 실패(응답 없음)" };
       break;
     }
-    if (page === 1) total = res.totalCount;
+    if (page === 1) {
+      total = res.totalCount;
+      plan = onbidPagePlan(res.totalCount, maxPages, opts.window ?? 0);
+    }
     if (res.items.length === 0) break;
     for (const it of res.items) {
       const key =
@@ -78,7 +87,6 @@ export async function syncOnbidSeoul(
         updated_at: new Date().toISOString(),
       });
     }
-    if (res.items.length < 100) break;
   }
 
   if (rows.length === 0) {

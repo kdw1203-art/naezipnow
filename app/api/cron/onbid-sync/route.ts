@@ -65,6 +65,9 @@ export async function GET(req: Request) {
      지도 공매 배지(경기·인천 좌표 카탈로그)와 매칭 코드는 937부터 준비돼 있었고
      데이터만 서울뿐이었다. 시도당 최대 pages 페이지 × 100건, 순차 실행이라
      maxDuration(120s) 안에서 넉넉하다. 부분 실패는 시도별로 기록하고 계속 간다. */
+  /* [1247] 창 번호 — 하루마다 바뀌고, 같은 날 추가 회차(round=1·2, etl.yml)는 다른 창을 받는다 */
+  const round = Math.max(0, Math.min(9, Number(url.searchParams.get("round") ?? "0") || 0));
+  const window = Math.floor(Date.now() / 86_400_000) * 3 + round;
   const sidos = sido
     ? [sido]
     : ["서울특별시", "경기도", "인천광역시", "부산광역시", "대구광역시", "대전광역시", "광주광역시", "울산광역시"]; // [945] 전국 확장 1차
@@ -87,7 +90,7 @@ export async function GET(req: Request) {
     };
     const syncOne = async (s: string): Promise<string> => {
       try {
-        const r = await syncOnbidSeoul({ sido: s, maxPages });
+        const r = await syncOnbidSeoul({ sido: s, maxPages, window });
         inserted += r.inserted ?? 0;
         anyOk = anyOk || r.ok;
         allSkipped = allSkipped && Boolean(r.skipped);

@@ -213,6 +213,22 @@ function shortRegion(region: string): string {
   const parts = region.trim().split(/\s+/).filter(Boolean);
   return parts[1] ?? parts[0] ?? "";
 }
+/* [1247] 물건명이 "대구광역시 수성구 …" 처럼 시도 전체 이름으로 시작해 폰 한 줄이 "대구광역시 수성…" 에서 잘렸다
+   (줄마다 같은 글자 — 어느 동 · 몇 번지인지가 안 보였다). 보이는 글만 "대구 수성구 …" 로 줄인다 — 원문은 title · aria-label 에 그대로. */
+const SIDO_SHORT: readonly [string, string][] = [
+  ["서울특별시", "서울"], ["부산광역시", "부산"], ["대구광역시", "대구"], ["인천광역시", "인천"],
+  ["광주광역시", "광주"], ["대전광역시", "대전"], ["울산광역시", "울산"], ["세종특별자치시", "세종"],
+  ["경기도", "경기"], ["강원특별자치도", "강원"], ["강원도", "강원"], ["충청북도", "충북"], ["충청남도", "충남"],
+  ["전북특별자치도", "전북"], ["전라북도", "전북"], ["전라남도", "전남"], ["경상북도", "경북"], ["경상남도", "경남"],
+  ["제주특별자치도", "제주"],
+];
+export function shortAuctionName(name: string): string {
+  const t = name.trim();
+  for (const [full, short] of SIDO_SHORT) {
+    if (t.startsWith(full + " ")) return short + t.slice(full.length);
+  }
+  return t;
+}
 function AuctionLine({ c }: { c: AuctionCardData }) {
   const region = c.region && !nameHasRegion(c.name, c.region) ? shortRegion(c.region) : "";
   const facts = `${c.name} · ${c.usage ?? "용도 미상"} · ${c.region || "소재지 미상"} · 감정가 ${c.appraisalValue} · 최저입찰가 ${c.minBidValue}${
@@ -239,7 +255,7 @@ function AuctionLine({ c }: { c: AuctionCardData }) {
             {c.dday.label}
           </span>
         )}
-        <span className="truncate t-body font-bold text-ink">{c.name}</span>
+        <span className="truncate t-body font-bold text-ink">{shortAuctionName(c.name)}</span>
         <span className="shrink-0 whitespace-nowrap t-caption tabular-nums text-text-3">
           {c.dayShort}
           {region ? ` · ${region}` : ""}
@@ -652,7 +668,7 @@ export function AuctionsClient({
                       }`}
                     >
                       <span className="truncate-1 font-bold text-ink">
-                        {c.name}
+                        {shortAuctionName(c.name)}
                         {/* [1084 · D-054] 물건명이 이미 소재지(시·도부터)로 시작하면 회색 지역을 다시 붙이지 않는다 — 같은 주소가 두 번 나와 말줄임됐다 */}
                         {c.region && !nameHasRegion(c.name, c.region) ? (
                           <span className="ml-1 t-caption font-medium text-text-3">{c.region}</span>
