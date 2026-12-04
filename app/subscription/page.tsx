@@ -445,8 +445,12 @@ export default async function SubscriptionPage() {
           mint 톤은 카드 기능 목록·기간별 할인·결제 내역에 붙였다) */}
       <section className="rise-in-4 card mx-auto mt-8 w-full max-w-[1080px] rounded-3xl px-[22px] py-5 max-md:mt-5 max-md:px-4 max-md:py-4">
         {/* ── 좁은 화면(< md) ── */}
-        <div className="md:hidden">
-          <div className="mb-2 t-sub font-bold text-text-3">기능 비교</div>
+        {/* [1247 간결] 폰은 요금제 카드마다 같은 기능 목록이 이미 있다 — 비교표는 접어 두고 펼쳐 본다(중복 줄이기) */}
+        <details className="faq-compact md:hidden">
+          <summary className="flex min-h-10 cursor-pointer items-center justify-between t-sub font-bold text-text-2">
+            <span>기능 비교표</span>
+            <span className="t-caption font-medium text-text-3">무료 · 플러스 · 프로 펼쳐 보기</span>
+          </summary>
           <div className={`sticky top-[62px] z-10 grid ${COMPARE_GRID_NARROW} gap-1.5 rounded-lg bg-surface py-1.5`}>
             {COMPARE_COLS.map((c) => (
               <div key={c.key} className={`text-center ${c.soft ? "rounded-lg bg-[rgba(27, 75, 145,.06)] py-0.5" : ""}`}>
@@ -477,7 +481,7 @@ export default async function SubscriptionPage() {
               ))}
             </div>
           </div>
-        </div>
+        </details>
 
         {/* ── 넓은 화면(md+) ── */}
         <div className="hidden overflow-x-auto md:block">

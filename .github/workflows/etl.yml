@@ -133,6 +133,11 @@ jobs:
           echo "== onbid (soft) =="
           curl -sS --max-time 120 -H "x-cron-secret: $CRS" "${SITE}/api/cron/onbid-sync" | head -c 500 || true
           echo
+          # [1247] 수도권은 하루 상한(시도당 1,000건)보다 물건이 많아 회차를 더 돈다 — 회차마다 다른 쪽을 받는다
+          for q in "sido=%EA%B2%BD%EA%B8%B0%EB%8F%84&round=1" "sido=%EA%B2%BD%EA%B8%B0%EB%8F%84&round=2" "sido=%EC%84%9C%EC%9A%B8%ED%8A%B9%EB%B3%84%EC%8B%9C&round=1" "sido=%EC%9D%B8%EC%B2%9C%EA%B4%91%EC%97%AD%EC%8B%9C&round=1"; do
+            curl -sS --max-time 120 -H "x-cron-secret: $CRS" "${SITE}/api/cron/onbid-sync?${q}" | head -c 300 || true
+            echo
+          done
           # [993] court-auction 호출 제거 — lib/court-auction/sync.ts 가 아직 스텁(fetch 없음)이라
           # 매일 "skipped" 만 남기고 신선도 표는 시드 표본 때문에 건강해 보였다. 소스가 구현되면 다시 넣는다.
           # [1029] redevelopment: 서울 도시계획 결정 조서(UPIS 4종 · 열린데이터광장 SEOUL_DATA_API_KEY) — 키 없으면 no-op (소프트)
