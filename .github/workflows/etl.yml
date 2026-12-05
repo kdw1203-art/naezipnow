@@ -31,6 +31,11 @@ on:
     # 신규 거래는 신고 지연(30일)이 지배 변수라 수집 속도 절반은 체감 차이가
     # 거의 없다. 필요 시 workflow_dispatch 로 수동 보강.
     - cron: "0 6 * * *"
+    # [1248] 보조 슬롯 — 04:41 KST(19:41 UTC). 실측(11-04~12-04): '0 6' 슬롯이 정시에 뜬 날이
+    # 거의 없고(12:09~17:53 UTC 로 6~11시간 지연), 12-01 은 하루를 통째로 건너뛰었다.
+    # 두 슬롯 중 먼저 뜬 쪽이 수집하고, 다른 쪽은 아래 gate 잡이 "최근 20시간 안에 이미
+    # 수집했다"를 보고 건너뛴다 — 하루 1회 원칙(08-10 감축)은 그대로, 빠진 날만 메운다.
+    - cron: "41 19 * * *"
   workflow_dispatch:
 
 # [1010 · 도메인 사고 방지] 크론 호출 주소는 여기 한 줄로만 바꾼다.
@@ -43,9 +48,48 @@ env:
 permissions:
   contents: read
   issues: write
+  actions: read
+
+# 두 슬롯이 겹쳐 떠도 동시에 수집하지 않는다(뒤에 뜬 쪽은 앞 회차가 끝난 뒤 gate 에서 건너뛴다).
+concurrency:
+  group: market-etl
+  cancel-in-progress: false
 
 jobs:
+  # [1248] 수집 여부 판정 — 최근 20시간 안에 etl 잡이 실제로 돈 회차가 있으면 이번 회차는 쉰다.
+  # 수동 실행(workflow_dispatch)은 언제나 돈다. GitHub API 조회가 실패하면 돈다(빠뜨리는 쪽보다
+  # 한 번 더 도는 쪽이 낫다 — 적재는 업서트라 중복 호출이 데이터를 망치지 않는다).
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          SINCE=$(date -u -d '-20 hours' +%FT%TZ)
+          GO=true
+          IDS=$(gh api -X GET "repos/${{ github.repository }}/actions/workflows/etl.yml/runs" \
+            -f per_page=10 -f created=">=$SINCE" \
+            --jq '.workflow_runs[] | select(.id != ${{ github.run_id }}) | .id' 2>/dev/null || echo "")
+          for ID in $IDS; do
+            C=$(gh api "repos/${{ github.repository }}/actions/runs/$ID/jobs" \
+              --jq '[.jobs[] | select(.name == "etl") | (.conclusion // .status)][0] // ""' 2>/dev/null || echo "")
+            case "$C" in
+              skipped|cancelled|"") ;;
+              *) GO=false; echo "run $ID 가 최근 20시간 안에 이미 수집했다($C) — 이번 회차는 건너뛴다" ;;
+            esac
+          done
+          echo "go=$GO" | tee -a "$GITHUB_OUTPUT"
+
   etl:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     # 크론 호출 ~15개 × 최대 290초 = 이론상 72분. 기본 상한(360분)이면 하나가
     # 멈췄을 때 러너를 6시간 붙잡는다(deploy.yml 이 35분으로 줄인 것과 같은 이유).
@@ -264,9 +308,11 @@ jobs:
   # 하루 2회가 아니라 1회(15:00 KST)만 도는 이유: 알림은 적재와 성격이 다르다.
   # 같은 변동을 하루 두 번 알리면 정보가 두 배가 되는 게 아니라 신뢰가 반이 된다.
   # 이탈 리마인드는 원래 설계가 주 1회(화)라 요일로 한 번 더 거른다.
+  # [1248] 조건을 '0 6' 슬롯 이름에서 "이번 회차가 수집했는가"로 바꿨다 — 보조 슬롯이 빠진 날을
+  # 메울 때 알림도 함께 나가야 한다(예전 조건이면 그날 알림이 통째로 빠진다). 하루 1회는 gate 가 지킨다.
   alerts:
-    needs: etl
-    if: always() && (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 6 * * *')
+    needs: [gate, etl]
+    if: always() && needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     # 알림 러너 ~12개 × 최대 290초 = 이론상 58분. etl 잡과 같은 이유의 상한.
     timeout-minutes: 90

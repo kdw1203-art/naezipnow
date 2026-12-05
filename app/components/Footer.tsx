@@ -4,6 +4,7 @@ import { PageNotesDedupe } from "./PageNotesDedupe";
 import { Logo } from "@/app/components/Logo";
 import { getBusinessInfo } from "@/lib/brand/business-info";
 import { CookieSettingsLink } from "@/components/consent/cookie-settings-link";
+import { FooterMoreToggle } from "./FooterMoreToggle";
 import { NO_PROFIT_GUARANTEE_TEXT } from "@/app/components/ComplianceNotice";
 
 /* P0-3 공통 푸터 — 사업자·통신판매업 고지(전자상거래법) + 약관 링크를 모든 페이지·모바일에 노출.
@@ -55,6 +56,9 @@ const LEGAL_LINKS = [
   { label: "월간 리포트", href: "/reports", bold: false, group: "data" },
   { label: "시장 온도", href: "/analysis/temperature", bold: false, group: "data" },
 ] as const;
+
+/* [1248 · 간결화] 폰에서 접힌 동안에도 보이는 핵심 링크 — 약관 · 개인정보(법정 · 쉽게 닿아야 한다) · 고객센터 · 요금제(심사 경로 1003) */
+const PHONE_LINKS: ReadonlySet<string> = new Set(["/support", "/subscription", "/legal/terms", "/legal/privacy"]);
 
 /* [1073 · 전 페이지 공통 틀] 링크 23개가 한 덩어리로 흘러 7줄(폰)·2줄(PC)이었다 — 어디에 무엇이 있는지 훑을 수 없었다.
    국내 서비스 푸터의 흔한 꼴(묶음 제목 + 세로 목록, PC 4열 · 폰 2열)로 나눈다. 링크·라벨·목적지·순서(묶음 안)는 그대로.
@@ -112,20 +116,26 @@ export function Footer() {
             PC 는 4열. 각 열은 items-start 라 링크가 글자 폭만큼만 눌린다(줄 전체가 눌리지 않게). */}
         {/* [1204 · 폰 컴팩트] 소유자 2026-11-21 "이 부분은 더 작고 컴팩트하게" — 폰은 묶음마다 제목 한 줄 + 링크를 옆으로 흘려 접는다
             (예전 2열 세로 목록은 폰 한 화면을 다 썼다). 줄 간격 8px — tap-line 히트(약 27px)가 겹치지 않는 최소. PC 4열 세로 목록 그대로. */}
-        <nav aria-label="사이트 안내" className="grid grid-cols-1 gap-y-3 pb-4 pt-1 max-md:gap-y-1 max-md:pb-2 max-md:pt-0 md:grid-cols-4 md:gap-x-6 md:pb-0 md:pt-0">
+        {/* [1248 · 간결화] 폰은 **두 줄 + 더보기** — 접힌 동안 묶음 제목을 숨기고 묶음 칸을 풀어(contents) 핵심 링크(phone)만 한 흐름으로
+            (고객센터 · 요금제·결제 수단 · 이용약관 · 개인정보처리방침 · 쿠키 설정). "더보기" 를 누르면 nav[data-more] 로 예전 묶음 꼴 그대로 펼친다.
+            나머지 링크도 HTML 에 그대로 있다(크롤 경로 · 1069 · 1108). PC 는 늘 4열 그대로. 사업자 고지는 아래 칸에 그대로 보인다(접지 않는다) */}
+        <nav
+          aria-label="사이트 안내"
+          className="group/ft grid grid-cols-1 gap-y-3 pb-4 pt-1 max-md:flex max-md:flex-wrap max-md:items-baseline max-md:gap-x-2.5 max-md:gap-y-1 max-md:pb-2 max-md:pt-0 max-md:data-[more]:grid max-md:data-[more]:gap-y-1 md:grid-cols-4 md:gap-x-6 md:pb-0 md:pt-0"
+        >
           {LINK_GROUPS.map((g) => (
-            <div key={g.id} className="flex min-w-0 flex-wrap items-baseline gap-x-3.5 gap-y-2 max-md:gap-x-2.5 max-md:gap-y-0.5 md:flex-col md:items-start md:gap-y-1.5">
-              <h2 className="t-caption font-bold text-text-2 max-md:mr-0.5 md:basis-auto">{g.title}</h2>
+            <div key={g.id} className="flex min-w-0 flex-wrap items-baseline gap-x-3.5 gap-y-2 max-md:contents max-md:gap-x-2.5 max-md:gap-y-0.5 max-md:group-data-[more]/ft:flex md:flex-col md:items-start md:gap-y-1.5">
+              <h2 className="t-caption font-bold text-text-2 max-md:mr-0.5 max-md:hidden max-md:group-data-[more]/ft:block md:basis-auto">{g.title}</h2>
               {LEGAL_LINKS.filter((l) => l.group === g.id).map((l) => (
                 <Link
                   key={l.href}
                   href={l.href}
                   prefetch={false}
-                  className={
+                  className={`${
                     l.bold
                       ? "tap-line font-semibold text-text-2 underline-offset-2 hover:underline"
                       : "tap-line text-text-3 underline-offset-2 hover:underline"
-                  }
+                  }${PHONE_LINKS.has(l.href) ? "" : " max-md:hidden max-md:group-data-[more]/ft:inline"}`}
                 >
                   {l.label}
                 </Link>
@@ -134,6 +144,7 @@ export function Footer() {
               {g.id === "policy" && <CookieSettingsLink />}
             </div>
           ))}
+          <FooterMoreToggle />
         </nav>
         </div>
 

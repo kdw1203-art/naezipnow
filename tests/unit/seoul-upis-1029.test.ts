@@ -332,8 +332,9 @@ test("[1030 · G3] 단지 추이 그래프 — 끝에 붙은 빈 달은 '거래 
 test("[1030 · G6] 공매 — 시도 칩 7개 · 시도만으로 API 조건 · 시군구 해제는 시도를 남긴다", () => {
   const s = src1030("app/auctions/AuctionsClient.tsx");
   for (const v of ["서울특별시", "경기도", "인천광역시", "부산광역시", "대구광역시", "울산광역시", "대전광역시"]) assert.ok(s.includes(`value: "${v}"`), v);
-  assert.ok(s.includes("const filterKey = f.usage || f.gu || f.sido ?"));
-  assert.ok(s.includes('if (f.sido) sp.set("sido", f.sido);'));
+  /* [1248] owner-approved — 첫 화면 기본 수도권: 서버가 그린 목록(수도권 · 조건 없음)일 때만 API 를 건너뛰고, 전국은 주소에 적는다 */
+  assert.ok(s.includes("const filterKey = isInitial ? null :"));
+  assert.ok(s.includes('else sp.set("sido", f.sido ?? AUCTION_ALL_SIDO);'));
 });
 
 test("[1030 · G7] 공개 노트 카드 — metadata 전체 대신 cover 만 읽는다", () => {

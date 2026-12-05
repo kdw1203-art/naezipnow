@@ -101,8 +101,10 @@ test("C5 푸터 — 묶음 4개 · 링크·목적지 그대로 · 사업자 고�
   assert.match(f, /label: "개인정보처리방침", href: "\/legal\/privacy", bold: true/);
   /* PC 4열 · 폰 2열 · 세로 피치(폰 gap-y-5) · 쿠키 설정은 약관 묶음 끝 */
   /* [1204] 폰은 묶음마다 제목 + 옆으로 흐르는 링크(컴팩트) · PC 4열 세로 목록 그대로 */
-  assert.match(f, /className="grid grid-cols-1 gap-y-3 pb-4 pt-1 max-md:gap-y-1 max-md:pb-2 max-md:pt-0 md:grid-cols-4 md:gap-x-6 md:pb-0 md:pt-0"/ /* [1209] 폰 60% · [1210] PC 브랜드 + 4묶음 한 줄 */);
-  assert.match(f, /flex min-w-0 flex-wrap items-baseline gap-x-3\.5 gap-y-2 max-md:gap-x-2\.5 max-md:gap-y-0\.5 md:flex-col md:items-start md:gap-y-1\.5/); /* [1209] 폰 60% · [1210] PC 묶음 안 간격 10 → 6 */
+  /* [1248] owner-approved — 폰은 두 줄 + 더보기(접힌 동안 flex 흐름 · data-more 면 예전 grid). PC 4열 그대로 */
+  assert.match(f, /className="group\/ft grid grid-cols-1 gap-y-3 pb-4 pt-1 max-md:flex max-md:flex-wrap[^"]*max-md:data-\[more\]:grid[^"]*md:grid-cols-4 md:gap-x-6 md:pb-0 md:pt-0"/ /* [1209] 폰 60% · [1210] PC 브랜드 + 4묶음 한 줄 */);
+  /* [1248] owner-approved — 폰 접힘은 묶음 칸을 풀고(contents) 펼침(data-more)이면 예전 flex 묶음 */
+  assert.match(f, /flex min-w-0 flex-wrap items-baseline gap-x-3\.5 gap-y-2 max-md:contents max-md:gap-x-2\.5 max-md:gap-y-0\.5 max-md:group-data-\[more\]\/ft:flex md:flex-col md:items-start md:gap-y-1\.5/); /* [1209] 폰 60% · [1210] PC 묶음 안 간격 10 → 6 */
   assert.match(f, /g\.id === "policy" && <CookieSettingsLink \/>/);
   /* 사업자 고지 · 수익 보장 미기재 문구 · 출처 접기는 그대로 */
   for (const t of ["상호: {biz.legalName}", "사업자등록번호:", "통신판매업 신고번호", "대표전화: ", "{NO_PROFIT_GUARANTEE_TEXT}"]) assert.ok(f.includes(t), t);

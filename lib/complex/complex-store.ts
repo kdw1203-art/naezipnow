@@ -277,6 +277,18 @@ function toComplexRow(
   };
 }
 
+/**
+ * [1248 · A2] 조회가 끝내 실패했을 때(시간 초과 · 오류) — 이름 주소(region·name 이 URL 에 든 id)라면
+ * 그 두 값만으로 최소 대표행을 세운다. 운영(12-05): 같은 단지 몇 곳이 크롤러 재방문마다 두 번 다 2.5초를 넘겨
+ * 오류 화면(5xx)을 받았다 — 이름 · 지역은 이미 URL 에 있으니 머리와 곁다리 칸은 그릴 수 있다.
+ * kapt id 는 이름을 모르므로 null(호출부가 예전처럼 던진다). "없는 단지"(조회 성공 · 0행)에는 쓰지 않는다.
+ */
+export function skeletonComplexRowFromId(id: string): ComplexRow | null {
+  const dec = decodeComplexId(id);
+  if (!dec || !dec.region.trim() || !dec.name.trim()) return null;
+  return toComplexRow(dec.region, dec.name);
+}
+
 // ── 단지 조회 ────────────────────────────────────────────────────────
 
 /** 단지명 정규화 — 공백 제거 + 후행 "아파트" 제거 (모델 간 name-매칭 기준). */

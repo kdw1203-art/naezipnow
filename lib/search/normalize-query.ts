@@ -47,3 +47,11 @@ export function normalizeSearchQuery(raw: string): string {
 
   return q;
 }
+
+/**
+ * [1248 · 검색 0건] 낱자(ㄱ · ㅅ · ㅏ …)를 지운다 — 한글 자판으로 치다가 남은 것("이마크빙 ㄱ" · "군ㅅ신흥무지개타운").
+ * 단지·지역 이름에 낱자가 들어가는 일은 없다. 낱자만 친 검색어는 빈 말이 된다(호출부가 빈 검색으로 다룬다).
+ */
+export function stripLoneJamo(raw: string): string {
+  return (raw ?? "").replace(/[\u3131-\u318e]+/g, " ").replace(/\s+/g, " ").trim();
+}

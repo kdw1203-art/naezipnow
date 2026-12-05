@@ -29,6 +29,7 @@ import { PopupSheet } from "@/app/components/PopupSheet";
 import type { AuctionApiItem } from "@/app/api/auctions/route";
 import { sigunguDistribution } from "@/lib/onbid/region-summary";
 import { FooterNote } from "@/app/components/FooterNote";
+import { AUCTION_DEFAULT_SIDO } from "@/lib/onbid/sido";
 
 /* ── lib/onbid/store 는 server-only(supabase) 를 끌고 와 값 import 불가.
       아래 둘은 원본(lib/onbid/store.ts)에서 복제 — 의미 변경 금지. ── */
@@ -290,7 +291,18 @@ const AUCTION_SIDO_CHIPS: readonly { value: string; label: string }[] = [
   { value: "대전광역시", label: "대전" },
 ];
 
-/* 필터 상태 — source 필드는 구 딥링크 호환용으로 남긴다(값은 이제 "onbid" 고정) */
+/* [1248 · 사용자 친화] 첫 화면 기본 = 수도권(서울 · 경기 · 인천). 전국 마감 임박순 200건은 지방 물건이 앞을 채워
+   수도권 이용자(가입자 관심 지역 대부분)가 첫 화면에서 볼 물건이 적었다. 전국은 칩 한 번(주소 ?sido=전국).
+   마지막으로 고른 칩은 이 기기에 기억한다 — 다음 방문 첫 화면이 그 지역이다(주소에 sido 가 있으면 주소가 이긴다). */
+const AUCTION_ALL_SIDO = "전국";
+const SIDO_PREF_KEY = "nz-auction-sido";
+
+/** 시도 칩 이름("서울특별시" → "서울" · "수도권" 그대로) */
+function sidoChipLabel(sido: string): string {
+  return AUCTION_SIDO_CHIPS.find((x) => x.value === sido)?.label ?? sido;
+}
+
+/* 필터 상태 — source 필드는 구 딥링크 호환용으로 남긴다(값은 이제 "onbid" 고정) · sido null = 전국 */
 type Filter = { usage: string | null; gu: string | null; sido: string | null; source: "onbid" | "court" };
 
 function pushFilterUrl(f: Filter) {
@@ -300,9 +312,9 @@ function pushFilterUrl(f: Filter) {
   else sp.delete("usage");
   if (f.gu) sp.set("gu", f.gu);
   else sp.delete("gu");
-  /* [1030 · G6] 시도는 시군구 없이도 선다(시도 칩 줄) */
-  if (f.sido) sp.set("sido", f.sido);
-  else sp.delete("sido");
+  /* [1030 · G6] 시도는 시군구 없이도 선다(시도 칩 줄) · [1248] 기본(수도권)은 주소에 적지 않고, 전국은 적는다 */
+  if (f.sido === AUCTION_DEFAULT_SIDO) sp.delete("sido");
+  else sp.set("sido", f.sido ?? AUCTION_ALL_SIDO);
   sp.delete("source"); // 경매 탭 폐지(#23) — 구 파라미터는 지운다
   window.history.pushState(null, "", url);
 }
@@ -322,17 +334,20 @@ export function nameHasRegion(name: string, region: string): boolean {
 export function AuctionsClient({
   initialItems,
   initialActiveTotal,
+  initialMatchTotal,
   builtAtMs,
   adSlot,
 }: {
   initialItems: AuctionApiItem[];
   initialActiveTotal: number;
+  /** [1248] 첫 목록(수도권) 조건의 진행·예정 건수(DB 집계) */
+  initialMatchTotal: number | null;
   /** 서버 렌더 시각 — SSR/하이드레이션의 시간 파생값을 일치시키는 기준 */
   builtAtMs: number;
   /** 서버 조각 — AdSlot 은 server-only 의존이라 여기서 못 그린다 */
   adSlot: ReactNode;
 }) {
-  const [f, setF] = useState<Filter>({ usage: null, gu: null, sido: null, source: "onbid" });
+  const [f, setF] = useState<Filter>({ usage: null, gu: null, sido: AUCTION_DEFAULT_SIDO, source: "onbid" });
   const [fetched, setFetched] = useState<Fetched>({ state: "idle" });
   const [nowMs, setNowMs] = useState(builtAtMs);
   /* 표 표시 상한(2026-08-22) — "실데이터 1,130건" 헤더 아래 24행에서 뚝 끊기고
@@ -348,10 +363,19 @@ export function AuctionsClient({
       const g = (p.get("gu") ?? "").trim();
       const sd = (p.get("sido") ?? "").trim();
       const gu = /^[가-힣]{1,10}( [가-힣]{1,10})?$/.test(g) ? g : null; // [941] "성남시 분당구" 공백 1칸 허용
+      /* [1248] 주소에 sido 가 없으면 이 기기에 기억한 칩 → 없으면 수도권. "전국" 은 null */
+      let pref: string | null = null;
+      try {
+        pref = window.localStorage.getItem(SIDO_PREF_KEY);
+      } catch {
+        /* 저장소 불가 — 기본값 */
+      }
+      const raw = sd || (pref && /^[가-힣]{2,10}$/.test(pref) ? pref : "") || AUCTION_DEFAULT_SIDO;
       setF({
         usage: AUCTION_USAGE_FILTERS.some((x) => x.key === u) ? u : null,
         gu,
-        sido: /^[가-힣]{2,10}$/.test(sd) ? sd : null, // [1028] 한글 2~10자 · [1030] 시군구 없이도 받는다(시도 칩)
+        // [1028] 한글 2~10자 · [1030] 시군구 없이도 받는다(시도 칩)
+        sido: raw === AUCTION_ALL_SIDO ? null : /^[가-힣]{2,10}$/.test(raw) ? raw : AUCTION_DEFAULT_SIDO,
         source: "onbid", // 경매 탭 폐지(#23)
       });
     };
@@ -360,8 +384,10 @@ export function AuctionsClient({
     return () => window.removeEventListener("popstate", read);
   }, []);
 
-  /* 필터가 걸리면 DB 필터 결과를 API 로 받아온다(전체 1,130건 대상 — 축소 없음) */
-  const filterKey = f.usage || f.gu || f.sido ? `${f.usage ?? ""}|${f.gu ?? ""}|${f.sido ?? ""}` : null;
+  /* 필터가 걸리면 DB 필터 결과를 API 로 받아온다(전체 1,130건 대상 — 축소 없음).
+     [1248] 서버가 처음 그린 목록 = 수도권 · 조건 없음 — 그때만 받아 둔 목록을 쓰고, 전국(sido null)은 API 로 받는다 */
+  const isInitial = !f.usage && !f.gu && f.sido === AUCTION_DEFAULT_SIDO;
+  const filterKey = isInitial ? null : `${f.usage ?? ""}|${f.gu ?? ""}|${f.sido ?? ""}`;
   useEffect(() => {
     if (!filterKey) {
       setFetched({ state: "idle" });
@@ -396,13 +422,21 @@ export function AuctionsClient({
     setF(next);
     setRowCap(24); // 새 조건 = 새 목록 — 표 상한도 처음부터
     pushFilterUrl(next);
+    /* [1248] 시도 칩을 고르면 이 기기에 기억한다(다음 방문 첫 화면) */
+    if ("sido" in patch) {
+      try {
+        window.localStorage.setItem(SIDO_PREF_KEY, next.sido ?? AUCTION_ALL_SIDO);
+      } catch {
+        /* 저장소 불가 — 이번 방문만 */
+      }
+    }
   };
 
   const usingFetched = filterKey !== null && fetched.state === "ok";
   const items = usingFetched ? fetched.items : initialItems;
   const activeTotal = usingFetched ? fetched.activeTotal : initialActiveTotal;
   /* [1028] 조건에 맞는 진행·예정 건수(DB 집계) — 목록은 마감 임박순 200건까지만 온다 */
-  const matchTotal = usingFetched ? fetched.matchTotal : null;
+  const matchTotal = usingFetched ? fetched.matchTotal : isInitial ? initialMatchTotal : null;
   const fetchFailed = filterKey !== null && fetched.state === "error";
   const fetchLoading = filterKey !== null && (fetched.state === "loading" || fetched.state === "idle");
 
@@ -459,6 +493,13 @@ export function AuctionsClient({
       <div className="scroll-x-hidden-bar rise-in mb-2 flex items-center gap-1.5 max-md:-mx-3.5 max-md:overflow-x-auto max-md:px-3.5 md:flex-wrap [&>*]:shrink-0" role="group" aria-label="시도">
         <button
           type="button"
+          onClick={() => set({ sido: AUCTION_DEFAULT_SIDO, gu: null })}
+          className={chip(f.sido === AUCTION_DEFAULT_SIDO)}
+        >
+          수도권
+        </button>
+        <button
+          type="button"
           onClick={() => set({ sido: null, gu: null })}
           className={chip(!f.sido)}
         >
@@ -468,7 +509,7 @@ export function AuctionsClient({
           <button
             key={x.value}
             type="button"
-            onClick={() => set({ sido: f.sido === x.value ? null : x.value, gu: null })}
+            onClick={() => set({ sido: f.sido === x.value ? AUCTION_DEFAULT_SIDO : x.value, gu: null })}
             className={chip(f.sido === x.value)}
           >
             {x.label}
@@ -511,10 +552,10 @@ export function AuctionsClient({
 이 조건의 목록 불러오기 실패 · 잠시 후 다시{" "}
             <button
               type="button"
-              onClick={() => set({ usage: null, gu: null, sido: null })}
+              onClick={() => set({ usage: null, gu: null, sido: AUCTION_DEFAULT_SIDO })}
               className="font-bold text-primary underline"
             >
-              전체 목록 보기
+              처음 목록 보기
             </button>
           </div>
         </div>
@@ -545,6 +586,11 @@ export function AuctionsClient({
                 {f.usage || f.gu ? (
                   <span>
                     · 조건 <strong className="tabular-nums text-ink">{(matchTotal ?? cards.length).toLocaleString()}건</strong>
+                  </span>
+                ) : f.sido && matchTotal != null ? (
+                  /* [1248] 시도 칩만 고른 상태(기본 수도권 포함) — 그 지역 건수 */
+                  <span>
+                    · {sidoChipLabel(f.sido)} <strong className="tabular-nums text-ink">{matchTotal.toLocaleString()}건</strong>
                   </span>
                 ) : null}
                 <span>

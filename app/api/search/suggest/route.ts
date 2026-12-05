@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { parseDong } from "@/lib/complex/dong";
 import { searchComplexes, suggestComplexes, type ComplexRow } from "@/lib/complex/complex-store";
-import { expandComplexAlias } from "@/lib/search/normalize-query";
+import { expandComplexAlias, stripLoneJamo } from "@/lib/search/normalize-query";
 import { searchComplexPreviews, type ComplexSearchHit } from "@/lib/search/complex-search";
 import { isPlaceSearchConfigured, searchPlaces } from "@/lib/search/place-search";
 import { logger } from "@/lib/log";
@@ -126,7 +126,8 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   /* [1008 · S] 약칭만 펼치고 '아파트' 꼬리는 떼지 않는다 — 순위가 원문 일치("공작아파트")를 먼저 본 뒤
      꼬리 뗀 형("공작")을 다룬다(lib/search/normalize-query expandComplexAlias 주석). */
-  const rawQ = (searchParams.get("q") ?? "").replace(/\s+/g, " ").trim();
+  /* [1248] 낱자(ㄱ·ㅅ…)는 지우고 읽는다(lib/search/normalize-query stripLoneJamo) */
+  const rawQ = stripLoneJamo(searchParams.get("q") ?? "");
   const q = expandComplexAlias(rawQ);
 
   if (!q) {
