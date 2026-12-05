@@ -52,12 +52,4 @@ export function DealCard({ v, compact = false }: { v: DealCardView; compact?: bo
   );
 }
 
-export function DealCardGrid({ cards }: { cards: readonly DealCardView[] }) {
-  return (
-    <ul className="m-0 grid list-none grid-cols-2 gap-2.5 p-0 md:grid-cols-4 md:gap-3">
-      {cards.map((v) => (
-        <DealCard key={v.key} v={v} />
-      ))}
-    </ul>
-  );
-}
+/* [1249 · 디자인 5] DealCardGrid(2열 큰 카드)는 걷었다 — 오늘의 실거래 · 동네 신고가는 줄 목록(DealRows.DealRowList) */

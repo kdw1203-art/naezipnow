@@ -111,7 +111,8 @@ test("Q5 뉴스룸 — 머리 아래 칩 줄 없음 · 톱기사 없음 · 제�
   /* [1097] 행은 날짜 묶음(groupNewsRowsByDay) 안에서 같은 꼴 · 톱기사 없음 · 제목 한 줄 그대로 */
   assert.match(list, /\{g\.rows\.map\(\(row\) => \(\s*<NewsRowView key=\{row\.id\} row=\{row\} \/>\s*\)\)\}/);
   assert.doesNotMatch(list, /lead=\{/);
-  assert.match(list, /<span className=\{lead \? "line-clamp-3" : "line-clamp-1"\}>\{row\.title\}<\/span>/);
+  /* [1249] owner-approved — 디자인 6: 폰 제목 두 줄(전용 클래스 news-title-2 · PC 는 globals 에서 한 줄) */
+  assert.match(list, /<span className=\{lead \? "line-clamp-3" : "news-title-2"\}>\{row\.title\}<\/span>/);
 });
 
 test("Q6 임장노트 — 연구소 커버 비율 · 덧씌우기 금지 · 기호 없음", () => {

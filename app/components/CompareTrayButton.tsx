@@ -3,6 +3,7 @@
 /* [1012 · 규칙 8] 굵기 800 이상(font-bold·font-bold) → 700(font-bold). 기준 사이트 4곳은 굵기 3단(400·500·700)만 쓴다. */
 
 import { useEffect, useState } from "react";
+import { Icon } from "./Icon";
 import {
   COMPARE_TRAY_MAX,
   isInCompareTray,
@@ -34,10 +35,13 @@ export function CompareTrayButton({
   complexId,
   name,
   region,
+  variant = "default",
 }: {
   complexId: string;
   name: string;
   region?: string;
+  /** [1249 · 디자인 11] "bar" = 단지 화면 폰 하단 바의 아이콘 칸(아이콘 위 · 짧은 글 아래 — 관심 · 호가 · AI 와 같은 꼴) */
+  variant?: "default" | "bar";
 }) {
   const { showToast } = useToast();
   const [inTray, setInTray] = useState(false);
@@ -75,6 +79,24 @@ export function CompareTrayButton({
       );
     }
   };
+
+  if (variant === "bar") {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-pressed={inTray}
+        aria-label={inTray ? "비교 담김" : "비교 담기"}
+        title={inTray ? "비교 담김" : "비교 담기"}
+        className={`press inline-flex h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 no-underline ${
+          inTray ? "text-primary" : "text-text-1"
+        }`}
+      >
+        <Icon name={inTray ? "check" : "square-plus"} size={18} />
+        <span className="t-caption font-bold leading-none">비교</span>
+      </button>
+    );
+  }
 
   return (
     <button

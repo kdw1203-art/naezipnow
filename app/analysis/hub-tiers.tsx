@@ -61,7 +61,8 @@ export function WorkbenchGrid({ core }: { core: WorkbenchCardDto[] }) {
           style={c.vars}
           data-tool={c.id}
         >
-          <span className="tool-soft-bg tool-ink flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" aria-hidden="true">
+          {/* [1249 · 디자인 17] 도구별 색 칸 → 잉크 단색 */}
+          <span className="glyph-mono flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-bg text-ink" aria-hidden="true">
             <ToolGlyph id={c.glyph} size={24} />
           </span>
           <span className="min-w-0">

@@ -160,23 +160,21 @@ export default async function NewsTagPage({
                     }
                   />
                 </Link>
-                {/* [1213 간결] 메타 줄 + 두 줄 제목 → 한 줄: 제목 · 날짜 · 관련 수(매체는 PC 칩 · 제목 title) */}
-                <div className="flex min-w-0 items-center gap-2 self-center">
-                  <Link
-                    href={`/town/news/${p.id}`}
-                    className="news-row__title min-w-0 flex-1 no-underline"
-                    title={[p.category, p.sourceName || "뉴스"].filter(Boolean).join(" · ")}
-                  >
-                    <span className="line-clamp-1">{p.title}</span>
-                  </Link>
-                  <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap t-caption tabular-nums text-text-3">
-                    <span className="font-bold text-text-2 max-md:hidden">{p.sourceName || "뉴스"}</span>
-                    {/* [970 · C-04] timeZone 없는 toLocaleDateString — 서버(UTC)에서 자정 전후 기사가 전날로 */}
-                    <time dateTime={displayIso(p)}>{formatKstShortDate(displayIso(p))}</time>
-                    {c.related.length > 0 && <span>· 관련 {c.related.length}</span>}
-                  </span>
-                </div>
-                <span aria-hidden="true" />
+                {/* [1213 간결] 메타 줄 + 두 줄 제목 → 한 줄: 제목 · 날짜 · 관련 수(매체는 PC 칩 · 제목 title)
+                    [1249 · 디자인 6] 뉴스룸 목록과 같은 꼴 — 폰은 제목 두 줄 + 날짜 아래 줄(globals .news-row--thumb 폰 격자), PC 는 한 줄 세 칸 */}
+                <Link
+                  href={`/town/news/${p.id}`}
+                  className="news-row__title min-w-0 self-center no-underline"
+                  title={[p.category, p.sourceName || "뉴스"].filter(Boolean).join(" · ")}
+                >
+                  <span className="news-title-2">{p.title}</span>
+                </Link>
+                <span className="news-row__when flex min-w-0 shrink-0 items-center gap-1.5 self-center whitespace-nowrap t-caption tabular-nums text-text-3">
+                  <span className="font-bold text-text-2 max-md:hidden">{p.sourceName || "뉴스"}</span>
+                  {/* [970 · C-04] timeZone 없는 toLocaleDateString — 서버(UTC)에서 자정 전후 기사가 전날로 */}
+                  <time dateTime={displayIso(p)}>{formatKstShortDate(displayIso(p))}</time>
+                  {c.related.length > 0 && <span>· 관련 {c.related.length}</span>}
+                </span>
               </article>
             );
           })}

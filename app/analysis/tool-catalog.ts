@@ -34,12 +34,14 @@ export interface TierMeta {
   label: string;
 }
 
+/* [1249 · 디자인 17] 소유자 승인 — 도구 목록 아이콘이 파랑 · 초록 · 주황 · 빨강 칸으로 제각각이라 화면이 알록달록했다(Ink 테마).
+   아이콘 칸은 모두 잉크 단색(바탕 회색 · 선 잉크 · 신호 점도 같은 색 — globals .glyph-mono). 묶음 구분은 제목이 맡는다 */
 export const TIERS: Record<TierId, TierMeta> = {
   complex: {
     id: "complex",
     question: "단지 분석",
     hint: "단지명만 넣으면 실거래·전월세·공급·뉴스가 자동으로 붙습니다",
-    iconClass: "bg-primary-soft text-primary",
+    iconClass: "glyph-mono bg-bg text-ink",
     sparkClass: "text-primary",
     badge: "단지 1곳",
     label: "단지 분석",
@@ -48,7 +50,7 @@ export const TIERS: Record<TierId, TierMeta> = {
     id: "market",
     question: "지역 시세",
     hint: "국토교통부 실거래와 공표 통계로 계산합니다",
-    iconClass: "bg-success-soft text-success",
+    iconClass: "glyph-mono bg-bg text-ink",
     sparkClass: "text-success",
     badge: "지역·전국",
     label: "지역 시세",
@@ -57,7 +59,7 @@ export const TIERS: Record<TierId, TierMeta> = {
     id: "record",
     question: "내 임장노트",
     hint: "임장노트를 점수화하고 후보를 나란히 비교합니다",
-    iconClass: "bg-warning-soft text-warning",
+    iconClass: "glyph-mono bg-bg text-ink",
     sparkClass: "text-warning",
     badge: "내 기록",
     label: "내 임장노트",

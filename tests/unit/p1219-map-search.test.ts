@@ -127,11 +127,9 @@ test("36 · 검색 결과 단지 줄 — 오른쪽 노트 쓰기 · 본문 링�
   const row = search.slice(search.indexOf("if (r.complex) {"), search.indexOf("if (r.news) {"));
   assert.ok(row.length > 0);
   assert.match(row, /href=\{hrefFor\(g\.key, r\.id\)\}/, "본문은 단지 화면");
-  assert.match(row, /href=\{complexNoteHref\(\{ id: r\.complex\.id, name: r\.complex\.name, region: r\.complex\.region \}\)\}/);
-  assert.match(row, />\s*노트 쓰기\s*<\/Link>/);
-  /* 링크 둘은 형제 — 첫 링크가 닫힌 뒤에 둘째 링크가 열린다 */
-  const firstClose = row.indexOf("</Link>");
-  const second = row.indexOf("<Link", row.indexOf("<Link") + 1);
-  assert.ok(firstClose > 0 && second > firstClose, "링크 안 링크 없음");
+  /* [1249] owner-approved — 디자인 8: 결과 줄마다 반복되던 "노트 쓰기"를 걷었다. 줄은 단지 화면 링크 하나 */
+  assert.doesNotMatch(row, /complexNoteHref/);
+  assert.doesNotMatch(row, />\s*노트 쓰기\s*<\/Link>/);
+  assert.equal(row.split("<Link").length - 1, 1, "줄마다 링크 하나");
   assert.doesNotMatch(row, /btn-primary/, "글자 단추");
 });

@@ -2657,6 +2657,19 @@ html.dark {
   display: none;
 }
 
+/* [1249 · 디자인 4] 홈 자동 슬라이드 줄 — PC(md 이상)는 격자. .scroll-x-hidden-bar(위 · 층 밖 규칙)가 유틸보다 이기므로 여기서 푼다 */
+@media (min-width: 768px) {
+  .auto-slide-grid {
+    display: grid;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  .auto-slide-grid > li {
+    width: auto;
+    min-width: 0;
+  }
+}
+
 /* ---------- 8. 인터랙션 폴리시 (2026-08-13) ---------- */
 /* 8a. 카드 호버 — 전 카드 공통 부드러움.
    transform 은 일부러 쓰지 않는다: .card 안에 position:fixed 자손이 있으면
@@ -5006,6 +5019,27 @@ ins.adsbygoogle[data-ad-status="unfilled"] /* [1201] 어느 칸이든 안 채워
   }
 }
 
+/* [1249 · 디자인 11] 한 겹 — 아래로 읽는 동안 단지 바가 탭바 자리로 내려가고 탭바는 화면 아래로 비킨다
+   (MobileActionBar 가 body[data-nz-actionbar-low] · .complex-actionbar[data-low] 를 단다). 위로 올리면 원래대로. */
+@media (max-width: 767px) {
+  .complex-actionbar {
+    transition: bottom var(--dur-md) var(--ease-out);
+  }
+  .complex-actionbar[data-low] {
+    bottom: max(6px, env(safe-area-inset-bottom, 0px));
+  }
+  body[data-nz-actionbar-low] .tabbar-autohide {
+    translate: -50% calc(100% + 24px);
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .complex-actionbar {
+    transition: none;
+  }
+}
+
 /* ===== [967 · 동네·지도·알림·홈] ===== */
 /* [967 · 23] 지도 상단 접힌 필터 바의 요약 알약(app/map/map-client.tsx filterBar).
    버튼이 아니라 읽는 글자라 map-chip 의 hover 색 변화·채움 규칙을 따르지 않는다.
@@ -5332,6 +5366,10 @@ body.nz-consent-open .back-to-top {
   --primary-soft: var(--tool-soft);
 }
 
+/* [1249 · 디자인 17] 잉크 단색 글리프 — ToolGlyph 의 신호 점(--glyph-accent · 기본 주홍)까지 글자색 하나로 */
+.glyph-mono {
+  --glyph-accent: currentColor;
+}
 .tool-ink {
   color: var(--tool-accent);
 }
@@ -8528,6 +8566,40 @@ html[data-mscale] li .fineprint-body :is(p, div):is(.t-sub, .t-caption) {
     min-height: 40px;
     padding-block: 8px;
     margin-block: -8px;
+  }
+}
+
+/* [1249 · 디자인 6] 소식 목록 — 폰에선 제목이 한 줄(12자 안팎)에서 잘려 무슨 기사인지 몰랐다. 폰만 제목 두 줄 + 시각 · 지역은 그 아래 줄.
+   두 줄 말줄임은 전용 클래스(.news-title-2) — 폰 배율 규칙(html[data-mscale] 이 line-clamp-2/3 을 한 줄로)에 걸리지 않는다. PC 는 한 줄 · 세 칸 그대로. */
+.news-title-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+@media (max-width: 767px) {
+  .news-row--thumb {
+    grid-template-columns: 64px minmax(0, 1fr);
+    row-gap: 2px;
+  }
+  .news-row--thumb > .news-row__thumb {
+    grid-row: 1 / span 2;
+  }
+  .news-row--thumb > .news-row__title {
+    grid-column: 2;
+    align-self: start;
+  }
+  .news-row--thumb > .news-row__when {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+  }
+}
+@media (min-width: 768px) {
+  .news-title-2 {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
   }
 }
 

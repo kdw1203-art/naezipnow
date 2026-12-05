@@ -75,6 +75,21 @@ export function overviewStripCells(row: OverviewStripSource, opts?: { nowYear?: 
   ];
 }
 
+/** [1249 · 디자인 12] 개요 칸의 건설사 한 줄 — K-apt 대장 값은 "현대건설(주),삼성물산(주),OO재건축정비사업조합" 처럼 길어
+    칸 안에서 두 줄로 접혔다. 법인 표기((주) · 주식회사 · ㈜)를 떼고, 시공사가 따로 있으면 조합 이름은 빼고, 첫 회사 + "외 N".
+    조합만 있으면 "…정비사업조합" → "…조합"으로 줄인다. 전체 이름은 칸 title 에 그대로 남는다(화면 쪽). */
+export function shortBuilderName(raw: string | null | undefined): string | null {
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  const names = raw
+    .split(/\s*[,·/&]\s*/)
+    .map((n) => n.replace(/\(주\)|㈜|주식회사/g, "").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  if (names.length === 0) return null;
+  const firms = names.filter((n) => !/조합$/.test(n));
+  const list = firms.length > 0 ? firms : names.map((n) => n.replace(/(재건축|재개발|주택)?(정비사업|사업)?조합$/, (m, a) => `${a ?? ""}조합`));
+  return list.length > 1 ? `${list[0]} 외 ${list.length - 1}` : list[0];
+}
+
 /** [1215 · 3] 아는 값이 max 이하면 그 칸들 · 0개거나 max 초과면 null(단지 화면: 칩 · 그 밖: 8칸 격자) */
 export function compactOverviewCells(row: OverviewStripSource, opts: { nowYear?: number } | undefined, max: number): OverviewCell[] | null {
   const known = overviewStripCells(row, opts).filter((c) => c.value !== OVERVIEW_EMPTY);

@@ -62,8 +62,9 @@ test("18 · 노트 카드 사진 — 대표 한 장 · 좌우 단추 · 쪽수 �
   /* [1217 · 썸네일 목록] 4:3 큰 사진 → 왼쪽 정사각 썸네일(홈과 같은 object-cover) · 장수 배지는 썸네일 위 작게 */
   assert.match(media, /aspect-square w-24/);
   assert.match(media, /object-cover/);
-  /* [1218 · 16] Lab 은 "자료"(장수 없음) · 실사진만 "사진 N" */
-  assert.match(media, /\{n\.lab \? "자료" : `사진 \$\{n\.photoCount\}`\}/);
+  /* [1249] owner-approved — 디자인 7: Lab 의 "자료" 배지는 걷고 실사진만 "사진 N" */
+  assert.match(media, /!n\.lab && \(n\.photoCount \?\? 0\) >= 2/);
+  assert.doesNotMatch(media, /"자료"/);
   const card = f.slice(f.indexOf("function PostCard("), f.indexOf("function RoundGroupCard("));
   assert.ok(card.indexOf("<PostMedia") < card.indexOf("line-clamp-2"), "썸네일 왼쪽 · 제목 오른쪽");
   assert.doesNotMatch(card, /shadow-\[/, "테두리 하나");

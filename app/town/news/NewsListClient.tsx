@@ -85,10 +85,11 @@ function NewsRowView({ row, lead = false }: { row: NewsRow; lead?: boolean }) {
         title={[row.category, row.source].filter(Boolean).join(" · ") || undefined}
       >
         {/* [1075] 제목은 한 줄(넘치면 말줄임) — 두 줄 제목이 목록의 결을 끊었다. 전문은 기사 화면에.
-            [1097] 폰도 한 줄 그대로 — 1012 폰 배율 규칙("최대한 한 줄로" · html[data-mscale] 이 line-clamp-2/3 을 1로)이 소유자 지시라 두 줄로 풀지 않는다 */}
-        <span className={lead ? "line-clamp-3" : "line-clamp-1"}>{row.title}</span>
+            [1249 · 디자인 6] 소유자 승인 — 폰에선 제목이 12자쯤에서 잘려 무슨 기사인지 몰랐다(운영 캡처). 폰만 제목 두 줄(news-title-2 ·
+            폰 배율 규칙이 건드리지 않는 전용 클래스) · 시각 · 지역은 그 아래 줄(globals .news-row--thumb 폰 격자). PC 는 한 줄 그대로 */}
+        <span className={lead ? "line-clamp-3" : "news-title-2"}>{row.title}</span>
       </Link>
-      <span className="flex shrink-0 items-center gap-1.5 self-center whitespace-nowrap t-caption tabular-nums text-text-3">
+      <span className="news-row__when flex min-w-0 shrink-0 items-center gap-1.5 self-center whitespace-nowrap t-caption tabular-nums text-text-3">
         {row.source && <span className="font-bold text-text-2 max-md:hidden">{row.source}</span>}
         <time dateTime={row.publishedAt}>{row.timeLabel}</time>
         {row.city && <span>· {row.city}</span>}

@@ -4,6 +4,8 @@
 /* [1012 · 규칙 2] 손으로 적은 큰 그림자(rgba 16~60px) → 토큰(--shadow-md/lg) 또는 그림자 없이 1px 선 · 호버 들림(-translate-y) 제거 */
 
 import { useCallback, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { iosHintHiddenOn } from "@/lib/client/pwa-install-prompt";
 import {
   FALLBACK_BOTTOM,
   bottomAboveTabBar,
@@ -45,6 +47,8 @@ const DISMISS_KEY = "nuguzip:ios-a2hs-dismissed-at";
 const VISIT_KEY = "nuguzip:visits";
 const MIN_VISITS = 2;
 
+/* [1249 · 디자인 10] 띄우지 않는 화면 판정은 lib/client/pwa-install-prompt(iosHintHiddenOn) — 순수 함수라 단위 시험이 바로 읽는다 */
+
 /* [968 · 47] 예전엔 "베타 안내 **모달**이 안 끝났으면 양보"하는 betaNoticePending() 가
    있었다(모달이 600ms 뒤 이 안내를 덮던 실측 때문). 그 공지는 홈의 인라인 배너가 돼
    더는 이 안내와 겹치지 않는데, 가드는 남아 배너를 닫지 않은 사람에게 이 안내가
@@ -64,6 +68,7 @@ function bumpVisits(): number {
 }
 
 export function IosInstallHint() {
+  const pathname = usePathname() ?? "/";
   const [visible, setVisible] = useState(false);
   const [bottom, setBottom] = useState(FALLBACK_BOTTOM);
   /* 전체 화면 모달이 열려 있는 동안에는 내린다(InstallPrompt 와 같은 이유 —
@@ -122,56 +127,46 @@ export function IosInstallHint() {
     trackPwa("pwa_ios_hint_dismiss");
   }, []);
 
-  if (!visible || modalOpen) return null;
+  if (!visible || modalOpen || iosHintHiddenOn(pathname)) return null;
 
+  /* [1249 · 디자인 10] 두 줄 카드(약 130px · 탭바와 합쳐 화면 아래 30%) → **한 줄 띠**(약 48px).
+     알릴 것은 그대로(공유 → 홈 화면에 추가 · 주소창 없는 화면) · 단추는 닫기 하나(설치되는 척하는 단추 없음). */
   return (
     <div
       role="region"
       aria-label="홈 화면에 추가 안내"
       /* z-50 은 탭바, z-[190] 은 소프트 가입 모달 — 그 사이(InstallPrompt 와 동일).
          정렬에 transform 을 쓰지 않는다(.fade-in 과 충돌 방지, InstallPrompt 주석 참고). */
-      className="fade-in fixed inset-x-0 z-[60] mx-auto w-[min(420px,calc(100%-28px))] rounded-3xl border border-line bg-surface p-4 [box-shadow:var(--shadow-md)]"
+      className="fade-in fixed inset-x-0 z-[60] mx-auto flex w-[min(420px,calc(100%-28px))] items-center gap-2.5 rounded-2xl border border-line bg-surface py-1 pl-3 pr-1 [box-shadow:var(--shadow-md)]"
       style={{ bottom }}
     >
-      <div className="flex items-start gap-3">
-        <div
-          aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"
-        >
-          {/* iOS 공유 아이콘(위로 향한 화살표 + 상자) — 찾아야 할 버튼과 같은 모양 */}
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M12 15V3" />
-            <path d="m8 7 4-4 4 4" />
-            <path d="M6 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1" />
-          </svg>
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="t-body font-bold text-ink">주소창 없이 앱처럼 쓰기</div>
-          <p className="mt-1 t-sub leading-relaxed text-text-2">
-            {/* [1030 · 2차] 해요체 설명 → 낱말 */}
-            사파리 <span className="font-semibold text-text-1">공유</span> →{" "}
-            <span className="font-semibold text-text-1">홈 화면에 추가</span> · 주소창·탭바 없는 전체 화면
-          </p>
-        </div>
-      </div>
-      <div className="mt-3 flex gap-2">
-        <button
-          type="button"
-          onClick={dismiss}
-          className="min-h-[44px] flex-1 rounded-lg border border-line bg-surface px-4 t-body font-medium text-text-2"
-        >
-          닫기
-        </button>
-      </div>
+      {/* iOS 공유 아이콘(위로 향한 화살표 + 상자) — 찾아야 할 버튼과 같은 모양 */}
+      <svg
+        aria-hidden="true"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="shrink-0 text-ink"
+      >
+        <path d="M12 15V3" />
+        <path d="m8 7 4-4 4 4" />
+        <path d="M6 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1" />
+      </svg>
+      <p className="min-w-0 flex-1 truncate t-sub text-text-2">
+        <span className="font-bold text-ink">공유 → 홈 화면에 추가</span> · 주소창 없이 앱처럼
+      </p>
+      <button
+        type="button"
+        onClick={dismiss}
+        className="min-h-[40px] shrink-0 rounded-lg px-3 t-sub font-medium text-text-2"
+      >
+        닫기
+      </button>
     </div>
   );
 }

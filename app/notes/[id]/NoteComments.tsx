@@ -110,15 +110,15 @@ export function NoteComments({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="t-body font-bold text-ink">댓글 {visibleCount}</div>
+      {/* [1249 · 디자인 14] 소유자 승인 — 빈 노트 끝에 "독자 평가 0 · 평가 없음 · 댓글 0 · 댓글 없음" 네 줄이 섰다.
+          댓글이 없으면 머리("댓글 0")와 "댓글 없음" 줄을 걷고 아래 입력칸 하나만(입력칸 안내가 같은 말을 한다) */}
+      {visibleCount > 0 && <div className="t-body font-bold text-ink">댓글 {visibleCount}</div>}
       {error && (
         <p role="alert" className="t-sub font-bold text-danger">
           {error}
         </p>
       )}
-      {topLevel.length === 0 ? (
-        <p className="py-1 t-body text-text-3">댓글 없음</p>
-      ) : (
+      {topLevel.length === 0 ? null : (
         topLevel.map((c) => (
           <div key={c.id} className="flex flex-col gap-2">
             <CommentRow

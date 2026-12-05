@@ -8,7 +8,7 @@ const strip = (s: string) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\
 
 test("[1230 · C1] 피드 — 홍보 칸이 비면 격자 칸을 차지하지 않는다", () => {
   const s = strip(read("app/notes/notes-feed-client.tsx"));
-  assert.match(s, /i === PROMO_AFTER_INDEX \? <div className="md:col-span-2 empty:hidden">\{promo\}<\/div>/);
+  assert.match(s, /i === PROMO_AFTER_INDEX \? <div className="col-span-full empty:hidden">\{promo\}<\/div>/);
 });
 
 test("[1230 · C2] 회차 비교 — 부제 쉬운 말 · 빈 상태 한 줄 · 단추 40px", () => {

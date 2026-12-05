@@ -132,3 +132,17 @@ export function consumeIosInstallHintRequest(): boolean {
   iosHintPending = false;
   return pending;
 }
+
+/** [1249 · 디자인 10] 입력·결제·지도 화면에서는 띄우지 않는다 — 노트 쓰기 화면에서 입력칸을 덮었고(운영 캡처),
+ *  결제·로그인은 손이 가야 할 단추가 아래에 있고, 지도는 아래 시트가 이미 있다. 닫은 것은 아니라 다른 화면에선 다시 보인다. */
+export const IOS_HINT_HIDDEN_PATHS: readonly RegExp[] = [
+  /^\/notes\/new(\/|$)/,
+  /^\/notes\/[^/]+\/edit(\/|$)/,
+  /^\/subscription\/checkout(\/|$)/,
+  /^\/payment(\/|$)/,
+  /^\/(login|signup|auth)(\/|$)/,
+  /^\/map(\/|$)/,
+];
+export function iosHintHiddenOn(pathname: string): boolean {
+  return IOS_HINT_HIDDEN_PATHS.some((re) => re.test(pathname));
+}

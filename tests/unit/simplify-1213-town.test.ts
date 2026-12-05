@@ -92,7 +92,8 @@ test("48 · 뉴스룸 행 — 한 줄(제목 · 시각 · 지역) · 요약 · �
   const list = strip(read("app/town/news/NewsListClient.tsx"));
   const row = list.slice(list.indexOf("function NewsRowView("), list.indexOf("export function NewsListClient("));
   assert.doesNotMatch(row, /news-row__summary|news-tag">\{row\.category\}|RelatedFold|<details/);
-  assert.match(row, /<span className=\{lead \? "line-clamp-3" : "line-clamp-1"\}>\{row\.title\}<\/span>/);
+  /* [1249] owner-approved — 디자인 6: 폰 제목 두 줄(news-title-2 · PC 는 한 줄) */
+  assert.match(row, /<span className=\{lead \? "line-clamp-3" : "news-title-2"\}>\{row\.title\}<\/span>/);
   assert.match(row, /<time dateTime=\{row\.publishedAt\}>\{row\.timeLabel\}<\/time>\s*\{row\.city && <span>· \{row\.city\}<\/span>\}/);
   assert.match(row, /href=\{`\/town\/news\/\$\{row\.id\}#related`\}/);
   assert.match(row, /title=\{\[row\.category, row\.source\]\.filter\(Boolean\)\.join\(" · "\) \|\| undefined\}/, "분류 · 매체는 제목 링크 title 에");
@@ -100,7 +101,7 @@ test("48 · 뉴스룸 행 — 한 줄(제목 · 시각 · 지역) · 요약 · �
   assert.doesNotMatch(list, /다 봤어요/);
   const tag = strip(read("app/town/news/tag/[tag]/page.tsx"));
   assert.doesNotMatch(tag, /news-row__meta|line-clamp-2/);
-  assert.match(tag, /<span className="line-clamp-1">\{p\.title\}<\/span>/);
+  assert.match(tag, /<span className="news-title-2">\{p\.title\}<\/span>/);
 });
 
 test("청약 — 출처 줄은 화면 푸터 한 줄 · 표 아래 출처 줄 없음 · 캘린더 기준 줄도 푸터로", () => {

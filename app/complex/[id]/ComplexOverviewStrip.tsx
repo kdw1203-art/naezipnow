@@ -4,7 +4,7 @@
    [1095 · 구성] K-apt 대장에 안 맞는 단지(매매 실거래 단지 34,314곳 중 세대수 없는 곳 15,918 · 46%)는 8칸 중 7칸이 "—" 였다 — 첫 화면이
    빈 칸 일곱 개로 시작했다(운영 실측 개포더샵트리에: 준공만). 아는 값이 2개 이하면 격자 대신 **아는 것만 한 줄**(사실 낱말 · "—" 없음),
    0개면 아무것도 그리지 않는다. 3개 이상이면 전처럼 8칸(빈 칸이 소수라 격자가 읽힌다). */
-import { OVERVIEW_EMPTY, compactOverviewCells, overviewStripCells, type OverviewStripSource } from "./complex-v2-model";
+import { OVERVIEW_EMPTY, compactOverviewCells, overviewStripCells, shortBuilderName, type OverviewStripSource } from "./complex-v2-model";
 
 export { overviewChipText } from "./complex-v2-model";
 
@@ -45,12 +45,13 @@ export function ComplexOverviewStrip({ row, nowYear }: { row: OverviewStripSourc
             {c.note ? <span className="tabular-nums"> · {c.note}</span> : null}
           </dt>
           {/* [1084] 글자 값(건설사 "현대건설,삼성물…" · 난방)은 두 줄까지 — 한 줄 말줄임이라 두 번째 회사를 읽을 수 없었다(운영 실측).
-              숫자 칸은 한 줄 그대로. 잘리면 title 로 전체 */}
+              [1249 · 디자인 12] 소유자 승인 — 두 줄 칸 하나가 8칸 줄 높이를 통째로 키웠다. 모든 칸 한 줄: 건설사는 "첫 회사 외 N"
+              (shortBuilderName · 법인 표기 · 조합 이름 정리)로 줄이고 전체 이름은 title 에 */}
           <dd
-            className={`m-0 t-section text-ink ${c.num ? "truncate tabular-nums" : "line-clamp-2 break-words"}`}
-            title={typeof c.value === "string" ? c.value : undefined}
+            className={`m-0 truncate t-section text-ink ${c.num ? "tabular-nums" : ""}`}
+            title={typeof c.value === "string" && c.value !== OVERVIEW_EMPTY ? c.value.replace(/,(?=\S)/g, ", ") : undefined}
           >
-            {typeof c.value === "string" ? c.value.replace(/,(?=\S)/g, ", ") : c.value}
+            {c.key === "builder" && c.value !== OVERVIEW_EMPTY ? (shortBuilderName(c.value) ?? c.value) : c.value.replace(/,(?=\S)/g, ", ")}
           </dd>
         </div>
       ))}

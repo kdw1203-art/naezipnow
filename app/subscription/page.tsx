@@ -318,9 +318,10 @@ export default async function SubscriptionPage() {
         id="weekly-pass"
         className="rise-in-2 mx-auto mt-6 w-full max-w-[1080px] scroll-mt-24 max-md:mt-4"
       >
-        <WeeklyPassFrame className="card flex flex-col items-center gap-4 rounded-3xl p-6 max-md:gap-3 max-md:p-4 md:flex-row md:justify-between">
-          <div className="flex flex-col gap-1 text-center md:text-left">
-            <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
+        {/* [1249 · 디자인 15] 폰에서 가운데 정렬된 작은 회색 문단 넷이 읽기 어려웠다 — 폭과 상관없이 왼쪽 정렬 */}
+        <WeeklyPassFrame className="card flex flex-col items-stretch gap-4 rounded-3xl p-6 max-md:gap-3 max-md:p-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-1 text-left">
+            <div className="flex flex-wrap items-center justify-start gap-2">
               {/* [C38] 주간권이 위 세 플랜과 나란히 놓이면 "네 번째 요금제"로 읽힌다.
                   실제로는 **플러스를 카드 등록 없이 먼저 써보는 길**이다 —
                   월간·연간은 카드 등록형 자동결제(/subscription/billing)이고
@@ -555,17 +556,12 @@ export default async function SubscriptionPage() {
           실제로 있다 — 환불 접수만 고객센터. 개방 전엔 전부 단건이라 해지할 것이 없고
           환불 접수만 남는다. 위 FAQ·ComplianceNotice 와 같은 recurringOpen 을 본다.
           [1062 · 글 줄이기] 가운뎃점으로 이어 붙인 한 줄 → "항목 | 사실" 표(문구는 같은 사실). */}
+      {/* [1249 · 디자인 15] "결제 방식 · 환불" 두 줄을 걷었다 — 바로 위 결제 고지(ComplianceNotice: 1회성 단건 · 7일 이내 청약철회 ·
+          일할 환불)와 FAQ 답에 같은 문장이 있어 한 화면에 네 번 나왔다. 여기는 다른 곳에 없는 사실 둘만 남긴다. */}
       <FactTable
         dense
         className="mx-auto mt-5 w-full max-w-[1080px]"
         rows={[
-          {
-            label: "결제 방식",
-            value: recurringOpen
-              ? `${WEEKLY_PASS.label}은 단건 · 월간·연간은 자동결제(해지는 구독 관리에서)`
-              : "모든 이용권은 1회성 단건 결제(자동 갱신 없음)",
-          },
-          { label: "환불", value: "결제 7일 이내 전액 환불 · 환불 접수는 고객센터 1:1 문의" },
           { label: "세금", value: "부가세 포함" },
           { label: "배지", value: "커뮤니티 글·공개 노트·채팅 등 모든 닉네임 노출 지점에 동일 배지 적용" },
         ]}

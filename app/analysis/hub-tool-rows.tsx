@@ -62,7 +62,7 @@ export function ToolRows({
                   >
                     <span
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                        persona ? "tool-soft-bg tool-ink" : TIERS[t.tier].iconClass
+                        persona ? "glyph-mono bg-bg text-ink" : TIERS[t.tier].iconClass
                       }`}
                       aria-hidden="true"
                     >

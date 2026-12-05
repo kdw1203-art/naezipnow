@@ -177,8 +177,10 @@ test("25 · 목록 — 되살린 뒤 스크롤(feedRestored) · 떠날 때 sessi
 /* ── 26 · PC 2열 ── */
 test("26 · 목록 — md+ 2열 격자 · 홍보 칸 · 더 보기는 두 칸", () => {
   const f = strip(read("app/notes/notes-feed-client.tsx"));
-  assert.match(f, /className="grid grid-cols-1 gap-2\.5 md:grid-cols-2"/);
+  /* [1249] owner-approved — 디자인 3: 넓은 PC 3열 */
+  assert.match(f, /className="grid grid-cols-1 gap-2\.5 md:grid-cols-2 xl:grid-cols-3"/);
   /* [1230] owner-approved: 홍보가 비면 빈 칸이 격자 한 줄을 차지했다 → empty:hidden */
-  assert.match(f, /<div className="md:col-span-2 empty:hidden">\{promo\}<\/div>/);
-  assert.match(f, /btn-soft justify-self-center px-5 py-2\.5 t-body font-bold md:col-span-2/);
+  /* [1249] owner-approved — 3열에서도 한 줄 전체 */
+  assert.match(f, /<div className="col-span-full empty:hidden">\{promo\}<\/div>/);
+  assert.match(f, /btn-soft col-span-full justify-self-center px-5 py-2\.5 t-body font-bold/);
 });
