@@ -12,6 +12,8 @@ export interface IntentJson {
   chips: { key: string; label: string; token: string }[];
   unsupported: { key: string; label: string; token: string }[];
   total: number | null;
+  /** [1248] 지역 이름을 바로잡아 찾았다("부편구" → "부평구") */
+  corrected?: { from: string; to: string } | null;
 }
 /** [1026d] 지역 줄 */
 export interface AreaJson {

@@ -11,8 +11,8 @@ import { dbUnavailable } from "@/lib/api/db-unavailable";
 import { logger } from "@/lib/log";
 import { getClientIp, keyRateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { recordSearchQuery } from "@/lib/search/query-stats";
-import { expandComplexAlias, normalizeSearchQuery } from "@/lib/search/normalize-query";
-import { FUZZY_SCORE_FLOOR, FUZZY_SUGGEST_MAX, fuzzyNameScore, rankFuzzySuggestions, suggestQueryVariants } from "@/lib/search/fuzzy-suggest";
+import { expandComplexAlias, normalizeSearchQuery, stripLoneJamo } from "@/lib/search/normalize-query";
+import { FUZZY_SCORE_FLOOR, FUZZY_SUGGEST_MAX, fuzzyNameScore, rankFuzzySuggestions, suggestKey, suggestQueryVariants } from "@/lib/search/fuzzy-suggest";
 import { searchOutcome } from "@/lib/search/search-outcome";
 import { isStoryPost } from "@/lib/town/post-href";
 import {
@@ -193,7 +193,9 @@ export async function GET(req: Request) {
   const rl = await keyRateLimit(`search-unified:${getClientIp(req)}`, { max: 60, windowMs: 60_000 });
   if (!rl.ok) return tooManyRequests(Math.max(1, Math.ceil((rl.resetAt - Date.now()) / 1000)));
   const { searchParams } = new URL(req.url);
-  const rawQ = searchParams.get("q")?.trim() ?? "";
+  /* [1248] 응답의 query 는 사용자가 친 원문 그대로, 읽기는 낱자(ㄱ·ㅅ…)를 지운 말로 */
+  const typedQ = searchParams.get("q")?.trim() ?? "";
+  const rawQ = stripLoneJamo(typedQ);
   // [개선 #31] 통용 약칭·"아파트" 꼬리 정규화 — 응답의 query 는 사용자가 친 원문 유지
   const q = normalizeSearchQuery(rawQ);
   /* [1008 · S] 단지 그룹은 약칭만 펼치고 '아파트' 꼬리를 떼지 않는다 — 원문 일치("공작아파트")를
@@ -201,11 +203,11 @@ export async function GET(req: Request) {
   const complexQ = expandComplexAlias(rawQ);
 
   const empty: UnifiedResults = { complexes: [], listings: [], notes: [], stories: [], news: [] };
-  if (!q) return NextResponse.json({ ...empty, query: rawQ });
+  if (!q) return NextResponse.json({ ...empty, query: typedQ });
   /* [1007 · 리뷰 L3] 검색어 길이 상한 — 이야기 본문 ilike 가 붙어 긴 검색어의 비용이 커졌다. 80자면
      단지명·주소·문장 검색 전부를 덮고, 그 이상은 검색이 아니라 붙여넣기다. */
   if (q.length > 80) {
-    return NextResponse.json({ ...empty, query: rawQ, error: "검색어는 80자까지예요" }, { status: 400 });
+    return NextResponse.json({ ...empty, query: typedQ, error: "검색어는 80자까지예요" }, { status: 400 });
   }
 
   const sb = getServiceSupabase();
@@ -249,7 +251,11 @@ export async function GET(req: Request) {
         }));
       }
       const nameQ = plan.nameQuery || complexQ;
-      const hits = earlyHits && nameQ === pre.nameQuery ? await earlyHits : await searchComplexPreviews(nameQ, complexCap);
+      const rawHits = earlyHits && nameQ === pre.nameQuery ? await earlyHits : await searchComplexPreviews(nameQ, complexCap);
+      /* [1248 · 검색 0건] 브랜드 오타만 고치면 이름이 **그대로** 같은 후보는 '비슷한 이름' 이 아니라 그 단지다
+         ("레미안하이어스" → 래미안하이어스 · 운영 무결과 4회). 오타 접기는 lib/search/fuzzy-suggest suggestKey 한 곳. */
+      const wantKey = suggestKey(nameQ);
+      const hits = rawHits?.map((h) => (h.fuzzy && wantKey.length >= 3 && suggestKey(h.name) === wantKey ? { ...h, fuzzy: false } : h)) ?? null;
       /* [1008 · 리뷰 B] RPC 를 못 물어봤으면 집계표 경로의 답은 불완전하다 — 캐시하지 않고, 0건이어도 무결과로
          기록하지 않는다(아래 search_zero_results). */
       if (hits === null) complexPartial = true;
@@ -530,7 +536,7 @@ export async function GET(req: Request) {
       suggestions: suggested.rows,
       /* 클라이언트는 이 목록을 "없음"이 아니라 "지금 못 불러왔음"으로 그린다. */
       failed,
-      query: rawQ,
+      query: typedQ,
       /* [1026d] 검색 범위·조건 칩 · 지역 줄 · 연관 검색 */
       intent: intentInfo(plan, complexTotal),
       areas: plan.areas,

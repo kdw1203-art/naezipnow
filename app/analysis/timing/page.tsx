@@ -53,7 +53,18 @@ const REGION_OPTIONS = TEMPERATURE_REGIONS;
 
 export default async function TimingPage() {
   const defaultRegion = REGION_OPTIONS[0];
-  const { trend, volume, temp } = await computeRegionTemperature(defaultRegion);
+  /* [1248 · A3] 빌드 중 DB 가 잠깐 내려가면(12-04 · Cloudflare 521) 이 한 줄이 던져 배포 전체가 실패했다.
+     빌드 단계에서만 빈 초깃값으로 넘긴다 — TimingClient 가 빈 초깃값을 보면 /api/timing 으로 바로 다시 받는다(자기 회복).
+     런타임(ISR 재생성)에서는 그대로 던진다 — 실패한 재렌더는 캐시에 쓰지 않으니 직전 판이 계속 나간다. */
+  let loaded: Awaited<ReturnType<typeof computeRegionTemperature>>;
+  try {
+    loaded = await computeRegionTemperature(defaultRegion);
+  } catch (e) {
+    if (process.env.NEXT_PHASE !== "phase-production-build") throw e;
+    logger.warn(`[timing] 빌드 중 기본 지역 조회 실패 — 빈 초깃값으로 굽고 화면에서 다시 받는다: ${e instanceof Error ? e.message.slice(0, 120) : String(e)}`);
+    loaded = { trend: null, volume: [], temp: null };
+  }
+  const { trend, volume, temp } = loaded;
   if (!trend && !temp && volume.length === 0) {
     /* 전부 빈 값 = 십중팔구 "조회 실패/키 부재"지 "데이터 없음"이 아니다
        (기본 지역 강남은 지수·거래량이 실존한다 — 2026-08-16 실측).

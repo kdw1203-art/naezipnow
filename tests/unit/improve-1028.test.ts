@@ -80,7 +80,9 @@ test("[1028 · 17] 공매 지역 요약 — 시도 + 시군구로 묶는다(다�
 
 test("[1028 · 17] 공매 조건 — 목록 · 지난 공고 · 건수가 같은 조건을 걸고, 시도는 정확일치", () => {
   const src = code("lib/onbid/store.ts");
-  assert.ok(src.includes('if (opts.sido?.trim()) steps.push({ kind: "eq", column: "sido", value: opts.sido.trim() });'));
+  /* [1248] owner-approved — 시도는 여전히 정확일치(eq), 묶음("수도권")만 시도 셋 in */
+  assert.ok(src.includes('else if (sido) steps.push({ kind: "eq", column: "sido", value: sido });'));
+  assert.ok(src.includes('if (group) steps.push({ kind: "in", column: "sido", values: group });'));
   assert.equal((src.match(/auctionFilterSteps\(opts\)/g) ?? []).length, 2, "목록과 건수가 같은 걸음을 쓴다");
   const api = code("app/api/auctions/route.ts");
   assert.ok(api.includes("const sido = /^[가-힣]{2,10}$/.test(sidoRaw) ? sidoRaw : undefined;"), "시도 값은 한글 2~10자만");

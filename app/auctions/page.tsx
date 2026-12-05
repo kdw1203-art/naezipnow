@@ -7,6 +7,7 @@ import { seoAlternates } from "@/lib/seo/alternates";
 import { ErrorState } from "@/app/components/ui/EmptyState";
 import { logger } from "@/lib/log";
 import { AuctionsClient } from "./AuctionsClient";
+import { AUCTION_DEFAULT_SIDO } from "@/lib/onbid/sido";
 import { slimAuctionItems } from "./slim";
 
 /* 비용 실측(2026-08-10, 사용량 절감 8차): 서버가 ?usage/gu/source 를 읽어
@@ -45,11 +46,13 @@ export default async function AuctionsPage() {
      여기서 받아서 "지금 불러오지 못했다"고 말한다 — 물건이 0건인 것과 조회가
      죽은 것을 같은 화면으로 그리면 안 된다. ISR 에서 던지면 이전 정상 캐시가
      유지되고(stale), 캐시가 아예 없으면 이 에러 분기가 나간다. */
+  /* [1248] 첫 목록은 수도권(서울 · 경기 · 인천) — 화면 기본값(AUCTION_DEFAULT_SIDO)과 같은 조건. 진행 건수는 전국 그대로 */
   const loaded = await Promise.all([
-    getAuctions({ limit: 200 }),
+    getAuctions({ sido: AUCTION_DEFAULT_SIDO, limit: 200 }),
     getActiveAuctionCount(),
+    getActiveAuctionCount({ sido: AUCTION_DEFAULT_SIDO }),
   ]).then(
-    ([items, activeTotal]) => ({ ok: true as const, items, activeTotal }),
+    ([items, activeTotal, matchTotal]) => ({ ok: true as const, items, activeTotal, matchTotal }),
     (err: unknown) => {
       logger.error("[auctions] 온비드 공매 조회 실패", err);
       return { ok: false as const };
@@ -80,6 +83,7 @@ export default async function AuctionsPage() {
         <AuctionsClient
           initialItems={slimAuctionItems(loaded.items)}
           initialActiveTotal={loaded.activeTotal}
+          initialMatchTotal={loaded.matchTotal}
           builtAtMs={Date.now()}
           adSlot={<AdZone placement="community_feed" seed={0} plan={null} />}
         />

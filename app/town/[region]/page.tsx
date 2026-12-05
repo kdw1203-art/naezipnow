@@ -32,6 +32,8 @@ import { postAttachments } from "@/lib/community/attachments";
 import { Icon } from "@/app/components/Icon";
 import { AdZone } from "@/app/components/ads/AdZone";
 import { RegionTabs } from "@/app/components/region/RegionTabs";
+import { RegionDealCards } from "@/app/components/deals/RegionDealCards";
+import { marketRegionNameCandidates } from "@/lib/market/region-name-candidates";
 import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
 
 /* ============================================================
@@ -173,6 +175,9 @@ export default async function TownRegionHomePage({
   const postsFailed = postsR.status === "rejected";
   /* [1078] 이웃 글 0건(실패 아님) — 빈 블록을 공개 임장노트 아래로 */
   const storiesEmpty = !postsFailed && communityPosts.length === 0;
+  /* [1248] 신고가 카드용 실거래 표기("강남구" → "서울 강남구") — 상위 시처럼 후보가 여럿이면(구 여럿) 고르지 않는다 */
+  const dealNames = marketRegionNameCandidates(id, region.name);
+  const dealRegion = dealNames.length === 1 ? dealNames[0] : dealNames.length === 2 ? dealNames[1] : null;
   /* [970 · C-17] "다른 동네" 접기에서 기본으로 펼칠 시·도 = 지금 보는 동네의 시·도 */
   const ownCity = cityOfRegion(id);
 
@@ -323,15 +328,22 @@ export default async function TownRegionHomePage({
             </div>
           ) : communityPosts.length === 0 ? (
             /* [1006] 0건은 0건이라고 — 지어낸 글 없음 · [1078] 큰 빈 카드 → 한 줄(글 + 링크) */
-            <div className="card flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 max-md:px-3.5">
-              <p className="m-0 t-body text-text-2">{region.name} 이웃 글 없음</p>
-              <Link
-                href={`/town/write?region=${encodeURIComponent(region.name)}`}
-                className="tap-line t-sub font-bold text-primary no-underline"
-              >
-                첫 이야기 쓰기 ›
-              </Link>
-            </div>
+            <>
+              <div className="card flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 max-md:px-3.5">
+                <p className="m-0 t-body text-text-2">{region.name} 이웃 글 없음</p>
+                <Link
+                  href={`/town/write?region=${encodeURIComponent(region.name)}`}
+                  className="tap-line t-sub font-bold text-primary no-underline"
+                >
+                  첫 이야기 쓰기 ›
+                </Link>
+              </div>
+              {/* [1248 · 빈 동네] 이웃 글이 0건이면 이 동네 신고가 · 최근 실거래 카드(오늘의 실거래와 같은 카드 · 화면 밖 API)를
+                  그 아래에 둔다 — 빈 줄 하나만 남기지 않는다. 뉴스는 싣지 않는다(뉴스는 동네와 따로 · 1044). 카드가 없으면 칸째 없음 */}
+              {dealRegion && (
+                <RegionDealCards region={dealRegion} title={`${region.name} 최근 신고가 · 실거래`} className="mt-3" />
+              )}
+            </>
           ) : (
             <div>
               <ul className="lq-panel flex flex-col" data-tone="hanji">

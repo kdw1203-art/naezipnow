@@ -2,7 +2,7 @@ import Link from "next/link";
 import { planLabel } from "@/lib/subscriptions/labels";
 import { PageShell } from "@/app/components/PageShell";
 import { Icon } from "@/app/components/Icon";
-import { BILLING_PERIOD_PRICES, periodPrice, WEEKLY_PASS } from "@/lib/subscriptions/billing-periods";
+import { periodPrice, WEEKLY_PASS } from "@/lib/subscriptions/billing-periods";
 import { PlanCards, type TierPricing } from "./PlanCards";
 import { CurrentPlanBadge, UsageCard, WeeklyPassCta, WeeklyPassFrame } from "./ViewerCards";
 import {
@@ -527,72 +527,8 @@ export default async function SubscriptionPage() {
         </div>
       </section>
 
-      {/* 기간별 할인 (9k)
-          [970 · A-05] 모바일에서 12개월 열·할인율이 화면 밖이었다 — 열이 셋(라벨+월간+12개월)
-          뿐이라 가로 스크롤이 필요 없다. 최소 폭은 md+ 에서만, 라벨 칸은 모바일 88px,
-          제목 줄은 flex-wrap 으로 부제가 아래로 내려가게. overflow-x-auto 도 md+ 만. */}
-      <section className="rise-in-5 card mx-auto mt-4 w-full max-w-[1080px] rounded-2xl px-5 py-4 max-md:mt-3 max-md:px-4 md:overflow-x-auto">
-        {/* [1015 · 규칙 I] 요금제 = mint 톤 — 표 행 묶음을 lq-panel 로(제목 줄은 판 밖) */}
-        <div className="md:min-w-[560px]">
-          <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-            <span className="t-section text-ink">기간별 할인 (월 환산가)</span>
-            {/* [970 · A-22] 결제 방식은 recurringOpen 사실 그대로 — 개방 전엔 전부 단건 */}
-            <span className="t-sub text-text-3">
-              {recurringOpen
-                ? "월간·연간은 카드 등록형 자동결제 · 중도 해지 시 잔여기간 일할 환불(고객센터 접수)"
-                : "1회성 단건 결제(자동 갱신 없음) · 중도 해지 시 잔여기간 일할 환불(고객센터 접수)"}
-            </span>
-          </div>
-          <div className="lq-panel mt-1" data-tone="mint">
-          <div className="grid grid-cols-[88px_repeat(2,1fr)] gap-2 border-b border-divider py-[7px] t-sub text-text-3 md:grid-cols-[120px_repeat(2,1fr)]">
-            <span />
-            {BILLING_PERIOD_PRICES.pro.map((p) => (
-              <span key={p.months} className="text-center">
-                {p.months === 1 ? "월간" : `${p.months}개월`}
-              </span>
-            ))}
-          </div>
-          <div className="grid grid-cols-[88px_repeat(2,1fr)] items-center gap-2 border-b border-divider py-2.5 t-sub md:grid-cols-[120px_repeat(2,1fr)]">
-            <span className="font-bold text-primary">✦ 플러스</span>
-            {BILLING_PERIOD_PRICES.pro.map((p) => (
-              <span
-                key={p.months}
-                className={`text-center ${
-                  p.months === 12 ? "font-bold text-primary" : "font-bold text-text-1"
-                }`}
-              >
-                {fmtWon(p.monthlyEquivalentKrw)}
-                {p.discountPct > 0 && (
-                  <span className="ml-0.5 t-caption font-medium text-text-3">
-                    -{Math.round(p.discountPct)}%
-                  </span>
-                )}
-              </span>
-            ))}
-          </div>
-          {isTierOnSale("expert") && (
-          <div className="grid grid-cols-[88px_repeat(2,1fr)] items-center gap-2 py-2.5 t-sub md:grid-cols-[120px_repeat(2,1fr)]">
-            <span className="font-bold text-warning">✦ 프로</span>
-            {BILLING_PERIOD_PRICES.expert.map((p) => (
-              <span
-                key={p.months}
-                className={`text-center ${
-                  p.months === 12 ? "font-bold text-warning" : "font-bold text-text-1"
-                }`}
-              >
-                {fmtWon(p.monthlyEquivalentKrw)}
-                {p.discountPct > 0 && (
-                  <span className="ml-0.5 t-caption font-medium text-text-3">
-                    -{Math.round(p.discountPct)}%
-                  </span>
-                )}
-              </span>
-            ))}
-          </div>
-          )}
-          </div>
-        </div>
-      </section>
+      {/* [1248 · 간결화] "기간별 할인(월 환산가)" 표는 요금제 카드로 합쳤다(월간 보기에도 "12개월 결제 시 월 N원 · -N%" 한 줄 · PlanCards).
+          결제 방식 · 일할 환불 문장은 위 신뢰 줄(7일 이내 청약철회 …)과 FAQ 에 그대로 있다. */}
 
       {/* [992] "배지 노출 예시" 3장 삭제 — 꾸민 그림(가공 닉네임·점수)이었고, 유료 티어가
           하나가 되면서 배지 비교 자체가 사라졌다. 배지는 비교표 마지막 줄에 있다. */}

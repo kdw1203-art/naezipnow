@@ -18,7 +18,7 @@ export { nameHighlightQuery } from "@/lib/search/name-highlight";
 
 /** 범위 줄을 그릴 게 있는가 */
 export function hasScope(i: IntentJson | null | undefined): i is IntentJson {
-  return !!i && (i.mode !== "name" || i.chips.length > 0 || i.unsupported.length > 0);
+  return !!i && (i.mode !== "name" || i.chips.length > 0 || i.unsupported.length > 0 || !!i.corrected);
 }
 
 export function ScopeBar({
@@ -35,6 +35,13 @@ export function ScopeBar({
   return (
     <div className={`flex flex-wrap items-center gap-1 ${className}`} role="group" aria-label="검색 범위">
       <span className="mr-0.5 t-caption font-bold text-text-3">검색 범위</span>
+      {/* [1248] 지역 이름 오타·덜 친 말을 바로잡았으면 무엇을 무엇으로 읽었는지 먼저 말한다 — 몰래 바꾸지 않는다 */}
+      {intent.corrected && (
+        <span className="t-caption text-text-3">
+          ‘{intent.corrected.from}’ → <b className="font-bold text-ink">{intent.corrected.to}</b>
+          {roParticle(intent.corrected.to)} 찾았어요 ·
+        </span>
+      )}
       {where && (
         <span className={chip}>
           <Icon name="pin" size={12} />
@@ -81,6 +88,14 @@ export function ScopeBar({
       )}
     </div>
   );
+}
+
+/** 받침 없음·ㄹ 받침이면 "로", 그 밖은 "으로"(부평구로 · 양평군으로) */
+function roParticle(word: string): string {
+  const c = word.charCodeAt(word.length - 1) - 0xac00;
+  if (c < 0 || c > 11171) return "(으)로";
+  const jong = c % 28;
+  return jong === 0 || jong === 8 ? "로" : "으로";
 }
 
 function sortLabel(i: IntentJson): string {

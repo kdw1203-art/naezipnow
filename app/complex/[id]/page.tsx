@@ -17,6 +17,7 @@ import { notFound } from "next/navigation";
 import {
   getComplexBaseById,
   getComplexBaseFromSharedTrades,
+  skeletonComplexRowFromId,
   encodeComplexId,
   enrichComplexRow,
   getTransactionHistoryWithBands,
@@ -375,6 +376,8 @@ async function baseFallbackOrThrow(id: string, cause: unknown): Promise<ComplexR
   } finally {
     timer.done();
   }
+  /* [1248 · A2] 공용 매매 행마저 없으면 URL 의 이름 · 지역으로 최소 대표행 — 오류 화면 대신 머리를 그리고 수명은 2분(대표행 폴백) */
+  if (!row) row = skeletonComplexRowFromId(id);
   if (!row) throw cause;
   fallbackBaseRows.add(row);
   logger.warn("[complex] 대표행 조회 실패 — 공용 매매 행으로 화면을 세운다(주소·준공년 없음 · 짧은 수명)", {

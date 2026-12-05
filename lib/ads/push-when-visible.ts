@@ -45,9 +45,11 @@ export function watchAdFill(box: HTMLElement | null, onDead: () => void, ms = 80
   mo.observe(box, { subtree: true, attributes: true, attributeFilter: ["data-ad-status"], childList: true });
   const timer = setTimeout(() => finish(statusOf() !== "filled"), ms);
   /* [1203] 스크립트 자체가 막혔으면(광고 차단기 — window.adsbygoogle 가 그냥 배열로 남고 loaded 가 없다) 8초를 기다리지 않고 3초에 접는다 */
+  /* [1248] 폰은 스크립트를 load 뒤에 붙인다 — 문서가 아직 load 전이면 "막혔다"로 단정하지 않고 바깥 상한(ms)에 맡긴다 */
   const blockedTimer = setTimeout(() => {
     const g = (globalThis as { adsbygoogle?: { loaded?: boolean } }).adsbygoogle;
-    if (!done && statusOf() === null && g?.loaded !== true) finish(true);
+    const loadedPage = typeof document === "undefined" || document.readyState === "complete";
+    if (!done && loadedPage && statusOf() === null && g?.loaded !== true) finish(true);
   }, Math.min(3000, ms));
   check();
   return () => {
@@ -67,12 +69,39 @@ export function pushAdOnce(ins: PushTarget | null | undefined, queue?: { push(x:
   if (!ins || ins.isConnected === false) return false;
   if (ins.hasAttribute("data-adsbygoogle-status") || ins.hasAttribute(AD_PUSHED_ATTR)) return false;
   ins.setAttribute(AD_PUSHED_ATTR, "1");
-  try {
-    const g = globalThis as { adsbygoogle?: unknown[] };
-    const q = queue ?? (g.adsbygoogle = g.adsbygoogle || []);
-    q.push({});
-  } catch {
-    /* 스크립트 차단(광고 차단기 등) — 빈 칸은 watchAdFill 이 접는다 */
+  const doPush = () => {
+    try {
+      const g = globalThis as { adsbygoogle?: unknown[] };
+      const q = queue ?? (g.adsbygoogle = g.adsbygoogle || []);
+      q.push({});
+    } catch {
+      /* 스크립트 차단(광고 차단기 등) — 빈 칸은 watchAdFill 이 접는다 */
+    }
+  };
+  /* 큐를 주입했으면(테스트) 바로 민다 */
+  if (queue || adsReady()) {
+    doPush();
+    return true;
   }
+  /* [1248] 스크립트가 아직 안 붙었거나(폰은 load 뒤에 붙인다) 요청 잠금 중이면 **그때까지 기다렸다가** 민다.
+     예전엔 바로 큐에 쌓았는데, 스크립트가 붙기 전에 칸이 사라지면(watchAdFill 이 접음 · 화면 이동) 스크립트가 큐를 다시 돌릴 때
+     채울 칸이 없어 "All 'ins' elements … already have ads in them" 페이지 오류가 났다(운영 client_error · 홈 12-03 · 단지 11-28).
+     준비되면 칸이 아직 문서에 있고 처리 전일 때만 민다 — 준비된 뒤의 push 는 그 자리에서 처리되어 경합이 없다.
+     광고 없는 플랜(잠금이 안 풀림)은 끝내 밀지 않는다 — 60초 뒤 포기. */
+  let tries = 0;
+  const timer = setInterval(() => {
+    tries += 1;
+    if (ins.isConnected === false || ins.hasAttribute("data-adsbygoogle-status")) clearInterval(timer);
+    else if (adsReady()) {
+      clearInterval(timer);
+      doPush();
+    } else if (tries >= 150) clearInterval(timer);
+  }, 400);
   return true;
+}
+
+/** 애드센스 스크립트가 붙었고(loaded) 요청 잠금이 풀렸다(AdSenseLoader) */
+function adsReady(): boolean {
+  const g = (globalThis as { adsbygoogle?: { loaded?: boolean; pauseAdRequests?: number } }).adsbygoogle;
+  return g?.loaded === true && g.pauseAdRequests !== 1;
 }

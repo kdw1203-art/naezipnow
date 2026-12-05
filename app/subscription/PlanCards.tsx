@@ -316,6 +316,12 @@ export function PlanCards({
                     <span className={`t-body ${p.dark ? "text-ai-muted" : "text-text-3"}`}>/월</span>
                   )}
                 </div>
+                {/* [1248 · 간결화] 아래 따로 있던 "기간별 할인" 표를 카드로 합쳤다 — 월간 보기에서도 12개월 값을 한 줄로(같은 출처 · billing-periods) */}
+                {tierPrice != null && billing === "monthly" && tierPrice.annualDiscountPct > 0 && (
+                  <span className={`t-sub ${p.dark ? "text-ai-muted" : "text-text-3"}`}>
+                    12개월 결제 시 월 {fmtWon(tierPrice.annualMonthly)} · -{Math.round(tierPrice.annualDiscountPct)}%
+                  </span>
+                )}
                 {tierPrice != null && billing === "annual" && (
                   <>
                     <span className={`t-sub ${p.dark ? "text-ai-muted" : "text-text-3"}`}>

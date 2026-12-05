@@ -2,6 +2,7 @@ import "server-only";
 import { getReadOnlySupabase } from "@/lib/newui/supabase-read";
 import { logger } from "@/lib/log";
 import { kstParts } from "@/lib/format/kst";
+import { AUCTION_SIDO_GROUPS } from "@/lib/onbid/sido";
 
 /** 온비드 공매 물건 읽기 전용 로더. */
 
@@ -112,13 +113,17 @@ export type AuctionFilterOpts = {
 /** 조건 한 걸음 — PostgREST 빌더에 그대로 옮겨 적는다(빌더 타입이 조회마다 달라 걸음만 공유한다) */
 type AuctionFilterStep =
   | { kind: "eq"; column: string; value: string }
+  | { kind: "in"; column: string; values: readonly string[] }
   | { kind: "ilike"; column: string; pattern: string }
   | { kind: "or"; filters: string };
 
 /** 지역·용도 조건 — 진행 목록 · 지난 목록 · 건수에 똑같이 건다(셋이 다른 조건을 보면 숫자가 어긋난다) */
 export function auctionFilterSteps(opts: AuctionFilterOpts): AuctionFilterStep[] {
   const steps: AuctionFilterStep[] = [];
-  if (opts.sido?.trim()) steps.push({ kind: "eq", column: "sido", value: opts.sido.trim() });
+  const sido = opts.sido?.trim();
+  const group = sido ? AUCTION_SIDO_GROUPS[sido] : undefined;
+  if (group) steps.push({ kind: "in", column: "sido", values: group });
+  else if (sido) steps.push({ kind: "eq", column: "sido", value: sido });
   if (opts.sigungu) {
     /* [941] 수도권 확대 대응 — "성남시 분당구"처럼 공백이 든 이름은 원문
        표기(공백 유무)가 소스마다 다르다. 공백 그대로/제거 두 변형을 OR 로 건다.
@@ -159,7 +164,14 @@ export async function getAuctions(opts: AuctionFilterOpts & { limit?: number } =
     const base = () => {
       let q = sb.from("onbid_auctions").select("*");
       for (const st of steps) {
-        q = st.kind === "eq" ? q.eq(st.column, st.value) : st.kind === "ilike" ? q.ilike(st.column, st.pattern) : q.or(st.filters);
+        q =
+          st.kind === "eq"
+            ? q.eq(st.column, st.value)
+            : st.kind === "in"
+              ? q.in(st.column, [...st.values])
+              : st.kind === "ilike"
+                ? q.ilike(st.column, st.pattern)
+                : q.or(st.filters);
       }
       return q;
     };
@@ -214,7 +226,14 @@ export async function getActiveAuctionCount(opts: AuctionFilterOpts = {}): Promi
     /* [1028] 조건(용도·시군구·시도)을 주면 그 조건의 진행·예정 건수 — 목록은 200건까지만 읽으므로 "현재 조건 N건"은 DB 가 센다 */
     let q = sb.from("onbid_auctions").select("id", { count: "exact", head: true });
     for (const st of auctionFilterSteps(opts)) {
-      q = st.kind === "eq" ? q.eq(st.column, st.value) : st.kind === "ilike" ? q.ilike(st.column, st.pattern) : q.or(st.filters);
+      q =
+          st.kind === "eq"
+            ? q.eq(st.column, st.value)
+            : st.kind === "in"
+              ? q.in(st.column, [...st.values])
+              : st.kind === "ilike"
+                ? q.ilike(st.column, st.pattern)
+                : q.or(st.filters);
     }
     const { count, error } = await q.or(`bid_end.gte.${bidEndFloor()},bid_end.is.null`);
     if (error) throw new Error(error.message);

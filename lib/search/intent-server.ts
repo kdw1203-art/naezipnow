@@ -16,6 +16,7 @@ import { getReadOnlySupabase } from "@/lib/newui/supabase-read";
 import { logger } from "@/lib/log";
 import { dongPath } from "@/lib/dong/format";
 import { expandComplexAlias } from "@/lib/search/normalize-query";
+import { correctAreaToken } from "@/lib/search/area-typo";
 import { previewRowToHit, type ComplexSearchHit, type PreviewRow } from "@/lib/search/complex-preview-rows";
 import {
   buildNextWords,
@@ -66,6 +67,8 @@ export interface SearchIntentInfo {
   unsupported: IntentChip[];
   /** 조건·지역 검색의 전체 단지 수(이름 검색은 null) */
   total: number | null;
+  /** [1248] 지역 이름을 바로잡아 찾았다("부편구" → "부평구") — 화면이 "부평구로 찾았어요" 를 보인다 */
+  corrected?: { from: string; to: string } | null;
 }
 
 export interface FilterArgs {
@@ -96,6 +99,8 @@ export interface SearchPlan {
   rows: AreaRow[];
   /** [1026e] 이 계획을 세운 검색어(공백 정리) */
   query: string;
+  /** [1248] 지역 이름 오타·덜 친 말을 바로잡았으면 그 쌍(lib/search/area-typo) */
+  corrected: { from: string; to: string } | null;
 }
 
 const num = (v: unknown): number | null => {
@@ -192,7 +197,41 @@ export async function planSearch(rawQ: string): Promise<SearchPlan> {
       rows = [...rows, ...split.rows];
     }
   }
-  return buildPlan(rawQ, parsed, rows, areasFailed);
+  /* [1248] 지역 이름 오타·덜 친 말("부편구" · "부펴") — 지역 해석이 **아무것도** 못 찾았을 때만, 시·군·구 이름 하나로
+     좁혀지는 낱말 하나를 바로잡아 한 번 더 묻는다(search_areas 1회). 바로잡은 이름이 그대로 맞을 때만 받아들인다. */
+  let corrected: SearchPlan["corrected"] = null;
+  if (!areasFailed && rows.length === 0 && parsed.rest.length >= 1 && parsed.rest.length <= 3) {
+    const fixed = await correctAreaInRest(parsed.rest);
+    if (fixed) {
+      parsed = { ...parsed, rest: fixed.rest };
+      rows = fixed.rows;
+      corrected = { from: fixed.from, to: fixed.to };
+    }
+  }
+  return buildPlan(rawQ, parsed, rows, areasFailed, corrected);
+}
+
+/** [1248] 낱말 중 하나를 시·군·구 이름으로 바로잡고 search_areas 로 확인 — 확인되면 { rest, rows, from, to }, 아니면 null */
+async function correctAreaInRest(
+  rest: string[],
+): Promise<{ rest: string[]; rows: AreaRow[]; from: string; to: string } | null> {
+  const idx = rest.findIndex((t) => correctAreaToken(t) != null);
+  if (idx < 0) return null;
+  const from = rest[idx];
+  const to = correctAreaToken(from);
+  if (!to) return null;
+  const next = rest.map((t, i) => (i === idx ? to : t));
+  const sb = getReadOnlySupabase();
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb.rpc("search_areas", { p_q: next.join(" "), p_limit: 6 });
+    if (error || !data) return null;
+    const got = (data as Record<string, unknown>[]).map(toAreaRow);
+    if (!got.some((r) => r.matchToken === normToken(to) && r.matchRank >= 3)) return null;
+    return { rest: next, rows: got, from, to };
+  } catch {
+    return null;
+  }
 }
 
 /** [1206] 붙여 쓴 낱말의 앞부분이 시·군·구 이름이면 { head, tail, rows } — 아니면 null(조회 실패도 null) */
@@ -219,8 +258,37 @@ async function splitGluedArea(tok: string): Promise<{ head: string; tail: string
   }
 }
 
+/**
+ * [1248 · 검색 0건] "서초구 45" — 지역 뒤에 숫자 하나(10~80)만 있으면 평형으로 읽는다. 운영 무결과에 "서초구 45" ·
+ * "서초구 46" 다음 "서초구 서초동 45평 50억" 이 이어졌다(평을 빼고 친 것). 칩은 원래 낱말("45")을 토큰으로 달아
+ * ✕ 가 검색어에서 그 숫자를 지운다. 지역이 없거나 면적 조건이 이미 있으면 그대로 둔다.
+ */
+function readBarePyeong(parsed: ParsedIntent, rows: AreaRow[]): ParsedIntent {
+  if (parsed.areaBands?.length) return parsed;
+  const { scope, nameTokens } = resolveScope(parsed.rest, rows);
+  if (!scope || nameTokens.length !== 1) return parsed;
+  const tok = nameTokens[0];
+  const n = /^[0-9]{2}$/.test(tok) ? Number(tok) : NaN;
+  if (!(n >= 10 && n <= 80)) return parsed;
+  const p = parseSearchIntent(`${tok}평`, currentYearKst());
+  if (!p.areaBands?.length) return parsed;
+  return {
+    ...parsed,
+    rest: parsed.rest.filter((t) => t !== tok),
+    areaBands: p.areaBands,
+    chips: [...parsed.chips, ...p.chips.map((c) => ({ ...c, token: tok }))],
+  };
+}
+
 /** 읽은 조건 + 지역 행 → 계획(DB 없음 — 앞 낱말 계획도 같은 행으로 세운다) */
-function buildPlan(rawQ: string, parsed: ParsedIntent, rows: AreaRow[], areasFailed: boolean): SearchPlan {
+function buildPlan(
+  rawQ: string,
+  parsed: ParsedIntent,
+  rows: AreaRow[],
+  areasFailed: boolean,
+  corrected: SearchPlan["corrected"] = null,
+): SearchPlan {
+  parsed = readBarePyeong(parsed, rows);
   const restText = parsed.rest.join(" ").trim();
   const { scope, nameTokens } = resolveScope(parsed.rest, rows);
   const filtered = hasFilter(parsed);
@@ -257,6 +325,7 @@ function buildPlan(rawQ: string, parsed: ParsedIntent, rows: AreaRow[], areasFai
     areasFailed,
     rows,
     query: rawQ.replace(/\s+/g, " ").trim(),
+    corrected,
   };
 }
 
@@ -292,6 +361,7 @@ export function intentInfo(plan: SearchPlan, total: number | null): SearchIntent
     chips: plan.parsed.chips,
     unsupported: plan.parsed.unsupported,
     total: plan.mode === "name" ? null : total,
+    corrected: plan.corrected,
   };
 }
 

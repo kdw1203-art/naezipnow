@@ -8,7 +8,7 @@
  * 동의한 경우에만 GA4 로더(components/ga4-gtag-loader.tsx)가 싣는다.
  */
 import Link from "next/link";
-import { useEffect, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import { useCookieConsent } from "./use-cookie-consent";
 import { consentBannerBottom, consentBodyClasses } from "@/lib/client/shell-gates";
@@ -40,6 +40,24 @@ export function CookieConsentBanner() {
     return () => document.body.classList.remove(...classes);
   }, [open, pathname, decided]);
 
+  /* [1248 · 사용자 친화] 폰에서 아래로 내리면 띠를 접고, 위로 올리면 다시 편다 — 한 줄 띠(1210 · 43)도 탭바 위에서
+     홈 카드 · 목록 끝 줄을 가렸다. 결정 전에는 분석 쿠키를 싣지 않으므로(위 S22) 접어 둔 동안도 거절과 같은 상태다.
+     md+ 코너 카드는 그대로(접지 않는다). */
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - lastY) < 24) return;
+      setTucked(y > lastY && y > 80);
+      lastY = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [open]);
+  const tuck = tucked && typeof window !== "undefined" && !window.matchMedia("(min-width: 768px)").matches;
+
   if (!visible) return null;
 
   return (
@@ -56,7 +74,10 @@ export function CookieConsentBanner() {
       /* [970 · A-20] md+ 코너 카드가 /subscription 플랜 카드 CTA 를 덮었다. 중앙 하단으로
          되돌리는 안은 위(2026-08-03)에서 이미 기각된 배치라, 자리는 두고 body.nz-consent-open
          (위 효과) 에 md+ 아래 여백을 줘 스크롤로 CTA 가 배너 위로 올라오게 한다(globals.css). */
-      className="fixed inset-x-0 z-[70] bottom-[var(--nz-consent-bottom)] px-3.5 md:inset-x-auto md:bottom-5 md:right-5 md:px-0"
+      className={`fixed inset-x-0 z-[70] bottom-[var(--nz-consent-bottom)] px-3.5 transition-[transform,opacity] duration-200 motion-reduce:transition-none md:inset-x-auto md:bottom-5 md:right-5 md:px-0 ${
+        tuck ? "pointer-events-none translate-y-[calc(100%+16px)] opacity-0" : ""
+      }`}
+      inert={tuck}
       style={{ "--nz-consent-bottom": consentBannerBottom(pathname) } as CSSProperties}
       /* [966] 인쇄 제외 표식 — 고정 클래스가 없어 속성으로 잡는다(globals.css @media print) */
       data-noprint

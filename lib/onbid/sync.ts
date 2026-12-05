@@ -1,6 +1,6 @@
 import "server-only";
 import { getServiceSupabase } from "@/lib/supabase/service";
-import { fetchOnbidList, isOnbidConfigured } from "@/lib/onbid/client";
+import { fetchOnbidListDetailed, isOnbidConfigured } from "@/lib/onbid/client";
 import { onbidPagePlan } from "@/lib/onbid/page-plan";
 import { logger } from "@/lib/log";
 
@@ -45,12 +45,13 @@ export async function syncOnbidSeoul(
   let plan: number[] = [1];
   for (let idx = 0; idx < plan.length; idx += 1) {
     const page = plan[idx];
-    let res = await fetchOnbidList({ sido, pageNo: page, numOfRows: 100 });
-    if (!res && page === 1) res = await fetchOnbidList({ sido, pageNo: 1, numOfRows: 100 });
+    let res = await fetchOnbidListDetailed({ sido, pageNo: page, numOfRows: 100 });
+    if (!res.ok && page === 1) res = await fetchOnbidListDetailed({ sido, pageNo: 1, numOfRows: 100 });
     /* [1201] 첫 페이지부터 응답이 없으면(오류·시간 초과·비JSON) "0건 성공"이 아니라 실패다 —
-       광주광역시가 매일 "0" 으로 찍혀 수집이 안 되는 줄 아무도 몰랐다(운영 11-15~11-20). */
-    if (!res) {
-      if (page === 1) return { ok: false, reason: "조회 실패(응답 없음)" };
+       광주광역시가 매일 "0" 으로 찍혀 수집이 안 되는 줄 아무도 몰랐다(운영 11-15~11-20).
+       [1248] 실패 종류와 응답 머리를 그대로 남긴다 — "응답 없음" 만으로는 고칠 수가 없었다. */
+    if (!res.ok) {
+      if (page === 1) return { ok: false, reason: `조회 실패(${res.why})` };
       break;
     }
     if (page === 1) {
