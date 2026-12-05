@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { BrokerageFeeCalc } from "./BrokerageFeeCalc";
 import { GapRatio, JeonseWolse, RentalYield } from "./realestate-tools";
-import { AcquisitionTaxCalc, ContributionCalc, SubscriptionScoreCalc } from "./buyer-tools";
+import { AcquisitionTaxCalc, CapitalGainsCalc, ContributionCalc, SubscriptionScoreCalc } from "./buyer-tools";
 
 /* ============================================================
    [992] 계산기 4종의 단일 출처 — 예전엔 페이지 파일 넷이 같은 셸(PageShell · CalculatorNav ·
@@ -18,7 +18,8 @@ export type CalculatorToolId =
   | "rental-yield"
   | "acquisition-tax"
   | "subscription-score"
-  | "contribution";
+  | "contribution"
+  | "capital-gains";
 
 export type CalculatorTool = {
   id: CalculatorToolId;
@@ -146,6 +147,21 @@ export const CALCULATOR_TOOLS: readonly CalculatorTool[] = [
       </>
     ),
     render: () => <ContributionCalc />,
+  },
+  /* [1231] 양도세 — "양도세 계산기" 검색 랜딩 */
+  {
+    id: "capital-gains",
+    label: "양도세 계산기",
+    title: "주택 양도세 계산기 — 1주택 비과세·장기보유특별공제·다주택 중과",
+    description:
+      "양도가액, 취득가액, 보유·거주 기간, 주택 수로 양도소득세와 지방소득세를 계산합니다. 1세대 1주택 12억 비과세, 장기보유특별공제, 2026년 5월 재시행된 다주택 중과까지 반영.",
+    ogSub: "비과세 · 장특공제 · 중과 한 번에",
+    intro: (
+      <>
+        1주택 <b className="text-ink">12억 이하 비과세</b> · 장특공제 최대 80% · 다주택 중과 +20·30%p
+      </>
+    ),
+    render: () => <CapitalGainsCalc />,
   },
 ];
 
