@@ -51,7 +51,8 @@ test("뉴스룸 — 날짜(KST) 묶음: 키 · 라벨(연도는 다를 때만) �
   assert.match(list, /import \{ groupNewsRowsByDay \} from "@\/lib\/town\/news-day";/);
   assert.match(list, /\{groupNewsRowsByDay\(list\)\.map\(\(g\) => \(\s*<section key=\{g\.key\} className="news-day" aria-label=\{g\.label\}>\s*<h2 className="news-day__head">\s*\{g\.label\}\s*<span className="news-day__count">\{g\.rows\.length\}건<\/span>\s*<\/h2>/);
   /* 제목은 폰도 한 줄 — 1012 폰 배율 규칙(소유자 "최대한 한 줄로")이 line-clamp-2/3 을 1 로 접으므로 두 줄로 풀지 않는다 */
-  assert.match(list, /<span className=\{lead \? "line-clamp-3" : "line-clamp-1"\}>\{row\.title\}<\/span>/);
+  /* [1249] owner-approved — 디자인 6: 폰 제목 두 줄(news-title-2) */
+  assert.match(list, /<span className=\{lead \? "line-clamp-3" : "news-title-2"\}>\{row\.title\}<\/span>/);
   const css = read("app/globals.css");
   const tail = css.slice(css.indexOf("[1097 · 디자인] 뉴스룸 구분"));
   assert.match(tail, /\.news-day__head \{[\s\S]*?border-bottom: 2px solid var\(--border-strong\);[\s\S]*?font-size: var\(--fs-sub\);/);

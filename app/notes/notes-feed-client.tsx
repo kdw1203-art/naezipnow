@@ -130,10 +130,10 @@ function PostMedia({ n, priority }: { n: FeedNote; priority: boolean }) {
         }
       />
       {/* [1054 · D8] 자료 조사 노트(lab)의 그림은 현장 사진이 아니라 카드 · 차트.
-          [1218 · 16] Lab 은 "자료" 한 낱말(장수 없음) — 실사진 노트만 "사진 N" */}
-      {!n.isExample && (n.photoCount ?? 0) >= 2 && (
+          [1249 · 디자인 7] 소유자 승인 — Lab 카드마다 같은 "자료" 배지가 그림 위를 가렸다(정보 0). 배지는 실사진 노트의 "사진 N" 만 */}
+      {!n.isExample && !n.lab && (n.photoCount ?? 0) >= 2 && (
         <span className="absolute bottom-1 left-1 rounded-md bg-brand-navy/80 px-1.5 py-0.5 t-caption font-bold tabular-nums text-on-dark">
-          {n.lab ? "자료" : `사진 ${n.photoCount}`}
+          {`사진 ${n.photoCount}`}
         </span>
       )}
     </span>
@@ -162,7 +162,8 @@ function PostCard({ n, priority = false }: { n: FeedNote; priority?: boolean }) 
         </span>
         <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 t-caption text-text-3">
           <span className="truncate">
-            {n.author}
+            {/* [1249 · 디자인 7] 카드마다 "내집나우 Lab" 이 되풀이됐다 — Lab 노트는 짧게 "Lab"(위 작성자 칩과 같은 이름) */}
+            {n.lab ? "Lab" : n.author}
             {n.meta ? ` · ${n.meta}` : ""}
           </span>
           {/* [1218 · 15] 카드가 링크라 마크는 링크 없는 꼴(겹친 <a> 금지) */}
@@ -258,7 +259,10 @@ function LeftRail({
   regionPick,
   onRegion,
   hideWrite = false,
+  ad = null,
 }: {
+  /** [1249 · 디자인 3] 광고 자리 — 오른쪽 300px 레일(광고가 안 채워지면 통째 빈칸)을 걷고 왼쪽 레일 맨 아래로 */
+  ad?: ReactNode;
   /** [1218 · 18] 내 노트 0건 — 가운데 "30초 노트 쓰기" 가 이 화면의 채움 단추 하나라 레일 쓰기 단추를 감춘다 */
   hideWrite?: boolean;
   loggedIn: boolean | null;
@@ -336,19 +340,14 @@ function LeftRail({
           })}
         </div>
       )}
-    </aside>
-  );
-}
-
-/* ── [1016] 데스크톱 오른쪽 레일 — 광고 자리.
-   [1115 · 같은 사실 한 번] "최근 임장" 8줄(지역 · 제목)은 뺐다 — 가운데 표의 첫 여덟 줄과 같은 노트 · 같은 순서였다(운영 캡처 2026-11-09). ── */
-function RightRail({ ad }: { ad: ReactNode }) {
-  return (
-    <aside className="hidden lg:flex lg:flex-col lg:gap-3 lg:sticky lg:top-[76px] lg:self-start" aria-label="광고">
       {ad}
     </aside>
   );
 }
+
+/* [1016] 데스크톱 오른쪽 레일(광고 자리)은 [1249 · 디자인 3]에서 걷었다 — 광고가 안 채워진 날은 300px 빈 띠로 남았다(운영 캡처).
+   광고는 왼쪽 레일 맨 아래(LeftRail ad), 가운데 카드는 넓은 화면(xl+)에서 3열.
+   [1115 · 같은 사실 한 번] "최근 임장" 8줄(지역 · 제목)은 그 전에 뺐다 — 가운데 표의 첫 여덟 줄과 같은 노트 · 같은 순서였다. */
 
 /** [1007] URL 의 내 노트 탭 판정 — ?tab=mine(세그먼트) 또는 ?mine=1(/my 진입로) */
 function wantsMineTab(search: string): boolean {
@@ -753,7 +752,8 @@ export function NotesFeedClient({
       {/* [1005] 안쪽 폭 1240 — 홈·PageShell 과 같은 컨테이너(예전 1120 은 이 화면만 좁았다). */}
       {/* [1016] 데스크톱(lg+)은 페이스북 3단 — 왼쪽 바로가기 240 · 가운데 피드(최대 640) · 오른쪽 최근 임장 300.
           폰·태블릿은 전과 같은 한 열(스토리 줄 + 격자/피드). */}
-      <div className="mx-auto grid w-full max-w-[1240px] grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)_300px] lg:items-start lg:gap-6">
+      {/* [1249 · 디자인 3] 3단 → 2단(왼쪽 레일 240 · 가운데 나머지 전부) — 오른쪽 300px 칸이 비어 화면 오른쪽 ¼ 이 빈칸이었다 */}
+      <div className="mx-auto grid w-full max-w-[1240px] grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-6">
       <LeftRail
         loggedIn={loggedIn}
         mine={mine}
@@ -763,9 +763,10 @@ export function NotesFeedClient({
         regionPick={regionPick}
         onRegion={setRegionPick}
         hideWrite={mineEmpty}
+        ad={mine ? null : adSide}
       />
       {/* [1015 · 규칙 E] 폰 섹션 간격 gap-4 → gap-3 */}
-      <div className="flex w-full flex-col gap-3 md:gap-4 lg:mx-auto lg:max-w-[640px]">
+      <div className="flex w-full min-w-0 flex-col gap-3 md:gap-4">
         {/* 헤더 — [1022 · 정렬·글씨·테마] 공용 PageHead(아이콘 칩 40 · h1.t-title · 사실 한 줄 | 오른쪽 세그먼트·링크).
             [967 · 20] 공개/내 노트 세그먼트는 로그인했을 때만. [1015 · 규칙 C] 부연 문장은 없고 사실 한 줄만. */}
         <PageHead
@@ -1046,7 +1047,8 @@ export function NotesFeedClient({
           <>
             {/* [1215 · 17] 보기는 피드 하나 — 격자 · 목록(표)과 그 펼침(첫 누름 = 카드)은 걷었다. 첫 카드만 priority(LCP 후보) */}
             {/* [1219 · 26] PC(md+) 는 같은 줄 카드 2열 격자 — 폰은 한 열 그대로. 홍보 칸 · 더 보기 단추는 두 칸을 다 쓴다 */}
-            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+            {/* [1249 · 디자인 3] 넓은 PC(xl+)는 3열 — 오른쪽 레일을 걷어 생긴 폭을 카드가 쓴다 */}
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
               {mineGroups
                 ? /* [1023 · 임장노트 ①] 내 노트 — 같은 단지 2건 이상은 묶음 카드(접힘), 나머지는 낱장 */
                   mineGroups.map((g, i) =>
@@ -1061,7 +1063,7 @@ export function NotesFeedClient({
                       <PostCard n={n} priority={i === 0} />
                       {/* [1145] 목록 사이 전문가 홍보 한 칸 — 공개 목록의 세 번째 글 뒤(내 노트 보기에는 넣지 않는다) */}
                       {/* [1230 · C1] 홍보가 비면(RotatingExpertPromo 가 null) 빈 칸이 격자 한 줄을 차지했다 — PC 는 세 번째 카드 옆이 구멍, 폰은 카드 사이 간격이 두 배 → empty:hidden */}
-                      {promo && !mine && i === PROMO_AFTER_INDEX ? <div className="md:col-span-2 empty:hidden">{promo}</div> : null}
+                      {promo && !mine && i === PROMO_AFTER_INDEX ? <div className="col-span-full empty:hidden">{promo}</div> : null}
                     </Fragment>
                   ))}
               {/* [1186] 피드는 10장씩 — 피드를 기본으로 한 뒤 폰 화면이 13,573px 였다(운영 실측 2026-11-15 · 카드 30장) */}
@@ -1069,7 +1071,7 @@ export function NotesFeedClient({
                 <button
                   type="button"
                   onClick={() => setFeedCap((c) => c + FEED_STEP)}
-                  className="btn-soft justify-self-center px-5 py-2.5 t-body font-bold md:col-span-2"
+                  className="btn-soft col-span-full justify-self-center px-5 py-2.5 t-body font-bold"
                 >
                   더 보기 · {(visible.length - feedCap).toLocaleString("ko-KR")}건
                 </button>
@@ -1145,7 +1147,6 @@ export function NotesFeedClient({
           </p>
         )}
       </div>
-      <RightRail ad={mine ? null : adSide} />
       </div>
 
       {/* [1101 · 조작 다이어트] 폰 노트 쓰기 FAB(네이비 + 원)는 뺐다 — 바로 아래 탭바 가운데 "+ 기록" 과 같은 단추가 한 화면에 둘이었다. */}

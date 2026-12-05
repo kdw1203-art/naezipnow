@@ -247,18 +247,23 @@ export default async function TownRegionHomePage({
         >
           {snapshot.avgSale && snapshot.avgSale > 0 && (
             <div className="min-w-[120px] flex-1 rounded-lg bg-bg px-3 py-2.5">
-              <div className="t-caption text-text-3">평균 매매가</div>
+              {/* [1249 · 디자인 16] 소유자 승인 — 좁은 칸에서 이름 · 보조 글이 세 줄로 접혀 칸 높이가 들쭉날쭉했다. 칸마다 이름 한 줄 · 값 · 보조 한 줄 */}
+              <div className="truncate t-caption text-text-3">평균 매매가</div>
               <div className="t-section t-num text-ink">{formatKrwShort(snapshot.avgSale)}</div>
               {typeof snapshot.saleChangeMonthly === "number" && Number.isFinite(snapshot.saleChangeMonthly) && (
-                <div className={`t-caption t-num ${snapshot.saleChangeMonthly > 0 ? "text-up" : snapshot.saleChangeMonthly < 0 ? "text-down" : "text-text-3"}`}>
-                  {snapshot.saleChangeMonthly > 0 ? "▲" : snapshot.saleChangeMonthly < 0 ? "▼" : ""} {Math.abs(snapshot.saleChangeMonthly).toFixed(1)}% · 지수 전월 대비
+                <div
+                  className={`truncate t-caption t-num ${snapshot.saleChangeMonthly > 0 ? "text-up" : snapshot.saleChangeMonthly < 0 ? "text-down" : "text-text-3"}`}
+                  title="매매지수 전월 대비"
+                >
+                  전월 {snapshot.saleChangeMonthly > 0 ? "▲" : snapshot.saleChangeMonthly < 0 ? "▼" : ""}
+                  {Math.abs(snapshot.saleChangeMonthly).toFixed(1)}%
                 </div>
               )}
             </div>
           )}
           {snapshot.jeonseRatio !== undefined && Number.isFinite(snapshot.jeonseRatio) && (
             <div className="min-w-[110px] flex-1 rounded-lg bg-bg px-3 py-2.5">
-              <div className="t-caption text-text-3">전세가율</div>
+              <div className="truncate t-caption text-text-3">전세가율</div>
               <div className="t-section t-num text-ink">{snapshot.jeonseRatio.toFixed(1)}%</div>
             </div>
           )}
@@ -266,12 +271,13 @@ export default async function TownRegionHomePage({
             <div className="min-w-[100px] flex-1 rounded-lg bg-bg px-3 py-2.5">
               {/* [1084] 출처·기준월 — 같은 달을 지역 상세는 국토부 신고(집계 중 80건), 여기는 부동산원 거래 현황(180건)으로 적어
                   숫자가 서로 틀린 것처럼 보였다(운영 실측). 원천이 다르다는 사실을 칸에 적는다 */}
-              <div className="t-caption text-text-3">
-                거래{/^\d{6}$/.test(snapshot.period) ? ` · ${Number(snapshot.period.slice(4, 6))}월` : ""}
-                {" · "}
+              <div className="truncate t-caption text-text-3">거래</div>
+              <div className="t-section t-num text-ink">{snapshot.tradeCount.toLocaleString("ko-KR")}건</div>
+              {/* [1249 · 디자인 16] 기준월 · 원천은 값 아래 한 줄(이름 칸이 "거래 · 10월 · / 부동산원" 두 줄로 접혔다) */}
+              <div className="truncate t-caption text-text-3">
+                {/^\d{6}$/.test(snapshot.period) ? `${Number(snapshot.period.slice(4, 6))}월 · ` : ""}
                 {snapshot.source === "reb" ? "부동산원" : snapshot.source === "kb" ? "KB" : snapshot.source === "kosis" ? "통계청" : "수집 자료"}
               </div>
-              <div className="t-section t-num text-ink">{snapshot.tradeCount.toLocaleString("ko-KR")}건</div>
             </div>
           )}
           {spark.length >= 4 && (

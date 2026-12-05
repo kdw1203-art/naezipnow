@@ -12,7 +12,8 @@ test("[1235] 홈 공용 규칙 — 섹션 간격 · 머리 줄 · 40px 전체 �
   assert.equal((page.match(/className=\{HOME_SECTION\}/g) ?? []).length, 2, "공개 임장노트 · 실거래/신고가 줄");
   assert.doesNotMatch(page, /rounded-xl bg-divider/);
   assert.match(page, /<DealCard key=\{v\.key\} v=\{v\} compact \/>/);
-  assert.match(page, /\[&>li\]:w-\[42%\] md:\[&>li\]:w-\[200px\]/);
+  /* [1249] owner-approved — 디자인 4: PC 는 격자(md 3칸 · lg 5칸) */
+  assert.match(page, /\[&>li\]:w-\[42%\] md:grid-cols-3/);
 });
 
 test("[1235] 실거래 카드 compact — 글자 한 단계 아래 · 비교 한 줄 · /today 는 큰 카드 그대로", () => {

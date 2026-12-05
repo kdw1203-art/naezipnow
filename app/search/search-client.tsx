@@ -11,7 +11,6 @@ import {
   shownRecentSearches,
   writeRecentSearches,
 } from "@/lib/search/recent-searches";
-import { complexNoteHref } from "@/lib/search/note-href";
 import { useSettledSearchQuery } from "@/lib/search/settle";
 import { complexHrefFromId } from "@/lib/seo/complex-slug";
 import { trackPlatformEvent } from "@/lib/platform-events-client";
@@ -193,8 +192,14 @@ function compactComplexLine(c: ComplexPreview): string {
     .join(" · ");
 }
 
-/** [1196] 검색 결과 지도 — 좌표가 있는 단지가 둘 이상이면 목록 위에. 핀을 누르면 그 단지로 */
+/** [1196] 검색 결과 지도 — 좌표가 있는 단지가 둘 이상이면 목록 위에. 핀을 누르면 그 단지로
+    [1249 · 디자인 9] 소유자 승인 — 폰에선 240px 지도가 첫 화면 절반을 차지해 결과 목록이 접힌 아래로 밀렸다.
+    폰은 한 줄 단추("지도로 보기 · N곳")로 접어 두고 누르면 펼친다(지도 스크립트도 그때 받는다). PC(md 이상)는 처음부터 펼친다. */
 function SearchResultMap({ rows, onPick }: { rows: ComplexPreview[]; onPick: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.matchMedia?.("(min-width: 768px)").matches) setOpen(true);
+  }, []);
   const markers: MapMarkerData[] = rows
     .filter((c) => typeof c.lat === "number" && typeof c.lng === "number")
     .map((c) => {
@@ -208,8 +213,30 @@ function SearchResultMap({ rows, onPick }: { rows: ComplexPreview[]; onPick: (id
       };
     });
   if (markers.length < 2) return null;
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-expanded={false}
+        className="press rise-in card flex min-h-12 w-full items-center gap-2 rounded-2xl px-4 py-2.5 text-left t-body font-bold text-ink"
+      >
+        <Icon name="map" size={18} />
+        <span className="min-w-0 flex-1 truncate">지도로 보기</span>
+        <span className="shrink-0 t-sub font-medium tabular-nums text-text-3">{markers.length}곳</span>
+      </button>
+    );
+  }
   return (
-    <div className="rise-in card h-[240px] overflow-hidden rounded-2xl p-0 md:h-[320px]" aria-label="검색 결과 지도">
+    <div className="rise-in card relative h-[240px] overflow-hidden rounded-2xl p-0 md:h-[320px]" aria-label="검색 결과 지도">
+      <button
+        type="button"
+        onClick={() => setOpen(false)}
+        aria-expanded={true}
+        className="absolute right-2 top-2 z-10 min-h-9 rounded-full border border-line bg-surface px-3 t-caption font-bold text-text-2 shadow-[var(--shadow-sm)] md:hidden"
+      >
+        지도 접기
+      </button>
       <NaverMap
         markers={markers}
         fitToMarkers
@@ -1178,7 +1205,6 @@ export function SearchClient() {
                     if (r.complex) {
                       /* [1008 · S] 단지 — 이름(검색어 강조: 괄호·띄어쓰기 건너뜀) + [비슷한 이름] ·
                          둘째 줄 시군구 읍면동 · 세대수 · 6개월 거래(같은 이름 단지 가르기) */
-                      /* [1219 · 36] 줄 오른쪽 "노트 쓰기" 글자 단추 — 줄 본문 링크(단지 화면)와 나란한 형제(링크 안 링크 없음) */
                       return (
                         <div
                           key={r.id}
@@ -1212,16 +1238,8 @@ export function SearchClient() {
                           {/* [1196] 둘째 줄 하나로 — 동 · 준공 · 6개월 거래(소유자 2026-11-18 "목록은 간결하고 심플하게") */}
                           <span className="truncate t-caption text-text-3">{compactComplexLine(r.complex)}</span>
                         </Link>
-                        <Link
-                          href={complexNoteHref({ id: r.complex.id, name: r.complex.name, region: r.complex.region })}
-                          onClick={() => saveRecent(q)}
-                          aria-label={`${r.complex.name} 노트 쓰기`}
-                          data-testid="search-row-note"
-                          /* [1230 · D8] 줄마다 파란 "노트 쓰기"가 스무 번 반복돼 목록이 파랗게 읽혔다 — 묶음 머리 "지도 ›" · "더 보기 ›"와 같은 회색 글자 */
-                          className="tap-line inline-flex min-h-10 shrink-0 items-center px-1 t-sub font-bold text-text-2 no-underline"
-                        >
-                          노트 쓰기
-                        </Link>
+                        {/* [1249 · 디자인 8] 줄 오른쪽 "노트 쓰기"를 걷었다 — 결과 스무 줄마다 같은 글자가 반복됐다(운영 캡처).
+                            노트 쓰기는 단지 화면(하단 바 · 레일)과 탭바 가운데 "기록"이 맡는다. 줄 전체가 단지 화면 링크 하나 */}
                         </div>
                       );
                     }

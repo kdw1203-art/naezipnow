@@ -7,7 +7,7 @@ import { TabBar } from "@/app/components/TabBar";
 import { Footer } from "@/app/components/Footer";
 import { FooterNote } from "@/app/components/FooterNote";
 import { PageHead } from "@/app/components/PageHead";
-import { DealCardGrid } from "@/app/components/deals/DealCard";
+import { DealRowList } from "@/app/components/deals/DealRows";
 import { DEAL_CARD_AREAS, DEAL_CARD_GUS, DEAL_CARD_TABS, loadDealCards, toDealCardView } from "@/lib/market/deal-cards";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { TodayTabs } from "./TodayTabs";
@@ -34,7 +34,8 @@ export default async function TodayPage() {
     const emptyGus = DEAL_CARD_GUS.filter((g) => !cards.some((c) => c.gu === g.gu));
     panels[t.kind] = (
       <>
-        {cards.length > 0 && <DealCardGrid cards={cards} />}
+        {/* [1249 · 디자인 5] 2열 큰 카드(폰 한 화면 4건) → 왼쪽 정렬 줄 목록(폰 한 화면 10건 안팎) */}
+        {cards.length > 0 && <DealRowList cards={cards} />}
         {emptyAreas.map((a) => (
           <p key={a.area} data-area={a.area} data-gu={a.area === "seoul" ? "all" : undefined} className="m-0 px-1 py-6 text-center t-sub text-text-3">
             {failed ? "불러오기 실패 · 잠시 후 다시" : "해당 거래 없음"}
@@ -53,7 +54,7 @@ export default async function TodayPage() {
     <>
       <Header />
       <DesktopSideNav />
-      <main id="main-content" className="mx-auto w-full max-w-[960px] flex-1 px-3.5 pb-6 pt-3.5 md:px-5 md:pb-16 md:pt-5">
+      <main id="main-content" className="mx-auto w-full max-w-[1240px] flex-1 px-3.5 pb-6 pt-3.5 md:px-5 md:pb-16 md:pt-5">
         <PageHead title="오늘의 실거래" className="mb-2 md:mb-3" />
         <TodayTabs tabs={DEAL_CARD_TABS} areas={DEAL_CARD_AREAS} gus={DEAL_CARD_GUS} panels={panels} />
         <FooterNote label="오늘의 실거래">

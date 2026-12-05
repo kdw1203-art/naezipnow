@@ -101,7 +101,8 @@ test("U3 화면 — 공용 조각을 실제로 쓰고, FAQPage 는 화면당 하
 test("U4 사실 보존 — 문장·수치·법정 문구는 자리만 옮긴다", () => {
   const samples: Array<[string, string]> = [
     ["app/subscription/page.tsx", "임장노트 작성·저장, 지도 비교, 실거래 조회는 계속 무료예요."],
-    ["app/subscription/page.tsx", "결제 7일 이내 전액 환불"],
+    /* [1249] owner-approved — 디자인 15: 표의 "환불" 줄은 걷고(결제 고지 · FAQ 와 같은 문장) 사실은 FAQ 답에 그대로 */
+    ["app/subscription/page.tsx", "결제 후 7일 이내에는 청약철회로 전액 환불돼요"],
     ["app/subscription/page.tsx", "부가세 포함"],
     ["app/about/page.tsx", "신고된 실거래만"],
     ["app/safety/page.tsx", "등기부등본"],

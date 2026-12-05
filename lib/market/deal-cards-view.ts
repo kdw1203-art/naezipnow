@@ -200,3 +200,8 @@ export function pickRegionCards(rows: readonly DealCardRow[], n = 4, exclude?: s
   rows.filter((r) => r.kind === "new_high").forEach(take);
   return out;
 }
+
+/** 비교 줄 이름을 오른쪽 칸에 맞게 줄인다 — "직전 거래 대비" → "직전" · "지난달 대비" → "지난달" · "이전 최고가 대비" → "이전 최고" */
+export function shortDiffLabel(label: string): string {
+  return label.replace(/\s*대비$/, "").replace(/^직전 거래$/, "직전").replace(/^이전 최고가$/, "이전 최고");
+}

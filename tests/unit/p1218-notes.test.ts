@@ -25,7 +25,9 @@ test("15 · 노트 카드 — 카드 전체가 링크 하나 · 단지 보기 �
 
 test("16 · Lab 썸네일 배지 — '자료'(장수 없음) · 실사진은 '사진 N'", () => {
   const f = strip(read(FEED));
-  assert.match(f, /\{n\.lab \? "자료" : `사진 \$\{n\.photoCount\}`\}/);
+  /* [1249] owner-approved — 디자인 7: Lab "자료" 배지 걷음 · 실사진만 "사진 N" */
+  assert.match(f, /\{`사진 \$\{n\.photoCount\}`\}/);
+  assert.doesNotMatch(f, /n\.lab \? "자료"/);
   assert.doesNotMatch(f, /"자료"\} \{n\.photoCount\}/);
 });
 

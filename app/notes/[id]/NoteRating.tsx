@@ -127,7 +127,8 @@ export function NoteRating({
 
   return (
     <div id="rating" className="flex scroll-mt-24 flex-col gap-2">
-      <div className="t-body font-bold text-ink">독자 평가 {summary.count.toLocaleString("ko-KR")}</div>
+      {/* [1249 · 디자인 14] 평가가 없으면 머리("독자 평가 0") · "평가 없음" 줄을 걷고 한 줄 — "별점 ☆☆☆☆☆"(내 노트면 "독자 평가 없음" 한 줄) */}
+      {summary.count > 0 && <div className="t-body font-bold text-ink">독자 평가 {summary.count.toLocaleString("ko-KR")}</div>}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         {/* 지금까지의 평가 — 평균 · 별 · 인원 */}
         {summary.count > 0 && summary.average != null ? (
@@ -154,14 +155,14 @@ export function NoteRating({
             </span>
             <span className="t-sub text-text-3">{summary.count.toLocaleString("ko-KR")}명</span>
           </div>
-        ) : (
-          <p className="t-body text-text-3">평가 없음</p>
-        )}
+        ) : isOwner ? (
+          <p className="t-sub text-text-3">독자 평가 없음</p>
+        ) : null}
 
         {/* 내 평가 — 내 노트에는 그리지 않는다 */}
         {!isOwner && (
           <div className="flex items-center gap-2">
-            <span className="t-sub font-bold text-text-2">{mine ? `내 평가 ${mine}점` : "내 평가"}</span>
+            <span className="t-body font-bold text-ink">{mine ? `내 평가 ${mine}점` : summary.count > 0 ? "내 평가" : "별점"}</span>
             <div
               role="radiogroup"
               aria-label="내 평가(별점)"

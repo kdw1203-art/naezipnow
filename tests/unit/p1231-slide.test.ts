@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 
 test("[1231] 홈 세 줄 자동 슬라이드 — 임장노트 · 실거래 · 신고가", () => {
   const home = readFileSync("app/page.tsx", "utf8");
-  assert.equal((home.match(/<AutoSlide /g) ?? []).length, 2, "노트 한 곳 + 실거래 · 신고가 두 줄을 그리는 한 곳");
+  assert.equal((home.match(/<AutoSlide\s/g) ?? []).length, 2, "노트 한 곳 + 실거래 · 신고가 두 줄을 그리는 한 곳");
   assert.match(home, /title: "오늘의 실거래", href: "\/today\?tab=latest", cards: latestPreview, ms: 3400 \}/);
   assert.match(home, /title: "신고가", href: "\/today\?tab=new_high", cards: dealPreview, ms: 4100 \}/);
   assert.match(home, /const dealPreview = seoulFirst\("new_high"\);/);

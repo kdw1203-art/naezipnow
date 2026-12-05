@@ -150,11 +150,28 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
 
       {/* [1038 · 1] 축 점수는 레이더 — 입력 축이 3개 이상일 때만 모양이 된다(ScoreRadar 규칙).
           [1218 · 21 → 되돌림] 소유자 2026-11-30 캡처 "이건 그대로 해줘" — 레이더 다시 */}
+      {/* [1249 · 디자인 13] 소유자 승인 — PC 에선 레이더(300px) 오른쪽이 카드 폭의 절반 넘게 비었다. 그 자리에 항목 점수표(이름 · 막대 · n/5).
+          레이더는 그대로 · 폰은 레이더만(표는 md 이상). 같은 축 점수라 새 수치는 없다 */}
       {p.totalScore != null && p.radar && p.radar.filter((r) => r.score != null).length >= 3 && (
-        <div className="flex justify-center rounded-lg bg-bg px-2 py-2 md:justify-start">
-          <div className="min-w-0 max-w-full">
+        <div className="flex justify-center gap-6 rounded-lg bg-bg px-2 py-2 md:items-center md:justify-start md:px-4">
+          <div className="min-w-0 max-w-full shrink-0">
             <ScoreRadar items={p.radar} />
           </div>
+          <dl className="m-0 hidden min-w-0 flex-1 flex-col gap-2 md:flex" aria-label="항목 점수">
+            {p.radar.map((r) => (
+              <div key={r.key} className="flex min-w-0 items-center gap-3">
+                <dt className="w-20 shrink-0 truncate t-sub font-bold text-text-2">{r.label}</dt>
+                <dd className="m-0 flex min-w-0 flex-1 items-center gap-2">
+                  <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-surface" aria-hidden="true">
+                    {r.score != null && (
+                      <span className="absolute inset-y-0 left-0 rounded-full bg-ink" style={{ width: `${Math.max(0, Math.min(5, r.score)) * 20}%` }} />
+                    )}
+                  </span>
+                  <b className="w-9 shrink-0 text-right t-sub tabular-nums text-ink">{r.score != null ? `${r.score}/5` : "—"}</b>
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       )}
       {/* [1219 · AI 분석에도] 소유자 "AI 분석에도 들어갈 수 있게" — 같은 카드가 임장노트 분석 맨 위에 선다. 점수가 있을 때만 */}

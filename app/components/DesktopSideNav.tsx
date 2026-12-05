@@ -105,8 +105,10 @@ export function DesktopSideNav() {
         /* [1054] 열린 동안은 마우스에 안 잡히게(pointer-events-none) — 손잡이에 마우스가 닿으면 이미 열리므로(onPointerEnter)
            그 자리에서 누르면 onClick 이 "열림 → 닫기"로 읽어 패널이 바로 접혔다. 키보드 Enter 는 pointer-events 와 무관해
            포커스 → 열기, Enter → 닫기 토글은 그대로다. */
-        className={`fixed left-0 top-1/2 z-40 flex h-12 w-[10px] -translate-y-1/2 items-center justify-center rounded-r-full border border-l-0 border-line bg-surface transition-opacity duration-150 ${
-          open ? "pointer-events-none opacity-0" : "opacity-70 hover:opacity-100"
+        /* [1249 · 디자인 2] 소유자 승인 — 화면 왼쪽 끝 회색 막대가 모든 PC 화면에 떠 "무엇인지 모를 손잡이"로 읽혔다(운영 캡처).
+           눈에 보이는 막대는 걷고(늘 투명 · 마우스는 위 14px 핫존이 연다) 키보드 초점이 올 때만 드러난다 — 발견은 헤더 메뉴가 맡는다 */
+        className={`pointer-events-none fixed left-0 top-1/2 z-40 flex h-12 w-[10px] -translate-y-1/2 items-center justify-center rounded-r-full border border-l-0 border-line bg-surface opacity-0 transition-opacity duration-150 ${
+          open ? "" : "focus-visible:opacity-100"
         }`}
       >
         <span aria-hidden="true" className="block h-6 w-[3px] rounded-full bg-text-3" />

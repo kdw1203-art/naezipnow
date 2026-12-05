@@ -23,7 +23,9 @@ test("단지 목록 — 25개 구 칩 벽 대신 제목 옆 접힘(JS 없음 · 
 
 test("공개 임장노트 — 오른쪽 레일은 광고만(표 첫 줄들과 같은 '최근 임장' 없음)", () => {
   const f = strip(read("app/notes/notes-feed-client.tsx"));
-  assert.match(f, /function RightRail\(\{ ad \}: \{ ad: ReactNode \}\)/);
+  /* [1249] owner-approved — 디자인 3: 오른쪽 레일은 걷고 광고는 왼쪽 레일 맨 아래 */
+  assert.doesNotMatch(f, /function RightRail\(/);
+  assert.match(f, /ad=\{mine \? null : adSide\}/);
   assert.doesNotMatch(f, />최근 임장</);
 });
 

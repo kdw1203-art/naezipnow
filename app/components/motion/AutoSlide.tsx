@@ -14,6 +14,7 @@ export function AutoSlide({
   label,
   className = "",
   intervalMs = AUTO_SLIDE_MS,
+  desktopGrid = false,
 }: {
   /** <li> 목록 */
   children: ReactNode;
@@ -22,6 +23,9 @@ export function AutoSlide({
   /** 칸 너비 등 — [&>li]:... 꼴 */
   className?: string;
   intervalMs?: number;
+  /** [1249 · 디자인 4] md 이상은 가로 줄 대신 격자(globals .auto-slide-grid) — 마우스로는 옆으로 넘기기 어렵고 끝 칸이 잘려 보였다.
+      격자에선 넘칠 폭이 없어 아래 자동 넘김도 저절로 멈춘다(max <= 4). 칸 수는 className 의 md:grid-cols-* 로 */
+  desktopGrid?: boolean;
 }) {
   const ref = useRef<HTMLUListElement>(null);
 
@@ -81,7 +85,7 @@ export function AutoSlide({
     <ul
       ref={ref}
       aria-label={label}
-      className={`scroll-x-hidden-bar m-0 flex list-none snap-x snap-mandatory gap-2 p-0 md:gap-3 [&>li]:shrink-0 [&>li]:snap-start ${className}`}
+      className={`scroll-x-hidden-bar m-0 flex list-none snap-x snap-mandatory gap-2 p-0 md:gap-3 [&>li]:shrink-0 [&>li]:snap-start ${desktopGrid ? "auto-slide-grid" : ""} ${className}`}
     >
       {children}
     </ul>

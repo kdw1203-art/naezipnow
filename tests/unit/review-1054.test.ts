@@ -202,7 +202,8 @@ test("D6 링크 목적지 — 구독 관리 · 내 지역 앵커 · 서울 밖 �
   const soft = read("app/components/soft-signup/SoftSignupProvider.tsx");
   assert.match(soft, /setSearch\(window\.location\.search\)/);
   assert.match(soft, /`\$\{pathname \?\? "\/"\}\$\{search\}`/);
-  assert.match(read("app/components/DesktopSideNav.tsx"), /open \? "pointer-events-none opacity-0"/);
+  /* [1249] owner-approved — 디자인 2: 손잡이 막대는 늘 투명(키보드 초점일 때만 보임) · 마우스는 핫존 */
+  assert.match(read("app/components/DesktopSideNav.tsx"), /pointer-events-none fixed left-0 top-1\/2[^`]*opacity-0/);
 });
 
 /* ---------- D7 상태 ---------- */
@@ -290,8 +291,8 @@ test("D8 오류·빈 상태·권유 문구", () => {
 
 test("D8 자료 조사 노트 그림 = '자료' · 최근 실거래 머리 · 재개발 평단가 억 단위", () => {
   const notes = read("app/notes/notes-feed-client.tsx");
-  /* [1218 · 16] Lab 은 "자료" 한 낱말(장수 없음) */
-  assert.match(notes, /\{n\.lab \? "자료" : `사진 \$\{n\.photoCount\}`\}/);
+  /* [1249] owner-approved — 디자인 7: 목록 카드의 Lab "자료" 배지는 걷었다(상세 갤러리 이름은 그대로) */
+  assert.match(notes, /!n\.lab && \(n\.photoCount \?\? 0\) >= 2/);
   assert.match(read("app/notes/[id]/(index)/page.tsx"), /label=\{v\.lab \? "자료 이미지" : "현장 사진"\}/);
   const deals = read("app/complex/[id]/RecentDealsTable.tsx");
   assert.match(deals, /건\(해제 제외\)/);

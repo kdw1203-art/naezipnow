@@ -221,7 +221,7 @@ export function HubHero({
                   href={`/analysis/ai/${id}${q}`}
                   className="tile card flex min-h-[40px] items-center gap-2 rounded-lg px-2.5 py-2 no-underline"
                 >
-                  <span className="tile-ico flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                  <span className="tile-ico glyph-mono flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-bg text-ink">
                     <ToolGlyph id={WORKBENCH_GLYPH[id] ?? "radar"} size={22} />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">

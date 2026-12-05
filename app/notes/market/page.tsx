@@ -54,7 +54,7 @@ export default async function NotesMarketPage() {
     );
 
   return (
-    <main id="main-content" className="mx-auto flex w-full max-w-[980px] flex-col gap-5 px-4 py-6 max-md:gap-3 max-md:py-4">
+    <main id="main-content" className="mx-auto flex w-full max-w-[1240px] flex-col gap-5 px-4 py-6 max-md:gap-3 max-md:py-4 md:px-5">
       {/* 헤더 */}
       <div className="flex flex-col gap-2">
         <nav className="t-sub font-semibold text-text-3">

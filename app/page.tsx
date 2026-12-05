@@ -97,7 +97,8 @@ export default async function Home() {
     <>
       <Header />
       <DesktopSideNav />
-      <main id="main-content" className="mx-auto w-full max-w-[960px] flex-1 px-3.5 pb-6 pt-3.5 md:px-5 md:pb-16 md:pt-5">
+      {/* [1249 · 디자인 1] 소유자 승인 — PC 홈 본문이 920px 라 헤더(1240px) 안쪽에 양옆 160px 씩 빈 띠가 섰다. 다른 데이터 화면과 같은 1240(본문 1200) */}
+      <main id="main-content" className="mx-auto w-full max-w-[1240px] flex-1 px-3.5 pb-6 pt-3.5 md:px-5 md:pb-16 md:pt-5">
         <h1 className="sr-only">{HOME_PAGE_H1}</h1>
         {/* 작성 중 노트 복귀 — 우하단 팝업 */}
         <ResumeDraftPopup />
@@ -148,7 +149,8 @@ export default async function Home() {
                폰 3열 × 2줄 · PC 6칸 한 줄. 썸네일 안에 제목이 그려져 있어(템플릿) 아래는 단지 이름 한 줄만.
                [1218 · 3] 썸네일 아래 지역 → 단지 이름(n.aptName · 한 줄 말줄임) — 어느 단지 노트인지가 먼저. 지역은 aria-label 에 남긴다 */
             /* [1231] 격자(폰 3열 · PC 6칸) → 자동 슬라이드 한 줄(폰 3장 남짓 · PC 150px 칸) · 최대 10편 */
-            <AutoSlide label="공개 임장노트" className="[&>li]:w-[31%] md:[&>li]:w-[150px]">
+            /* [1249 · 디자인 4] PC 는 격자 5열 × 2줄(10편) — 가로 슬라이드는 폰만 */
+            <AutoSlide label="공개 임장노트" desktopGrid className="[&>li]:w-[31%] md:grid-cols-5">
               {notes.slice(0, 10).map((n, i) => (
                 <li key={n.id} className="min-w-0">
                   <Link href={`/notes/${n.id}`} aria-label={`${n.title} · ${n.region} · 기록 점수 ${n.score}`} className="press flex flex-col gap-1 no-underline">
@@ -189,7 +191,13 @@ export default async function Home() {
                 </Link>
               </div>
               {/* 두 줄이 같은 박자로 움직이면 기계적으로 보여 간격을 엇갈린다(3.4초 · 4.1초) */}
-              <AutoSlide label={row.title} intervalMs={row.ms} className="[&>li]:w-[42%] md:[&>li]:w-[200px]">
+              {/* [1249 · 디자인 4] PC 는 격자 한 줄(md 3칸 · lg 5칸) — 나머지 칸은 "전체 ›" 에서 */}
+              <AutoSlide
+                label={row.title}
+                intervalMs={row.ms}
+                desktopGrid
+                className="[&>li]:w-[42%] md:grid-cols-3 md:[&>li:nth-child(n+4)]:hidden lg:grid-cols-5 lg:[&>li:nth-child(-n+5)]:block"
+              >
                 {row.cards.map((v) => (
                   <DealCard key={v.key} v={v} compact />
                 ))}

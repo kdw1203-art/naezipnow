@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "@/app/components/IntentLink";
 import { Icon } from "@/app/components/Icon";
 import { WatchlistButton } from "./hub-client";
+import { CompareTrayButton } from "@/app/components/CompareTrayButton";
+import { useTabBarCompact } from "@/lib/client/use-scroll-state";
 
 /* [967 · 17] 모바일 하단 액션 바 — 관심 등록 · 노트 쓰기 · 호가 점검 · AI 분석([1215 · 8] 아이콘 단추 + 채움 하나 한 줄).
    긴 단지 페이지의 중간에서도 다음 행동이 손에 닿게 한다. 세 행동 모두 페이지에
@@ -23,9 +25,12 @@ export function MobileActionBar({
   analysisHref,
   askingHref,
   sentinelIds,
+  region,
 }: {
   complexId: string;
   complexName: string;
+  /** [1249 · 디자인 11] 비교 담기 칸 — 페이지 끝 단추 묶음(노트 쓰기 · 비교 담기 · 호가 점검)을 폰에서 걷고 이 바가 넷 다 맡는다 */
+  region?: string;
   noteHref: string;
   /** [992] 이 단지 AI 분석(분석 허브 + complexId) — 예전 전문가 상담 칸 */
   analysisHref: string;
@@ -82,6 +87,15 @@ export function MobileActionBar({
     return () => document.body.classList.remove("nz-has-actionbar");
   }, []);
 
+  /* [1249 · 디자인 11] 바가 탭바 위에 두 겹 — 아래로 읽는 동안(탭바가 접히는 같은 판정 · use-scroll-state)은 탭바를 내리고
+     바가 그 자리로 내려간다(한 겹). 위로 올리면 탭바가 돌아오고 바는 다시 그 위. 판정은 탭바와 같은 공용 스크롤 상태 하나. */
+  const compact = useTabBarCompact();
+  const low = compact && !ctaInView && !modalOpen;
+  useEffect(() => {
+    document.body.toggleAttribute("data-nz-actionbar-low", low);
+    return () => document.body.removeAttribute("data-nz-actionbar-low");
+  }, [low]);
+
   if (ctaInView || modalOpen) return null;
 
   /* [1215 · 8] 소유자 "하단 바가 두 겹(탭바 위에 또 바)" — 네 칸 유리판(아이콘+글 칸 넷 = 탭바와 같은 꼴)을 걷고
@@ -104,6 +118,7 @@ export function MobileActionBar({
       role="region"
       aria-label="단지 빠른 행동"
       className="complex-actionbar fixed inset-x-0 z-30 flex justify-center px-3 md:hidden"
+      data-low={low ? "1" : undefined}
     >
       <div className="glass flex w-full max-w-[560px] items-center gap-1 rounded-2xl p-1 shadow-[var(--shadow-md)]">
         <WatchlistButton complexId={complexId} complexName={complexName} variant="bar" />
@@ -114,15 +129,17 @@ export function MobileActionBar({
             <span className="t-caption font-bold leading-none">호가</span>
           </a>
         )}
+        <CompareTrayButton complexId={complexId} name={complexName} region={region} variant="bar" />
         <Link href={analysisHref} className={icon} aria-label="AI 분석" title="AI 분석">
           <Icon name="sparkles" size={18} />
           <span className="t-caption font-bold leading-none">AI</span>
         </Link>
         <Link
           href={noteHref}
-          className="btn-primary press ml-1 inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-4 t-body font-bold no-underline"
+          className="btn-primary press ml-1 inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 t-body font-bold whitespace-nowrap no-underline"
         >
-          <Icon name="notebook-pen" size={18} />
+          {/* [1249 · 디자인 11] 아이콘 칸이 넷(관심 · 호가 · 비교 · AI)이면 390px 폭에서 이름이 잘리지 않게 펜 아이콘은 뺀다 */}
+          {!askingHref && <Icon name="notebook-pen" size={18} />}
           {/* [1230 · B4] 무엇에 쓰는지까지 — 아래 CTA · PC 레일과 같은 이름 */}
           이 단지 노트 쓰기
         </Link>

@@ -2090,8 +2090,10 @@ export default async function ComplexHubPage({
             );
           })()}
 
-          {/* 모바일·태블릿 CTA — id 는 하단 액션 바의 감시 대상([967 · 17]). lg 는 레일이 맡는다 */}
-          <div id="complex-actions-bottom" className="rise-in-4 mt-4 lg:hidden">
+          {/* 태블릿 CTA — id 는 하단 액션 바의 감시 대상([967 · 17]). lg 는 레일이 맡는다.
+              [1249 · 디자인 11] 폰에서는 걷었다 — 하단 바(관심 · 호가 · 비교 · AI · 노트 쓰기)가 같은 넷을 늘 맡고, 페이지 끝에 같은 단추 셋이
+              또 있었다. 폰에서 이 칸은 display:none 이라 감시 대상이 화면에 들어오지 않아 바가 끝까지 남는다 */}
+          <div id="complex-actions-bottom" className="rise-in-4 mt-4 hidden md:block lg:hidden">
             {cta}
           </div>
         </div>
@@ -2137,6 +2139,7 @@ export default async function ComplexHubPage({
         noteHref={noteHref}
         analysisHref={analysisHref}
         askingHref={showAsking ? "#asking-check" : undefined}
+        region={v.dong}
         sentinelIds={["complex-actions-bottom"]}
         /* [1219 · 27] 머리를 지나면 위에 붙는 한 줄 — 같은 때 따로 받는다(첫 로드 JS 밖) */
         mini={{ name: v.name, price: latestPrice, typeM2: latestDeal?.typeM2 ?? null, sentinelId: "complex-head-end", hideWhileId: "tx-trend" }}

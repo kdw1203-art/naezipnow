@@ -3,7 +3,7 @@
    7일 ISR 화면 밖에서 받는다(/api/region-deals · CDN 1시간). 카드가 없으면 칸째 그리지 않는다(자리도 잡지 않는다). */
 import { useEffect, useState } from "react";
 import Link from "@/app/components/IntentLink";
-import { DealCardGrid } from "./DealCard";
+import { DealRowList } from "./DealRows";
 import { pickRegionCards, toDealCardView, type DealCardRow, type DealCardView } from "@/lib/market/deal-cards-view";
 
 export function RegionDealCards({
@@ -42,7 +42,8 @@ export function RegionDealCards({
           오늘의 실거래 ›
         </Link>
       </div>
-      <DealCardGrid cards={cards} />
+      {/* [1249 · 디자인 5] 2×2 큰 카드(폰 460px) → 줄 목록 넷(약 230px) — 오늘의 실거래와 같은 줄 */}
+      <DealRowList cards={cards} />
     </section>
   );
 }
