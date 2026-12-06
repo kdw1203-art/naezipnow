@@ -223,7 +223,7 @@ export default async function SeasonReportPage({
   ]);
 
   return (
-    <PageShell breadcrumb={`실거래 리포트 › ${def.label}`}>
+    <PageShell breadcrumb={`실거래 리포트 › ${def.label}`} column={1100}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript([articleJsonLd, crumbs]) }}

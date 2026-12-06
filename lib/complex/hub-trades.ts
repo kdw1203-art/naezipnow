@@ -211,6 +211,19 @@ export function tradeBandChips(trades: readonly HubTrade[]): TradeBandChip[] {
   });
 }
 
+/**
+ * [1252 · 10] 월평균 표에 쓸 면적대 — '전체'에서는 거래가 가장 많은 면적대(같으면 작은 면적대 · AREA_BANDS 순).
+ * 평형을 섞은 평균은 그 달에 팔린 평형 비율만 바뀌어도 등락이 생긴다(운영 실측: 59·84㎡ 단지 2026.01 ▲14.2% — 84㎡ 한 건이 끼어서).
+ * 면적대를 고르면 그 면적대 그대로. 면적대 분할이 없는 행(구 로더)은 예전처럼 '전체'.
+ */
+export function monthlyTableBand(chips: readonly TradeBandChip[], band: string): string {
+  if (band !== ALL_BANDS) return band;
+  if (chips.length === 0) return ALL_BANDS;
+  let top = chips[0];
+  for (const c of chips) if (c.dealCount > top.dealCount) top = c;
+  return top.slug;
+}
+
 function sortTrades(rows: HubTrade[], sort: TradeSort): HubTrade[] {
   const byLatest = (a: HubTrade, b: HubTrade) => b.ym.localeCompare(a.ym);
   switch (sort) {

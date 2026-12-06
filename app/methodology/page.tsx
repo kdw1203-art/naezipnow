@@ -202,7 +202,7 @@ function faqJsonLd() {
 
 export default function MethodologyPage() {
   return (
-    <PageShell breadcrumb="데이터 방법론">
+    <PageShell breadcrumb="데이터 방법론" column={760}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(faqJsonLd()) }}

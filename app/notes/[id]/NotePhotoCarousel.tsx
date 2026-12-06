@@ -293,8 +293,10 @@ export function NotePhotoCarousel({ photos, label = "현장 사진", roles, capt
               onClick={() => setIdx(i)}
               aria-label={`${i + 1}번째 사진 보기`}
               aria-current={i === idx ? "true" : undefined}
-              /* [1232 · F5] 점 단추 높이 24 → 40px(보이는 점은 그대로 6px) — 폰 간격 눈금(3.5px)에선 h-6 이 21px 였다 */
-              className="inline-flex h-10 min-w-6 items-center justify-center"
+              /* [1232 · F5] 점 단추 높이 24 → 40px(보이는 점은 그대로 6px) — 폰 간격 눈금(3.5px)에선 h-6 이 21px 였다
+                 [1252 · 7] 폭도 같은 까닭 — min-w-6 은 폰 눈금(3px)에서 18px 라 12장 노트의 점 단추가 18×40(누름 하한 24px 미달 · 운영 실측).
+                 폭은 눈금과 무관한 24px 로(12장이면 한 줄 약 300px · 넘치면 줄바꿈) */
+              className="inline-flex h-10 min-w-[24px] items-center justify-center"
             >
               <span
                 aria-hidden="true"

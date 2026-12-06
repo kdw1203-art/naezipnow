@@ -3078,7 +3078,7 @@ export function NoteForm({
                       aria-label={`별 ${n}개`}
                       aria-pressed={starsFromSatisfaction(satisfaction) === n}
                       onClick={() => setSatisfaction(satisfactionFromStars(n, satisfaction))}
-                      className={`press flex min-h-10 min-w-10 items-center justify-center t-title leading-none ${on ? "text-primary" : "text-line-strong"}`}
+                      className={`press flex min-h-10 min-w-10 items-center justify-center t-title leading-none ${on ? "text-primary" : "text-star-off"}`}
                     >
                       ★
                     </button>

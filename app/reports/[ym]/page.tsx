@@ -269,7 +269,7 @@ export default async function MonthlyReportPage({
   };
 
   return (
-    <PageShell breadcrumb={`월간 실거래 리포트 › ${label}`}>
+    <PageShell breadcrumb={`월간 실거래 리포트 › ${label}`} column={1100}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript([articleJsonLd, crumbs]) }}

@@ -59,7 +59,7 @@ export default async function MyHistoryPage() {
   const partFailed = !bothFailed && (notesR.status === "rejected" || runsR.status === "rejected");
 
   return (
-    <PageShell breadcrumb="내 임장 이력">
+    <PageShell breadcrumb="내 임장 이력" column={760}>
       <div className="mx-auto flex w-full max-w-[760px] flex-col gap-3">
         <div className="rise-in flex items-baseline justify-between gap-2">
           <h1 className="m-0 t-title text-ink">내 임장 이력</h1>

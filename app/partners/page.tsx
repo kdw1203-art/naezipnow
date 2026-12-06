@@ -38,7 +38,7 @@ const BENEFITS = [
 
 export default function PartnersPage() {
   return (
-    <PageShell breadcrumb="홈 › 중개사 제휴">
+    <PageShell breadcrumb="홈 › 중개사 제휴" column={760}>
       {/* [970 · A-37] 데스크톱 폭 혼재(720 · 전폭 · 640 · 720)를 한 래퍼(760px 가운데)로 통일 */}
       <div className="mx-auto w-full max-w-[760px]">
       {/* [1215 · 9] 제휴 묶음 탭(중개사 · 프로 · 크리에이터 · 개발자) — 네 화면이 같은 줄로 잇는다 */}

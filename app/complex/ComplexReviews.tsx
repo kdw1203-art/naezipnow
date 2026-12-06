@@ -89,7 +89,7 @@ function Stars({ value, size = 12 }: { value: number; size?: number }) {
       aria-label={`별점 ${value.toFixed(1)}점`}
     >
       {"★".repeat(Math.round(value))}
-      <span className="text-line">{"★".repeat(5 - Math.round(value))}</span>
+      <span className="text-star-off">{"★".repeat(5 - Math.round(value))}</span>
     </span>
   );
 }
@@ -117,7 +117,7 @@ function StarInput({
             aria-label={`${n}점`}
             onClick={() => onChange(n)}
             className={`inline-flex h-10 w-10 items-center justify-center text-[19px] leading-none transition-colors md:h-6 md:w-6 ${
-              n <= value ? "text-brand-red" : "text-line hover:text-brand-red/50"
+              n <= value ? "text-brand-red" : "text-star-off hover:text-brand-red/50"
             }`}
           >
             ★

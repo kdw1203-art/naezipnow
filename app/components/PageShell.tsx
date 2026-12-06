@@ -11,6 +11,7 @@ export function PageShell({
   breadcrumb,
   wide = false,
   toolScope,
+  column,
 }: {
   children: React.ReactNode;
   title?: string;
@@ -26,6 +27,12 @@ export function PageShell({
    * 적을 필요가 없다. 값은 lib/ai/tool-persona.ts personaVars() 가 만든다.
    */
   toolScope?: React.CSSProperties;
+  /**
+   * [1252 · 8] 본문을 가운데 좁은 칸(예: 760px)에 담는 화면 — 경로 줄 · 제목도 같은 칸에 세운다.
+   * 운영 실측(PC 1440): /about · /guides 등 28쪽은 본문이 가운데 760px(왼쪽 선 x=340)인데 경로 줄만 판 왼쪽(x=120)에 떨어져 있었다.
+   * 값은 그 화면 본문 칸의 max-width(px) — 본문 래퍼와 같은 값을 준다. 폰(칸보다 좁은 창)에서는 아무 차이 없다.
+   */
+  column?: number;
 }) {
   return (
     <>
@@ -53,8 +60,19 @@ export function PageShell({
         <div data-autotrim="" className="min-w-0">
           {/* [970 · A-40] 브레드크럼은 랜드마크로 — 문자열 prop 렌더링은 그대로(API 변경 없음).
               @media print 의 `nav{display:none}` 에 같이 걸려 인쇄에서는 빠진다(크롬이니 맞다). */}
-          {breadcrumb && <ShellBreadcrumb>{breadcrumb}</ShellBreadcrumb>}
-          {title && <ShellTitle as={TitleTag}>{title}</ShellTitle>}
+          {column ? (
+            (breadcrumb || title) && (
+              <div className="mx-auto w-full" style={{ maxWidth: column }}>
+                {breadcrumb && <ShellBreadcrumb>{breadcrumb}</ShellBreadcrumb>}
+                {title && <ShellTitle as={TitleTag}>{title}</ShellTitle>}
+              </div>
+            )
+          ) : (
+            <>
+              {breadcrumb && <ShellBreadcrumb>{breadcrumb}</ShellBreadcrumb>}
+              {title && <ShellTitle as={TitleTag}>{title}</ShellTitle>}
+            </>
+          )}
           {children}
         </div>
       </main>

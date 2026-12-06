@@ -34,7 +34,7 @@ test("20 · 0건이면 고르기가 먼저 · 빈 상태는 그 아래 한 줄 /
   assert.match(hub, /compactEmpty=\{feedEmpty\}/);
   const nav = hub.indexOf("<TownCategoryNav />");
   const withPosts = hub.indexOf("{!feedEmpty && feed}");
-  const index = hub.indexOf("<TownIndex markers={markers} />");
+  const index = hub.indexOf("<TownIndex markers={markers} openList={feedEmpty} />");
   const empty = hub.indexOf('{feedEmpty && <div className="mt-3">{feed}</div>}');
   assert.ok(nav > 0 && nav < withPosts && withPosts < index && index < empty, "카테고리 → (글 있음) 피드 → 고르기 → (0건) 빈 상태");
 

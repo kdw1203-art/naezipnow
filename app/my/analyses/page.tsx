@@ -28,7 +28,7 @@ export default async function MyAnalysesPage() {
   }
 
   return (
-    <PageShell breadcrumb="내 AI 분석 기록">
+    <PageShell breadcrumb="내 AI 분석 기록" column={760}>
       <div className="mx-auto flex w-full max-w-[760px] flex-col gap-3">
         <div className="rise-in flex items-baseline justify-between">
           <h1 className="t-title text-ink">내 AI 분석 기록</h1>

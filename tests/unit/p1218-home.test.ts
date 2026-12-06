@@ -62,12 +62,13 @@ test("[1218 · 4] 제안 0건(조회 끝) → '이름으로 바로 쓰기' 한 �
   assert.match(src, /name !== "AbortError"/);
 });
 
-test("[1218 · 5] 내 최근 노트 = 정사각 썸네일 셋(coverUrl · 없으면 무채 칸) · 전체 ›", () => {
+test("[1218 · 5] 내 최근 노트 = 썸네일 셋(coverUrl · 없으면 무채 칸) · 전체 ›", () => {
   const src = strip(read("app/components/home/HomeMine.tsx"));
   /* [1226] 소유자 PC 캡처 "정리정돈" — PC 는 공개 임장노트와 같은 6칸(한 장이 300px 로 커지던 것) */
   assert.match(src, /<ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 md:grid-cols-6 md:gap-3">/);
   /* [1235] 모서리 rounded-2xl(홈 공용 규칙과 같은 꼴) */
-  assert.match(src, /relative block aspect-square w-full overflow-hidden rounded-2xl bg-divider/);
+  /* [1252 · 1] 공개 노트 줄과 같은 공용 틀(HOME_THUMB · 4:5) */
+  assert.match(src, /<span className=\{HOME_THUMB\} aria-hidden="true">/);
   assert.match(src, /\{n\.coverUrl \? \(\s*<CoverImage src=\{n\.coverUrl\}/);
   assert.match(src, /href="\/notes\?tab=mine"[^>]*>\s*전체 ›/);
   assert.match(src, /const SHOW = 3;/);

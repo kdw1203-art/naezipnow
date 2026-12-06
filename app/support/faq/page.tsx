@@ -74,7 +74,7 @@ export default function SupportFaqPage() {
   }));
 
   return (
-    <PageShell breadcrumb="고객센터 › 자주 묻는 질문">
+    <PageShell breadcrumb="고객센터 › 자주 묻는 질문" column={860}>
       {/* 화면에 보이는 답 그대로 FAQPage 로 낸다 — 숨겨진 FAQ 를 만들지 않는다. */}
       <script
         type="application/ld+json"
@@ -96,7 +96,7 @@ export default function SupportFaqPage() {
       />
 
       <FaqAnchorOpen />
-      <div className="mx-auto max-w-[820px]">
+      <div className="mx-auto max-w-[860px]">
         {/* 히어로 — 유리판 + 검색. [1062] 설명 두 문장은 접기(글은 그대로) */}
         <section aria-labelledby="faq-hero-title" className="rise-in lg-glass flex flex-col gap-3 rounded-lg px-5 py-5 md:px-6">
           <h1 id="faq-hero-title" className="t-title text-ink">자주 묻는 질문</h1>

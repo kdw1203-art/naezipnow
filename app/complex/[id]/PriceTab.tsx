@@ -6,6 +6,7 @@ import Link from "@/app/components/IntentLink";
 import { Segmented } from "@/app/components/ui/Segmented";
 import {
   ALL_BANDS,
+  monthlyTableBand,
   TRADE_SORTS,
   tradeBandChips,
   tradeDeltaBases,
@@ -65,15 +66,18 @@ export function PriceTab({
   const [band, setBand] = useState<string>(ALL_BANDS);
   const [sort, setSort] = useState<TradeSort>("latest");
   const bandChips = useMemo(() => tradeBandChips(trades), [trades]);
-  const shownTrades = useMemo(() => viewTrades(trades, band, sort), [trades, band, sort]);
+  /* [1252 · 10] 월평균 표는 '전체'일 때 거래가 가장 많은 면적대로(평형을 섞으면 가짜 등락) — 목록 · 개월 · 건수는 고른 면적대 그대로 */
+  const tableBand = monthlyTableBand(bandChips, band);
+  const bandTrades = useMemo(() => viewTrades(trades, band, sort), [trades, band, sort]);
+  const shownTrades = useMemo(() => viewTrades(trades, tableBand, sort), [trades, tableBand, sort]);
   /* [1009 · C 리뷰] 줄마다 등락의 기준 달 — 앞 줄이 정확히 전달이면 "전월 대비", 가운데 달이 비었으면 "26.02 대비".
      예전 머리("전월 대비")는 거래 있던 앞 달과의 비교를 전월비라고 불렀다(리뷰 실측: 다월 단지 53%에 빈 달) */
   const deltaViews = useMemo(() => {
-    const bases = tradeDeltaBases(trades, band);
+    const bases = tradeDeltaBases(trades, tableBand);
     return new Map(shownTrades.map((t) => [t.ym, monthDeltaView(t.ym, bases.get(t.ym))]));
-  }, [trades, band, shownTrades]);
+  }, [trades, tableBand, shownTrades]);
   const allAdjacent = [...deltaViews.values()].every((v) => v.basis === null || v.adjacent);
-  const totals = tradeTotals(shownTrades);
+  const totals = tradeTotals(bandTrades);
   const [allDeals, setAllDeals] = useState(false);
   const bandDeals = useMemo(
     () =>
@@ -87,6 +91,13 @@ export function PriceTab({
   const unit = useAreaUnit();
   const bandLabel =
     band === ALL_BANDS ? "전체" : areaBandLabelByUnit(bandChips.find((c) => c.slug === band)?.label ?? "", unit);
+  /* [1252 · 10] 표 머리 — '전체'에서 면적대 하나로 계산했으면 그 면적대와 "거래 최다"(둘 이상일 때)를 적는다 */
+  const tableLabel =
+    band !== ALL_BANDS
+      ? `월평균 · ${bandLabel}`
+      : tableBand === ALL_BANDS
+        ? "월평균 · 면적 혼합"
+        : `월평균 · ${areaBandLabelByUnit(bandChips.find((c) => c.slug === tableBand)?.label ?? "", unit)}${bandChips.length > 1 ? " · 거래 최다" : ""}`;
   const chipCls = (active: boolean) =>
     `chip press shrink-0 px-3 py-1.5 t-sub ${
       active ? "chip-active" : "border border-line bg-surface text-text-2"
@@ -174,7 +185,7 @@ export function PriceTab({
                   [1009 · C 리뷰] 전체 보기는 평형을 섞은 평균이라 적는다(헬리오시티 8월 ▲15.8% 는 84·110㎡ 달과 39·59㎡ 포함 달의
                   비교였다). 기준은 앞 줄 — 모든 앞 줄이 전달이면 "전월 대비", 아니면 "앞 거래 달 대비"이고 빈 달 다음 줄에 기준 달을 적는다. */}
               <div className="flex items-baseline justify-between gap-2 border-b border-line bg-bg px-3.5 py-2 t-sub font-bold text-text-2">
-                <span className="min-w-0">{band === ALL_BANDS ? "월평균 · 면적 혼합" : `월평균 · ${bandLabel}`}</span>
+                <span className="min-w-0">{tableLabel}</span>
                 <span className="shrink-0 t-caption font-medium text-text-3">
                   {allAdjacent ? "전월 대비" : "앞 거래 달 대비"}
                 </span>

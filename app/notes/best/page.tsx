@@ -76,7 +76,7 @@ export default async function BestNotesIndexPage() {
   const { months, loadFailed } = await load();
 
   return (
-    <PageShell breadcrumb="이달의 공개 임장노트">
+    <PageShell breadcrumb="이달의 공개 임장노트" column={760}>
       <div className="mx-auto max-w-[760px]">
         {/* [1015 · 규칙 B·D] 설명 문단 세 문장 → 사실 한 줄. [1022 · 정렬·글씨·테마] 공용 PageHead(아이콘 칩 40 · h1 · 사실 한 줄) */}
         <PageHead

@@ -201,7 +201,7 @@ export default async function PublicProfilePage({
   if (lookup.ambiguous) {
     const n = lookup.ambiguous.count;
     return (
-      <PageShell breadcrumb={`발견 › ${displayName}`}>
+      <PageShell breadcrumb={`발견 › ${displayName}`} column={640}>
         <div className="mx-auto max-w-[640px]">
           <div className="rise-in card px-5 py-8 text-center">
             <h1 className="t-title text-ink">{displayName}</h1>
@@ -305,7 +305,7 @@ export default async function PublicProfilePage({
   const bio = profile?.bio ?? null;
 
   return (
-    <PageShell breadcrumb={`발견 › @${displayName}`}>
+    <PageShell breadcrumb={`발견 › @${displayName}`} column={640}>
       <div className="mx-auto max-w-[640px]">
         {/* 커버 — [1012] 규칙 3 — 파랑 그라데이션 + 격자 무늬(지적도 패턴) → 네이비 단색(어두운 면 = 네이비) */}
         <div className="rise-in relative h-[110px] overflow-hidden rounded-t-lg bg-brand-navy" />

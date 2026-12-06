@@ -69,7 +69,7 @@ test("[1232 · F5] 출처 줄 두 줄(출처 · 링크 줄) · 링크 40px · �
   assert.match(page, /<ReportButton postId=\{realNote\.id\} className="min-h-10" \/>/);
   assert.doesNotMatch(page, /<span>·<\/span>/, "줄 첫머리 구분점 없음");
   const car = strip(read("app/notes/[id]/NotePhotoCarousel.tsx"));
-  assert.match(car, /className="inline-flex h-10 min-w-6 items-center justify-center"/);
+  assert.match(car, /className="inline-flex h-10 min-w-\[24px\] items-center justify-center"/); /* [1252 · 7] 폭 24px(폰 눈금 무관) */
   assert.match(car, /inline-flex min-h-10 items-center rounded-full px-3 t-sub font-bold backdrop-blur-sm/);
   assert.match(strip(read("app/notes/[id]/NoteVerdictCard.tsx")), /tap-line inline-flex min-h-10 items-center self-end/);
   const rel = strip(read("app/notes/[id]/RelatedNotes.tsx"));
@@ -109,7 +109,8 @@ test("[1232 · F9] 홈 공개 임장노트 썸네일 — 여섯 장 lazy 해제 
   const home = strip(read("app/page.tsx"));
   /* [1231] 자동 슬라이드로 10편 — 첫 화면에 보이는 여섯 장만 lazy 해제 */
   assert.match(home, /notes\.slice\(0, 10\)\.map\(\(n, i\) =>/);
-  assert.match(home, /imgClassName="absolute inset-0 h-full w-full object-cover" priority=\{i === 0\} eager=\{i < 6\} \/>/);
+  /* [1252 · 1] 그림 맞춤은 homeThumbFit(템플릿 커버는 담고 나머지는 채움) — lazy 해제 · 우선순위는 그대로 */
+  assert.match(home, /imgClassName=\{homeThumbFit\(n\.cover\)\} priority=\{i === 0\} eager=\{i < 6\} \/>/);
   const cover = strip(read("app/components/CoverImage.tsx"));
   assert.match(cover, /loading=\{priority \|\| eager \? "eager" : "lazy"\}/);
   assert.match(cover, /\{\.\.\.\(priority \? \{ fetchPriority: "high" as const \} : \{\}\)\}/, "high 는 priority 만");

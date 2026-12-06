@@ -22,7 +22,7 @@ import { seoAlternates } from "@/lib/seo/alternates";
 import { pageOpenGraph } from "@/lib/seo/page-metadata";
 import { DealCard } from "./components/deals/DealCard";
 import { AutoSlide } from "./components/motion/AutoSlide";
-import { HOME_HEAD, HOME_MORE, HOME_SECTION, HOME_THUMB, HOME_THUMB_NAME, HOME_TITLE } from "./components/home/home-rhythm";
+import { HOME_HEAD, HOME_MORE, HOME_SECTION, HOME_THUMB, HOME_THUMB_NAME, HOME_THUMB_SIZES, HOME_TITLE, homeThumbFit } from "./components/home/home-rhythm";
 import { loadDealCards, toDealCardView } from "@/lib/market/deal-cards";
 
 /* ============================================================
@@ -153,7 +153,7 @@ export default async function Home() {
               <EmptyState icon="notebook-pen" title="공개된 임장노트 없음" action={{ label: "첫 노트 쓰기", href: "/notes/new" }} />
             )
           ) : (
-            /* [1216] 소유자 "메인 임장노트는 썸네일로" — 노트가 고른 썸네일(정사각 · resolveNoteCover)을 자르지 않고 정사각 그대로.
+            /* [1216] 소유자 "메인 임장노트는 썸네일로" — 노트가 고른 썸네일(resolveNoteCover)을 자르지 않고 그대로. [1252 · 1] 틀은 4:5(Lab 지도 카드 꼴) — HOME_THUMB 주석.
                폰 3열 × 2줄 · PC 6칸 한 줄. 썸네일 안에 제목이 그려져 있어(템플릿) 아래는 단지 이름 한 줄만.
                [1218 · 3] 썸네일 아래 지역 → 단지 이름(n.aptName · 한 줄 말줄임) — 어느 단지 노트인지가 먼저. 지역은 aria-label 에 남긴다 */
             /* [1231] 격자(폰 3열 · PC 6칸) → 자동 슬라이드 한 줄(폰 3장 남짓 · PC 150px 칸) · 최대 10편 */
@@ -166,7 +166,7 @@ export default async function Home() {
                       {n.cover ? (
                         /* [1232 · F9] 이 줄(폰 3열 × 2 · PC 6칸 한 줄)은 첫 화면 안 — 운영 실측(390px): 홈 LCP 가 이 줄의 썸네일인데 loading=lazy 라
                            배치 뒤에야 요청됐다(LCP 1,144~1,916ms). 여섯 장 모두 lazy 를 풀고, 첫 장만 높은 우선순위 */
-                        <CoverImage src={n.cover} alt={`${n.title} 노트 커버`} sizes="(min-width: 768px) 150px, 33vw" imgClassName="absolute inset-0 h-full w-full object-cover" priority={i === 0} eager={i < 6} />
+                        <CoverImage src={n.cover} alt={`${n.title} 노트 커버`} sizes={HOME_THUMB_SIZES} imgClassName={homeThumbFit(n.cover)} priority={i === 0} eager={i < 6} />
                       ) : (
                         <span className="absolute inset-0 flex items-center justify-center p-2 text-center t-caption font-bold text-text-2">{n.title}</span>
                       )}

@@ -190,7 +190,7 @@ export default async function MySubscriptionPage() {
   ];
 
   return (
-    <PageShell title="구독 관리" breadcrumb="마이 › 구독 관리">
+    <PageShell title="구독 관리" breadcrumb="마이 › 구독 관리" column={860}>
       <div className="mx-auto flex w-full max-w-[860px] flex-col gap-4">
         {/* ── (a) 히어로 — 유리판 ── */}
         <section

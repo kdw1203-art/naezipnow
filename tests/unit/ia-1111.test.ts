@@ -75,10 +75,10 @@ test("② 동네 홈 — 글 수는 시/도까지 맞아야 센다 · 0건은 �
   assert.match(page, /townMapMarkers\(REGION_CATALOG, cards\)/);
   assert.doesNotMatch(page, /TOWN_HOME_SHORTCUTS\.map|shortcuts\.map\(/, "바로가기 8칩 줄 없음(지도 말풍선이 같은 수를 보여 준다)");
   assert.doesNotMatch(page, /open=\{g\.city === "서울"\}/, "시/도별로 펼치던 칩 벽 없음");
-  assert.match(page, /<details className="group mt-2 px-1">[\s\S]*시·도별 전체 목록 \{total\}곳/, "107개 링크는 닫힌 details 한 곳(크롤 경로)");
+  assert.match(page, /<details className="group mt-2 px-1" open=\{openList\}>[\s\S]*시·도별 전체 목록 \{total\}곳/, "107개 링크는 details 한 곳(크롤 경로 · [1252 · 5] 글 0건이면 펼침)");
   assert.match(page, /href=\{`\/town\/\$\{r\.id\}`\}/);
   /* [1215 · 22] 고르기는 늘 피드 아래 — 0건일 때 앞에 세우던 first 분기 없음 */
-  assert.match(page, /<TownIndex markers=\{markers\} \/>/);
+  assert.match(page, /<TownIndex markers=\{markers\} openList=\{feedEmpty\} \/>/);
 });
 
 test("③ 지역 시세 분석 — 표 | 지도 보기 · 지도 보기 말풍선 = 평균 매매가(없으면 온도) · 지도 조각은 SDK 지연 로드 · 폴백은 시/도 한 벌 목록", () => {

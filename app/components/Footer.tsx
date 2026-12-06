@@ -77,11 +77,13 @@ export function Footer() {
      슬로건 한 줄이 세리프 글꼴(51KB)을 모든 화면 첫 방문에 받게 했다(운영 Lighthouse: 쪽마다 무거운 자원 3위).
      화면에 가까워질 때 그린다 — DOM·크롤러·찾기(Ctrl+F)에는 그대로 있다. */
   return (
-    <footer className="footer-cv mt-auto border-t border-line bg-surface px-5 pb-[76px] pt-4 max-md:pt-3 md:pb-6 md:pt-6">
+    /* [1252 · 4] 좌우 여백을 바깥(footer px-5)에서 안쪽 판으로 — 본문(<main> max-w 1240 · px-3.5 / md:px-5)과 같은 판 · 같은 여백이라
+       글자 왼쪽 선이 본문과 한 줄이다. 예전엔 바깥 여백 20px + 안쪽 판 1240 이라 넓은 창(1440)에서 푸터 글자가 본문보다 20px 왼쪽(100 vs 120)에서 시작했다 */
+    <footer className="footer-cv mt-auto border-t border-line bg-surface pb-[76px] pt-4 max-md:pt-3 md:pb-6 md:pt-6">
       {/* [1209 · 폰 푸터 60%] 소유자 2026-11-22 "세로 길이 줄이고 자간 줄여서 지금의 60% 수준으로" — 폰만: 글자 한 단계 작게(t-caption) · 줄 간격 1.45 ·
           자간 -0.02em · 묶음 제목을 링크와 같은 줄에(제목 줄 4개 절약) · 묶음/줄 사이 여백 절반 · 브랜드 줄은 숨김(헤더에 같은 로고) ·
           "사업자 정보 ▾" 의 터치 최소 높이(빈 줄처럼 보였다)를 푼다. 법정 고지 문장은 그대로 보인다. PC 그대로 */}
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-2 t-sub text-text-3 max-md:gap-1 max-md:text-[length:var(--fs-caption)] max-md:leading-[1.35] max-md:tracking-[-0.02em]">
+      <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-2 px-3.5 t-sub text-text-3 md:px-5 max-md:gap-1 max-md:text-[length:var(--fs-caption)] max-md:leading-[1.35] max-md:tracking-[-0.02em]">
         {/* [962] 0행: 브랜드 잠금 + 슬로건 — 모든 페이지의 마지막 줄이 브랜드로 끝난다 */}
         {/* [1210 · 정리정돈] 소유자 "빈공간 여백 메워주고 정리정돈" — PC 는 브랜드(왼쪽 한 칸) + 링크 4묶음을 **한 줄 격자**로.
             예전엔 브랜드 줄 · 슬로건이 위아래로 따로 서고, 링크 2개뿐인 묶음 아래가 크게 비었다(위아래 여백 40px · 묶음 간격 28px) */}

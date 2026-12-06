@@ -68,7 +68,7 @@ export default async function MySupportPage() {
   const answered = tickets.filter((t) => t.status === "answered").length;
 
   return (
-    <PageShell title="내 문의 내역" breadcrumb="마이 › 내 문의">
+    <PageShell title="내 문의 내역" breadcrumb="마이 › 내 문의" column={860}>
       <div className="mx-auto flex w-full max-w-[860px] flex-col gap-4">
         {/* 히어로 — 유리판 */}
         <section

@@ -43,12 +43,12 @@ export default async function AboutPage() {
   ]);
   const coverage = await loadCoverage();
   return (
-    <PageShell breadcrumb="소개">
+    <PageShell breadcrumb="소개" column={760}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(crumbs) }}
       />
-      <div className="mx-auto max-w-[720px]">
+      <div className="mx-auto max-w-[760px]">
         {/* [961] 브랜드 시그니처 — 소개는 브랜드가 스스로를 말하는 자리 */}
         <BrandSignature className="rise-in mb-6" />
         {/* [1015 · 규칙 D] 대시로 이은 슬로건 제목 → 명사 제목 + 슬로건 한 줄 */}

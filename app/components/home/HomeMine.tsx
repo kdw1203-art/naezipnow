@@ -10,7 +10,7 @@ import { useRecentComplexes } from "@/app/components/RecentComplexes";
 import { getSessionLite } from "@/lib/client/session-lite";
 import { CoverImage } from "@/app/components/CoverImage";
 import { noteNewHref } from "./NoteStartSearch";
-import { HOME_HEAD, HOME_MORE, HOME_SECTION, HOME_THUMB_NAME, HOME_TITLE } from "./home-rhythm";
+import { HOME_HEAD, HOME_MORE, HOME_SECTION, HOME_THUMB, HOME_THUMB_NAME, HOME_THUMB_SIZES, HOME_TITLE, homeThumbFit } from "./home-rhythm";
 
 /* [1218 · 5] /api/inspection/notes/mine 응답 = FeedNote(lib/notes/feed-note) — title 은 단지 이름(없으면 노트 제목),
    headline 은 노트 제목, coverUrl 은 고른 썸네일 → 첫 사진 → null */
@@ -86,9 +86,10 @@ export function HomeMine() {
                   aria-label={[n.title, n.headline && n.headline !== n.title ? n.headline : null, typeof n.score === "number" ? `기록 점수 ${n.score}점` : null].filter(Boolean).join(" · ")}
                   className="press flex flex-col gap-1 no-underline"
                 >
-                  <span className="relative block aspect-square w-full overflow-hidden rounded-2xl bg-divider" aria-hidden="true">
+                  {/* [1252 · 1] 공개 노트 줄과 같은 틀(HOME_THUMB · 4:5) · 같은 그림 크기 */}
+                  <span className={HOME_THUMB} aria-hidden="true">
                     {n.coverUrl ? (
-                      <CoverImage src={n.coverUrl} alt="" sizes="(min-width: 768px) 150px, 33vw" imgClassName="absolute inset-0 h-full w-full object-cover" />
+                      <CoverImage src={n.coverUrl} alt="" sizes={HOME_THUMB_SIZES} imgClassName={homeThumbFit(n.coverUrl)} />
                     ) : (
                       <span className="absolute inset-0 flex items-center justify-center p-2 text-center t-caption font-bold text-text-2">{n.headline || n.title}</span>
                     )}
