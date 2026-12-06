@@ -1,5 +1,5 @@
 /**
- * [1006 · E] AI 검색·사용자 대리 크롤러 표 — app/robots.ts 가 이 표로 명시 허용 그룹을 낸다.
+ * [1006 · E] AI 검색·사용자 대리 크롤러 표 — lib/seo/robots-rules.ts 가 이 표로 명시 허용 그룹을 낸다.
  *
  * 왜 표로 뺐나: robots.txt 규칙은 "UA 에 맞는 그룹이 있으면 그 그룹만 본다". 예전엔
  * GPTBot·ClaudeBot 등 6개만 그룹이 있었고, 답변 시점에 페이지를 직접 읽는 **사용자 대리
@@ -11,7 +11,7 @@
  * 기준(2026-08-23 소유자 승인 판단 유지):
  *  - 연다: 검색 인용·답변 생성에 쓰이는 봇. 열어야 인용된다(GEO 의 전제).
  *  - 열지 않는다(여기 없음): meta-externalagent 처럼 학습 전용이면서 실측 낭비가 컸던 봇
- *    (app/robots.ts 에서 전면 차단), Applebot-Extended(Applebot 이 긁은 것을 학습에 쓸지
+ *    (lib/seo/robots-rules.ts 에서 전면 차단), Applebot-Extended(Applebot 이 긁은 것을 학습에 쓸지
  *    정하는 토큰 — 검색 봇 Applebot 자체는 `*` 로 열려 있다).
  *  - GPTBot·CCBot·Google-Extended 는 학습 성격도 있지만 기존 허용 판단을 바꾸지 않는다.
  *

@@ -8,7 +8,7 @@ import { GUIDES, GUIDE_BY_SLUG } from "@/lib/guides/catalog";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { GuideRelatedLinks } from "../RelatedLinks";
-import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
+import { DEFAULT_OG_IMAGES, ogUrl } from "@/lib/seo/page-metadata";
 import { Fineprint } from "@/app/components/Fineprint";
 import { FaqCompact } from "@/app/components/compact/FaqCompact";
 import { KeyPoints } from "@/app/components/compact/KeyPoints";
@@ -44,6 +44,7 @@ export async function generateMetadata({
     description: guide.metaDescription,
     alternates: seoAlternates(`/guides/${guide.slug}`),
     openGraph: {
+      url: ogUrl(`/guides/${guide.slug}`) /* [1250] og:url = canonical */,
       title: guide.title,
       description: guide.metaDescription,
       siteName: "내집나우",

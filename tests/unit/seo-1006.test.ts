@@ -20,7 +20,7 @@ import {
 } from "../../lib/seo/jsonld.ts";
 import { buildLlmsFullDoc, type LlmsFullInput } from "../../lib/seo/llms-full.ts";
 import { AI_SEARCH_CRAWLERS } from "../../lib/seo/ai-crawlers.ts";
-import robots from "../../app/robots.ts";
+import robots from "../../lib/seo/robots-rules.ts"; /* [1250] app/robots.ts → 규칙은 여기, 글자는 app/robots.txt/route.ts */
 import { pickUtmParams, withUtm } from "../../lib/analytics/utm.ts";
 import { leadConversionLabel, LP_IMJANG_LEAD_SOURCE } from "../../lib/analytics/google-ads.ts";
 

@@ -11,6 +11,7 @@ import {
 } from "@/lib/market/complex-transactions";
 import { ComplexSummaryTable } from "../../components/ComplexSummaryTable";
 import { seoAlternates } from "@/lib/seo/alternates";
+import { ogUrl } from "@/lib/seo/page-metadata";
 import { logger } from "@/lib/log";
 import { FooterNote } from "@/app/components/FooterNote";
 
@@ -53,6 +54,7 @@ export async function generateMetadata({
     // URL 들이 각자 색인되면 신호가 쪼개진다.
     alternates: seoAlternates("/complex/browse"),
     openGraph: {
+      url: ogUrl("/complex/browse") /* [1250] og:url = canonical */,
       title,
       description,
       siteName: "내집나우",

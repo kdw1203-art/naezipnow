@@ -34,8 +34,7 @@ import { AdZone } from "@/app/components/ads/AdZone";
 import { RegionTabs } from "@/app/components/region/RegionTabs";
 import { RegionDealCards } from "@/app/components/deals/RegionDealCards";
 import { marketRegionNameCandidates } from "@/lib/market/region-name-candidates";
-import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
-
+import { DEFAULT_OG_IMAGES, OG_SITE, ogUrl } from "@/lib/seo/page-metadata";
 /* ============================================================
    [#64] 동네 홈 — /town/{regionId}
    /town?region= 쿼리 필터를 "우리 동네 상주 공간"으로 승격한 정식 페이지.
@@ -86,7 +85,7 @@ export async function generateMetadata({
     title,
     description,
     alternates: seoAlternates(`/town/${id}`),
-    openGraph: { title, description, type: "website", images: DEFAULT_OG_IMAGES },
+    openGraph: { ...OG_SITE, url: ogUrl(`/town/${id}`) /* [1250] */, title, description, type: "website", images: DEFAULT_OG_IMAGES },
   };
 }
 

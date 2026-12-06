@@ -302,7 +302,7 @@ test("WebVitalsReporter — 봇이면 걸지 않고, 표본은 큐에 모아 숨
 });
 
 test("임베드 — robots 는 /embed 를 막고, 미들웨어는 크롤러 UA 에 403(사람 iframe 은 통과)", () => {
-  const robots = read("app/robots.ts");
+  const robots = read("lib/seo/robots-rules.ts");
   assert.ok((robots.match(/"\/embed"/g) ?? []).length >= 2, "`*` 그룹과 AI 봇 그룹 둘 다");
   const mw = read("middleware.ts");
   assert.ok(mw.includes('request.nextUrl.pathname.startsWith("/embed/") && isBotUserAgent('));

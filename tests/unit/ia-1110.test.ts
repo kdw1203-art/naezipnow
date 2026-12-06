@@ -140,7 +140,7 @@ test("② /analysis/timing = [1112] 대시보드 + 머리 검색 · /analysis/pr
     "lib/ai/tool-persona.ts",
     "lib/cache/invalidate.ts",
     "lib/http/cache-policy.ts",
-    "app/robots.ts",
+    "lib/seo/robots-rules.ts" /* [1250] 옛 app/robots.ts */,
   ]) assert.ok(!strip(read(f)).includes('"/analysis/price"') && !strip(read(f)).includes("`/analysis/price"), `${f}: /analysis/price 링크가 남았다`);
   /* 지역을 아는 링크는 종합 화면으로 — 온도 기록 화면의 채움 단추 · 단지 시세 탭은 ?region= 으로 넘긴다 */
   assert.match(strip(read("app/analysis/temperature/[region]/page.tsx")), /href=\{`\/region\/\$\{region\.id\}`\}\s+className="rounded-xl bg-primary/);

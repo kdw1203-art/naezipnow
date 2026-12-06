@@ -7,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { BLOCKED_CRAWLERS, isBlockedCrawler } from "../../lib/security/blocked-crawlers";
-import robots from "../../app/robots.ts";
+import robots from "../../lib/seo/robots-rules.ts"; /* [1250] app/robots.ts → 규칙은 여기, 글자는 app/robots.txt/route.ts */
 
 const read = (p: string) => readFileSync(p, "utf8");
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");

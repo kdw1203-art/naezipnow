@@ -5,7 +5,7 @@
  *       (2) 공개적으로 UA 를 밝힌다(정직한 봇만 이름으로 막을 수 있다)
  * 넣지 않는 것: Googlebot·Naver(Yeti)·Bingbot·Daum·DuckDuckBot 같은 검색엔진,
  * 카카오·페이스북·트위터 공유 미리보기 봇, GPTBot·ClaudeBot·PerplexityBot 같은
- * AI 검색 인용 봇(소유자 승인으로 열어 둔 상태 — app/robots.ts 주석).
+ * AI 검색 인용 봇(소유자 승인으로 열어 둔 상태 — lib/seo/robots-rules.ts 주석).
  *
  * 실측 근거: 단지 허브 함수 호출 6,034회/일 중 대부분이 1.5초 간격의 롱테일
  * 크롤이었다(2026-09-02). 정체는 949 의 UA 표본 로그로 확인하고, 이 표는 그 결과와

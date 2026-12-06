@@ -26,6 +26,7 @@ import { SoftSignupProvider } from "./components/soft-signup/SoftSignupProvider"
 import { UpgradePaywallProvider } from "./components/UpgradePaywallProvider";
 import { ReferralRedeem } from "@/components/ReferralRedeem";
 import { SiteJsonLd } from "./components/SiteJsonLd";
+import { BASE_OPEN_GRAPH } from "@/lib/seo/page-metadata";
 import { CookieConsentBanner } from "@/components/consent/cookie-consent-banner";
 import { Ga4GtagLoader } from "@/components/ga4-gtag-loader";
 import { MomentProvider } from "./components/motion/MomentProvider";
@@ -69,16 +70,11 @@ export const metadata: Metadata = {
   /* [1012 · 규칙 5] "로그인 없이 시작하세요"(금지 문구) → 실제 동작(로그인 없이 쓰고 저장할 때만 로그인)으로 */
   description:
     "내집나우 · 임장노트 3분 기록 → AI 정리 → 실거래가 지도 비교 · 임장 체크리스트 · 지역 분석 리포트 · 로그인 없이 기록, 저장할 때만 로그인", /* [1029 · 20] 낱말 꼴 */
-  openGraph: {
-    title: "내집나우 — 시세는 누구나 봅니다, 현장은 가 본 사람만 압니다",
-    description:
-      "내집나우 · 임장노트 3분 기록 → AI 정리 → 실거래가 지도 비교",
-    siteName: "내집나우",
-    locale: "ko_KR",
-    type: "website",
-    // S4 — 기본 공유 카드(/og-image). 페이지 전용 카드가 있으면 각 페이지가 덮어쓴다.
-    images: [{ url: "/og-image", width: 1200, height: 630, alt: "내집나우" }],
-  },
+  /* S4 — 기본 공유 카드(/og-image). 페이지 전용 카드가 있으면 각 페이지가 덮어쓴다.
+     [1250] 제목·설명은 여기 적지 않는다 — 적어 두면 openGraph 를 안 적은 쪽이 전부 홈 제목으로 공유·수집됐다.
+     비워 두면 Next 가 그 쪽의 title·description 으로 채운다(lib/seo/page-metadata BASE_OPEN_GRAPH).
+     홈의 브랜드 문장("내집나우 — 시세는 누구나 봅니다 …")은 app/page.tsx 가 적는다. */
+  openGraph: BASE_OPEN_GRAPH,
 };
 
 export const viewport: Viewport = {

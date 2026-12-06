@@ -9,6 +9,7 @@ import { PageShell } from "@/app/components/PageShell";
 import { Icon } from "@/app/components/Icon";
 import { breadcrumbJsonLd, howToJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
 import { seoAlternates } from "@/lib/seo/alternates";
+import { pageOpenGraph } from "@/lib/seo/page-metadata";
 import { FactTable } from "@/app/components/compact/FactTable";
 import { FaqCompact } from "@/app/components/compact/FaqCompact";
 import { SectionTabs } from "@/app/components/nav/SectionTabs";
@@ -38,6 +39,7 @@ export const metadata: Metadata = {
   description:
     "가계약부터 잔금·입주까지 단계별 확인사항, 임대차·매매 표준계약서 핵심 조항, 자주 쓰는 특약 예시, 등기부·건축물대장 확인 포인트를 정리한 계약 가이드입니다.",
   alternates: seoAlternates(PATH),
+  openGraph: pageOpenGraph(PATH) /* [1250] 그 쪽 제목·설명 + og:url — 루트(홈) 카드를 물려받지 않게 */,
 };
 
 /* ── 계약 단계 (가계약 → 계약 → 중도금 → 잔금 → 입주) ──

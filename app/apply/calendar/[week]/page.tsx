@@ -14,6 +14,7 @@ import {
 } from "@/lib/applyhome/calendar";
 import { seoAlternates } from "@/lib/seo/alternates";
 
+import { pageOpenGraph } from "@/lib/seo/page-metadata";
 /* [#53] 주간 청약 아카이브 — /apply/calendar/2026-w35 형태의 고정 URL.
  * "이번주 청약"(캘린더)과 달리 이 페이지는 특정 주의 일정으로 고정돼,
  * 매주 새 URL 이 쌓이는 프로그래매틱 축이 된다. 데이터 커버리지는 최신 공고
@@ -60,6 +61,7 @@ export async function generateMetadata({
     title: `${label} 청약 일정 — 접수 시작·마감 | 내집나우`,
     description: `${range.start}~${range.end} 아파트 청약 접수 시작·마감 일정. 청약홈(한국부동산원) 공공데이터 기준.`,
     alternates: seoAlternates(`/apply/calendar/${week.toLowerCase()}`),
+    openGraph: pageOpenGraph(`/apply/calendar/${week.toLowerCase()}`) /* [1250] 그 쪽 제목·설명 + og:url — 루트(홈) 카드를 물려받지 않게 */,
     robots: { index: true, follow: true },
   };
 }

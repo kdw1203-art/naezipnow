@@ -4,6 +4,10 @@ import { SITEMAP_PATHS_FOR_ROBOTS } from "@/lib/seo/sitemap-slugs";
 /**
  * 색인 정책 — 공개 라우트 allow, 개인 영역 disallow.
  *
+ * [1250] 예전 자리는 app/robots.ts(메타데이터 규약)였다. 그 규약은 주석 줄을 낼 수 없어 다음(카카오) 웹마스터도구의
+ * 소유 확인 줄(`#DaumWebMasterTool:…`)을 실을 방법이 없었다. 그래서 내용은 여기 그대로 두고, 글자로 옮기는 일은
+ * app/robots.txt/route.ts 가 한다(lib/seo/robots-txt.ts — Next 의 직렬화와 같은 꼴).
+ *
  * ── G6 에서 넓힌 이유 ──────────────────────────────────────────
  * 기존 목록은 /admin·/my·/messages·/notifications 넷뿐이었다. 그 사이 개인 영역이
  * 늘었는데(/points 잔액·/invite 초대링크·/welcome 온보딩·/payment 결제결과·비밀번호

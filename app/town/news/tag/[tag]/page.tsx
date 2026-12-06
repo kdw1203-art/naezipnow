@@ -10,6 +10,7 @@ import { NEWS_TAGS, findNewsTag, postMatchesTag } from "@/lib/news/tags";
 import { clusterNews } from "@/lib/news/cluster";
 import type { Post } from "@/lib/types/post";
 import { seoAlternates } from "@/lib/seo/alternates";
+import { pageOpenGraph } from "@/lib/seo/page-metadata";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
 import { logger } from "@/lib/log";
 import { formatKstShortDate } from "@/lib/format/kst";
@@ -51,7 +52,7 @@ export async function generateMetadata({
   if (!tag) return { title: "뉴스 주제 없음 | 내집나우" };
   const title = `${tag.label} 부동산 뉴스 모음 | 내집나우`;
   const description = `${tag.label} 관련 부동산 뉴스를 매일 자동 수집해 같은 사건은 묶고 요약과 함께 정리합니다. 출처·게시 시각 명시.`;
-  return { title, description, alternates: seoAlternates(`/town/news/tag/${slug}`) };
+  return { title, description, alternates: seoAlternates(`/town/news/tag/${slug}`), openGraph: pageOpenGraph(`/town/news/tag/${slug}`) /* [1250] */ };
 }
 
 export default async function NewsTagPage({

@@ -8,7 +8,7 @@ import { listSitemapDongs } from "@/lib/dong/landing";
 import { groupBySido, sidoOfMarketRegionName } from "@/lib/market/sido-group";
 import { DongHubGroups, type DongHubRegionWire, type DongHubSidoWire } from "./DongHubGroups";
 import { seoAlternates } from "@/lib/seo/alternates";
-import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
+import { DEFAULT_OG_IMAGES, OG_SITE, ogUrl } from "@/lib/seo/page-metadata";
 import { FooterNote } from "@/app/components/FooterNote";
 
 export const revalidate = 86_400;
@@ -21,6 +21,8 @@ export const metadata: Metadata = {
     "법정동(읍·면·동) 단위 아파트 매매 실거래 — 동마다 단지 목록·최근 6개월 신고 건수·월별 추이·면적대별 중앙값·최근 실거래. 국토교통부 실거래 신고 기준, 단지 3곳·거래 50건 이상인 동만 싣습니다.",
   alternates: seoAlternates("/dong"),
   openGraph: {
+    ...OG_SITE,
+    url: ogUrl("/dong") /* [1250] og:url · 사이트 이름 */,
     title: "동별 아파트 실거래가 — 법정동 단위 매매 신고·단지·중앙값 | 내집나우",
     description: "법정동 단위 아파트 매매 실거래 — 단지 목록·최근 6개월 신고 건수·월별 추이·면적대별 중앙값.",
     type: "website",

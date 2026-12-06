@@ -19,6 +19,7 @@ import { formatCount } from "@/lib/newui/home-coverage";
 import type { Metadata } from "next";
 import { HOME_PAGE_H1 } from "@/lib/brand/home-copy";
 import { seoAlternates } from "@/lib/seo/alternates";
+import { pageOpenGraph } from "@/lib/seo/page-metadata";
 import { DealCard } from "./components/deals/DealCard";
 import { AutoSlide } from "./components/motion/AutoSlide";
 import { HOME_HEAD, HOME_MORE, HOME_SECTION, HOME_THUMB, HOME_THUMB_NAME, HOME_TITLE } from "./components/home/home-rhythm";
@@ -57,9 +58,15 @@ export const revalidate = 300;
 
 /* 항목 43 — 홈 canonical. ReferralRedeem 이 ?ref_code= 트래픽을 홈으로
    보내므로, canonical 이 없으면 가장 권위 높은 URL 이 파라미터 변형으로
-   쪼개진다. 제목·설명은 루트 레이아웃 것을 그대로 상속한다. */
+   쪼개진다. 제목·설명은 루트 레이아웃 것을 그대로 상속한다.
+   [1250] 공유 카드(openGraph)는 브랜드 문장 그대로 — 루트에 두면 openGraph 를 안 적은 20여 쪽이 이 문장(홈 제목)으로
+   공유·수집돼서 홈 것만 여기로 옮겼다(lib/seo/page-metadata BASE_OPEN_GRAPH). og:url 도 같이. */
 export const metadata: Metadata = {
   alternates: seoAlternates("/"),
+  openGraph: pageOpenGraph("/", {
+    title: "내집나우 — 시세는 누구나 봅니다, 현장은 가 본 사람만 압니다",
+    description: "내집나우 · 임장노트 3분 기록 → AI 정리 → 실거래가 지도 비교",
+  }),
 };
 
 /* G10 / 사실 우선: 예시 폴백(가짜 시세·노트·글·모임·리포트)은 쓰지 않는다.

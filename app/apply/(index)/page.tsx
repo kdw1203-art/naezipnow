@@ -13,6 +13,7 @@ import { SectionTabs } from "@/app/components/nav/SectionTabs";
 import { APPLY_TABS } from "@/app/town/hub-tabs";
 import { FooterNote } from "@/app/components/FooterNote";
 import { seoAlternates } from "@/lib/seo/alternates";
+import { pageOpenGraph } from "@/lib/seo/page-metadata";
 import { logger } from "@/lib/log";
 import { ApplySearchClient } from "../ApplySearchClient";
 import type { ApplyInitialResult } from "../ApplySearchClient";
@@ -34,6 +35,7 @@ export const metadata: Metadata = {
   description:
     "청약홈(한국부동산원) 공공데이터 기반 아파트 청약 경쟁률·특별공급 접수현황 — 지역·단지명 검색.",
   alternates: seoAlternates("/apply"),
+  openGraph: pageOpenGraph("/apply") /* [1250] 그 쪽 제목·설명 + og:url — 루트(홈) 카드를 물려받지 않게 */,
   robots: { index: true, follow: true },
 };
 

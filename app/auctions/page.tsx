@@ -4,6 +4,7 @@ import { TownCategoryNav } from "@/app/town/TownCategoryNav";
 import { TownHero } from "@/app/town/TownHero";
 import { getAuctions, getActiveAuctionCount } from "@/lib/onbid/store";
 import { seoAlternates } from "@/lib/seo/alternates";
+import { pageOpenGraph } from "@/lib/seo/page-metadata";
 import { ErrorState } from "@/app/components/ui/EmptyState";
 import { logger } from "@/lib/log";
 import { AuctionsClient } from "./AuctionsClient";
@@ -34,6 +35,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
   // N7 — 필터·정렬 파라미터 조합이 별개 URL 로 색인되지 않도록 canonical 고정
   alternates: seoAlternates("/auctions"),
+  openGraph: pageOpenGraph("/auctions") /* [1250] 그 쪽 제목·설명 + og:url — 루트(홈) 카드를 물려받지 않게 */,
 };
 
 /** 테마 구분: 공매·경매 = 보라 (딜·긴급). subtree 안에서 text-primary·bg-primary-soft·

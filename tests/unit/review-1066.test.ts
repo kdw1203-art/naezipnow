@@ -112,6 +112,9 @@ test("Y5 홈 title — 검색되는 말이 브랜드 문장보다 앞", () => {
     assert.ok(line, `${p} 의 title 에 "${KEY}" 없음`);
     assert.ok(line.indexOf(KEY) < line.indexOf(BRAND), `${p}: 검색어가 브랜드 문장보다 뒤에 있다`);
   }
-  /* 공유 카드(openGraph)는 브랜드 문장 그대로 — 바꾸지 않았다 */
-  assert.match(read("app/layout.tsx"), /openGraph: \{\s*\n\s*title: "내집나우 — 시세는 누구나 봅니다/);
+  /* 공유 카드(openGraph)는 브랜드 문장 그대로 — 바꾸지 않았다.
+     [1250 · 소유자 요청 "포털에서 검색이 잘되도록"] 그 문장의 자리만 루트 레이아웃 → 홈(app/page.tsx)으로 옮겼다 — 루트에 두면
+     openGraph 를 안 적은 20여 쪽(가이드·공매·청약·지도 등)이 전부 이 홈 문장으로 공유·수집됐다. 루트에는 제목이 없어야 한다. */
+  assert.match(read("app/page.tsx"), /openGraph: pageOpenGraph\("\/", \{\s*\n\s*title: "내집나우 — 시세는 누구나 봅니다/);
+  assert.doesNotMatch(read("app/layout.tsx"), /title: "내집나우 — 시세는 누구나 봅니다/);
 });

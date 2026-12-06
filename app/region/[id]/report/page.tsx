@@ -7,6 +7,7 @@ import { ACTIVE_REGION_CATALOG, findCatalogRegionById } from "@/lib/region/catal
 import { sameSidoFirst } from "@/lib/market/sido-group";
 import { listRegionReportSlugsWithData, recentReportSlugs } from "@/lib/region/monthly-report";
 import { seoAlternates } from "@/lib/seo/alternates";
+import { pageOpenGraph } from "@/lib/seo/page-metadata";
 import { RegionTabs } from "@/app/components/region/RegionTabs";
 
 /* [#79] 월간 리포트 아카이브 인덱스 — /region/[id]/report
@@ -37,7 +38,7 @@ export async function generateMetadata({
   /* [970 · C-25] 접미 없던 제목에 `| 내집나우`(폴백 제목과 동일 접미) */
   const title = `${region.name} 월간 아파트 시장 리포트 아카이브 | 내집나우`;
   const description = `${region.name} 아파트 매매 거래량·평균가·상위 실거래를 월별로 고정한 스냅샷 아카이브. 매월 자동 축적됩니다.`;
-  return { title, description, alternates: seoAlternates(`/region/${id}/report`) };
+  return { title, description, alternates: seoAlternates(`/region/${id}/report`), openGraph: pageOpenGraph(`/region/${id}/report`) /* [1250] */ };
 }
 
 export default async function RegionReportIndexPage({

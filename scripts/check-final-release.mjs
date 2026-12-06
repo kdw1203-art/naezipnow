@@ -198,7 +198,7 @@ if (read("app/layout.tsx").includes("SiteJsonLd")) {
 } else {
   warn("SEO", "Organization/WebSite JSON-LD");
 }
-for (const f of ["app/robots.ts", "app/robots.txt", "public/robots.txt"]) {
+for (const f of ["app/robots.txt/route.ts", "app/robots.ts", "app/robots.txt", "public/robots.txt"]) {
   if (exists(f)) {
     pass("SEO", "robots", f);
     break;

@@ -21,7 +21,7 @@ import { reportingClosed, reportingDeadlineLabel } from "@/lib/newui/reporting-w
 import { seoAlternates } from "@/lib/seo/alternates";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
 import { logger } from "@/lib/log";
-import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
+import { DEFAULT_OG_IMAGES, OG_SITE, ogUrl } from "@/lib/seo/page-metadata";
 import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
@@ -88,7 +88,7 @@ export async function generateMetadata({
     title,
     description,
     alternates: seoAlternates(`/region/${id}/report/${slug}`),
-    openGraph: { title, description, type: "article", images: DEFAULT_OG_IMAGES },
+    openGraph: { ...OG_SITE, url: ogUrl(`/region/${id}/report/${slug}`) /* [1250] */, title, description, type: "article", images: DEFAULT_OG_IMAGES },
   };
 }
 

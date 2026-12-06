@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/app/components/IntentLink";
 import { PageShell } from "@/app/components/PageShell";
 import { seoAlternates } from "@/lib/seo/alternates";
+import { pageOpenGraph } from "@/lib/seo/page-metadata";
 import { formatCount, loadHomeCoverage } from "@/lib/newui/home-coverage";
 import {
   freshnessLabel,
@@ -38,6 +39,7 @@ export const metadata: Metadata = {
   description:
     "내집나우가 사용하는 데이터의 원천(국토교통부·한국부동산원·온비드·청약홈 등), 갱신 주기, 알려진 한계, AI 생성·추정 콘텐츠 라벨 정책을 공개합니다.",
   alternates: seoAlternates("/data-sources"),
+  openGraph: pageOpenGraph("/data-sources") /* [1250] 그 쪽 제목·설명 + og:url — 루트(홈) 카드를 물려받지 않게 */,
 };
 
 type SourceRow = {

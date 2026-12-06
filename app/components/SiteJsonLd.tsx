@@ -16,6 +16,9 @@ import { jsonLdScript } from "@/lib/seo/jsonld";
 
 const BASE_URL = "https://naezipnow.com";
 
+/** [1250] 검색 결과의 사이트 이름 후보 — 영문 표기·도메인으로 찾는 사람도 같은 사이트로 묶이게(구글 "사이트 이름" 안내의 alternateName) */
+const SITE_ALTERNATE_NAMES = ["naezipnow", "naezipnow.com"];
+
 export function SiteJsonLd() {
   const biz = getBusinessInfo();
 
@@ -24,6 +27,7 @@ export function SiteJsonLd() {
     "@type": "Organization",
     "@id": `${BASE_URL}/#organization`,
     name: SITE_NAME,
+    alternateName: SITE_ALTERNATE_NAMES,
     legalName: biz.legalName,
     url: BASE_URL,
     logo: `${BASE_URL}/icons/icon-192.png`,
@@ -36,6 +40,7 @@ export function SiteJsonLd() {
     "@type": "WebSite",
     "@id": `${BASE_URL}/#website`,
     name: SITE_NAME,
+    alternateName: SITE_ALTERNATE_NAMES,
     url: BASE_URL,
     inLanguage: "ko-KR",
     publisher: { "@id": `${BASE_URL}/#organization` },

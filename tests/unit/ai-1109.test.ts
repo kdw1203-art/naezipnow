@@ -91,7 +91,7 @@ test("④ /analysis/portfolio 삭제 → /calculator — 표 1홉 · 옛 /ai-ana
   const rule = REDIRECT_RULES.find((r) => r.from === "/analysis/portfolio");
   assert.equal(rule?.to, "/calculator");
   assert.equal(REDIRECT_RULES.find((r) => r.from === "/ai-analysis/ai-portfolio")?.to, "/calculator");
-  for (const f of ["app/robots.ts", "lib/http/cache-policy.ts", "scripts/check-links.mjs", "app/analysis/ToolGlyph.tsx", "lib/ai/tool-persona.ts"]) {
+  for (const f of ["lib/seo/robots-rules.ts", "lib/http/cache-policy.ts", "scripts/check-links.mjs", "app/analysis/ToolGlyph.tsx", "lib/ai/tool-persona.ts"]) {
     assert.ok(!read(f).includes("/analysis/portfolio"), `${f} 에 /analysis/portfolio 참조가 남았다`);
   }
 });
