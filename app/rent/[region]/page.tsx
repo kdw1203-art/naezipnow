@@ -29,7 +29,7 @@ import {
 import { getRentCountsCached, getRentSnapshotCached } from "@/lib/rent/region-counts";
 import { RentDongChips, RentTypeAreaFilters } from "./RentFilters";
 import { RentScatter } from "./RentScatter";
-import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
+import { DEFAULT_OG_IMAGES, OG_SITE, ogUrl } from "@/lib/seo/page-metadata";
 import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
@@ -66,7 +66,7 @@ export async function generateMetadata({
     /* 필터 조합이 아니라 지역 주소 하나만 색인한다(check-param-canonical) · 0행이면 색인하지 않는다 */
     alternates: seoAlternates(`/rent/${id}`),
     ...(rentNoindex(counts) ? { robots: { index: false, follow: true } } : {}),
-    openGraph: { title, description, type: "website", images: DEFAULT_OG_IMAGES },
+    openGraph: { ...OG_SITE, url: ogUrl(`/rent/${id}`) /* [1250] */, title, description, type: "website", images: DEFAULT_OG_IMAGES },
   };
 }
 

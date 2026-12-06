@@ -10,6 +10,7 @@ import { buildApplyCalendar, parseWeekSlug, weekSlugFor } from "@/lib/applyhome/
 import { formatKstDateTime } from "@/lib/format/kst";
 import { seoAlternates } from "@/lib/seo/alternates";
 
+import { pageOpenGraph } from "@/lib/seo/page-metadata";
 /* [개선 #17] 이번 주 청약 캘린더 — 접수 시작·마감을 날짜별로.
    "이번주 청약"은 매주 스스로 새로워지는 검색 수요다. 청약홈 실데이터의
    접수기간을 날짜로 묶어 보여준다 — 경쟁률·특공 표는 /apply 가 맡는다. */
@@ -23,6 +24,7 @@ export const metadata: Metadata = {
   description:
     "이번 주와 다음 달 아파트 청약 접수 시작·마감 일정을 날짜별로 정리했습니다. 청약홈(한국부동산원) 공공데이터 기준.",
   alternates: seoAlternates("/apply/calendar"),
+  openGraph: pageOpenGraph("/apply/calendar") /* [1250] 그 쪽 제목·설명 + og:url — 루트(홈) 카드를 물려받지 않게 */,
   robots: { index: true, follow: true },
 };
 

@@ -35,6 +35,41 @@ export const SITE_DEFAULT = {
  */
 export const DEFAULT_OG_IMAGES = [{ url: "/og-image", width: 1200, height: 630, alt: SITE_NAME }];
 
+/**
+ * [1250] 공유 카드의 사이트 이름·언어 — openGraph 를 직접 적는 쪽이 같이 펼친다.
+ * 페이지가 openGraph 를 적으면 루트 값이 통째로 바뀌어 og:site_name·og:locale 이 빠졌다.
+ */
+export const OG_SITE = { siteName: SITE_NAME, locale: "ko_KR" } as const;
+
+/**
+ * [1250] 루트 레이아웃의 공유 카드 기본값 — **제목·설명은 일부러 넣지 않는다.**
+ * Next 15 는 openGraph 에 제목·설명이 없으면 그 쪽의 title·description 으로 채운다
+ * (next/dist/lib/metadata/resolve-metadata.js 의 inheritFromMetadata). 예전엔 여기에 홈 문장을 박아 두어
+ * openGraph 를 따로 적지 않은 20여 쪽(가이드·공매·입주 물량·청약·지도·재개발 등)이 전부 **홈 제목**으로
+ * 카톡 공유·네이버 수집됐다(운영 2026-12-06 실측). 홈의 브랜드 문장은 app/page.tsx 가 따로 적는다.
+ */
+export const BASE_OPEN_GRAPH = {
+  ...OG_SITE,
+  type: "website",
+  images: DEFAULT_OG_IMAGES,
+} as const;
+
+/** [1250] og:url — canonical(seoAlternates)과 **같은 값**. 주소 만드는 규칙을 두 벌 두지 않는다 */
+export function ogUrl(path: string): string {
+  return seoAlternates(path).canonical as string;
+}
+
+/**
+ * [1250] 공유 카드 + 그 쪽 주소(og:url). 제목·설명은 비워 두면 그 쪽의 title·description 이 들어간다
+ * (위 BASE_OPEN_GRAPH 설명). 다른 문장을 쓰고 싶은 쪽(홈)만 extra 로 넘긴다.
+ */
+export function pageOpenGraph(
+  path: string,
+  extra?: { title?: string; description?: string },
+): NonNullable<Metadata["openGraph"]> {
+  return { ...BASE_OPEN_GRAPH, images: [...DEFAULT_OG_IMAGES], url: ogUrl(path), ...extra };
+}
+
 type PageMetaInput = {
   /** 페이지 고유 제목. `| 내집나우`(SITE_NAME)은 자동 부착 — 이미 포함 시 생략. */
   title: string;

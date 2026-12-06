@@ -4,6 +4,7 @@ import Link from "@/app/components/IntentLink";
 import { PageShell } from "@/app/components/PageShell";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
 import { seoAlternates } from "@/lib/seo/alternates";
+import { pageOpenGraph } from "@/lib/seo/page-metadata";
 import { FaqCompact } from "@/app/components/compact/FaqCompact";
 import { SectionTabs } from "@/app/components/nav/SectionTabs";
 import { HELP_TABS } from "@/app/town/hub-tabs";
@@ -29,6 +30,7 @@ export const metadata: Metadata = {
   description:
     "규제지역, 실거주 의무·전매제한, 대출 규제(LTV·DSR), 취득세·양도세·종부세, 청약 자격까지 부동산 규제와 의무의 핵심 개념을 쉽게 정리했습니다.",
   alternates: seoAlternates(PATH),
+  openGraph: pageOpenGraph(PATH) /* [1250] 그 쪽 제목·설명 + og:url — 루트(홈) 카드를 물려받지 않게 */,
 };
 
 type Point = { term: string; desc: string; keys: string[] };

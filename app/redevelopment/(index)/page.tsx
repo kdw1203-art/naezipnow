@@ -2,6 +2,7 @@ import { formatKstDate } from "@/lib/format/kst";
 import { HubBreadcrumbLd } from "@/app/components/seo/HubBreadcrumbLd";
 import { PopupSheet } from "@/app/components/PopupSheet";
 import { seoAlternates } from "@/lib/seo/alternates";
+import { pageOpenGraph } from "@/lib/seo/page-metadata";
 import Link from "@/app/components/IntentLink";
 import { ErrorState } from "@/app/components/ui";
 import { Icon } from "@/app/components/Icon";
@@ -42,6 +43,7 @@ export const metadata = {
     "서울 재개발·재건축·소규모 정비사업 구역을 지도에서 사업종류·진행 단계별로 찾기 · 자치구별 구역 수 · 서울시 도시계획 결정 조서(정비사업·도시개발·지구단위계획) · 7단계 절차 · 정비사업 뉴스.",
   /* [1031 · 운영 경보 seo.asset] 사이트맵 제출 페이지인데 canonical 이 없었다 — ?zone=·#id 변형 URL 로 색인이 갈라진다 */
   alternates: seoAlternates("/redevelopment"),
+  openGraph: pageOpenGraph("/redevelopment") /* [1250] 그 쪽 제목·설명 + og:url — 루트(홈) 카드를 물려받지 않게 */,
 };
 
 const NEWS_KEYWORD_RE = /재건축|재개발|정비사업/;

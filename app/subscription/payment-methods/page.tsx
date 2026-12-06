@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageShell } from "@/app/components/PageShell";
 import { seoAlternates } from "@/lib/seo/alternates";
+import { pageOpenGraph } from "@/lib/seo/page-metadata";
 import { isTossPaymentsConfigured } from "@/lib/payments/toss-config";
 import { parseTossClientKey } from "@/lib/payments/toss-keys";
 import {
@@ -37,6 +38,7 @@ export const metadata: Metadata = {
   description:
     "내집나우 이용권 결제에 사용할 수 있는 결제수단(신용카드·체크카드 등)과 결제사, 청약철회·환불 규정, 사업자 정보를 안내합니다.",
   alternates: seoAlternates("/subscription/payment-methods"),
+  openGraph: pageOpenGraph("/subscription/payment-methods") /* [1250] 그 쪽 제목·설명 + og:url — 루트(홈) 카드를 물려받지 않게 */,
 };
 
 export default function PaymentMethodsPage() {

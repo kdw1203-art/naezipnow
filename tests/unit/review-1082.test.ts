@@ -47,7 +47,7 @@ test("단지 사이트맵 조각 — 목록 메모(10분 · 빈 결과는 기억
   assert.ok(!SITEMAP_PATHS_FOR_ROBOTS.includes("/sitemap-complexes.xml"));
   assert.ok(SITEMAP_PATHS_FOR_ROBOTS.includes("/sitemap.xml") && SITEMAP_PATHS_FOR_ROBOTS.includes("/sitemap-complexes-6.xml"));
   assert.equal(SITEMAP_PATHS_FOR_ROBOTS.length, SITEMAP_PATHS.length - 1);
-  assert.match(strip(read("app/robots.ts")), /sitemap: SITEMAP_PATHS_FOR_ROBOTS\.map/);
+  assert.match(strip(read("lib/seo/robots-rules.ts")), /sitemap: SITEMAP_PATHS_FOR_ROBOTS\.map/);
   /* sitemap-sections 의 indexed:false 슬러그 = SITEMAP_UNLISTED_SLUGS */
   const sections = strip(read("lib/seo/sitemap-sections.ts"));
   const unindexed = [...sections.matchAll(/slug: "([a-z0-9-]+)"[^\n]*indexed: false/g)].map((m) => m[1]);

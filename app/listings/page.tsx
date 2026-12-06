@@ -6,6 +6,7 @@ import { DISTRICTS } from "@/lib/regions";
 import { ListingCompareTray } from "@/components/ListingCompareTray";
 import { LISTING_COMPARE_ENTRY_OPEN } from "./compare-entry";
 import { seoAlternates } from "@/lib/seo/alternates";
+import { pageOpenGraph } from "@/lib/seo/page-metadata";
 import { ErrorState } from "@/app/components/ui/EmptyState";
 import { ListingsListClient } from "./ListingsListClient";
 import { ComplianceNotice } from "@/app/components/ComplianceNotice";
@@ -38,6 +39,7 @@ export const metadata: Metadata = {
     "집주인 직접 등록 매물과 제휴 중개사 등록 매물을 검수 뒤 게재합니다. 같은 단지의 국토교통부 실거래가와 나란히 비교하고, 유형·지역으로 거르고, 내 집을 직접 등록할 수 있습니다.",
   // N7 — 필터·정렬 파라미터 조합이 별개 URL 로 색인되지 않도록 canonical 고정
   alternates: seoAlternates("/listings"),
+  openGraph: pageOpenGraph("/listings") /* [1250] 그 쪽 제목·설명 + og:url — 루트(홈) 카드를 물려받지 않게 */,
 };
 
 export default async function ListingsPage() {

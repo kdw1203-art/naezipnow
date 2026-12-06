@@ -11,6 +11,7 @@ import { getServiceSupabase } from "@/lib/supabase/service";
 import { logger } from "@/lib/log";
 import { withBudget } from "@/lib/async/with-budget";
 import { seoAlternates } from "@/lib/seo/alternates";
+import { pageOpenGraph } from "@/lib/seo/page-metadata";
 import { saveLastGood, loadLastGood } from "@/lib/cache/last-good";
 import { formatKrwManwon } from "@/lib/format/krw";
 import { naverMapsPreloadUrl, resolveNaverMapClientId } from "@/lib/map/naver-maps-sdk";
@@ -36,6 +37,7 @@ export const metadata = {
   description:
     "실거래가 지도 · 임장한 단지 비교 · 국토교통부 실거래가 평균 · 호가 제외 · 기록 → AI 정리 → 지도 비교", /* [1029 · 20] 낱말 꼴 · "실거래 시세"(시세 낱말 규칙) 바로잡음 */
   alternates: seoAlternates("/map"),
+  openGraph: pageOpenGraph("/map") /* [1250] 그 쪽 제목·설명 + og:url — 루트(홈) 카드를 물려받지 않게 */,
 };
 
 /** 만원 단위 → "8.4억" / "8,200만" 라벨 — [967 · 31] lib/format/krw.ts "eok1"(단지 허브와 같은 얼굴).

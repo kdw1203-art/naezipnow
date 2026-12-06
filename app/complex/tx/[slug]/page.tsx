@@ -19,7 +19,7 @@ import { encodeComplexId } from "@/lib/complex/complex-store";
 import { getPublicRecordsForComplex } from "@/lib/market/public-records";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { formatKrwShort } from "@/lib/market/format";
-import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
+import { DEFAULT_OG_IMAGES, ogUrl } from "@/lib/seo/page-metadata";
 import { FooterNote } from "@/app/components/FooterNote";
 
 /* ============================================================
@@ -133,6 +133,7 @@ export async function generateMetadata({
     robots: { index: true, follow: true },
     alternates: seoAlternates(canonicalPath),
     openGraph: {
+      url: ogUrl(canonicalPath) /* [1250] og:url = canonical */,
       title,
       description,
       siteName: "내집나우",

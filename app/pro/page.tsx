@@ -35,15 +35,14 @@ import { FooterNote } from "@/app/components/FooterNote";
 import { OfficeLeadForm } from "@/app/widget/OfficeLeadForm";
 import { ProBriefPicker } from "./ProBriefPicker";
 import { BriefSample } from "./BriefSample";
-import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
-
+import { DEFAULT_OG_IMAGES, OG_SITE, ogUrl } from "@/lib/seo/page-metadata";
 const TITLE = "중개사·임대인을 위한 내집나우";
 
 export const metadata: Metadata = {
   title: `${TITLE} | 내집나우`,
   description: "고객 브리핑 리포트(A4 1장 인쇄) · 사무소 홈페이지 실거래 위젯 · 관심 단지 알림 — 국토교통부 실거래 기준, 무료 · 베타.",
   alternates: seoAlternates("/pro"),
-  openGraph: { title: `${TITLE} | 내집나우`, description: "고객 브리핑 리포트 · 실거래 위젯 · 관심 단지 알림", type: "website", images: DEFAULT_OG_IMAGES },
+  openGraph: { ...OG_SITE, url: ogUrl("/pro") /* [1250] */, title: `${TITLE} | 내집나우`, description: "고객 브리핑 리포트 · 실거래 위젯 · 관심 단지 알림", type: "website", images: DEFAULT_OG_IMAGES },
 };
 
 const PRO_TOPICS = ["브리핑 리포트", "사무소 홈페이지에 위젯 넣기", "여러 단지 자료 일괄", "기타 문의"] as const;

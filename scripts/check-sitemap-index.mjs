@@ -91,10 +91,10 @@ if (!/buildSitemapIndex/.test(indexSrc)) {
 }
 
 // ── 5) robots.txt 가 사이트맵 전부를 싣는지 ───────────────────
-const robotsSrc = read("app/robots.ts");
+const robotsSrc = read("lib/seo/robots-rules.ts"); /* [1250] 옛 app/robots.ts — 글자는 app/robots.txt/route.ts */
 if (!/SITEMAP_PATHS/.test(robotsSrc)) {
   problems.push(
-    "app/robots.ts 가 SITEMAP_PATHS 를 쓰지 않습니다 — 자식 사이트맵이 robots.txt 에서 빠집니다.",
+    "lib/seo/robots-rules.ts 가 SITEMAP_PATHS 를 쓰지 않습니다 — 자식 사이트맵이 robots.txt 에서 빠집니다.",
   );
 }
 
