@@ -130,7 +130,8 @@ export default async function Home() {
         {/* ①-3 [1216] 홈 화면에 추가 — 설치할 수 있는 브라우저 · 인앱(안내)일 때만 보인다 */}
         <HomeInstall />
 
-        {/* ② 공개 임장노트 — 사진 · 제목 · 점수 */}
+        {/* ② 공개 임장노트 — 사진 · 제목 · 점수.
+            [1249 · 4 고침] PC 격자는 다섯 칸 한 줄 — 여섯째부터 둘째 줄로 넘어가 한 장만 덩그러니 남던 것(폰은 넘김이라 전부) */}
         <section aria-labelledby="home-notes-h" className={HOME_SECTION}>
           <div className={HOME_HEAD}>
             <h2 id="home-notes-h" className={HOME_TITLE}>공개 임장노트</h2>
@@ -149,8 +150,8 @@ export default async function Home() {
                폰 3열 × 2줄 · PC 6칸 한 줄. 썸네일 안에 제목이 그려져 있어(템플릿) 아래는 단지 이름 한 줄만.
                [1218 · 3] 썸네일 아래 지역 → 단지 이름(n.aptName · 한 줄 말줄임) — 어느 단지 노트인지가 먼저. 지역은 aria-label 에 남긴다 */
             /* [1231] 격자(폰 3열 · PC 6칸) → 자동 슬라이드 한 줄(폰 3장 남짓 · PC 150px 칸) · 최대 10편 */
-            /* [1249 · 디자인 4] PC 는 격자 5열 × 2줄(10편) — 가로 슬라이드는 폰만 */
-            <AutoSlide label="공개 임장노트" desktopGrid className="[&>li]:w-[31%] md:grid-cols-5">
+            /* [1249 · 디자인 4] PC 는 격자 5열 한 줄(홈 노트는 최대 6편 — 여섯째는 PC 에서 숨김) — 가로 슬라이드는 폰만 */
+            <AutoSlide label="공개 임장노트" desktopGrid className="[&>li]:w-[31%] md:grid-cols-5 md:[&>li:nth-child(n+6)]:hidden">
               {notes.slice(0, 10).map((n, i) => (
                 <li key={n.id} className="min-w-0">
                   <Link href={`/notes/${n.id}`} aria-label={`${n.title} · ${n.region} · 기록 점수 ${n.score}`} className="press flex flex-col gap-1 no-underline">
@@ -191,12 +192,14 @@ export default async function Home() {
                 </Link>
               </div>
               {/* 두 줄이 같은 박자로 움직이면 기계적으로 보여 간격을 엇갈린다(3.4초 · 4.1초) */}
-              {/* [1249 · 디자인 4] PC 는 격자 한 줄(md 3칸 · lg 5칸) — 나머지 칸은 "전체 ›" 에서 */}
+              {/* [1249 · 디자인 4] PC 는 격자 한 줄(md 3칸 · lg 5칸) — 나머지 칸은 "전체 ›" 에서.
+                  [고침] "md 에서 넷째부터 숨김 → lg 에서 1~5 다시 보임" 덮어쓰기가 캐스케이드에서 져 lg 에서도 3장만(오른쪽 두 칸 빔).
+                  겹치지 않는 두 구간(md~lg 넷째부터 · lg 이상 여섯째부터)으로 */}
               <AutoSlide
                 label={row.title}
                 intervalMs={row.ms}
                 desktopGrid
-                className="[&>li]:w-[42%] md:grid-cols-3 md:[&>li:nth-child(n+4)]:hidden lg:grid-cols-5 lg:[&>li:nth-child(-n+5)]:block"
+                className="[&>li]:w-[42%] md:grid-cols-3 md:max-lg:[&>li:nth-child(n+4)]:hidden lg:grid-cols-5 lg:[&>li:nth-child(n+6)]:hidden"
               >
                 {row.cards.map((v) => (
                   <DealCard key={v.key} v={v} compact />

@@ -125,3 +125,12 @@ export function axisVerdicts(scores: Parameters<typeof previewRadarItems>[0]): {
   }
   return out;
 }
+
+/** [1249 · 13 고침] 레이더 축 점수(0~100, 레이더의 "60점") → 노트 점수표 한 줄: 막대 폭(%) · "n/5"(머리 "강점 시설 (4/5)" 와 같은 눈금, 0.1 단위).
+    100 척도를 5 척도로 읽어 "60/5" · 막대 가득이던 것을 고친다. 점수 없음이면 null */
+export function radarRow(score: number | null | undefined): { width: number; label: string } | null {
+  if (score == null || !Number.isFinite(score)) return null;
+  const s = Math.max(0, Math.min(100, score));
+  const five = Math.round(s / 2) / 10;
+  return { width: s, label: `${Number.isInteger(five) ? five : five.toFixed(1)}/5` };
+}

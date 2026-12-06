@@ -5,6 +5,7 @@ import { decisionBand, decisionLabel, type NoteDecision } from "@/lib/inspection
 import { AreaBandText } from "./AreaBandText";
 import { FooterNote } from "@/app/components/FooterNote";
 import { ScoreRadar, type RadarItem } from "@/app/components/viz/ScoreRadar";
+import { radarRow } from "@/lib/notes/note-preview";
 
 /* ============================================================
    [993] 임장노트 판단 카드 — 상세 첫 화면.
@@ -158,19 +159,21 @@ export function NoteVerdictCard(p: NoteVerdictProps) {
             <ScoreRadar items={p.radar} />
           </div>
           <dl className="m-0 hidden min-w-0 flex-1 flex-col gap-2 md:flex" aria-label="항목 점수">
-            {p.radar.map((r) => (
-              <div key={r.key} className="flex min-w-0 items-center gap-3">
-                <dt className="w-20 shrink-0 truncate t-sub font-bold text-text-2">{r.label}</dt>
-                <dd className="m-0 flex min-w-0 flex-1 items-center gap-2">
-                  <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-surface" aria-hidden="true">
-                    {r.score != null && (
-                      <span className="absolute inset-y-0 left-0 rounded-full bg-ink" style={{ width: `${Math.max(0, Math.min(5, r.score)) * 20}%` }} />
-                    )}
-                  </span>
-                  <b className="w-9 shrink-0 text-right t-sub tabular-nums text-ink">{r.score != null ? `${r.score}/5` : "—"}</b>
-                </dd>
-              </div>
-            ))}
+            {/* [1249 · 13 고침] 축 점수는 0~100(레이더 "60점") — 5 척도로 읽어 "60/5" · 막대 가득이던 것. 머리의 "4/5" 와 같은 눈금으로 */}
+            {p.radar.map((r) => {
+              const row = radarRow(r.score);
+              return (
+                <div key={r.key} className="flex min-w-0 items-center gap-3">
+                  <dt className="w-20 shrink-0 truncate t-sub font-bold text-text-2">{r.label}</dt>
+                  <dd className="m-0 flex min-w-0 flex-1 items-center gap-2">
+                    <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-surface" aria-hidden="true">
+                      {row && <span className="absolute inset-y-0 left-0 rounded-full bg-ink" style={{ width: `${row.width}%` }} />}
+                    </span>
+                    <b className="w-10 shrink-0 text-right t-sub tabular-nums text-ink">{row ? row.label : "—"}</b>
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
         </div>
       )}
