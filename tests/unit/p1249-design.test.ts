@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { shortBuilderName } from "../../app/complex/[id]/complex-v2-model.ts";
 import { shortDiffLabel } from "../../lib/market/deal-cards-view.ts";
 import { iosHintHiddenOn } from "../../lib/client/pwa-install-prompt.ts";
+import { radarRow } from "../../lib/notes/note-preview.ts";
 
 const read = (p: string) => readFileSync(p, "utf8");
 
@@ -62,6 +63,14 @@ test("13 · 노트 레이더 — PC 옆 항목 점수표(레이더 유지)", () 
   const f = read("app/notes/[id]/NoteVerdictCard.tsx");
   assert.match(f, /<ScoreRadar items=\{p\.radar\} \/>/);
   assert.match(f, /aria-label="항목 점수"/);
+  /* 운영 확인에서 잡은 것 — 축 점수는 0~100. "60/5" · 막대 가득이 아니라 "3/5" · 60% */
+  assert.deepEqual(radarRow(60), { width: 60, label: "3/5" });
+  assert.deepEqual(radarRow(80), { width: 80, label: "4/5" });
+  assert.deepEqual(radarRow(75), { width: 75, label: "3.8/5" });
+  assert.deepEqual(radarRow(130), { width: 100, label: "5/5" });
+  assert.equal(radarRow(null), null);
+  assert.match(f, /radarRow\(r\.score\)/);
+  assert.doesNotMatch(f, /`\$\{r\.score\}\/5`/);
 });
 
 test("14 · 노트 끝 빈 상태 — 평가 · 댓글 0 이면 머리 · '없음' 줄 없음", () => {
@@ -74,6 +83,10 @@ test("1 · 3 · 4 · PC 폭 · 노트 3열 · 홈 격자", () => {
   const home = read("app/page.tsx");
   assert.match(home, /<main id="main-content" className="mx-auto w-full max-w-\[1240px\]/);
   assert.equal((home.match(/desktopGrid/g) ?? []).length, 2);
+  assert.match(home, /md:grid-cols-5 md:\[&>li:nth-child\(n\+6\)\]:hidden/, "PC 노트 격자는 다섯 칸 한 줄(여섯째 넘침 없음)");
+  /* 실거래 격자 — 숨김 구간이 겹치지 않는다(덮어쓰기 "lg:…:block" 이 캐스케이드에서 져 lg 에서 3장만 보이던 것) */
+  assert.match(home, /md:grid-cols-3 md:max-lg:\[&>li:nth-child\(n\+4\)\]:hidden lg:grid-cols-5 lg:\[&>li:nth-child\(n\+6\)\]:hidden/);
+  assert.doesNotMatch(home, /:block"/);
   assert.match(read("app/globals.css"), /\.auto-slide-grid \{\s*display: grid;/);
   const feed = read("app/notes/notes-feed-client.tsx");
   assert.match(feed, /lg:grid-cols-\[240px_minmax\(0,1fr\)\]/);
