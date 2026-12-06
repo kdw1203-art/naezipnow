@@ -171,7 +171,9 @@ export function ExpertCard({ e, index }: { e: ExpertCardData; index: number }) {
       <div className="flex gap-2">
         {e.actionable && e.id ? (
           <>
-            <ConsultButton expertId={e.id} expertName={e.name} className="btn-primary flex-1 rounded-xl px-3 py-2.5 t-body" />
+            {/* [1252 · 6] 카드마다 대표 단추(btn-primary)면 목록에 전문가 수 + "견적 요청"만큼 대표 단추가 섰다(규칙: 화면당 하나) —
+                카드 안 "상담 신청"은 채운 보조(btn-soft) · 화면의 대표 단추는 "견적 요청" 하나. 상세 화면([id])의 상담 신청은 그대로 대표 */}
+            <ConsultButton expertId={e.id} expertName={e.name} className="btn-soft flex-1 rounded-xl px-3 py-2.5 t-body" />
             <Link href={href} className="btn-secondary flex-1 rounded-xl px-3 py-2.5 text-center t-body no-underline">
               프로필
             </Link>

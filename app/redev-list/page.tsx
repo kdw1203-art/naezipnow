@@ -78,7 +78,7 @@ export default async function RedevListPage({ searchParams }: { searchParams: Pr
   const win = ok ? pageWindow(p.page, ok.total, NATIONAL_PAGE_SIZE) : null;
 
   return (
-    <PageShell title="전국 정비구역 목록" breadcrumb="정비사업 › 전국 목록">
+    <PageShell title="전국 정비구역 목록" breadcrumb="정비사업 › 전국 목록" column={960}>
       <div className="mx-auto flex w-full max-w-[960px] flex-col gap-3">
         {/* [1215 · 4] 정비사업 입구 하나 — 지도(/redevelopment) | 전국 목록(여기). 정비사업 화면과 같은 탭 줄 */}
         <SectionTabs tabs={REDEV_TABS} current="/redev-list" label="정비사업" />

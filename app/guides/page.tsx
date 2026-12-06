@@ -54,9 +54,9 @@ export default function GuidesIndexPage() {
   const total = GUIDES.length + LEGACY_GUIDES.length;
 
   return (
-    <PageShell breadcrumb="가이드">
+    <PageShell breadcrumb="가이드" column={760}>
       <HubBreadcrumbLd trail={[{ name: "가이드", path: "/guides" }]} />
-      <div className="mx-auto w-full max-w-[720px]">
+      <div className="mx-auto w-full max-w-[760px]">
         <h1 className="rise-in t-title text-ink">부동산 실전 가이드</h1>
         {/* [1121 · 기능 통폐합] 가이드 묶음 탭(전체 · 임장 · 계약 · 규제 · 데이터) */}
         <SectionTabs tabs={HELP_TABS} current="/guides" label="도움말" className="mt-2" />

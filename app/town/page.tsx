@@ -53,7 +53,9 @@ export const revalidate = 86_400;
    소유자 2026-11-08(이 화면 캡처): "지도를 통해 호갱노노 · 재개발닷컴처럼 디자인을 변경해줘 너무 나열식이야" · "항목이 5개를 넘으면 필터식".
    시/도별로 펼치던 107개 칩 벽 대신 실지도(RegionMapPicker) 위 말풍선 — 값은 이 피드의 이웃 글 수(0건이면 이름만) · 시/도 칩이 화면 범위 ·
    검색칸이 필터. 107개 링크는 크롤 경로(970 · C-17 "고아 페이지" 방지)로 닫힌 <details> 하나에 그대로 남긴다 — 눈에는 한 줄, HTML 에는 전부. */
-function TownIndex({ markers }: { markers: RegionMapMarker[] }) {
+/* [1252 · 5] 이웃 글이 0건이면 시·도별 목록을 펼쳐 둔다 — 운영 실측(PC 1440 · 폰 390): 글 0건 화면은 검색칸 한 줄 + "목록 107곳 +" 한 줄뿐이라
+   첫 화면 대부분이 비었다. 고를 수 있는 107곳이 바로 보이게(글이 생기면 예전처럼 접힘) */
+function TownIndex({ markers, openList = false }: { markers: RegionMapMarker[]; openList?: boolean }) {
   const groups = groupRegionsByCity();
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   return (
@@ -68,7 +70,7 @@ function TownIndex({ markers }: { markers: RegionMapMarker[] }) {
       {/* [1215 · 23 · 24] 시·도 칩 + 검색칸 + 지도(실패 문구 · 구 격자) → 검색칸 하나(제안 8곳). 지도를 받지 않아 실패 문구도 없다 */}
       <TownHomeSearch markers={markers} />
       {/* 크롤 경로 — 107곳 링크 전부(닫힘). 시/도 묶음 순서 · 글자는 예전 인덱스 그대로 */}
-      <details className="group mt-2 px-1">
+      <details className="group mt-2 px-1" open={openList}>
         {/* [1230 · D9] 여는 줄 높이 27 → 40px(폰 누름 하한) */}
         <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 t-caption font-bold text-text-3">
           시·도별 전체 목록 {total}곳
@@ -232,7 +234,7 @@ export default async function TownPage() {
       {!feedEmpty && feed}
 
       {/* [970 · C-17] 동네 홈 전체 인덱스 → [1111] 지도 → [1215] 검색칸 하나 + 닫힌 전체 목록(크롤 경로). 피드 아래([1222 · 20] 0건이면 피드 위) */}
-      <TownIndex markers={markers} />
+      <TownIndex markers={markers} openList={feedEmpty} />
 
       {feedEmpty && <div className="mt-3">{feed}</div>}
 

@@ -173,7 +173,7 @@ export default async function DataSourcesPage() {
   const recordRows = records.ok ? records.stats.reduce((sum, d) => sum + d.rows, 0) : 0;
 
   return (
-    <PageShell breadcrumb="데이터 출처">
+    <PageShell breadcrumb="데이터 출처" column={760}>
       <div className="mx-auto w-full max-w-[760px]">
         {/* [1015] 물음형 제목("이 숫자, 어디서 왔나요") → 명사, 머리말은 사실 한 줄(브리프 규칙 D) */}
         <h1 className="rise-in t-title text-ink">

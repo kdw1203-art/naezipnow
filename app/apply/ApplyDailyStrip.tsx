@@ -3,6 +3,7 @@ import { listRecentCompetition } from "@/lib/applyhome/store";
 import { houseTypeLabel } from "@/lib/applyhome/normalize";
 import { FooterNote } from "@/app/components/FooterNote";
 import { groupUpcoming } from "./apply-upcoming";
+import { ApplyHouseName } from "./ApplyHouseName";
 
 /* ============================================================
    [994 · D4] 오늘의 청약 — 매일 적재된 저장소에서 서버가 그린다.
@@ -77,7 +78,8 @@ export async function ApplyDailyStrip() {
                 <ul className="flex flex-col">
                   {g.items.map((it, i) => (
                     <li key={i} className="flex items-center gap-2 py-1 t-sub">
-                      <span className="truncate font-bold text-ink">{it.houseName}</span>
+                      {/* [1252 · 3] 이름은 말줄임 · 구별 표시(블록 등)는 늘 보이게 */}
+                      <ApplyHouseName name={it.houseName} />
                       <span className="shrink-0 text-text-3">{it.region}</span>
                     </li>
                   ))}

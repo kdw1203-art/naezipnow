@@ -124,7 +124,7 @@ export default async function GuidePage({
   );
 
   return (
-    <PageShell breadcrumb="가이드">
+    <PageShell breadcrumb="가이드" column={1100}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumb) }}

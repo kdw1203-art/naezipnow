@@ -137,7 +137,7 @@ export default async function DigestWeekPage({
   ]);
 
   return (
-    <PageShell breadcrumb={`주간 다이제스트 › ${data.ordinalLabel}`}>
+    <PageShell breadcrumb={`주간 다이제스트 › ${data.ordinalLabel}`} column={860}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript([articleJsonLd, crumbs]) }}

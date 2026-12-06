@@ -181,7 +181,7 @@ function jsonLd() {
 
 export default function DevelopersPage() {
   return (
-    <PageShell breadcrumb="공개 집계 API">
+    <PageShell breadcrumb="공개 집계 API" column={760}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd()) }}

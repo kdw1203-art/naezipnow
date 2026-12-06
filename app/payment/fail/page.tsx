@@ -114,7 +114,7 @@ export default async function PaymentFailPage({
   const codeShown = safeToken(sp.code);
 
   return (
-    <PageShell breadcrumb="구독 · 결제 결과">
+    <PageShell breadcrumb="구독 · 결제 결과" column={480}>
       <section className="rise-in mx-auto flex w-full max-w-[480px] flex-col items-center gap-3 pt-10 text-center">
         {/* 이모지 대신 상태 배지 — 성공 화면과 짝을 이루는 시각 언어.
             취소는 중립(회색), 실패는 경고색으로 구분한다. 취소한 사람에게

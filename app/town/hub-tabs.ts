@@ -23,8 +23,9 @@ export const ASK_TABS: readonly SectionTab[] = [
   { href: "/qna", label: "단지 Q&A" },
 ];
 
-/** 도움말 — 가이드 묶음(전체 · 임장 · 계약 · 규제 · 데이터) + 용어사전(6) */
-export const HELP_TABS: readonly SectionTab[] = [...GUIDE_TABS, { href: "/glossary", label: "용어" }];
+/** 도움말 — 가이드 묶음(전체 · 임장 · 계약 · 규제 · 데이터 · 용어)(6).
+ *  [1252 · 2] 1215 에 가이드 묶음(GUIDE_TABS)에 "용어"가 들어간 뒤에도 여기서 한 번 더 붙여 탭 줄에 "용어 용어"가 두 번 섰다(운영 /guides 실측) — 가이드 묶음 그대로 */
+export const HELP_TABS: readonly SectionTab[] = GUIDE_TABS;
 
 /** 포인트 — 지갑 · 상점 · 퀴즈 · 친구 초대(7). 지갑 · 초대는 내 정보(/my/points) 화면 */
 export const POINT_TABS: readonly SectionTab[] = [

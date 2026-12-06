@@ -34,7 +34,7 @@ function Star({ on, size }: { on: boolean; size: number }) {
       strokeWidth={1.6}
       strokeLinejoin="round"
       aria-hidden="true"
-      className={on ? "text-warning" : "text-line-strong"}
+      className={on ? "text-warning" : "text-star-off"}
     >
       <path d={STAR_PATH} />
     </svg>

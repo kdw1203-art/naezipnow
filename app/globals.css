@@ -449,6 +449,9 @@
   --color-surface: var(--surface);
   --color-line: var(--border);
   --color-line-strong: var(--border-strong);
+  /* [1252 · 9] 고르지 않은 별(별점 입력 · 표시) — 선 색(--border 1.2:1 · --border-strong 1.5:1)은 흰 바탕에서 별 다섯 칸이 거의 안 보였다(누를 칸인데).
+     글자 회색(text-3)을 바탕과 3:1 섞어 3.4:1(WCAG 1.4.11 비글자 3:1) — 고른 별(색)과는 여전히 갈린다. 다크도 같은 식(토큰끼리 섞음) */
+  --color-star-off: color-mix(in srgb, var(--text-3) 75%, var(--surface));
   /* [970 · B-05] `border-border`(62곳)·`divide-border`(2곳)가 쓰이는데 유틸이 없어
      currentColor 테두리로 그려지고 있었다. --border 는 라이트(:root)·다크(.dark) 양쪽에
      정의돼 있으므로 그대로 잇는다 — border-line 과 같은 값의 별칭. */

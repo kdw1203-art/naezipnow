@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic";
  */
 export default function CheckoutPage() {
   return (
-    <PageShell breadcrumb="구독 · 결제" title="결제하기">
+    <PageShell breadcrumb="구독 · 결제" title="결제하기" column={520}>
       <CheckoutClient />
       {/* 수익 문구 미기재 방침 + 제공기간·환불 요약 — 결제 직전 화면에도 고지.
           [968 · T3] recurringOpen 을 /subscription(page.tsx) 과 같은 서버 판정으로

@@ -95,7 +95,7 @@ test("S5 빈 블록 순서 — 동네 홈 · 동네 허브 · 홈", () => {
   const t = read("app/town/page.tsx");
   /* [1215 · 22] 동네 허브는 순서를 뒤집지 않는다 — 이웃 글(0건이면 빈 피드 한 줄)이 카테고리 줄 바로 아래, 고르기는 그 아래(동네 홈 화면은 위 그대로) */
   assert.doesNotMatch(t, /order-[12]/);
-  assert.ok(t.indexOf("<TownFeed") < t.indexOf("<TownIndex markers={markers} />"), "피드 → 고르기");
+  assert.ok(t.indexOf("<TownFeed") < t.indexOf("<TownIndex markers={markers} openList={feedEmpty} />"), "피드 → 고르기");
   /* [1101 · 빈 칸 접기] 홈은 0건 띠조차 그리지 않는다(뉴스룸이 두 칸) — 글이 생기면 예전 칸 */
   assert.match(read("app/components/home/HomeTownBlock.tsx"), /\{!storiesEmpty && \(\s*<div className="card flex flex-col gap-2 rounded-2xl px-4 py-4">/);
 });

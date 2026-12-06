@@ -66,7 +66,7 @@ export default async function DigestArchivePage() {
   const { weeks, loadFailed } = await load();
 
   return (
-    <PageShell breadcrumb="주간 다이제스트 › 아카이브">
+    <PageShell breadcrumb="주간 다이제스트 › 아카이브" column={760}>
       <div className="mx-auto max-w-[760px]">
         <h1 className="rise-in t-title text-ink">주간 다이제스트 아카이브</h1>
         {/* [1215 · 3] 리포트 묶음 탭(월간 · 주간) — 아카이브도 같은 줄(주간 칸) */}

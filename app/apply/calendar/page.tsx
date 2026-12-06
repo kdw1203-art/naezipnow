@@ -5,6 +5,7 @@ import { SectionTabs } from "@/app/components/nav/SectionTabs";
 import { APPLY_TABS } from "@/app/town/hub-tabs";
 import { FooterNote } from "@/app/components/FooterNote";
 import { AdZone } from "@/app/components/ads/AdZone";
+import { ApplyHouseName } from "@/app/apply/ApplyHouseName";
 import { ErrorState, EmptyState } from "@/app/components/ui/EmptyState";
 import { buildApplyCalendar, parseWeekSlug, weekSlugFor } from "@/lib/applyhome/calendar";
 import { formatKstDateTime } from "@/lib/format/kst";
@@ -204,15 +205,12 @@ function CalendarRow({
           kind === "start" ? "bg-success-soft text-success" : "bg-warning-soft text-warning"
         }`}
       >
-        {kind === "start" ? "접수 시작" : "접수 마감"}
+        {/* [1252 · 3] 폰은 "시작 · 마감"만(날짜 칸 머리가 이미 "접수 시작·마감") — 이름 칸이 두 글자만큼 넓어진다. 화면 읽기는 "접수 시작" 그대로 */}
+        <span className="max-md:sr-only">접수 </span>
+        {kind === "start" ? "시작" : "마감"}
       </span>
-      <span className="min-w-0 flex-1 truncate t-body font-bold text-ink">
-        {it.houseName}
-        <span className="ml-1.5 t-sub font-medium text-text-3">
-          {it.region}
-          {it.houseKind ? ` · ${it.houseKind}` : ""}
-        </span>
-      </span>
+      {/* [1252 · 3] 이름은 말줄임 · 구별 표시(블록 등)는 늘 보이게 */}
+      <ApplyHouseName name={it.houseName} meta={[it.region, it.houseKind].filter(Boolean).join(" · ")} className="flex-1 t-body" />
       {it.portalUrl && <span className="shrink-0 t-sub font-bold text-primary">공고 ↗</span>}
     </>
   );

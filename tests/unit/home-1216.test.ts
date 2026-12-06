@@ -107,7 +107,8 @@ test("[1216] 메인 임장노트 = 정사각 썸네일(자르지 않음) · 폰 
   assert.match(page, /<AutoSlide label="공개 임장노트" desktopGrid className="\[&>li\]:w-\[31%\] md:grid-cols-5 md:\[&>li:nth-child\(n\+6\)\]:hidden">/);
   /* [1235] 썸네일 모서리 rounded-2xl(카드와 같은 꼴) — 공용 규칙 HOME_THUMB */
   assert.match(page, /<span className=\{HOME_THUMB\} aria-hidden="true">/);
-  assert.match(read("app/components/home/home-rhythm.ts"), /HOME_THUMB = "relative block aspect-square w-full overflow-hidden rounded-2xl bg-divider"/);
+  /* [1252 · 1] 틀은 4:5(Lab 지도 카드 꼴) */
+  assert.match(read("app/components/home/home-rhythm.ts"), /HOME_THUMB = "relative block aspect-\[4\/5\] w-full overflow-hidden rounded-2xl bg-divider"/);
   assert.match(page, /alt=\{`\$\{n\.title\} 노트 커버`\}/);
   assert.doesNotMatch(page, /aspect-\[4\/3\]/);
 });

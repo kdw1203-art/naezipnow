@@ -154,7 +154,7 @@ export default async function BestNotesMonthPage({
   ]);
 
   return (
-    <PageShell breadcrumb={`임장노트 › 이달의 노트 › ${label}`}>
+    <PageShell breadcrumb={`임장노트 › 이달의 노트 › ${label}`} column={860}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

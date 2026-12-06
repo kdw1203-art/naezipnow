@@ -24,11 +24,11 @@ test("22 · 23 · 24 동네 허브 — 이웃 글이 카테고리 줄 바로 아
   /* [1222 · 20] 피드 요소는 return 앞 const feed 하나로 만들고, 글이 있으면 카테고리 줄 아래({!feedEmpty && feed}) ·
      0건이면 고르기 아래({feedEmpty && …feed}) 에 둔다 — "<TownFeed" 첫 자리 대신 그 두 자리를 본다 */
   const feed = hub.indexOf("{!feedEmpty && feed}");
-  const index = hub.indexOf("<TownIndex markers={markers} />");
+  const index = hub.indexOf("<TownIndex markers={markers} openList={feedEmpty} />");
   const emptyFeed = hub.indexOf("{feedEmpty && <div className=\"mt-3\">{feed}</div>}");
   assert.ok(nav > 0 && nav < feed && feed < index && index < emptyFeed, "카테고리 줄 → 이웃 글 → 동네 홈 고르기 → (0건) 빈 상태 한 줄");
   assert.match(hub, /<TownHomeSearch markers=\{markers\} \/>/);
-  assert.match(hub, /<details className="group mt-2 px-1">[\s\S]*시·도별 전체 목록 \{total\}곳/, "107곳 링크는 닫힌 목록 한 곳");
+  assert.match(hub, /<details className="group mt-2 px-1" open=\{openList\}>[\s\S]*시·도별 전체 목록 \{total\}곳/, "107곳 링크는 목록 한 곳([1252 · 5] 글 0건이면 펼침)");
   const search = strip(read("app/town/TownHomeSearch.tsx"));
   assert.match(search, /filterRegionMarkers\(markers, q, 8\)/, "제안 8곳 — 지도와 같은 검색 규칙");
   assert.match(search, /role="combobox"/);
@@ -134,7 +134,9 @@ test("3 · 5 · 6 · 7 · 9 묶음 탭 — 주소는 그대로 · 묶음 안 화
   assert.deepEqual(REPORT_TABS.map((t) => t.href), ["/reports", "/digest"]);
   assert.match(read("app/digest/archive/page.tsx"), /<SectionTabs tabs=\{REPORT_TABS\} current="\/digest"/);
   assert.deepEqual(ASK_TABS.map((t) => t.href), ["/board", "/talk", "/qna"]);
-  assert.deepEqual(HELP_TABS.map((t) => t.href), [...GUIDE_TABS.map((t) => t.href), "/glossary"]);
+  /* [1252 · 2] 가이드 묶음에 이미 용어(/glossary)가 있다 — 한 번만 */
+  assert.deepEqual(HELP_TABS.map((t) => t.href), GUIDE_TABS.map((t) => t.href));
+  assert.equal(HELP_TABS.filter((t) => t.href === "/glossary").length, 1);
   assert.deepEqual(POINT_TABS.map((t) => t.href), ["/my/points", "/points/shop", "/quiz", "/my/points?tab=referral"]);
   assert.deepEqual(PARTNER_TABS.map((t) => t.href), ["/partners", "/pro", "/creators", "/developers"]);
   for (const t of [...APPLY_TABS, ...REDEV_TABS, ...ASK_TABS, ...HELP_TABS, ...POINT_TABS, ...PARTNER_TABS]) {

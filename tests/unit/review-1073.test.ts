@@ -112,7 +112,9 @@ test("C5 푸터 — 묶음 4개 · 링크·목적지 그대로 · 사업자 고�
   assert.match(f, /<Fineprint inline className="pe-\[68px\] md:pe-0" label="출처 · 운영 주체">/);
   assert.match(f, /<div id="page-notes-body"/);
   /* 탭바 여유(pb-[76px])는 그대로 */
-  assert.match(f, /px-5 pb-\[76px\] pt-4 max-md:pt-3 md:pb-6 md:pt-6/); /* [1209] 폰 60% · [1210] PC 여백 40 → 24 */
+  /* [1209] 폰 60% · [1210] PC 여백 40 → 24 · [1252 · 4] 좌우 여백은 안쪽 판(본문과 같은 px-3.5 / md:px-5)으로 옮겼다 */
+  assert.match(f, /bg-surface pb-\[76px\] pt-4 max-md:pt-3 md:pb-6 md:pt-6/);
+  assert.match(f, /max-w-\[1240px\] flex-col gap-2 px-3\.5 t-sub text-text-3 md:px-5/);
 });
 
 test("C6 넘침 — /creators 단계 설명은 접히고 · /auctions 날짜는 칸 안에서 접힌다", () => {

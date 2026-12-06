@@ -46,7 +46,7 @@ const FAQ = [
 
 export default function WidgetPage() {
   return (
-    <PageShell breadcrumb="실거래 시세 위젯">
+    <PageShell breadcrumb="실거래 시세 위젯" column={860}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(faqJsonLd(FAQ)) }}
@@ -63,7 +63,7 @@ export default function WidgetPage() {
         }}
       />
 
-      <div className="mx-auto max-w-[820px]">
+      <div className="mx-auto max-w-[860px]">
         <h1 className="rise-in t-title text-ink">실거래 시세 위젯</h1>
         <p className="rise-in-1 mt-2 text-[13px] leading-[1.7] text-text-2">
           단지 실거래 시세를 블로그·카페 글에 한 줄로 · 갱신 시 자동 반영

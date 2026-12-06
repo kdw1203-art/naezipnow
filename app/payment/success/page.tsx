@@ -230,7 +230,7 @@ export default async function PaymentSuccessPage({
     : [];
 
   return (
-    <PageShell breadcrumb="구독 · 결제 결과">
+    <PageShell breadcrumb="구독 · 결제 결과" column={480}>
       <PaymentSuccessMoment status={status} />
       <section className="rise-in mx-auto flex w-full max-w-[480px] flex-col items-center gap-3 pt-10 text-center">
         {/* [1063] 상태 배지 — 글리프(✓·!) 대신 색 고리 하나. 기호 금지 규칙과 램프(임의 px 금지)를 함께 지킨다.

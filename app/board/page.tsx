@@ -111,7 +111,7 @@ export default async function TownBoardPage({ searchParams }: { searchParams: Pr
   const win = res ? pageWindow(p.page, res.total) : null;
 
   return (
-    <PageShell title="게시판" breadcrumb="동네 › 게시판">
+    <PageShell title="게시판" breadcrumb="동네 › 게시판" column={860}>
       <div className="mx-auto flex w-full max-w-[860px] flex-col gap-3">
         {/* [1215 · 5] 질문 묶음 탭(글 검색 · 토론 · 단지 Q&A) — 동네이야기 머리 "질문"이 여기로 온다 */}
         <SectionTabs tabs={ASK_TABS} current="/board" label="질문" />
