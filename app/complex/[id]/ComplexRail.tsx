@@ -2,8 +2,7 @@
    시안 mock1024/complex-d 의 aside. 값은 전부 page.tsx 가 이미 가진 숫자(추가 조회 0). 채움 파랑은 이 파일에 하나
    (노트 쓰기) — 폰 하단 CTA 블록(page.tsx, lg:hidden)과는 다른 브레이크포인트라 한 화면엔 하나다. 서버 조각. */
 import Link from "@/app/components/IntentLink";
-import { CompareTrayButton } from "@/app/components/CompareTrayButton";
-import { WatchAlertCta } from "@/app/components/WatchAlertCta";
+import { WatchAlertCtaLazy as WatchAlertCta } from "@/app/components/WatchAlertCtaLazy"; /* [1253 · E44 · 예산] 본체는 붙은 뒤에 */
 import { AdZone } from "@/app/components/ads/AdZone";
 import { AiBriefingLazy } from "./AiBriefingLazy";
 import { ComplexAreaMapLazy } from "./ComplexAreaMapLazy";
@@ -31,13 +30,14 @@ export function ComplexRail({
   nearbyLabel,
   briefingRegion,
   location,
-  watchId = null,
+  watchId,
 }: {
   stats: readonly RailStat[];
   complexId: string;
   /** [1253 · E44] "관심 + 가격 알림"이 담을 단지 id — 이름 id(canonical_id). kapt id(`kapt.…`)는 두 알림 크론이 읽지 못해 건너뛴다
-      (decodeComplexId → null). 없으면 예전 자리(비교 담기 · 지금은 숨김 — lib/nav/hidden-entries) 그대로 */
-  watchId?: string | null;
+      (decodeComplexId → null). [예산] 비교 담기(숨김 · lib/nav/hidden-entries) 대체 분기는 걷었다 — 그리지 않는 단추의 코드가
+      단지 화면 첫 로드(435KB)에 남았다. 단지 화면은 늘 watchId 를 넘긴다(rowForFacts?.canonical_id ?? v.id) */
+  watchId: string;
   name: string;
   region: string;
   noteHref: string;
@@ -95,11 +95,7 @@ export function ComplexRail({
             이 단지 노트 쓰기
           </Link>
           {/* [1253 · E44] 둘째 단추 = 관심 + 가격 알림(비교 담기 자리 — 30일 비교 0) · 폰 하단 행동(page.tsx cta)과 같은 셋 */}
-          {watchId ? (
-            <WatchAlertCta complexId={watchId} complexName={name} source="complex" />
-          ) : (
-            <CompareTrayButton complexId={complexId} name={name} region={region} />
-          )}
+          <WatchAlertCta complexId={watchId} complexName={name} source="complex" />
           {askingHref && (
             <a href={askingHref} className="btn-secondary inline-flex min-h-10 items-center justify-center rounded-lg px-2 text-center t-body">
               호가 점검

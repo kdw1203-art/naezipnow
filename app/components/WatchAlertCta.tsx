@@ -31,6 +31,7 @@ import { primeWatching, readWatching } from "@/app/complex/[id]/watchlist-status
 import { clearPendingWatch, PENDING_WATCH_ACTION, savePendingWatch } from "@/lib/client/pending-watch";
 import { trackPlatformEvent } from "@/lib/platform-events-client";
 import { complexHrefFromId } from "@/lib/seo/complex-slug";
+import { WATCH_ALERT_IDLE_LABEL } from "@/app/components/watch-alert-copy";
 
 /** hub-client 의 이벤트 이름과 같다 — 히어로 하트 · 폰 하단 바 · 이 단추가 한 상태를 말한다.
  *  담은 뒤 권유 한 줄(hub-client WatchAlertHint "가격 알림도 받기 ›" · 이벤트 nuguzip:watch-added)은 하트용이라 내지 않는다 —
@@ -41,7 +42,7 @@ const WATCHLIST_EVENT = "nuguzip:watchlist";
 export type WatchAlertSource = "search" | "complex";
 
 export const WATCH_ALERT_COPY = {
-  idle: "관심 + 가격 알림",
+  idle: WATCH_ALERT_IDLE_LABEL,
   on: "알림 받는 중",
   busy: "켜는 중…",
   stripTitle: "이 단지 알림 받기",
@@ -56,6 +57,7 @@ export function WatchAlertCta({
   complexName,
   source,
   variant = "button",
+  autoStart = false,
 }: {
   /** 이름 id(canonical_id) — kapt id 는 알림 크론이 건너뛴다(머리 주석) */
   complexId: string;
@@ -63,6 +65,8 @@ export function WatchAlertCta({
   source: WatchAlertSource;
   /** "button" = 행동 칸의 둘째 단추(btn-secondary 꼴) · "strip" = 검색 결과 아래 한 줄 카드 */
   variant?: "button" | "strip";
+  /** [1253 · E44 · 예산] 붙기 전 자리 단추(WatchAlertCtaLazy)를 이미 눌렀다 — 관심 여부를 읽은 뒤 그 누름을 한 번 이어서 처리한다 */
+  autoStart?: boolean;
 }) {
   const { promptSignup } = useSoftSignup();
   const { handleUpgradeResponse } = useUpgradePaywall();
@@ -88,6 +92,15 @@ export function WatchAlertCta({
       window.removeEventListener(WATCHLIST_EVENT, onChange);
     };
   }, [complexId]);
+
+  /* 자리 단추에서 넘어온 누름 — 관심 여부(watching)를 읽은 뒤 한 번만. 이미 담겨 있으면 아무것도 하지 않는다 */
+  const autoRef = useRef(autoStart);
+  useEffect(() => {
+    if (!autoRef.current || watching === null) return;
+    autoRef.current = false;
+    if (!watching) void turnOn();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 누름 한 번만 잇는다(watching 이 정해진 첫 때)
+  }, [watching]);
 
   async function turnOn() {
     if (busyRef.current || watching) return;

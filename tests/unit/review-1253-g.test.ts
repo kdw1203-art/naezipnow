@@ -183,8 +183,7 @@ test("G4 · 40~44px 노트 썸네일 다섯 곳 — 원본 <img> 대신 CoverIma
   assert.deepEqual([...srcSetWidthsFor("40px")], [48, 96, 128]);
   assert.deepEqual([...srcSetWidthsFor("44px")], [48, 96, 256]);
   const sites: { f: string; src: string; sizes: string; cls: string; fallback: string | null }[] = [
-    /* 단지 상세 "이 단지 기록" 임장노트 줄(page.tsx 가 아니라 서버 조각 ComplexRecordsSection 에 있다) */
-    { f: "app/complex/[id]/ComplexRecordsSection.tsx", src: "n.cover", sizes: "40px", cls: "block h-10 w-10 object-cover", fallback: "n.region || n.id" },
+    /* 단지 상세 "이 단지 기록" 줄은 아래 따로 — 단지 화면 JS 예산(435KB) 때문에 서버 <img> + 같은 srcSet */
     /* 지도 단지 패널 최신 노트 — 칸이 늘 한지 바탕이라 폴백 없이 */
     { f: "app/map/ComplexInfoPanel.tsx", src: "notes.latest.cover", sizes: "40px", cls: "block h-10 w-10 object-cover", fallback: null },
     { f: "app/region/[id]/page.tsx", src: "cover", sizes: "40px", cls: "block h-10 w-10 object-cover", fallback: "n.region || n.id" },
@@ -202,6 +201,11 @@ test("G4 · 40~44px 노트 썸네일 다섯 곳 — 원본 <img> 대신 CoverIma
     assert.match(s, new RegExp(`<CoverImage\\s+src=\\{${esc(src)}\\}\\s+sizes="${sizes}"\\s+imgClassName="${esc(cls)}"${tail}`), f);
     assert.doesNotMatch(s, new RegExp(`<img[^>]+src=\\{${esc(src)}\\}`), `${f} — 원본 <img> 가 남지 않는다`);
   }
+  /* [예산] 단지 상세 "이 단지 기록" — CoverImage(클라이언트 조각) 대신 서버 <img> 에 같은 변환 후보(48·96·128w) · 칸 뒤 단색이 깨짐 폴백 */
+  const rec = strip(read("app/complex/[id]/ComplexRecordsSection.tsx"));
+  assert.doesNotMatch(rec, /CoverImage/);
+  assert.match(rec, /\{\.\.\.\(canOptimizeImage\(n\.cover\) \? \{ srcSet: buildImageSrcSet\(n\.cover, srcSetWidthsFor\("40px"\)\), sizes: "40px" \} : \{\}\)\}/);
+  assert.match(rec, /style=\{\{ background: seedGradient\(n\.region \|\| n\.id\) \}\}/);
   /* 칸 크기는 그대로(40px · 44px 정사각) */
   assert.match(strip(read("app/complex/[id]/ComplexRecordsSection.tsx")), /className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-divider"/);
   assert.match(strip(read("app/map/ComplexInfoPanel.tsx")), /className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-brand-hanji"/);

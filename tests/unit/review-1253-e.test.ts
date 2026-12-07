@@ -316,8 +316,12 @@ test("[1253 · E44] 관심 + 가격 알림 — 담기 하나로 알림이 켜진
   assert.match(read("lib/market/complex-price.ts"), /const decoded = decodeComplexId\(complexId\);\s*if \(!decoded\) return \{ ok: false, reason: "unresolvable-id" \};/);
   /* 데스크톱 레일 — 이름 id(watchId)를 받으면 비교 담기 자리에 관심 + 가격 알림(통합자가 page.tsx 에서 넘긴다) */
   const rail = read("app/complex/[id]/ComplexRail.tsx");
-  assert.match(rail, /\{watchId \? \(\s*<WatchAlertCta complexId=\{watchId\} complexName=\{name\} source="complex" \/>\s*\) : \(\s*<CompareTrayButton complexId=\{complexId\} name=\{name\} region=\{region\} \/>\s*\)\}/);
-  assert.match(rail, /watchId = null,/);
+  /* [예산] 숨긴 비교 담기 대체 분기는 걷었다(통합 · 단지 화면 첫 로드 435KB) — 단지 화면은 늘 이름 id 를 넘긴다 */
+  assert.match(rail, /<WatchAlertCta complexId=\{watchId\} complexName=\{name\} source="complex" \/>/);
+  assert.doesNotMatch(rail, /CompareTrayButton/);
+  assert.match(rail, /watchId: string;/);
+  /* [예산] hub-client("use client" 경계)의 호환 재수출이 비교함 코드(약 4KB)를 단지 화면 첫 로드에 붙였다 — 걷은 채로 남는다 */
+  assert.doesNotMatch(hub, /export \{ CompareTrayButton \}/);
 });
 
 test("[1253 · E44] 실사용 없는 입구 숨김 — 지우지 않고 깃발 · 목록 한 곳(비교 담기 · 포인트 메뉴 · 단지 Q&A 탭)", async () => {

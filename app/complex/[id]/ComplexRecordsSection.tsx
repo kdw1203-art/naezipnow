@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "@/app/components/IntentLink";
 import { seedGradient } from "@/lib/town/shared";
-import { CoverImage } from "@/app/components/CoverImage";
+import { buildImageSrcSet, canOptimizeImage, srcSetWidthsFor } from "@/lib/images/srcset";
 import { ComplexRecords, type RecordPane } from "./ComplexRecords";
 import { loadHubInspectionNotes, withSectionBudget, type HubInspectionNoteRow } from "./section-loaders";
 
@@ -44,17 +44,23 @@ export async function ComplexRecordsSection({
             {/* 40px 정사각 썸네일 — 고른 템플릿 → 첫 사진 → 단색 칸 */}
             <span
               className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-divider"
-              style={n.cover ? undefined : { background: seedGradient(n.region || n.id) }}
+              style={{ background: seedGradient(n.region || n.id) }}
               aria-hidden="true"
             >
               {/* [1253 · G4] 40px 칸에 원본(Lab 노트는 1080×1350 카드 PNG · 장당 0.2~1MB — [1253 · 18] 검색 실측, 같은 noteCoverUrl)을 그대로 받던 것 —
-                  CoverImage 가 /_next/image 변환 후보(sizes 40px → 48·96·128w, AVIF/WebP)만. 변환이 죽으면 원본 한 번 → 그것도 죽으면 같은 단색 칸 */}
+                  /_next/image 변환 후보(sizes 40px → 48·96·128w, AVIF/WebP)만. [예산] CoverImage(클라이언트 조각)는 단지 화면 첫 로드를
+                  435KB 예산 밖으로 밀어(로컬 컴파일 439KB) 서버 <img> 로 같은 srcSet 만 쓴다 — 깨지면 alt="" 라 아이콘 없이 뒤의 단색 칸이 보인다 */}
               {n.cover && (
-                <CoverImage
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
                   src={n.cover}
-                  sizes="40px"
-                  imgClassName="block h-10 w-10 object-cover"
-                  fallback={<span className="block h-full w-full" style={{ background: seedGradient(n.region || n.id) }} />}
+                  {...(canOptimizeImage(n.cover) ? { srcSet: buildImageSrcSet(n.cover, srcSetWidthsFor("40px")), sizes: "40px" } : {})}
+                  alt=""
+                  width={40}
+                  height={40}
+                  loading="lazy"
+                  decoding="async"
+                  className="block h-10 w-10 object-cover"
                 />
               )}
             </span>

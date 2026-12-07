@@ -175,7 +175,7 @@ import {
   type PublicListing,
 } from "@/lib/listings/store-db";
 import { GuestWatchGateLazy as GuestWatchGate } from "@/app/components/GuestWatchGateLazy";
-import { WatchAlertCta } from "@/app/components/WatchAlertCta";
+import { WatchAlertCtaLazy as WatchAlertCta } from "@/app/components/WatchAlertCtaLazy"; /* [1253 · E44 · 예산] 본체는 붙은 뒤에 */
 import { ComplexViewBeacon } from "@/app/components/ComplexViewBeacon";
 
 /* [1213 간결] 요약 글 끝의 기준 · 고지 한 줄 — 두 갈래(대표가 · 월평균 폴백)가 같은 글을 쓴다(한 곳에서만 적는다) */
