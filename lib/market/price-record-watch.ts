@@ -4,7 +4,14 @@ import { getServiceSupabase } from "@/lib/supabase/service";
 import { regionIdForName } from "@/lib/region/catalog";
 import { logger } from "@/lib/log";
 import { priceHighCopy, priorWindowLabel, type PriceHighRow } from "./price-record-copy";
+import {
+  collectShownPriceHighs,
+  priceHighDealKey,
+  priceHighRecentExternalKeys,
+  priceHighShownBefore,
+} from "./price-record-copy";
 import { detectNewPriceHighs } from "./price-highs";
+import type { FreshGroup } from "./price-highs-core";
 
 export type { PriceHighRow };
 
@@ -22,6 +29,8 @@ export type { PriceHighRow };
  *     (무필터 실측: 하루 933건 "가짜 신고가" → 필터 후 상위 수 건).
  *  2) 하루 최대 1건의 통합 글(개별 단지당 글 금지).
  *  3) external_key(price-high:YYYYMMDD) 멱등 — 크론 중복 실행에도 1건.
+ *  4) [1253 · 10] 지난 14일 글에 실은 거래는 고르지 않는다(거래 열쇠 automation_meta.deal_keys · 예전 글은 본문 줄) —
+ *     30일 18건 중 5건이 전날 거래를 되풀이했다(26시간 창 겹침 · 재적재로 새로 찍힌 created_at).
  * 사실 규율: 국토부 신고 기준·취소 가능성을 본문에 명기. 수치는 RPC 결과 그대로. */
 
 export type PriceRecordResult = {
@@ -35,11 +44,42 @@ export async function runPriceRecordWatch(): Promise<PriceRecordResult> {
   const sb = getServiceSupabase();
   if (!sb) return { detected: 0, posted: false, reason: "no-service-client" };
 
+  const kst = new Date(Date.now() + 9 * 3600_000);
+  const ymd = kst.toISOString().slice(0, 10).replace(/-/g, "");
+  const externalKey = `price-high:${ymd}`;
+
+  /* 멱등 — 오늘자 글이 이미 있으면 발행하지 않는다.
+     [1253 · 10] 탐지(새 매매 5,000행 + 묶음마다 앞선 이력) 전에 본다 — 다시 돈 크론이 DB 를 헛되이 읽지 않게 */
+  const { data: existing, error: exErr } = await sb
+    .from("board_posts")
+    .select("id")
+    .eq("external_key", externalKey)
+    .maybeSingle();
+  if (exErr) {
+    logger.error("[price-record] 기존 글 확인 실패", exErr);
+    throw new Error(`board_posts 조회 실패: ${exErr.message}`);
+  }
+  if (existing) return { detected: 0, posted: false, reason: "already-posted" };
+
+  /* [1253 · 10] 지난 글에 실은 거래 — 못 읽으면 던진다(되풀이 글을 내느니 오늘은 건너뛴다) */
+  const recentKeys = priceHighRecentExternalKeys(kst);
+  const { data: recentPosts, error: recentErr } = await sb
+    .from("board_posts")
+    .select("content, automation_meta")
+    .in("external_key", recentKeys)
+    .limit(recentKeys.length);
+  if (recentErr) {
+    logger.error("[price-record] 지난 글 확인 실패", recentErr);
+    throw new Error(`board_posts(지난 신고가 글) 조회 실패: ${recentErr.message}`);
+  }
+  const shown = collectShownPriceHighs((recentPosts ?? []) as Array<{ content: string | null; automation_meta: unknown }>);
+  const wasShown = (g: FreshGroup) => priceHighShownBefore(g, shown);
+
   /* [1103] RPC detect_new_price_highs → 앱 쪽 작은 조회(lib/market/price-highs.ts) — 같은 규칙·같은 행 모양.
      RPC 는 한 문장 안에서 묶음 4,651개의 앞선 이력을 힙으로 읽다가 함수 상한(25s)에 걸렸다(57014 · 그 파일 머리 주석). */
   let rows: PriceHighRow[];
   try {
-    rows = await detectNewPriceHighs({ hours: 26, minPrior: 10, margin: 1.03, limit: 5 });
+    rows = await detectNewPriceHighs({ hours: 26, minPrior: 10, margin: 1.03, limit: 5, skip: wasShown });
   } catch (e) {
     logger.error("[price-record] 신고가 탐지 실패", e);
     throw new Error(`신고가 탐지 실패: ${e instanceof Error ? e.message : String(e)}`);
@@ -52,23 +92,7 @@ export async function runPriceRecordWatch(): Promise<PriceRecordResult> {
     seen.add(k);
     return true;
   });
-  if (items.length === 0) return { detected: 0, posted: false, reason: "no-records" };
-
-  const kst = new Date(Date.now() + 9 * 3600_000);
-  const ymd = kst.toISOString().slice(0, 10).replace(/-/g, "");
-  const externalKey = `price-high:${ymd}`;
-
-  // 멱등 — 오늘자 글이 이미 있으면 발행하지 않는다
-  const { data: existing, error: exErr } = await sb
-    .from("board_posts")
-    .select("id")
-    .eq("external_key", externalKey)
-    .maybeSingle();
-  if (exErr) {
-    logger.error("[price-record] 기존 글 확인 실패", exErr);
-    throw new Error(`board_posts 조회 실패: ${exErr.message}`);
-  }
-  if (existing) return { detected: items.length, posted: false, reason: "already-posted" };
+  if (items.length === 0) return { detected: 0, posted: false, reason: shown.keys.size + shown.lines.length > 0 ? "no-new-records" : "no-records" };
 
   // 자동 수집 글의 작성자(봇 프로필)를 실사용 값에서 찾는다 — UUID 하드코딩 금지
   const { data: authorRow, error: authorErr } = await sb
@@ -134,6 +158,8 @@ export async function runPriceRecordWatch(): Promise<PriceRecordResult> {
       automation_meta: {
         source: "price-record-watch",
         summary_v: "2",
+        /* [1253 · 10] 실은 거래 열쇠 — 다음 날들이 같은 거래를 다시 싣지 않게(priceHighShownBefore) */
+        deal_keys: items.map(priceHighDealKey),
         /* [#114] 대표 단지 24개월 차트 카드 — 목록 썸네일·공유 카드로 쓰인다 */
         image: `https://naezipnow.com/api/og/complex-trend?${new URLSearchParams({
           region: top.region_name,

@@ -189,7 +189,8 @@ test("M2·M3·M4 지도 카드 — 원 useMemo · key 에 media · 다시 불러
   assert.match(map, /id=\{`area-map-title-\$\{media\}`\}/);
   /* 다시 불러오기 — [1053] 원천별 상태(composeAreaView)에서 하나라도 실패면 · 실패한 원천이 든 요청만 다시 */
   assert.match(map, /\{showRetry && \(\s*<button\s+type="button"\s+onClick=\{reload\}/);
-  assert.match(map, /const showRetry = hasFailedPart\(view\);/);
+  /* [1253 · 8] 우리 DB 원천(유사 단지 · 공공 역)을 못 읽었을 때만 — OpenStreetMap 실패에는 단추 없음 */
+  assert.match(map, /const showRetry = hasRetryablePart\(view\);/);
   assert.match(map, /const plan = reloadPlan\(view\);/);
   assert.match(map, /areaUrl\(\{ lat, lng, part: "main", name, buildYear, retry: `m\$\{n\}` \}\)/, "손 재시도는 실패 응답 캐시 칸을 피한다");
   assert.match(map, /areaUrl\(\{ lat, lng, part: "osm", st: plan\.st, retry: `m\$\{n\}` \}\)/);

@@ -15,7 +15,6 @@ import {
 } from "../../lib/security/complex-crawl-guard.ts";
 import { isBotUserAgent } from "../../lib/client/is-bot-ua.ts";
 import { buildDeadlineAt, buildPhaseSafe, withBuildDeadline } from "../../lib/data/build-fallback.ts";
-import { periodDateToYm, ymToPeriodDate } from "../../lib/region/monthly-report.ts";
 import { newsPoolSlot, pickByTitleOrSummary, pickByTitleTokens, type PooledNews } from "../../lib/news/news-pool.ts";
 
 /* 1253 · A — 안정성. DB 비정상 종료 17번(7일)이 전부 단지 화면 연속 렌더 직후였다. */
@@ -350,16 +349,13 @@ test("[1253 · 4·5] 배선 — 느린 화면 30초 상한 · /dong 빌드 안�
 });
 
 /* ── [1253 · 16] 작은 DB 오류 2개 ─────────────────────────────────────────────── */
-test("[1253 · 16] 월 리포트 — date 열(period)에는 그 달 1일을 넘기고, 돌아온 값은 YYYYMM 으로 맞춘다", () => {
-  assert.equal(ymToPeriodDate("202610"), "2026-10-01");
-  assert.equal(periodDateToYm("2026-10-01"), "202610");
-  assert.equal(periodDateToYm(ymToPeriodDate("202512")), "202512");
+test("[1253 · 16] 월 리포트 — date 열(period)에는 그 달 1일(공용 lib/format/ym)을 넘기고, 돌아온 값은 YYYYMM 으로 맞춘다", () => {
+  /* 변환 함수 자체는 review-1253-b("16 달 ↔ date 열")가 본다 — 여기는 월 리포트가 그 공용 함수를 쓰는지만 */
   const src = read("lib/region/monthly-report.ts");
   assert.doesNotMatch(src, /\.in\("period", yms\)/);
   assert.doesNotMatch(src, /\.in\("period", \[ym, pym\]\)/);
-  assert.match(src, /\.in\("period", yms\.map\(ymToPeriodDate\)\)/);
-  assert.match(src, /\.in\("period", \[ymToPeriodDate\(ym\), ymToPeriodDate\(pym\)\]\)/);
-  assert.match(src, /have\.add\(periodDateToYm\(r\.period\)\)/);
+  assert.doesNotMatch(src, /function ymToPeriodDate|function periodDateToYm/, "같은 변환을 두 곳에 두지 않는다");
+  assert.match(src, /import \{ currentYm, monthDateToYm, ymMonthsBefore, ymToMonthDate \} from "@\/lib\/format\/ym";/);
 });
 
 test("[1253 · 16] public_data_cache 쓰기는 전부 cache_key(유일 색인)로 충돌을 푼다", () => {

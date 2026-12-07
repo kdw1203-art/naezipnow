@@ -7,7 +7,8 @@ import { AdZone } from "@/app/components/ads/AdZone";
 import { QaBlock } from "../../components/QaBlock";
 import { CitationBlock } from "../../components/CitationBlock";
 import { PressSummaryBlock } from "../../components/PressSummaryBlock";
-import { getMonthlyReport, formatYmKo, isValidYm } from "@/lib/reports/monthly";
+import { getMonthlyReport, formatYmKo, isValidYm, listReportMonthsCached } from "@/lib/reports/monthly";
+import { comparableCoverage, partialCoverageYms } from "@/lib/reports/coverage";
 import { breadcrumbJsonLd, jsonLdScript, type FaqItem } from "@/lib/seo/jsonld";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { formatKrwWon } from "@/lib/format/krw";
@@ -132,10 +133,22 @@ export default async function MonthlyReportPage({
     try {
       const prev = await getMonthlyReport(report.prevYm);
       compare = prev ? commonRegionCompare(report.rows, prev.rows) : null;
+      /* [1253 · 11] 공통 지역이 두 달을 대표할 때만 — 2025-08(250곳) 대 07(16곳)의 공통 16곳으로 "전월 대비 ○%"를 내세우지 않는다 */
+      if (compare && prev && !comparableCoverage(compare.regionCount, report.regionCount, prev.regionCount)) compare = null;
     } catch (e) {
       /* 비교는 곁가지 — 못 읽으면 비교 문장 없이 이 달 숫자만 그린다(지어내지 않는다) */
       logger.warn(`[reports/${report.ym}] 전월 지역별 집계 조회 실패 — 비교 없이 그림`, e);
       compare = null;
+    }
+  }
+  /* [1253 · 11] 집계 지역이 적은 달("일부 지역") — 기준은 달 목록(서버 간 캐시). 못 읽으면 꼬리표 없이 그린다(곁가지) */
+  let partial = false;
+  if (!open) {
+    try {
+      const months = await listReportMonthsCached();
+      partial = partialCoverageYms(months, (m) => !reportingClosed(m, now)).has(report.ym);
+    } catch (e) {
+      logger.warn(`[reports/${report.ym}] 달 목록 조회 실패 — "일부 지역" 꼬리표 없이 그림`, e);
     }
   }
   const prevLabel = report.prevYm ? formatYmKo(report.prevYm) : "전월";
@@ -292,6 +305,7 @@ export default async function MonthlyReportPage({
           <p className="m-0 t-caption text-text-3">
             집계 지역 {report.regionCount.toLocaleString("ko-KR")}곳 · 국토교통부 실거래 신고
             {open ? ` · 신고 중${deadline ? `(기한 ${deadline})` : ""}` : ""}
+            {partial ? " · 일부 지역(이 달은 집계 지역이 적어 다른 달과 합계를 견주지 않음)" : ""}
           </p>
           <p className="m-0 mt-0.5 t-title text-ink break-words">{headline}</p>
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">

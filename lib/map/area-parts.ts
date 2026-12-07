@@ -143,6 +143,24 @@ export function hasFailedPart(view: AreaView): boolean {
 }
 
 /**
+ * [1253 · 8] "다시 불러오기"를 낼까 — 우리 DB(유사 단지 · 공공 역 표)를 못 읽었을 때만.
+ * OpenStreetMap(관공서 · 공공 역 표가 빈 동안의 역)은 차단기 · 시간 초과로 거의 늘 실패해 단추를 내지 않는다
+ * (운영: 단지 화면 5번 열면 5번 "역·관공서 불러오기 실패"). 그 겹은 단추째 숨는다(areaLayerShown).
+ */
+export function hasRetryablePart(view: AreaView): boolean {
+  return view.status.similar === "failed" || (view.stationSource !== "osm" && view.status.stations === "failed");
+}
+
+/**
+ * [1253 · 8] 겹 단추를 보일까 — 읽는 중이거나 반경 안에 하나라도 있을 때만.
+ * 못 읽었거나("—") 0 이면 단추째 숨긴다 — "불러오기 실패" · "없음"을 적지 않는다(지도는 있는 것만 그린다).
+ */
+export function areaLayerShown(view: AreaView, layer: AreaLayer, radiusM: number): boolean {
+  const n = areaPartCount(view, layer, radiusM);
+  return n === null || (n !== "—" && n !== "0");
+}
+
+/**
  * 다시 부른 응답을 같은 쪽(main · osm)의 앞 응답과 합친다 — 원천별로 읽은 쪽을 남긴다
  * (다시 부른 main 에서 유사 단지가 실패해도 처음 읽은 유사 단지를 지우지 않는다).
  */

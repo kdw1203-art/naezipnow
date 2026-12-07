@@ -25,6 +25,8 @@ function Cell({ c, month }: { c: HeatCell | null; month: number }) {
     );
   }
   const open = c.level === -1;
+  /* [1253 · 11] 색 없는 칸의 꼬리표 — 집계 지역이 적은 달은 "일부 지역"(lib/reports/coverage), 신고 기한 전은 "신고 중" */
+  const tag = c.partial ? "일부 지역" : open ? "신고 중" : null;
   const mix = open ? 0 : LEVEL_MIX[c.level as 0 | 1 | 2 | 3 | 4];
   const dark = mix >= 70;
   return (
@@ -48,7 +50,7 @@ function Cell({ c, month }: { c: HeatCell | null; month: number }) {
     >
       <span className={`flex flex-wrap items-center justify-between gap-x-1 t-caption font-bold ${dark ? "text-on-dark" : "text-text-2"}`}>
         {c.month}월
-        {open && <span className="whitespace-nowrap rounded bg-primary-soft px-1 text-primary">신고 중</span>}
+        {tag && <span className="whitespace-nowrap rounded bg-primary-soft px-1 text-primary">{tag}</span>}
       </span>
       <span className={`t-section t-num ${dark ? "text-on-dark" : "text-ink"}`}>{countLabel(c.txCount)}</span>
       <span className={`t-caption t-num ${dark ? "text-on-dark" : "text-text-3"}`}>{c.regionCount}곳</span>
@@ -57,6 +59,10 @@ function Cell({ c, month }: { c: HeatCell | null; month: number }) {
       </span>
     </Link>
   );
+}
+
+function heatHasPartial(years: HeatYear[]): boolean {
+  return years.some((y) => y.partialMonths > 0);
 }
 
 export function ReportsYearHeatmap({ years }: { years: HeatYear[] }) {
@@ -71,7 +77,11 @@ export function ReportsYearHeatmap({ years }: { years: HeatYear[] }) {
             <h2 id={`y${y.year}-h`} className="t-section text-ink">
               {y.year}년 <span className="t-sub font-medium text-text-3">{y.months}개월</span>
             </h2>
-            <span className="t-sub t-num text-text-3">합계 {y.total.toLocaleString("ko-KR")}건</span>
+            <span className="t-sub t-num text-text-3">
+              합계 {y.total.toLocaleString("ko-KR")}건
+              {/* [1253 · 11] 집계 범위가 다른 달이 섞인 해 — 합계를 다른 해와 견주지 않게 */}
+              {y.partialMonths > 0 ? ` · 일부 지역 ${y.partialMonths}개월 포함` : ""}
+            </span>
           </div>
           <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
             {y.cells.slice(start).map((c, i) => (
@@ -87,6 +97,8 @@ export function ReportsYearHeatmap({ years }: { years: HeatYear[] }) {
       </FooterNote>
       <FooterNote as="p" className="m-0 px-1 t-caption text-text-3">
         색 = 그 해 안 크기 · 점선 = 신고 기한(30일) 전
+        {/* [1253 · 11] */}
+        {heatHasPartial(years) ? " · 일부 지역 = 집계 지역이 적은 달(색 · 비교 제외)" : ""}
       </FooterNote>
     </div>
   );

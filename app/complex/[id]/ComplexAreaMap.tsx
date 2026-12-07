@@ -18,9 +18,10 @@ import {
   type AreaLayer,
 } from "@/lib/map/area-pick";
 import {
+  areaLayerShown,
   areaPartCount,
   composeAreaView,
-  hasFailedPart,
+  hasRetryablePart,
   mergeAreaPart,
   osmFetchPlan,
   osmShown,
@@ -236,11 +237,13 @@ export function ComplexAreaMap({
 
   if (active === false) return null;
 
-  /* 원천별 숫자 — 읽는 중 없음 · 못 읽었으면 "—"(0 이 아니다). 관공서 실패는 역 · 유사 단지 숫자에 번지지 않는다 */
+  /* 원천별 숫자 — 읽는 중 없음 · 관공서 실패는 역 · 유사 단지 숫자에 번지지 않는다 */
   const count = (k: Layer) => areaPartCount(view, k, radius);
+  /* [1253 · 8] 못 읽었거나 0 인 겹은 단추째 숨긴다 — "불러오기 실패" · "—" · "없음"을 적지 않는다(운영: 5번 열면 5번 "역·관공서 불러오기 실패") */
+  const shownLayers = (Object.keys(LAYER_META) as Layer[]).filter((k) => areaLayerShown(view, k, radius));
   const nearestStation = view.stations[0];
-  const allFailed = status.similar === "failed" && status.stations === "failed" && status.offices === "failed";
-  const showRetry = hasFailedPart(view);
+  /* [1253 · 8] 다시 불러오기는 우리 DB(유사 단지 · 공공 역)를 못 읽었을 때만 — OpenStreetMap 실패(거의 늘)에는 내지 않는다 */
+  const showRetry = hasRetryablePart(view);
   const stationsFromPublic = view.stationSource === "public" && status.stations === "ok";
   const showOsmCredit = osmShown(view);
 
@@ -290,51 +293,43 @@ export function ComplexAreaMap({
         )}
       </div>
 
-      {/* 겹 켜고 끄기 — 색 점은 지도 핀과 같은 색 */}
-      <div className="flex flex-wrap gap-1.5 px-1">
-        {(Object.keys(LAYER_META) as Layer[]).map((k) => {
-          const n = count(k);
-          return (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setLayers((p) => ({ ...p, [k]: !p[k] }))}
-              aria-pressed={layers[k]}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 t-caption font-bold ${
-                layers[k] ? "border-line bg-surface text-ink" : "border-transparent bg-bg text-text-3"
-              }`}
-            >
-              <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: LAYER_META[k].color, opacity: layers[k] ? 1 : 0.35 }} />
-              {layerLabel(k)}
-              {n === "—" ? (
-                <span className="tabular-nums text-text-3">
-                  <span aria-hidden="true">—</span>
-                  <span className="sr-only">불러오기 실패</span>
-                </span>
-              ) : (
-                n !== null && <span className="tabular-nums text-text-3">{n}</span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      {/* 겹 켜고 끄기 — 색 점은 지도 핀과 같은 색 · [1253 · 8] 보일 겹이 없으면 줄째 없다 */}
+      {shownLayers.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 px-1">
+          {shownLayers.map((k) => {
+            const n = count(k);
+            return (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setLayers((p) => ({ ...p, [k]: !p[k] }))}
+                aria-pressed={layers[k]}
+                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 t-caption font-bold ${
+                  layers[k] ? "border-line bg-surface text-ink" : "border-transparent bg-bg text-text-3"
+                }`}
+              >
+                <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: LAYER_META[k].color, opacity: layers[k] ? 1 : 0.35 }} />
+                {layerLabel(k)}
+                {n !== null && <span className="tabular-nums text-text-3">{n}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
+        {/* [1253 · 8] 가까운 역 · 읽는 중만 — 못 읽었거나 반경 안에 없으면 비운다(실패 · "없음" 문구 없음) */}
         <span className="t-caption text-text-3" aria-live="polite">
           {reloading
             ? "주변 정보 불러오는 중"
-            : allFailed
-              ? "주변 정보 불러오기 실패 · 잠시 후 다시"
-              : nearestStation
-                ? `가까운 역 ${stationLabel(nearestStation)} · ${formatStraightDistance(nearestStation.distanceM)}`
-                : status.stations === "failed"
-                  ? "역 불러오기 실패 · 잠시 후 다시"
-                  : status.stations === "ok"
-                    ? `반경 ${formatDistance(radius)} 안 역 없음`
-                    : "주변 정보 불러오는 중"}
+            : nearestStation
+              ? `가까운 역 ${stationLabel(nearestStation)} · ${formatStraightDistance(nearestStation.distanceM)}`
+              : status.stations === "loading"
+                ? "주변 정보 불러오는 중"
+                : null}
         </span>
         <span className="flex flex-wrap items-center gap-x-3">
-          {/* [1052] 실패 뒤 다시 부르기 — 한 원천(유사 단지 · 역 · 관공서)이라도 못 읽었을 때만 · 그 원천의 요청만 다시 */}
+          {/* [1052] 실패 뒤 다시 부르기 — 그 원천의 요청만 다시 · [1253 · 8] 우리 DB 원천을 못 읽었을 때만(hasRetryablePart) */}
           {showRetry && (
             <button
               type="button"
@@ -363,12 +358,11 @@ export function ComplexAreaMap({
         {status.similar === "ok" && similar.basis === "nearest"
           ? "주변 단지 = 가까운 순 · 비교할 실거래 없음"
           : "유사 단지 = 국토부 실거래 평당가·준공 연도가 닮은 순"}
-        {status.similar === "failed" ? " · 유사 단지 불러오기 실패" : ""} · 거리는 직선 거리
+        {" · 거리는 직선 거리"}
         {stationsFromPublic ? " · 역 = 공공데이터 전국도시철도역사정보표준데이터" : ""}
         {showOsmCredit
           ? ` · ${view.stationSource === "osm" && status.stations === "ok" ? "역·관공서" : "관공서"} © OpenStreetMap 기여자`
           : ""}
-        {status.offices === "failed" ? " · 관공서 불러오기 실패" : ""}
       </FooterNote>
     </section>
   );

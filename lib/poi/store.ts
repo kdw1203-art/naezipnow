@@ -1,5 +1,6 @@
 import "server-only";
 
+import { revalidateTag, unstable_cache } from "next/cache";
 import { getServiceSupabase } from "@/lib/supabase/service";
 import { logger } from "@/lib/log";
 import {
@@ -7,6 +8,7 @@ import {
   nextPageStep,
   normalizePoiRow,
   parsePoiPayload,
+  poiKindConfigured,
   poiPageUrl,
   poiSourceBase,
   poiSourceErrorHint,
@@ -64,40 +66,71 @@ function haversineM(lat1: number, lng1: number, lat2: number, lng2: number): num
   return Math.round(2 * R * Math.asin(Math.sqrt(a)));
 }
 
-/**
- * 단지 좌표 기준 도보권 POI. 데이터 미적재(테이블 비어 있음)면 둘 다 빈 배열 —
- * 호출부는 섹션을 그리지 않는다. 조회 실패는 throw (없음과 구분).
- */
-export async function getNearbyPoi(lat: number, lng: number): Promise<NearbyPoi> {
-  const sb = getServiceSupabase();
-  if (!sb) return { schools: [], stations: [] };
+type PoiTable = "poi_schools" | "poi_stations";
 
+/** [1253 · 8] 이 종류를 채울 설정(인증키 · 요청주소)이 있나 — 인제스트(ingestPoi)와 같은 env 를 읽는다 */
+function kindConfigured(kind: PoiKind): boolean {
+  return poiKindConfigured(
+    kind,
+    process.env.DATA_GO_KR_SERVICE_KEY,
+    kind === "schools" ? process.env.POI_SCHOOLS_API_PATH : process.env.POI_STATIONS_API_PATH,
+  );
+}
+
+/** 표에 줄이 하나라도 있나(지금 DB) — 실패는 throw(없음과 구분) */
+async function tableHasRowsNow(table: PoiTable): Promise<boolean> {
+  const sb = getServiceSupabase();
+  if (!sb) return false;
+  const { data, error } = await sb.from(table).select("id").limit(1);
+  if (error) throw new Error(`${table} 확인 실패: ${error.message}`);
+  return (data ?? []).length > 0;
+}
+
+/* [1253 · 8] 렌더마다 묻지 않는다 — 운영 실측: 역 표 0행인데 DB 재시작 뒤 5.4시간에 단지 화면이 poi_stations 를 5,533번 물었다.
+   "표가 통째로 비었나"는 서버 간 캐시 한 칸(표마다) · 좌표별 결과도 서버 간 캐시. 실패는 던지므로 캐시에 남지 않는다.
+   수명은 단지 화면 수명(7일) 이상이어야 한다 — 더 짧으면 단지 화면 수명이 그만큼 끌려 내려간다(scripts/check-isr-ttl 이 빌드를 멈춘다).
+   대신 빈 표가 처음 채워지면 ingestPoi 가 태그("poi")로 바로 비운다 — 채운 뒤 7일을 기다리지 않는다. */
+const poiTableHasRows = unstable_cache(tableHasRowsNow, ["poi-table-has-rows-v1"], {
+  revalidate: 604_800,
+  tags: ["poi"],
+});
+
+type PoiRow = { name: unknown; category?: unknown; line?: unknown; lat: unknown; lng: unknown };
+
+/** 한 표의 bbox 안 줄 — 실패는 throw(없음과 구분) */
+async function rowsInBox(
+  table: PoiTable,
+  columns: string,
+  limit: number,
+  box: { minLat: number; maxLat: number; minLng: number; maxLng: number },
+): Promise<PoiRow[]> {
+  const sb = getServiceSupabase();
+  if (!sb) return [];
+  const { data, error } = await sb
+    .from(table)
+    .select(columns)
+    .gte("lat", box.minLat)
+    .lte("lat", box.maxLat)
+    .gte("lng", box.minLng)
+    .lte("lng", box.maxLng)
+    .limit(limit);
+  if (error) throw new Error(`${table} 조회 실패: ${error.message}`);
+  return (data ?? []) as unknown as PoiRow[];
+}
+
+async function queryNearbyPoi(lat: number, lng: number, withSchools: boolean, withStations: boolean): Promise<NearbyPoi> {
   // bbox 필터 — 1도 위도 ≈ 111km, 경도는 위도 보정
   const latPad = SCHOOL_RADIUS_M / 111_000 + 0.003;
   const lngPad = latPad / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+  const box = { minLat: lat - latPad, maxLat: lat + latPad, minLng: lng - lngPad, maxLng: lng + lngPad };
 
-  const [schoolsR, stationsR] = await Promise.all([
-    sb
-      .from("poi_schools")
-      .select("name, category, lat, lng")
-      .gte("lat", lat - latPad)
-      .lte("lat", lat + latPad)
-      .gte("lng", lng - lngPad)
-      .lte("lng", lng + lngPad)
-      .limit(300),
-    sb
-      .from("poi_stations")
-      .select("name, line, lat, lng")
-      .gte("lat", lat - latPad)
-      .lte("lat", lat + latPad)
-      .gte("lng", lng - lngPad)
-      .lte("lng", lng + lngPad)
-      .limit(120),
+  /* [1253 · 8] 비었거나 설정이 없는 표는 묻지 않는다 */
+  const [schoolRows, stationRows] = await Promise.all([
+    withSchools ? rowsInBox("poi_schools", "name, category, lat, lng", 300, box) : Promise.resolve<PoiRow[]>([]),
+    withStations ? rowsInBox("poi_stations", "name, line, lat, lng", 120, box) : Promise.resolve<PoiRow[]>([]),
   ]);
-  if (schoolsR.error) throw new Error(`poi_schools 조회 실패: ${schoolsR.error.message}`);
-  if (stationsR.error) throw new Error(`poi_stations 조회 실패: ${stationsR.error.message}`);
 
-  const schools = (schoolsR.data ?? [])
+  const schools = schoolRows
     .map((r) => ({
       name: String(r.name),
       category: r.category ? String(r.category) : null,
@@ -108,13 +141,46 @@ export async function getNearbyPoi(lat: number, lng: number): Promise<NearbyPoi>
     .slice(0, 6);
 
   /* [1053] 표준데이터는 노선마다 한 줄 — 같은 역은 하나로 묶고 노선을 모은다("강남역 · 2호선·신분당선") */
-  const stations = mergeStationRows(stationsR.data ?? [], { lat, lng }, STATION_RADIUS_M, 4).map((s) => ({
+  const stations = mergeStationRows(stationRows, { lat, lng }, STATION_RADIUS_M, 4).map((s) => ({
     name: s.name,
     line: s.line,
     distanceM: s.distanceM,
   }));
 
   return { schools, stations };
+}
+
+/** [1253 · 8] 좌표별 결과 — 같은 단지 화면이 다시 그려질 때(단지 태그 비움 · 7일 수명) DB 를 다시 묻지 않는다 */
+const nearbyPoiCached = unstable_cache(queryNearbyPoi, ["nearby-poi-v1"], {
+  revalidate: 604_800,
+  tags: ["poi"],
+});
+
+/**
+ * 단지 좌표 기준 도보권 POI. 데이터 미적재(테이블 비어 있음)면 둘 다 빈 배열 —
+ * 호출부는 섹션을 그리지 않는다. 조회 실패는 throw (없음과 구분).
+ * [1253 · 8] 설정이 없는 종류는 DB 를 묻지 않고(채울 길이 없다) · 비었는지와 좌표별 결과는 서버 간 캐시(위).
+ */
+export async function getNearbyPoi(lat: number, lng: number): Promise<NearbyPoi> {
+  const empty: NearbyPoi = { schools: [], stations: [] };
+  const wantSchools = kindConfigured("schools");
+  const wantStations = kindConfigured("stations");
+  if ((!wantSchools && !wantStations) || !getServiceSupabase()) return empty;
+  const [hasSchools, hasStations] = await Promise.all([
+    wantSchools ? poiTableHasRows("poi_schools") : false,
+    wantStations ? poiTableHasRows("poi_stations") : false,
+  ]);
+  if (!hasSchools && !hasStations) return empty;
+  return nearbyPoiCached(lat, lng, hasSchools, hasStations);
+}
+
+/**
+ * [1253 · 8] 단지 위치 지도(lib/map/area-load)의 공공 역 조회 앞 관문 — 설정이 있고 표에 줄이 있을 때만 true.
+ * false 면 그 쪽은 DB 를 묻지 않고 바로 OpenStreetMap 원천으로 넘긴다(표가 통째로 빈 것과 같은 길).
+ */
+export async function poiStationsAvailable(): Promise<boolean> {
+  if (!kindConfigured("stations") || !getServiceSupabase()) return false;
+  return poiTableHasRows("poi_stations");
 }
 
 /* ── 인제스트 ────────────────────────────────────────────────────────── */
@@ -200,6 +266,20 @@ async function fetchPoiPage(url: string): Promise<PoiPage> {
 }
 
 export async function ingestPoi(kind: PoiKind): Promise<PoiIngestResult> {
+  const table: PoiTable = kind === "schools" ? "poi_schools" : "poi_stations";
+  /* [1253 · 8] 빈 표가 처음 채워지면 "표 비었음" · 좌표별 캐시(태그 "poi")를 바로 비운다 — 아니면 화면에 최대 7일 늦게 보인다.
+     이미 찬 표의 월 갱신은 비우지 않는다(이 태그는 그 캐시를 읽은 단지 화면 전부를 비운다 — 7일 수명에 맡긴다).
+     도중에 실패해도(쪽 받기 실패 · upsert 실패) 앞서 저장한 줄이 있으면 비운다. */
+  const wasEmpty = kindConfigured(kind) ? !(await tableHasRowsNow(table).catch(() => true)) : false;
+  const progress = { upserted: 0 };
+  try {
+    return await ingestPoiPages(kind, progress);
+  } finally {
+    if (wasEmpty && progress.upserted > 0) revalidateTag("poi");
+  }
+}
+
+async function ingestPoiPages(kind: PoiKind, progress: { upserted: number }): Promise<PoiIngestResult> {
   const sb = getServiceSupabase();
   const serviceKey = process.env.DATA_GO_KR_SERVICE_KEY?.trim();
   /* [1104] env 가 없으면 고정 요청주소 기본값(학교만 — lib/poi/parse.ts POI_DEFAULT_API_PATH).
@@ -268,6 +348,7 @@ export async function ingestPoi(kind: PoiKind): Promise<PoiIngestResult> {
         throw new Error(`${table} upsert 실패(${page}쪽 · 앞서 ${out.upserted}건 저장): ${error.message}`);
       }
       out.upserted += chunk.length;
+      progress.upserted = out.upserted;
     }
 
     const sig = rowSignature(got.rows[0]);
