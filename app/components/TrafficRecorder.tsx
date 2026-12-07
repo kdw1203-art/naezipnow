@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCookieConsent } from "@/components/consent/use-cookie-consent";
 import { getSessionLite } from "@/lib/client/session-lite";
 import { isProbeSession } from "@/lib/client/probe";
+import { isHumanVisit, whenHumanVisit } from "@/lib/client/human-input";
 /* [1052 · 번들] 가입 경로 규칙(lib/growth/attribution-retry · SHA-256 해시)은 로그인한 동의 방문자에게만 받는다 —
    이 기록기는 모든 화면의 레이아웃에 있어 정적 import 면 모든 화면 첫 로드 JS 가 늘었다(로컬 실측 +0.6~1.5KB) */
 const LEGACY_ATTR_DONE_KEY = "nz_attr_done"; // = attribution-retry LEGACY_ATTR_DONE_KEY(1046 의 브라우저 하나짜리 표시)
@@ -91,13 +92,11 @@ function countFacts(): Record<string, unknown> {
 
 function send(payload: Record<string, unknown>, useBeacon: boolean) {
   /* [1222 · 8] 자동화 브라우저(Playwright · Puppeteer · Selenium — navigator.webdriver=true)는 세지 않는다.
-     UA 에서 "Headless" 를 지운 실행은 서버 isBotAgent 로 못 거른다 — 운영 7일 데스크톱 직접 방문 2,179회 중 상당수로 추정. */
-  try {
-    if ((navigator as Navigator & { webdriver?: boolean }).webdriver) return;
-  } catch {
-    /* 접근 불가 — 그대로 보낸다 */
-  }
-  const body = JSON.stringify(payload);
+     UA 에서 "Headless" 를 지운 실행은 서버 isBotAgent 로 못 거른다 — 운영 7일 데스크톱 직접 방문 2,179회 중 상당수로 추정.
+     [1253 · E45] 그 판정을 "사람 방문" 한 기준(lib/client/human-input · webdriver · 로봇 UA · 점검 표식 · 컴퓨터 꼴은 사람 증거)으로 넓혔다.
+     보낼 때 hv: 1 을 싣는다 — 서버(isHumanBeacon)는 컴퓨터 꼴 UA 의 hv 없는 비콘을 버린다. */
+  if (!isHumanVisit()) return;
+  const body = JSON.stringify({ ...payload, hv: 1 });
   if (useBeacon && "sendBeacon" in navigator) {
     try {
       navigator.sendBeacon("/api/metrics/pageview", new Blob([body], { type: "application/json" }));
@@ -129,9 +128,13 @@ export function TrafficRecorder() {
     if (!consentKnown || consented || !pathname) return;
     const n = nav.current;
     if (!n || n.path !== pathname || n.counted) return;
-    n.counted = true;
-    if (isProbeSession()) return;
-    send({ t: "count", path: pathname, ...countFacts() }, false);
+    /* [1253 · E45] 사람 방문일 때만 센다 — 컴퓨터 꼴은 첫 진짜 입력(또는 다른 사이트에서 온 문서) 뒤. 그 전에 화면을 옮기면 이 화면은 세지 않는다 */
+    return whenHumanVisit(() => {
+      if (n.counted || nav.current !== n) return;
+      n.counted = true;
+      if (isProbeSession()) return;
+      send({ t: "count", path: pathname, ...countFacts() }, false);
+    });
   }, [consentKnown, consented, pathname]);
 
   /* 동의를 거부로 결정하면 방문자 키를 지운다 — 수집이 멈추는 것에 더해
@@ -210,61 +213,67 @@ export function TrafficRecorder() {
       send({ t: "leave", viewId: prev.viewId, durationMs: Date.now() - prev.startedAt }, false);
     }
 
-    /* 유입 출처 — 세션 첫 뷰(랜딩)에만 붙인다. 내부 이동의 same-origin
-       리퍼러는 유입이 아니고, 외부 리퍼러도 **호스트만** 보낸다(전체 URL 에는
-       검색어가 실릴 수 있다 — 개인정보 원칙). UTM 은 우리가 발행한 값이라
-       그대로. */
-    let landing: Record<string, unknown> = {};
-    try {
-      if (!window.sessionStorage.getItem("nz_traffic_landed")) {
-        window.sessionStorage.setItem("nz_traffic_landed", "1");
-        let referrerHost: string | null = null;
-        if (document.referrer) {
-          try {
-            const u = new URL(document.referrer);
-            if (u.host !== window.location.host) referrerHost = u.host;
-          } catch {
-            /* 리퍼러 파싱 실패 — 없는 것으로 */
+    /* [1253 · E45] view 도 사람 방문일 때만 — 컴퓨터 꼴은 첫 진짜 입력(또는 다른 사이트에서 온 문서) 뒤에 남긴다.
+       체류는 화면이 열린 때(shownAt)부터 잰다. 입력 전에 화면을 옮기면 이 화면의 view 는 없다(익명 수와 같은 기준). */
+    const shownAt = Date.now();
+    let viewId: string | null = null;
+    const stopWaiting = whenHumanVisit(() => {
+      /* 유입 출처 — 세션 첫 뷰(랜딩)에만 붙인다. 내부 이동의 same-origin
+         리퍼러는 유입이 아니고, 외부 리퍼러도 **호스트만** 보낸다(전체 URL 에는
+         검색어가 실릴 수 있다 — 개인정보 원칙). UTM 은 우리가 발행한 값이라
+         그대로. */
+      let landing: Record<string, unknown> = {};
+      try {
+        if (!window.sessionStorage.getItem("nz_traffic_landed")) {
+          window.sessionStorage.setItem("nz_traffic_landed", "1");
+          let referrerHost: string | null = null;
+          if (document.referrer) {
+            try {
+              const u = new URL(document.referrer);
+              if (u.host !== window.location.host) referrerHost = u.host;
+            } catch {
+              /* 리퍼러 파싱 실패 — 없는 것으로 */
+            }
           }
+          const sp = new URLSearchParams(window.location.search);
+          landing = {
+            landing: true,
+            ...(referrerHost ? { referrerHost } : {}),
+            ...(sp.get("utm_source") ? { utmSource: sp.get("utm_source") } : {}),
+            ...(sp.get("utm_medium") ? { utmMedium: sp.get("utm_medium") } : {}),
+            ...(sp.get("utm_campaign") ? { utmCampaign: sp.get("utm_campaign") } : {}),
+          };
         }
-        const sp = new URLSearchParams(window.location.search);
-        landing = {
-          landing: true,
-          ...(referrerHost ? { referrerHost } : {}),
-          ...(sp.get("utm_source") ? { utmSource: sp.get("utm_source") } : {}),
-          ...(sp.get("utm_medium") ? { utmMedium: sp.get("utm_medium") } : {}),
-          ...(sp.get("utm_campaign") ? { utmCampaign: sp.get("utm_campaign") } : {}),
-        };
+      } catch {
+        /* sessionStorage 불가 — 랜딩 표기 없이 진행 */
       }
-    } catch {
-      /* sessionStorage 불가 — 랜딩 표기 없이 진행 */
-    }
 
-    const viewId = crypto.randomUUID();
-    current.current = { viewId, startedAt: Date.now(), closed: false };
-    const visitorKey = getVisitorKey();
-    /* [1053] 아직 수에 안 올린 화면이면 이 비콘에 실어 올린다 */
-    const n = nav.current;
-    const agg = n && n.path === pathname && !n.counted && !isProbeSession() ? countFacts() : null;
-    if (n && n.path === pathname) n.counted = true;
-    send(
-      {
-        t: "view",
-        viewId,
-        path: pathname,
-        sessionKey,
-        ...(visitorKey ? { visitorKey } : {}),
-        ...landing,
-        ...(agg ? { agg } : {}),
-      },
-      false,
-    );
+      viewId = crypto.randomUUID();
+      current.current = { viewId, startedAt: shownAt, closed: false };
+      const visitorKey = getVisitorKey();
+      /* [1053] 아직 수에 안 올린 화면이면 이 비콘에 실어 올린다 */
+      const n = nav.current;
+      const agg = n && n.path === pathname && !n.counted && !isProbeSession() ? countFacts() : null;
+      if (n && n.path === pathname) n.counted = true;
+      send(
+        {
+          t: "view",
+          viewId,
+          path: pathname,
+          sessionKey,
+          ...(visitorKey ? { visitorKey } : {}),
+          ...landing,
+          ...(agg ? { agg } : {}),
+        },
+        false,
+      );
+    });
 
     const close = (useBeacon: boolean) => {
       const cur = current.current;
       if (!cur || cur.closed || cur.viewId !== viewId) return;
       cur.closed = true;
-      send({ t: "leave", viewId, durationMs: Date.now() - cur.startedAt }, useBeacon);
+      send({ t: "leave", viewId: cur.viewId, durationMs: Date.now() - cur.startedAt }, useBeacon);
     };
     const onHide = () => {
       if (document.visibilityState === "hidden") close(true);
@@ -273,6 +282,7 @@ export function TrafficRecorder() {
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("pagehide", onPageHide);
     return () => {
+      stopWaiting();
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", onPageHide);
     };

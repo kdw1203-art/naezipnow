@@ -6,6 +6,7 @@ import { getClientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { isBotUserAgent } from "@/lib/client/is-bot-ua";
 import { normalizeSampleRate } from "@/lib/metrics/vitals-sample";
 import { telemetryWritesDisabled } from "@/lib/metrics/telemetry-write";
+import { hasHumanFlag, isHumanBeacon } from "@/lib/metrics/human-visit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,6 +29,8 @@ type VitalsPayload = {
   /* [1010] 이 줄이 전체의 몇 분의 일인가(0<r<=1). 리포터가 세션 단위로 주사위를 굴려
      보낸 표본이라는 뜻이다 — lib/metrics/vitals-sample.ts. 옛 번들은 싣지 않는다(→ null). */
   sampleRate?: number | string;
+  /* [1253 · E45] 사람 증거 표시 — 리포터가 사람 방문으로 본 문서의 줄에만 1 */
+  hv?: unknown;
 };
 
 /* [979] 리포터가 보내는 단위. 표에는 이 둘 또는 NULL(옛 표본)만 들어간다. */
@@ -102,6 +105,11 @@ export async function POST(req: NextRequest): Promise<Response> {
       : [];
   if (list.length === 0) {
     return NextResponse.json({ ok: false, error: "invalid metric" }, { status: 400 });
+  }
+  /* [1253 · E45] "사람 방문" 한 기준(lib/metrics/human-visit) — 로봇 UA(넓은 목록) · 컴퓨터 꼴인데 사람 증거(hv) 없는 표본은
+     저장 없이 204. 7일 3,439줄(79%)이 "X11; Linux" 크롬 한 꼴 · INP 0 이었다. 옛 번들(hv 없음)의 컴퓨터 표본도 여기서 빠진다(배포 직후 잠깐). */
+  if (!isHumanBeacon(ua, list.some((b) => b && typeof b === "object" && hasHumanFlag(b.hv)))) {
+    return new NextResponse(null, { status: 204 });
   }
 
   /* [1010] 표본 비율 — 이 요청이 "몇 분의 일"인지. 배열의 첫 유효값을 쓴다(한 문서의
