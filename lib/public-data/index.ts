@@ -125,13 +125,18 @@ async function writeCache(key: string, payload: unknown, ttlMs = 3_600_000): Pro
   const sb = getServiceSupabase();
   if (!sb) return;
   try {
-    await sb.from("public_data_cache").upsert({
-      cache_key: key,
-      source: key.split(":")[0],
-      payload,
-      fetched_at: new Date().toISOString(),
-      expires_at: expiresAt,
-    });
+    /* [1253 · 16] 충돌 기준을 cache_key 로 — 없으면 기본 키(id · 새 uuid)로 upsert 해 늘 INSERT 가 되고, 같은 열쇠가 이미 있으면
+       public_data_cache_cache_key_ukey 위반(운영 Postgres 로그 12-07 여러 건) */
+    await sb.from("public_data_cache").upsert(
+      {
+        cache_key: key,
+        source: key.split(":")[0],
+        payload,
+        fetched_at: new Date().toISOString(),
+        expires_at: expiresAt,
+      },
+      { onConflict: "cache_key" },
+    );
   } catch {
     // non-critical
   }

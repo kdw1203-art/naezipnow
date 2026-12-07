@@ -7,7 +7,8 @@
  *  10 오늘의 신고가 — 지난 14일 글에 실은 거래(고정 열쇠 · 예전 글은 본문 줄)는 다시 고르지 않는다.
  *  11 월간 리포트 — 집계 지역이 적은 달은 "일부 지역"(색 · 해 최대 · 전월 비교에서 뺀다) · 채우지 않는다.
  *  12 /news → /town/news(뉴스 목록) — /town 첫 화면이 아니라.
- *  13 3줄 요약 자르기 — 문장 · 구절 경계 · 괄호 안 · 숫자 한가운데에서 끊지 않음 · 끝 구분자 · 줄 머리 글머리표 걷기. */
+ *  13 3줄 요약 자르기 — 문장 · 구절 경계 · 괄호 안 · 숫자 한가운데에서 끊지 않음 · 끝 구분자 · 줄 머리 글머리표 걷기.
+ *  16 Postgres 오류 2종 — date 열(period)에 yyyymm 을 넣던 지역 월간 리포트 · cache_key 충돌 기준 없는 public_data_cache upsert. */
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -17,6 +18,9 @@ import { EXACT_REDIRECTS } from "@/lib/seo/redirect-map";
 import { clipSummaryLine } from "@/lib/format/summary-clip";
 import { comparableCoverage, partialCoverageYms } from "@/lib/reports/coverage";
 import { buildYearHeat } from "@/lib/reports/year-heat";
+import { monthDateToYm, ymToMonthDate } from "@/lib/format/ym";
+import { readdirSync, statSync } from "node:fs";
+import path from "node:path";
 import {
   collectShownPriceHighs,
   priceHighCopy,
@@ -307,4 +311,55 @@ test("11 화면 — 목록 달력은 일부 지역 집합을 넘기고 · 상세
   assert.match(detail, /partial = partialCoverageYms\(months, \(m\) => !reportingClosed\(m, now\)\)\.has\(report\.ym\);/);
   assert.match(detail, /export const revalidate = 604_800;/);
   assert.match(code("lib/reports/monthly.ts"), /export const listReportMonthsCached = unstable_cache\(listReportMonths, \["report-months-v1"\], \{ revalidate: 604_800 \}\);/);
+});
+
+/* ── 16 Postgres 오류 ────────────────────────────────────────────────── */
+
+test("16 달 ↔ date 열 — '202611' → '2026-11-01' · 되돌림 · 이상한 값은 보내지 않는다", () => {
+  assert.equal(ymToMonthDate("202611"), "2026-11-01");
+  assert.equal(ymToMonthDate("202613"), null);
+  assert.equal(ymToMonthDate("2026-11"), null);
+  assert.equal(monthDateToYm("2026-11-01"), "202611");
+  assert.equal(monthDateToYm("2026-11-01T00:00:00+00:00"), "202611");
+  assert.equal(monthDateToYm(null), "");
+});
+
+test("16 지역 월간 리포트 — market_region_series.period(date)에 yyyymm 을 넣지 않는다", () => {
+  const src = code("lib/region/monthly-report.ts");
+  assert.doesNotMatch(src, /\.in\("period", yms\)/);
+  assert.doesNotMatch(src, /\.in\("period", \[ym, pym\]\)/);
+  assert.match(src, /const periods = yms\.map\(ymToMonthDate\)\.filter\(\(p\): p is string => p !== null\);/);
+  assert.match(src, /\.in\("period", periods\)/);
+  assert.match(src, /\.in\("period", \[ym, pym\]\.map\(ymToMonthDate\)\.filter\(\(p\): p is string => p !== null\)\)/);
+  assert.match(src, /rows\.find\(\(r\) => monthDateToYm\(r\.period\) === ym\)/);
+  assert.match(src, /have\.add\(monthDateToYm\(r\.period\)\)/);
+});
+
+function tsFiles(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const p = path.join(dir, name);
+    if (statSync(p).isDirectory()) tsFiles(p, out);
+    else if (/\.tsx?$/.test(name)) out.push(p);
+  }
+  return out;
+}
+
+test("16 public_data_cache upsert — 전부 cache_key 를 충돌 기준으로(없으면 기본 키 id 로 늘 INSERT → cache_key 유일 위반)", () => {
+  const bad: string[] = [];
+  let seen = 0;
+  for (const f of [...tsFiles("lib"), ...tsFiles("app")]) {
+    const src = read(f);
+    let i = src.indexOf('from("public_data_cache")');
+    while (i >= 0) {
+      const tail = src.slice(i, i + 700);
+      if (/^from\("public_data_cache"\)\s*\.upsert\(/.test(tail)) {
+        seen += 1;
+        if (!/onConflict: "cache_key"/.test(tail)) bad.push(f);
+      }
+      if (/^from\("public_data_cache"\)\s*\.insert\(/.test(tail)) bad.push(`${f} (insert)`);
+      i = src.indexOf('from("public_data_cache")', i + 1);
+    }
+  }
+  assert.ok(seen >= 6, `upsert 자리를 못 찾음(${seen})`);
+  assert.deepEqual(bad, []);
 });
