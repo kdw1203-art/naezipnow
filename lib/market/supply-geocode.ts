@@ -2,7 +2,7 @@ import "server-only";
 
 import { getServiceSupabase } from "@/lib/supabase/service";
 import { geocodeAndCache } from "@/lib/map/complex-geocode";
-import { GEOCODE_RULES_SINCE } from "@/lib/map/geocode-query";
+import { SUPPLY_GEOCODE_RULES_SINCE, supplyLotQueries } from "@/lib/map/geocode-query";
 import {
   chunk,
   pgErrorText,
@@ -23,6 +23,13 @@ import { logger } from "@/lib/log";
  * 프록시가 요청을 잘랐다. 돌아온 오류는 message 가 빈 문자열이라 로그에는
  * "complex_geocode 조회 실패: " 만 남았고, 백필은 한 건도 못 했다.
  * 이제 lib/map/geocode-chunk.ts 의 규칙대로 끊어 묻는다(계산은 그 파일 주석).
+ *
+ * [1250 · 9] 운영 실측(2026-12-07 · 입주 예정 809단지): 좌표 109 · 못 찾음 412 · **한 번도 안 물음 288**.
+ *  · 안 물은 288곳: 후보를 입주월 순 600행에서만 뽑았다 — 표는 1,070행이라 2028년 말 이후 입주 단지는 영영 후보에 못 들었다.
+ *    이제 입주 예정 행을 전부 읽고(작은 표 · 1.5MB), 안 물은 단지를 먼저 묻는다.
+ *  · 못 찾음 412곳: 지번 후보를 넷까지 세운다(geocode-query supplyLotQueries). 규칙이 바뀌기 전(SUPPLY_GEOCODE_RULES_SINCE)에
+ *    못 찾은 행은 7일을 기다리지 않고 한 번 다시 묻는다. 블록만 있어 후보가 없는 못 찾음은 다시 묻지 않는다(답이 바뀔 근거가 없다).
+ *  · 후보가 늘어 한 단지에 최대 4회 호출 — 크론 수명(120초) 안에 끝나게 시간 예산(기본 50초)에서 멈춘다. 다음 날 이어서 돈다.
  */
 
 export type SupplyGeocodeResult = {
@@ -40,7 +47,8 @@ function currentYm(): string {
 /** 못 찾음 재시도 주기 — 단지 백필(complexes_needing_geocode)과 같은 7일 */
 const SUPPLY_RETRY_MS = 7 * 86_400_000;
 
-export async function backfillSupplyGeocode(cap = 25): Promise<SupplyGeocodeResult> {
+export async function backfillSupplyGeocode(cap = 25, budgetMs = 50_000): Promise<SupplyGeocodeResult> {
+  const startedAt = Date.now();
   const sb = getServiceSupabase();
   const empty: SupplyGeocodeResult = { candidates: 0, attempted: 0, ok: 0, notfound: 0 };
   if (!sb) return empty;
@@ -51,7 +59,7 @@ export async function backfillSupplyGeocode(cap = 25): Promise<SupplyGeocodeResu
     .gte("move_in_ym", currentYm())
     .not("apt_name", "is", null)
     .order("move_in_ym", { ascending: true })
-    .limit(600);
+    .limit(3000);
   if (error) throw new Error(`apartment_supply 조회 실패: ${pgErrorText(error)}`);
 
   // (region, name) 중복 제거
@@ -72,6 +80,8 @@ export async function backfillSupplyGeocode(cap = 25): Promise<SupplyGeocodeResu
      필요한 건 "어떤 짝이 끝났나" 하나뿐이라, 나눠 물어도 답은 같다(합집합). */
   const byName = regionsByName(rows);
   const done = new Set<string>();
+  /** [1250 · 9] 한 번이라도 물어본 키 — 안 물은 단지를 먼저 묻는다 */
+  const tried = new Set<string>();
   for (const namePart of chunk([...byName.keys()], NAME_IN_CHUNK)) {
     const regionPart = [...new Set(namePart.flatMap((n) => byName.get(n) ?? []))];
     let q = sb
@@ -89,14 +99,20 @@ export async function backfillSupplyGeocode(cap = 25): Promise<SupplyGeocodeResu
     }
     for (const r of existing ?? []) {
       const at = r.geocoded_at ? Date.parse(String(r.geocoded_at)) : NaN;
-      /* 규칙이 바뀌기 전(GEOCODE_RULES_SINCE)에 못 찾은 행은 7일을 기다리지 않고 한 번 다시 묻는다 */
+      /* 규칙이 바뀌기 전에 못 찾은 행은 7일을 기다리지 않고 한 번 다시 묻는다 — [1250 · 9] SUPPLY_GEOCODE_RULES_SINCE([1043] GEOCODE_RULES_SINCE 보다 뒤) */
       const stale =
         r.status === "notfound" &&
-        (!Number.isFinite(at) || Date.now() - at >= SUPPLY_RETRY_MS || at < Date.parse(GEOCODE_RULES_SINCE));
+        (!Number.isFinite(at) || Date.now() - at >= SUPPLY_RETRY_MS || at < Date.parse(SUPPLY_GEOCODE_RULES_SINCE));
+      tried.add(`${r.region_name}${r.complex_name}`);
       if (!stale) done.add(`${r.region_name}${r.complex_name}`);
     }
   }
-  const todo = rows.filter((r) => !done.has(`${r.region}${r.name}`));
+  /* [1250 · 9] 안 물은 단지 먼저 → 다시 물을 못 찾음. 후보 지번이 없는 못 찾음(블록만 있는 공고)은 다시 묻지 않는다 */
+  const open = rows.filter((r) => !done.has(`${r.region}${r.name}`));
+  const todo = [
+    ...open.filter((r) => !tried.has(`${r.region}${r.name}`)),
+    ...open.filter((r) => tried.has(`${r.region}${r.name}`) && supplyLotQueries(r.address).length > 0),
+  ];
 
   const result: SupplyGeocodeResult = {
     candidates: todo.length,
@@ -105,6 +121,7 @@ export async function backfillSupplyGeocode(cap = 25): Promise<SupplyGeocodeResu
     notfound: 0,
   };
   for (const r of todo.slice(0, cap)) {
+    if (Date.now() - startedAt > budgetMs) break;
     result.attempted += 1;
     try {
       const coord = await geocodeAndCache(r.region, r.name, r.address ? r.address : undefined, {

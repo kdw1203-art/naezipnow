@@ -4,12 +4,12 @@ import { isNaverMapsRestConfigured, naverGeocode } from "@/lib/map/naver-maps-re
 import {
   buildGeocodePlan,
   buildHintQueries,
-  cleanLotAddress,
   expectedSidoKeys,
   GEOCODE_RULES_SINCE,
   hasBuildingNo,
   hitInSido,
   isPlaceholderLot,
+  supplyLotQueries,
   type GeocodeQuery,
 } from "@/lib/map/geocode-query";
 import { regionSido, regionSigunguByCode } from "@/lib/map/geocode-region";
@@ -268,6 +268,8 @@ export async function getCachedCoord(region: string, name: string): Promise<Coor
  *
  * [1043] ① 주소의 꼬리("번지 일원" · "외 157필지" · 괄호)를 떼고 묻는다 — 못 찾음 348건의 대부분이 이 꼬리였다.
  *        ② 돌아온 주소의 시·도가 region 과 다르면 버린다. ③ retryNotfound 면 "못 찾음"으로 굳은 행도 다시 묻는다.
+ * [1250 · 9] 지번 후보를 하나 → 최대 넷(괄호 안 지번 · 행정동→법정동 · 본번 · 띄어쓰기 — geocode-query supplyLotQueries).
+ *        앞 후보가 "없음"일 때만 다음 후보를 묻는다(geocodeWithFallback) — 찾은 단지는 예전처럼 1회 호출.
  */
 export async function geocodeAndCache(
   region: string,
@@ -300,8 +302,7 @@ export async function geocodeAndCache(
   }
   if (!isNaverMapsRestConfigured()) return null;
 
-  const cleaned = cleanLotAddress(query);
-  const plan: GeocodeQuery[] = cleaned ? [{ query: cleaned, kind: "lot" }] : [];
+  const plan: GeocodeQuery[] = supplyLotQueries(query).map((q) => ({ query: q, kind: "lot" }));
   /* 읽을 지번이 없는 공고("… 공동주택용지 31BL")는 묻지 않고 못 찾음으로 적는다 */
   const attempt: GeocodeAttempt =
     plan.length > 0 ? await geocodeWithFallback(plan, expectedSidoKeys(region)) : { kind: "notfound" };
