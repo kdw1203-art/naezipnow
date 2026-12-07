@@ -65,6 +65,49 @@ export function tickLabel(ym: string, first: boolean): string {
   return first || mm === "01" ? `${ym.slice(2, 4)}.${mm}` : mm;
 }
 
+/* [1253 · 37] 축 라벨 겹침 — 폰(390 폭)에서 13달이 26px 간격인데 첫 칸 "25.12" 와 "26.01"(각 31px)이 나란히 서 서로 덮었고,
+   "26.01" 옆 "02" 도 3px 남짓 붙어 "26.0102" 로 읽혔다. 글자 폭(캡션 12px · 고정폭 숫자 7px · 점 3px)으로 이웃과 TICK_GAP 이상
+   떨어지지 않는 라벨을 왼쪽부터 한 번 걸러 뺀다 — 해가 바뀌는 라벨("yy.mm")이 먼저 남는다(첫 칸 라벨은 "mm" 으로 줄여 보고,
+   그래도 겹치면 뺀다). 달 라벨("mm")은 앞 라벨과 겹치면 비킨다. 넓은 화면(간격 60px 안팎)에서는 아무것도 빠지지 않는다. */
+export const TICK_DIGIT_W = 7;
+export const TICK_DOT_W = 3;
+export const TICK_GAP = 5;
+type AxisTick = { x: number; label: string; ym: string };
+
+/** 라벨 글자 폭(px) 어림 — 캡션 12px 고정폭 숫자 기준 */
+export function tickWidth(label: string): number {
+  let w = 0;
+  for (const ch of label) w += ch === "." ? TICK_DOT_W : TICK_DIGIT_W;
+  return w;
+}
+
+const isYearLabel = (label: string) => label.includes(".");
+const ticksClash = (a: AxisTick, b: AxisTick) => b.x - a.x < (tickWidth(a.label) + tickWidth(b.label)) / 2 + TICK_GAP;
+
+/** 겹치는 축 라벨 거르기(왼쪽 → 오른쪽 한 번) — 입력은 x 오름차순 */
+export function fitTicks(ticks: readonly AxisTick[]): AxisTick[] {
+  const out: AxisTick[] = [];
+  for (const t of ticks) {
+    const prev = out[out.length - 1];
+    if (!prev || !ticksClash(prev, t)) {
+      out.push(t);
+      continue;
+    }
+    if (!isYearLabel(t.label)) continue;
+    if (out.length === 1 && isYearLabel(prev.label)) {
+      const short = { ...prev, label: prev.ym.slice(4, 6) };
+      if (!ticksClash(short, t)) {
+        out[0] = short;
+        out.push(t);
+        continue;
+      }
+    }
+    while (out.length > 0 && ticksClash(out[out.length - 1], t)) out.pop();
+    out.push(t);
+  }
+  return out;
+}
+
 export function layoutOverlay(input: {
   index: readonly OverlayIndexPoint[];
   weekly: boolean;
@@ -130,13 +173,18 @@ export function layoutOverlay(input: {
   const area =
     points.length >= 2 ? `${line} L${points[points.length - 1].x} ${plotBottom} L${points[0].x} ${plotBottom} Z` : "";
 
-  /* 축 라벨: 막대가 있으면 그 달들, 없으면 지수 점의 달(중복 제거). 16칸 넘으면 한 칸 걸러 */
+  /* 축 라벨: 막대가 있으면 그 달들, 없으면 지수 점의 달(중복 제거). 16칸 넘으면 한 칸 걸러
+     [1253 · 37] 걸러서 1월이 빠지면 해가 바뀐 첫 라벨에 "yy." 를 붙인다(예전엔 "12" 다음이 그냥 "02") · 겹치는 라벨은 fitTicks 가 뺀다 */
   const months = vol.length ? vol.map((v) => v.month) : Array.from(new Set(idx.map((p) => p.ym)));
   const every = months.length > 16 ? 2 : 1;
-  const ticks = months
-    .map((ym, i) => ({ x: xOf(monthT(ym)), label: tickLabel(ym, i === 0), ym, i }))
-    .filter((t) => t.i % every === 0)
-    .map(({ x, label, ym }) => ({ x, label, ym }));
+  const kept = months.filter((_, i) => i % every === 0);
+  const ticks = fitTicks(
+    kept.map((ym, k) => ({
+      x: xOf(monthT(ym)),
+      label: tickLabel(ym, k === 0 || ym.slice(0, 4) !== kept[k - 1].slice(0, 4)),
+      ym,
+    })),
+  );
 
   return {
     bars,
