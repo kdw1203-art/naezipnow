@@ -208,3 +208,14 @@ test("G4 · 40~44px 노트 썸네일 다섯 곳 — 원본 <img> 대신 CoverIma
   assert.match(strip(read("app/town/[region]/page.tsx")), /className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg"\s+style=\{\{ background: seedGradient\(n\.region \|\| n\.id\) \}\}/);
   assert.match(strip(read("app/my/MyHubView.tsx")), /className="h-11 w-11 shrink-0 overflow-hidden rounded-lg"\s+style=\{\{ background: seedGradient\(n\.region \|\| n\.id\) \}\}/);
 });
+
+test("G5 · /data-sources 세는 방법 — '이 페이지를 열 때' 대신 6시간마다 다시 센다(화면 ISR 6시간과 같은 눈금)", () => {
+  const s = strip(read("app/data-sources/page.tsx"));
+  assert.match(
+    s,
+    /<Fineprint inline className="mt-1" label="세는 방법">\s*아래 수치는 데이터베이스에서 직접 센 값이며, 6시간마다 다시 셉니다\.\s*소개용으로 적어 둔 숫자가 아닙니다\.\s*<\/Fineprint>/,
+  );
+  assert.doesNotMatch(s, /이 페이지를 열 때/, "ISR 화면이라 여는 순간 세지 않는다");
+  /* 문구의 6시간 = 화면 revalidate(21_600초) */
+  assert.match(s, /export const revalidate = 21_600;/);
+});

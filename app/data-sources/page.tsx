@@ -214,8 +214,10 @@ export default async function DataSourcesPage() {
         <div className="rise-in-1 card mt-5 flex flex-col gap-4 p-5">
           <div>
             <h2 className="t-section font-bold text-ink">보유 데이터</h2>
+            {/* [1253 · G5] "이 페이지를 열 때 센 값"이 틀린 말이 됐다 — 화면이 ISR 6시간([1253 · 20] revalidate 21_600)이라
+                여는 순간 세지 않는다. 다시 세는 주기를 그대로 적는다 */}
             <Fineprint inline className="mt-1" label="세는 방법">
-              아래 수치는 이 페이지를 열 때 데이터베이스에서 직접 센 값입니다.
+              아래 수치는 데이터베이스에서 직접 센 값이며, 6시간마다 다시 셉니다.
               소개용으로 적어 둔 숫자가 아닙니다.
             </Fineprint>
           </div>
