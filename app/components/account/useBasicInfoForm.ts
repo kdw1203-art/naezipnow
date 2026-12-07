@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { BASIC_FIELD_ORDER, validateRequiredBasicInfo, type BasicField, type BasicInfo } from "@/lib/account/basic-info";
+import { BASIC_OK_KEY } from "@/lib/account/basic-gate";
 import { EMPTY_DRAFT, basicFieldId, type BasicDraft } from "./BasicInfoFields";
 
 /* [1138] 설정 카드 · 완성 화면이 같이 쓰는 불러오기 · 저장. 조회 실패는 실패로(빈 칸으로 위장하지 않는다 — 저장을 막는다).
-   저장이 끝나 여섯 칸이 다 찼으면 이 탭에 "완성" 표시를 남긴다(BasicInfoGate 가 다시 묻지 않게). */
-export const BASIC_OK_KEY = "nz_basic_ok";
+   저장이 끝나 여섯 칸이 다 찼으면 이 탭에 "완성" 표시를 남긴다(BasicInfoGate 가 다시 묻지 않게).
+   [1253 · 22] 표시 이름은 lib/account/basic-gate 한 곳 — 게이트는 그쪽만 가져온다(이 훅 · 입력 칸이 모든 화면에 실리지 않게) */
+export { BASIC_OK_KEY };
 
 export function markBasicComplete(): void {
   try {

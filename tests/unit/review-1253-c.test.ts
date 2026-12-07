@@ -449,3 +449,46 @@ test("21 /glossary — 허브 DefinedTermSet 은 한 줄 요약(short) · 본문
     "같은 @id 의 용어 화면이 정의 본문을 싣는다",
   );
 });
+
+/* ── 22. 모든 화면 첫 로드의 쓰지 않는 JS ─────────────────────────────────── */
+test("22 web-vitals 는 표본 세션에서만 붙은 뒤에 받는다 — 정적 import 는 타입뿐 · 봇 · 표본 판정 뒤 · 실패는 삼킨다", () => {
+  const src = read("app/components/WebVitalsReporter.tsx");
+  const code = strip(src);
+  assert.doesNotMatch(code, /^import \{[^}]*\} from "web-vitals(\/attribution)?";/m, "런타임 정적 import 없음(루트 레이아웃 묶음에 실리지 않게)");
+  assert.match(code, /^import type \{[^}]*\} from "web-vitals\/attribution";/m);
+  const effect = code.indexOf("useEffect(");
+  const bot = code.indexOf("if (isBotBrowser()) return;", effect);
+  const sampled = code.indexOf("if (!isSampledSession()) return;", effect);
+  const lazy = code.indexOf('import("web-vitals/attribution")', effect);
+  assert.ok(effect > 0 && bot > effect && sampled > bot && lazy > sampled, "봇 → 표본 → 그 뒤에만 받는다");
+  assert.match(code, /\.then\(\(\{ onCLS, onFCP, onINP, onLCP, onTTFB \}\) => \{\s*onLCP\(one\);/);
+  assert.match(code, /\}\)\s*\.catch\(\(\) => \{\s*\}\);/, "조각을 못 받으면 수집만 건너뛴다(unhandledrejection → 새로고침으로 번지지 않게)");
+  /* 숨을 때 보내는 길(리스너)은 라이브러리를 기다리지 않는다 */
+  assert.ok(code.indexOf('document.addEventListener("visibilitychange", onHide);') > lazy);
+});
+
+test("22 BasicInfoGate(모든 화면) — 작은 basic-gate 만 가져온다 · 규칙은 예전 경로에서도 그대로", async () => {
+  const gate = strip(read("app/components/account/BasicInfoGate.tsx"));
+  assert.match(gate, /import \{ BASIC_OK_KEY, isBasicGateExempt \} from "@\/lib\/account\/basic-gate";/);
+  assert.doesNotMatch(gate, /useBasicInfoForm|BasicInfoFields|@\/lib\/account\/basic-info"/, "입력 칸 · 저장 훅 · 직업 목록이 루트 레이아웃 묶음에 딸려 오지 않는다");
+  const small = read("lib/account/basic-gate.ts");
+  assert.doesNotMatch(strip(small), /^import /m, "다른 모듈을 끌고 오지 않는다");
+
+  const g = await import("../../lib/account/basic-gate.ts");
+  const info = await import("../../lib/account/basic-info.ts");
+  assert.equal(g.BASIC_OK_KEY, "nz_basic_ok", "이미 저장된 탭 표시와 같은 이름");
+  assert.equal(info.isBasicGateExempt, g.isBasicGateExempt, "예전 경로(basic-info)는 같은 함수를 다시 내보낸다");
+  assert.equal(info.BASIC_GATE_EXEMPT, g.BASIC_GATE_EXEMPT);
+  for (const [p, want] of [
+    ["/my/basic-info", true],
+    ["/auth/callback", true],
+    ["/legal/privacy", true],
+    ["/api/me", true],
+    ["/loginx", false],
+    ["/", false],
+    ["/my/settings", false],
+  ] as const) {
+    assert.equal(g.isBasicGateExempt(p), want, p);
+  }
+  assert.match(read("app/components/account/useBasicInfoForm.ts"), /import \{ BASIC_OK_KEY \} from "@\/lib\/account\/basic-gate";\s*[\s\S]*export \{ BASIC_OK_KEY \};/);
+});

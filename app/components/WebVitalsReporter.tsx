@@ -34,17 +34,13 @@
 import { isProbeSession } from "@/lib/client/probe";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import {
-  onCLS,
-  onFCP,
-  onINP,
-  onLCP,
-  onTTFB,
-  type CLSMetricWithAttribution,
-  type FCPMetricWithAttribution,
-  type INPMetricWithAttribution,
-  type LCPMetricWithAttribution,
-  type TTFBMetricWithAttribution,
+/* [1253 · 22] 라이브러리 본체는 표본 세션에서만 붙은 뒤에 받는다(아래 effect 의 import()) — 여기는 타입만 */
+import type {
+  CLSMetricWithAttribution,
+  FCPMetricWithAttribution,
+  INPMetricWithAttribution,
+  LCPMetricWithAttribution,
+  TTFBMetricWithAttribution,
 } from "web-vitals/attribution";
 import { formatAttribution } from "@/lib/metrics/vitals-attribution";
 import { isBotBrowser } from "@/lib/client/is-bot-ua";
@@ -189,24 +185,34 @@ export function WebVitalsReporter() {
       if (!ledger) return;
       enqueue([ledger.oneShot(toInput(m))]);
     };
-    onLCP(one);
-    onFCP(one);
-    onTTFB(one);
+    /* [1253 · 22] web-vitals(attribution 빌드 · 15.6KB)는 여기서 받는다 — 예전엔 모든 화면 첫 로드의 공용 묶음에 실려
+       표본이 아닌 세션(8할)도 받고 해석만 했다(1253 감사 "쓰지 않는 JS"). 관측은 buffered 라 붙은 뒤에 걸어도
+       LCP · FCP · TTFB · CLS 는 처음부터 잡힌다(라이브러리 README — "do not need to load this library early").
+       조각을 못 받으면 이 문서는 수집만 건너뛴다 — 삼켜서 ChunkLoadError 새로고침(ClientErrorReporter)으로 번지지 않게. */
+    void import("web-vitals/attribution")
+      .then(({ onCLS, onFCP, onINP, onLCP, onTTFB }) => {
+        onLCP(one);
+        onFCP(one);
+        onTTFB(one);
 
-    /* 누적 지표 — reportAllChanges 로 delta 를 받아 **그때 보고 있던 화면**의 통에 넣는다.
-       콜백마다 전송하는 게 아니라 통에만 담는다(전송은 화면 이동·숨김 때). */
-    onCLS(
-      (m) => {
-        ledger?.addDelta(toInput(m));
-      },
-      { reportAllChanges: true },
-    );
-    onINP(
-      (m) => {
-        ledger?.addWorst(toInput(m));
-      },
-      { reportAllChanges: true },
-    );
+        /* 누적 지표 — reportAllChanges 로 delta 를 받아 **그때 보고 있던 화면**의 통에 넣는다.
+           콜백마다 전송하는 게 아니라 통에만 담는다(전송은 화면 이동·숨김 때). */
+        onCLS(
+          (m) => {
+            ledger?.addDelta(toInput(m));
+          },
+          { reportAllChanges: true },
+        );
+        onINP(
+          (m) => {
+            ledger?.addWorst(toInput(m));
+          },
+          { reportAllChanges: true },
+        );
+      })
+      .catch(() => {
+        /* 조각을 못 받음 — 이 문서는 수집하지 않는다 */
+      });
 
     const flush = () => {
       if (!ledger) return;
