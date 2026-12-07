@@ -16,6 +16,7 @@ import {
 import { isBotUserAgent } from "../../lib/client/is-bot-ua.ts";
 import { buildDeadlineAt, buildPhaseSafe, withBuildDeadline } from "../../lib/data/build-fallback.ts";
 import { periodDateToYm, ymToPeriodDate } from "../../lib/region/monthly-report.ts";
+import { newsPoolSlot, pickByTitleOrSummary, pickByTitleTokens, type PooledNews } from "../../lib/news/news-pool.ts";
 
 /* 1253 · A — 안정성. DB 비정상 종료 17번(7일)이 전부 단지 화면 연속 렌더 직후였다. */
 
@@ -367,5 +368,47 @@ test("[1253 · 16] public_data_cache 쓰기는 전부 cache_key(유일 색인)�
     const ups = src.match(/from\("public_data_cache"\)\s*\.upsert\(/g)?.length ?? 0;
     const withKey = src.match(/onConflict: "cache_key"/g)?.length ?? 0;
     assert.ok(ups > 0 && withKey >= ups, `${f}: upsert ${ups} · onConflict ${withKey}`);
+  }
+});
+
+/* ── [1253 · 23] 뉴스 찾기 — DB ILIKE 대신 뉴스 풀 ─────────────────────────────── */
+const N = (id: string, title: string, created_at: string, extra: Partial<PooledNews> = {}): PooledNews => ({
+  id,
+  title,
+  summaryHead: null,
+  created_at,
+  source_name: null,
+  source_published_at: null,
+  is_published: true,
+  ...extra,
+});
+
+test("[1253 · 23] 뉴스 풀 고르기 — ILIKE '%낱말%' 과 같은 뜻(대소문자 무시 · 최신순 · 상한 · 기간 · 공개만)", () => {
+  const pool = [
+    N("1", "SK뷰 재건축 속도", "2026-12-07T01:00:00+00:00"),
+    N("2", "강남 시장 동향", "2026-12-06T01:00:00+00:00", { summaryHead: "은마 재건축 조합이…" }),
+    N("3", "은마아파트 이주", "2026-11-01T01:00:00+00:00", { is_published: false }),
+    N("4", "sk뷰 분양", "2026-10-01T01:00:00+00:00"),
+  ];
+  assert.deepEqual(pickByTitleOrSummary(pool, "SK뷰", 12).map((p) => p.id), ["1", "4"], "대소문자 무시");
+  assert.deepEqual(pickByTitleOrSummary(pool, "은마", 12).map((p) => p.id), ["2", "3"], "요약 앞부분도 본다");
+  assert.deepEqual(pickByTitleOrSummary(pool, "은마", 1).map((p) => p.id), ["2"], "상한");
+  assert.deepEqual(pickByTitleTokens(pool, ["은마", "강남"], 30).map((p) => p.id), ["2", "3"], "제목만 본다");
+  assert.deepEqual(pickByTitleTokens(pool, ["은마", "강남"], 30, { publishedOnly: true }).map((p) => p.id), ["2"]);
+  assert.deepEqual(pickByTitleTokens(pool, ["sk뷰"], 30, { sinceIso: "2026-11-15T00:00:00.000Z" }).map((p) => p.id), ["1"]);
+});
+
+test("[1253 · 23] 풀 키는 KST 3시간 칸 — 칸 안에서는 같은 키, 칸이 바뀌면 새 키(수명은 7일 · 태그 없음)", () => {
+  assert.equal(newsPoolSlot(Date.parse("2026-12-07T00:00:00Z")), "2026-12-07T09");
+  assert.equal(newsPoolSlot(Date.parse("2026-12-07T02:59:59Z")), "2026-12-07T09");
+  assert.equal(newsPoolSlot(Date.parse("2026-12-07T03:00:00Z")), "2026-12-07T12");
+  assert.equal(newsPoolSlot(Date.parse("2026-12-07T15:30:00Z")), "2026-12-08T00");
+  const src = read("lib/news/news-pool.ts");
+  assert.match(src, /unstable_cache\(queryNewsPool, \["news-pool-v1", newsPoolSlot\(now\)\], \{ revalidate: NEWS_POOL_CACHE_S \}\)/);
+  assert.match(src, /const NEWS_POOL_CACHE_S = 604_800;/);
+  for (const f of ["lib/ai/live-context.ts", "lib/signals/load.ts", "lib/talk/board.ts"]) {
+    const s = read(f);
+    assert.doesNotMatch(s, /title\.ilike\.%|ai_summary\.ilike/, `${f}: board_posts ILIKE 가 남았다`);
+    assert.match(s, /readNewsPool\(\)/, f);
   }
 });
