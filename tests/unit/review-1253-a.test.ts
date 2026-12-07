@@ -533,3 +533,32 @@ test("[1253 · 29] 서울 UPIS — 같은 행은 다시 쓰지 않는다(트리�
   /* 관리 화면 신선도는 "원천이 마지막으로 바뀐 때" — 기대 주기 14일 */
   assert.match(read("lib/admin/data-freshness.ts"), /table: "seoul_upis_records",[\s\S]{0,400}writeCol: "fetched_at",\s*expectedDays: 14,/);
 });
+
+test("[1253 · 28] 새벽 일괄 작업 — 05:30 KST 집계 뒤에 딸린 갱신이 순서대로 · 수집 감시 주기는 10분 넘는 간격만", async () => {
+  const { readdirSync } = await import("node:fs");
+  const files = readdirSync("supabase/migrations").filter((f) => f.endsWith("_p1253_a28_batch_window.sql"));
+  assert.equal(files.length, 1, "기록 파일 하나");
+  assert.match(files[0], /^\d{14}_p1253_a28_batch_window\.sql$/, "원장 version 이름");
+  const sql = read(`supabase/migrations/${files[0]}`);
+  const jobs = [...sql.matchAll(/^\s+\('([a-z-]+)',\s*'([^']+)'\),?$/gm)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(jobs, [
+    ["market-agg-smoketest", "30 20 * * *"],
+    ["market-region-monthly-daily", "40 20 * * *"],
+    ["market-region-monthly-full", "42 20 * * 6"],
+    ["search-area-refresh-daily", "45 20 * * *"],
+    ["search-complex-refresh-daily", "47 20 * * *"],
+    ["rent-yield-cache-refresh", "50 20 * * *"],
+    ["matview-warm-daily", "55 20 * * *"],
+  ]);
+  /* UTC 20시 = KST 05시 — 아침(06시~) 전에 끝나고, 집계(7일 최대 3분 45초) 뒤 첫 작업까지 10분 */
+  const minutes = jobs.map(([, s]) => s.split(" ").map(Number)).map(([m, h]) => h * 60 + m);
+  assert.ok(minutes.every((t) => t >= 20 * 60 && t < 21 * 60), "05:00~05:59 KST");
+  assert.ok(minutes.every((t, i) => i === 0 || t > minutes[i - 1]), "적은 순서대로");
+  assert.ok(minutes[1] - minutes[0] >= 10, "집계 뒤 여유");
+  assert.match(sql, /join cron\.job j on j\.jobname = v\.jobname;/, "작업 번호 대신 이름");
+  /* 감시: 한 문구만 바꾸고, 정확히 한 번 있을 때만 · 다시 돌려도 같다 */
+  assert.match(sql, /v_old constant text := 'where gap_s > 60';\s+v_new constant text := 'where gap_s > 600';/);
+  assert.match(sql, /if position\(v_new in v_def\) > 0 then\s+return;/);
+  assert.match(sql, /<> 1 then\s+raise exception/);
+  assert.match(sql, /execute replace\(v_def, v_old, v_new\);/);
+});
