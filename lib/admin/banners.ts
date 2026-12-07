@@ -6,6 +6,7 @@
 import { cache } from "react";
 import { getServiceSupabase } from "@/lib/supabase/service";
 import { logger } from "@/lib/log";
+import { createBannerRowCache } from "@/lib/admin/banner-cache";
 
 export type BannerPlacement = "home" | "community" | "market" | "inspection" | "global";
 
@@ -87,11 +88,19 @@ function isActive(b: Banner): boolean {
  */
 export const listBanners = cache(listBannersUncached);
 
-async function listBannersUncached(placement?: BannerPlacement): Promise<Banner[]> {
-  const sb = getServiceSupabase();
-  // DB 미연결이면 노출할 배너를 "모른다" — 지어낸 프로모션 대신 빈 목록.
-  if (!sb) return [];
+/* [1250 · 2] 요청 사이 5분 메모리 캐시(lib/admin/banner-cache 머리말 — unstable_cache 를 쓰지 않는 이유: 7일 ISR 화면 수명).
+   React cache() 는 위에 그대로 둔다(한 렌더 안 중복 제거). 이 층은 렌더와 렌더 사이 왕복을 없앤다. */
+const BANNER_TTL_MS = 5 * 60_000;
+const bannerRows = createBannerRowCache({ ttlMs: BANNER_TTL_MS, failBackoffMs: 60_000, staleMaxMs: 60 * 60_000 });
 
+/** 어드민이 배너를 만들거나 · 고치거나 · 지운 뒤 — 이 인스턴스의 캐시를 비운다(다른 인스턴스는 5분 안에 따라온다). */
+export function invalidateBannerCache(): void {
+  bannerRows.clear();
+}
+
+async function fetchActiveBannerRows(placement?: BannerPlacement): Promise<Record<string, unknown>[]> {
+  const sb = getServiceSupabase();
+  if (!sb) return [];
   let query = sb
     .from("banners")
     .select("*")
@@ -105,15 +114,23 @@ async function listBannersUncached(placement?: BannerPlacement): Promise<Banner[
   const { data, error } = await query;
   /* 조회 실패도 "노출할 배너 없음"으로 처리한다(가짜 배너로 채우지 않는다).
      다만 그 판단이 조용하면 안 된다 — 배너가 안 뜨는 이유가 "설정한 배너가
-     없어서"인지 "못 읽어서"인지 로그로 구분할 수 있어야 한다. */
+     없어서"인지 "못 읽어서"인지 로그로 구분할 수 있어야 한다.
+     [1250 · 2] 던져서 메모리 캐시가 실패를 "0건"으로 5분 붙잡지 않게 한다(1분 동안은 다시 묻지 않는다). */
   if (error) {
     logger.warn(`[banners] banners 조회 실패 (placement=${placement ?? "-"}) — 배너 없이 진행`, error);
-    return [];
+    throw new Error(`banners 조회 실패: ${error.message}`);
   }
+  return Array.isArray(data) ? (data as Record<string, unknown>[]) : [];
+}
+
+async function listBannersUncached(placement?: BannerPlacement): Promise<Banner[]> {
+  // DB 미연결이면 노출할 배너를 "모른다" — 지어낸 프로모션 대신 빈 목록.
+  if (!getServiceSupabase()) return [];
+  const data = await bannerRows.get(placement ?? "*", () => fetchActiveBannerRows(placement));
   if (!data) return [];
 
   const now = new Date().toISOString();
-  return (data as Record<string, unknown>[])
+  return data
     .map(mapRow)
     .filter((b) => {
       if (b.startsAt && b.startsAt > now) return false;

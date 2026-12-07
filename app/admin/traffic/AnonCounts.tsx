@@ -38,6 +38,10 @@ export function AnonCountsView({ data }: { data: CountSummary | null }) {
         전체 화면 열림 수{" "}
         <span className="text-[12px] font-medium text-text-3">동의와 무관한 익명 수 · 사람 수 아님 · 한국 날짜 · 1053 배포 뒤부터 수집</span>
       </h2>
+      {/* [1253 · E45] 기록할 때 거르는 기준이 바뀌었다 — lib/metrics/human-visit */}
+      <p className="mt-1 text-[12px] text-text-3">
+        2026-12-07 배포부터 &quot;사람 방문&quot;만 셉니다 — 컴퓨터는 첫 누름 · 키 · 휠(또는 다른 사이트 링크로 들어옴) 뒤. 그 전 수와 바로 비교하지 마세요.
+      </p>
 
       {!data ? (
         <p className="mt-3 text-[13px] text-text-3">방문 수 불러오기 실패 · 잠시 후 다시</p>

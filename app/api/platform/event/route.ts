@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isBotUserAgent } from "@/lib/client/is-bot-ua";
+import { isRobotAgent } from "@/lib/metrics/human-visit";
 import { safeAuth } from "@/lib/safe-auth";
 import { detectShellFromUserAgent } from "@/lib/platform-shell";
 import { recordPlatformEvent } from "@/lib/platform-events";
@@ -24,7 +25,10 @@ export async function POST(req: Request) {
      재시도하게 만들 이유가 없다. */
   const ua = req.headers.get("user-agent") ?? "";
   /* [1039] 화면 쪽과 같은 판별(isBotUserAgent)도 같이 쓴다 — 서버 정규식이 더 좁아 일부 수집기가 가입 퍼널에 섞였다 */
-  if (/HeadlessChrome|Chrome-Lighthouse|Lighthouse|PageSpeed|Playwright|Puppeteer|Googlebot|bingbot|Yeti|spider|crawler/i.test(ua) || isBotUserAgent(ua)) {
+  /* [1253 · E45] 방문 수 · 웹 바이탈과 같은 로봇 목록(lib/metrics/human-visit isRobotAgent — 모니터 · 미리보기 · 20자 미만 포함)도 본다.
+     화면 이벤트는 대개 누름 뒤라 사람 증거(hv)를 따로 묻지 않는다 — 마운트 때 나가는 깔때기 화면 이벤트(search_results ·
+     complex_view)는 보내는 쪽이 사람 방문일 때까지 기다린다(lib/client/human-input whenHumanVisit). */
+  if (/HeadlessChrome|Chrome-Lighthouse|Lighthouse|PageSpeed|Playwright|Puppeteer|Googlebot|bingbot|Yeti|spider|crawler/i.test(ua) || isBotUserAgent(ua) || isRobotAgent(ua)) {
     return NextResponse.json({ ok: true, skipped: "automation" });
   }
   const session = await safeAuth();

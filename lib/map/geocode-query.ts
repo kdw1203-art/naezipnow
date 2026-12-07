@@ -105,7 +105,8 @@ export function cleanLotAddress(raw: string | null | undefined): string {
   let s = (raw ?? "").replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
   if (!s) return "";
   /* 지번(산 포함 · 부번 포함)이 처음 나오는 자리까지만 — 그 뒤는 "번지 일원" · "외 n필지" · ",2" 같은 꼬리다 */
-  const m = /^(.*?[가-힣]\s)(산\s?)?(\d+(?:-\d+)?)(?=번지|대|\s|,|외|일원|$)/.exec(s);
+  /* [1250 · 9] "123~125번지" · "123-1∼5" 같은 범위도 첫 지번까지만 */
+  const m = /^(.*?[가-힣]\s)(산\s?)?(\d+(?:-\d+)?)(?=번지|대|\s|,|외|일원|~|∼|$)/.exec(s);
   if (!m) return "";
   const lot = m[3];
   if (/^0+(-0+)?$/.test(lot)) return "";
@@ -115,6 +116,59 @@ export function cleanLotAddress(raw: string | null | undefined): string {
   if (!/(동|리|가|읍|면|로|길)$/.test(last)) return "";
   s = `${head} ${m[2] ? "산" : ""}${lot}`;
   return s.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * [1250 · 9] 입주 예정(분양) 단지 지오코딩 규칙이 바뀐 시각 — 이보다 먼저 못 찾음으로 적힌 입주 예정 단지는 7일을 기다리지 않고
+ * 한 번 다시 묻는다(lib/market/supply-geocode). 배포가 이 시각보다 늦어지면 배포일로 올린다 — 그 사이 옛 규칙으로 적힌 못 찾음도
+ * 한 번 더 묻게. 미래 시각으로 두면 안 된다(그때까지 매일 같은 행을 다시 묻는다).
+ */
+export const SUPPLY_GEOCODE_RULES_SINCE = "2026-12-08T00:00:00Z";
+
+/** 주소 앞머리의 행정 단위 토막들(시·도 · 시·군·구) — "경기도 김포시 풍무역세권도시개발사업 B1BL" → ["경기도", "김포시"]. "…지구"는 사업 지구라 뺀다 */
+function adminHead(address: string): string[] {
+  const out: string[] = [];
+  for (const t of address.split(" ")) {
+    if (t.length <= 7 && !/지구$/.test(t) && /(특별시|광역시|특별자치시|특별자치도|도|시|군|구)$/.test(t)) out.push(t);
+    else break;
+  }
+  return out;
+}
+
+/**
+ * [1250 · 9] 분양·입주 공고 주소 → 지번 질의 후보(좋은 것부터 · 최대 4개). 읽을 지번이 없으면 [] — 동 한가운데로 지어내지 않는다.
+ * 운영 실측(2026-12-07 · 입주 예정 809단지): 좌표 109 · 못 찾음 412 · 미시도 288. 못 찾은 공고 주소의 모양:
+ *   ① 괄호 안에만 지번 — "경기도 김포시 풍무역세권도시개발사업 B1BL(김포시 사우동 167-1번지)" · "… B2BL(사우동 173-1번지 일원)"
+ *      → 괄호 밖 앞머리(시·도 · 시·군·구)를 붙여 "경기도 김포시 사우동 167-1"
+ *   ② 행정동 이름 — "경기도 안양시 동안구 비산3동 354-10번지"(지번은 법정동 "비산동" 기준) → "… 비산동 354-10"
+ *   ③ 공사 중 합필·분할로 부번이 사라진 지번 — "울산광역시 남구 무거동 822-1번지 일원" → 본번 "… 무거동 822"(산 지번은 넓어서 빼지 않는다)
+ *   ④ 띄어쓰기 없는 지번 — "…동40-41번지" → "…동 40-41"("영등포동5가"처럼 숫자 뒤 "가"는 동 이름이라 그대로)
+ * 블록만 있는 공고("… A1블록" · "AA28BL(마전동)" · "원흥동, 동산동 … 일원")는 여전히 [] 다.
+ */
+export function supplyLotQueries(raw: string | null | undefined): string[] {
+  const src = (raw ?? "").replace(/\s+/g, " ").trim();
+  if (!src) return [];
+  const spaced = src.replace(/([가-힣](?:동|리))(?=\d+(?:-\d+)?(?:번지|일원|외|,|~|∼|\s|\(|$))/g, "$1 ");
+  const base: string[] = [];
+  const push = (list: string[], q: string) => {
+    const t = q.replace(/\s+/g, " ").trim();
+    if (t && !list.includes(t)) list.push(t);
+  };
+  push(base, cleanLotAddress(spaced));
+  const head = adminHead(spaced.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim());
+  for (const m of spaced.matchAll(/\(([^)]*)\)/g)) {
+    const inner = cleanLotAddress(m[1]);
+    if (!inner) continue;
+    const at = head.indexOf(inner.split(" ")[0] ?? "");
+    push(base, [...(at >= 0 ? head.slice(0, at) : head), inner].join(" "));
+  }
+  const out: string[] = [];
+  for (const q of base) {
+    push(out, q);
+    push(out, q.replace(/(^|\s)([가-힣]+?)\d+동(?=\s)/, "$1$2동"));
+  }
+  for (const q of [...out]) if (!/\s산\s?\d/.test(q)) push(out, q.replace(/(\s\d+)-\d+$/, "$1"));
+  return out.slice(0, 4);
 }
 
 /** 도로명 뒤에 건물번호가 붙어 있는가 — "지제동삭1로 41" · "고기로45번길 40-18" 은 참, "지제동삭1로" 는 거짓(길 이름 속 숫자) */

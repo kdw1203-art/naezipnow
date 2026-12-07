@@ -7,6 +7,7 @@
 import Link from "@/app/components/IntentLink";
 import { NAV, type NavItem } from "./nav-data";
 import { Icon } from "./Icon";
+import { visibleMenuItems } from "@/lib/nav/hidden-entries";
 
 type Group = NavItem & { icon: string };
 
@@ -114,7 +115,8 @@ export default function DesktopSideNavGroups({ pathname, open }: { pathname: str
             </Link>
             {/* 하위 링크 — 왼쪽 레일(배지 가운데에서 내려오는 선)에 매달린다 */}
             <div className="ml-[19px] mt-0.5 flex flex-col gap-px border-l border-line-strong pl-2 pb-0.5">
-              {g.children?.map((c) => {
+              {/* [1253 · E44] 실사용 없는 입구(포인트)는 숨긴다 — lib/nav/hidden-entries(주소로 오면 묶음 강조는 그대로) */}
+              {visibleMenuItems(g.children ?? []).map((c) => {
                 const active = cur(c.href) != null;
                 return (
                   <Link

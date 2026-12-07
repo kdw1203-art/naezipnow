@@ -194,6 +194,22 @@ export function fetchMineNotes(): Promise<MineNoteLite[]> {
 /** [1218 · 13] 작성 화면 ?device=<id> — 그 편을 초안 키로 옮기고 표식을 주소에서 지운다(새로고침에 낡은 편으로 다시 덮지 않게) */
 export function takeDeviceNote(id: string, draftKey = "nz_note_draft"): boolean {
   const moved = moveDeviceNoteToDraft(id, draftKey);
+  /* [1250 · 7] 노트 깔때기 "기기 저장 편을 들고 돌아옴" — 7일 깔때기 "저장 시도 2 → 기기 저장 2 → 완료 0"에서 기기 저장 뒤가
+     비어 있었다. resume=note_save 면 가입 · 로그인 뒤 돌아온 것(저장이 이어진다), 없으면 내 화면 "이 기기 노트"에서 연 것.
+     계측은 여기(지연 모듈)서 — 작성 화면 첫 로드(470KB 예산)에 글자를 더하지 않는다. 실패해도 옮기기와 무관. */
+  if (moved) {
+    let resume: string | null = null;
+    try {
+      resume = new URLSearchParams(window.location.search).get("resume");
+    } catch {
+      /* 주소 접근 불가 — 돌아온 길만 모른다 */
+    }
+    void import("@/lib/platform-events-client")
+      .then(({ trackPlatformEvent }) =>
+        trackPlatformEvent({ eventName: "note_device_resume", source: "note_form", campaign: "funnel", metadata: { funnel: "note", resume } }),
+      )
+      .catch(() => {});
+  }
   try {
     const u = new URL(window.location.href);
     u.searchParams.delete("device");

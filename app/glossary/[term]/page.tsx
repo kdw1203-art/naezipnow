@@ -10,6 +10,7 @@ import {
 } from "@/lib/seo/glossary-terms";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
 import { seoAlternates } from "@/lib/seo/alternates";
+import { typeOgImages, typeOgUrl } from "@/lib/og/type-cards";
 import { glossaryMetaDescription, glossaryUsageLinks } from "@/lib/seo/glossary-related";
 
 /* ============================================================
@@ -57,13 +58,13 @@ export async function generateMetadata({
       type: "article",
       siteName: "내집나우",
       locale: "ko_KR",
-      images: [{ url: "/og-image", width: 1200, height: 630, alt: t.term }],
+      images: typeOgImages("glossary", t.term) /* [1250 · 10] 유형별 공유 그림 */,
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: ["/og-image"],
+      images: [typeOgUrl("glossary")],
     },
   };
 }

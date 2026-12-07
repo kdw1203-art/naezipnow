@@ -15,6 +15,8 @@ import { useSettledSearchQuery } from "@/lib/search/settle";
 import { complexHrefFromId } from "@/lib/seo/complex-slug";
 import { trackPlatformEvent } from "@/lib/platform-events-client";
 import { searchOutcome } from "@/lib/search/search-outcome";
+import { whenHumanVisit } from "@/lib/client/human-input";
+import { WatchAlertCta } from "@/app/components/WatchAlertCta";
 import { useScrollRestore } from "@/lib/client/use-scroll-restore";
 import { formatKrwManwon } from "@/lib/format/krw";
 import { newsHref, storyHref } from "@/lib/town/post-href";
@@ -282,6 +284,8 @@ export function SearchClient() {
     Array<{ id: string; name: string; regionName: string; recentTradeCount: number; avgPriceManwon: number | null }>
   >([]);
   const abortRef = useRef<AbortController | null>(null);
+  /* [1253 · E45] 깔때기 1칸(search_results)은 이 화면에서 한 번 */
+  const resultsTrackedRef = useRef(false);
   const { query: settledQuery, compositionProps } = useSettledSearchQuery(q);
   const settledQueryRef = useRef(settledQuery);
   settledQueryRef.current = settledQuery;
@@ -434,6 +438,20 @@ export function SearchClient() {
             campaign: "funnel",
             metadata: { query: query.slice(0, 80), fuzzyComplexes, suggestions: suggestionCount },
           });
+        } else if (outcome === "results" && !resultsTrackedRef.current) {
+          /* [1253 · E45] 깔때기 1칸 "검색해서 결과를 봤다"(검색 → 단지 보기 → 관심·알림 → 가입) — 이 화면에서 한 번 ·
+             사람 방문일 때(?q= 주소로 들어와 아무것도 누르지 않은 컴퓨터는 첫 입력 뒤 · lib/client/human-input) */
+          resultsTrackedRef.current = true;
+          const sure = (json.complexes?.length ?? 0) - fuzzyComplexes;
+          whenHumanVisit(() =>
+            trackPlatformEvent({
+              eventName: "search_results",
+              source: "client",
+              campaign: "funnel",
+              path: "/search",
+              metadata: { funnel: "core", query: query.slice(0, 80), complexes: sure },
+            }),
+          );
         }
       } catch {
         if (!ac.signal.aborted) {
@@ -632,6 +650,8 @@ export function SearchClient() {
       ? ADD_CONDITIONS.filter((c) => !presentKeys.has(c.key))
       : [];
   const filterMode = !!intent && intent.mode !== "name";
+  /* [1253 · E44] 이름으로 찾은 첫 단지(비슷한 이름 아님)에 "관심 + 가격 알림" 한 줄 — 조건 검색(목록 훑기)에는 달지 않는다 */
+  const watchTarget = !filterMode && results.complexes[0] && !results.complexes[0].fuzzy ? results.complexes[0] : null;
   /* [1026d 보강] 범위와 같은 지역 줄은 지역 묶음에서 뺀다(범위 줄에 이미 있다) */
   const shownAreas = areas.filter((a) => !(filterMode && intent?.scope && a.label === intent.scope.label));
   const sortNow = intent?.chips.find((c) => c.key === "sort");
@@ -1311,6 +1331,9 @@ export function SearchClient() {
                     );
                   })}
                 </div>
+                {g.key === "complexes" && watchTarget && (
+                  <WatchAlertCta variant="strip" source="search" complexId={watchTarget.id} complexName={watchTarget.name} />
+                )}
                 {/* [1026d 보강] 같은 조건으로 다음 20곳 */}
                 {g.key === "complexes" && canMore && (
                   <button

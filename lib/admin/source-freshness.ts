@@ -107,6 +107,15 @@ const SOURCES: SourceDef[] = [
     pipeline: "etl.yml → molit-transactions-ingest (매일)",
     table: "market_transactions",
     column: "created_at",
+    /* [1250 · 8] 점검표의 "실거래 마지막 수집"이 비어 있었다 — 조건 없는 `order by created_at desc limit 1` 은 새 DB(11-10)에서
+       맞는 색인이 없어 표 전체(수십만 행)를 읽다 시간 제한에 걸렸고, 실패는 "확인 불가"로만 남았다(멈춰도 이유가 같아 구분이 안 된다).
+       적재 시각 부분 색인(mt_trade_apt_created_idx · 20261122010000)의 조건과 똑같이 걸어 색인 첫 줄만 읽는다 —
+       아파트 매매 신규 행이 사흘 없으면 수집 정지로 울린다(전월세만 들어오고 매매가 멎은 날도 울린다 — 매일 적재는 둘을 함께 받는다). */
+    filters: [
+      { column: "transaction_type", value: "trade" },
+      { column: "property_type", value: "apartment" },
+      { column: "is_cancelled", value: false },
+    ],
     thresholdHours: 72,
   },
   {

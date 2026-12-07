@@ -8,7 +8,8 @@ import { GUIDES, GUIDE_BY_SLUG } from "@/lib/guides/catalog";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { GuideRelatedLinks } from "../RelatedLinks";
-import { DEFAULT_OG_IMAGES, ogUrl } from "@/lib/seo/page-metadata";
+import { ogUrl } from "@/lib/seo/page-metadata";
+import { typeOgImages } from "@/lib/og/type-cards";
 import { Fineprint } from "@/app/components/Fineprint";
 import { FaqCompact } from "@/app/components/compact/FaqCompact";
 import { KeyPoints } from "@/app/components/compact/KeyPoints";
@@ -50,7 +51,7 @@ export async function generateMetadata({
       siteName: "내집나우",
       locale: "ko_KR",
       type: "article",
-      images: DEFAULT_OG_IMAGES,
+      images: typeOgImages("guide") /* [1250 · 10] 유형별 공유 그림 — 기본 카드와 구분 */,
     },
   };
 }
