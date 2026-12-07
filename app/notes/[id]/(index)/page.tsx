@@ -77,6 +77,7 @@ import {
   shouldLogNoteTiming,
 } from "@/lib/inspection/note-cache";
 import { relativeTime } from "@/lib/notes/feed-note";
+import { shortDate } from "@/lib/format/short";
 import { isAdmin } from "@/lib/auth/is-admin";
 import { decisionFromMetadata } from "@/lib/inspection/decision";
 /* [1032] 임장한 타입 · 세부 기록 · 평면도 사진 — 작성 폼이 metadata.unit/fieldDetail/photoRoles 에 남긴 값(없으면 블록 없음) */
@@ -186,12 +187,11 @@ function splitLines(text?: string | null): string[] {
     .slice(0, 4);
 }
 
-function formatDate(iso?: string | null): string {
+/* [1253 · 34] 날짜 표기 하나 — 한 화면에 "2026.12.6"(기준일) · "26.12.06"(판정 카드) · "2026-12-06"(방문 · 회차)이 섞여 있었다.
+   [1215] 화면 날짜 표기(shortDate "26.12.06")로 모은다. 못 읽는 값은 받은 글 그대로 */
+function dayLabel(iso?: string | null): string {
   if (!iso) return "";
-  const d = iso.slice(0, 10);
-  const [y, m, day] = d.split("-");
-  if (!y || !m || !day) return d;
-  return `${y}.${Number(m)}.${Number(day)}`;
+  return shortDate(iso) || iso;
 }
 
 function toView(n: InspectionNote, visitsOverride?: Visit[]): NoteView {
@@ -261,7 +261,7 @@ function toView(n: InspectionNote, visitsOverride?: Visit[]): NoteView {
   const axes: Axis[] = axisCandidates.filter((a): a is Axis => a.level !== null);
 
   const doneCount = n.checklist.filter((c) => c.done).length;
-  const meta: string[] = [`방문 ${n.visitDate}`];
+  const meta: string[] = [`방문 ${dayLabel(n.visitDate)}`];
   /* [1230 · C3] Lab 노트의 날씨 칸에는 "자료 조사(현장 방문 아님)"가 들어 있다 — 바로 앞 "자료 조사" 배지와 같은 말이 한 줄에 두 번이었다 */
   if (n.weather && !(isLabAuthor(n.authorLabel) && n.weather.includes("자료 조사"))) meta.push(n.weather);
   /* [983] Lab 표기 7종을 하나로 — 저장값은 그대로 둔다(lib/notes/author-label)
@@ -317,7 +317,7 @@ function toView(n: InspectionNote, visitsOverride?: Visit[]): NoteView {
         : [
             {
               id: n.id,
-              label: `1차 · ${n.visitDate}`,
+              label: `1차 · ${dayLabel(n.visitDate)}`,
               summary: scored
                 ? `항목 평점 ${avg.toFixed(1)}/5 · 체크 ${doneCount}/${n.checklist.length}`
                 : `점수 미입력 · 체크 ${doneCount}/${n.checklist.length}`,
@@ -360,7 +360,7 @@ function toView(n: InspectionNote, visitsOverride?: Visit[]): NoteView {
     // 이 화면의 수치는 전부 작성자가 직접 남긴 방문 기록에서 나온다 —
     // 실거래가를 근거로 쓰지 않으므로 출처에 적지 않는다.
     sourceLabel: isLabAuthor(n.authorLabel) ? "내집나우 Lab 자료 조사(실거래·통계·언론 원문)" : "작성자 직접 방문 기록",
-    baseDate: formatDate(n.updatedAt) || n.visitDate,
+    baseDate: dayLabel(n.updatedAt) || dayLabel(n.visitDate),
     regionLabel: n.region,
     complexLabel: displayTitle,
   };
@@ -794,7 +794,7 @@ export default async function NoteDetailPage({
         const checks = `${x.checklist.filter((c) => c.done).length}/${x.checklist.length}`;
         return {
           id: x.id,
-          label: `${i + 1}차 · ${x.visitDate}`,
+          label: `${i + 1}차 · ${dayLabel(x.visitDate)}`,
           summary: scored ? `항목 평점 ${avg.toFixed(1)}/5 · 체크 ${checks}` : `점수 미입력 · 체크 ${checks}`,
           latest: x.id === realNote.id,
         };
