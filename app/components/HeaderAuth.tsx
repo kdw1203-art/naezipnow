@@ -8,6 +8,7 @@ import { useRoutePath } from "@/lib/client/route-path";
 import { getSessionLite } from "@/lib/client/session-lite";
 import { readAuthedHint } from "@/lib/auth/authed-hint";
 import { loginReturnHref, signupReturnHref } from "@/lib/client/shell-gates";
+import { visibleMenuItems } from "@/lib/nav/hidden-entries";
 
 /* S13-13a 헤더 세션 영역 — /api/auth/session 지연 조회 (정적 셸 ISR 유지)
    로그인: 이니셜 원형 아바타 + 플랜 배지 + 드롭다운
@@ -277,7 +278,8 @@ export function HeaderAuth() {
                 관리자 콘솔
               </Link>
             )}
-            {MENU.map((m) => (
+            {/* [1253 · E44] 실사용 없는 입구(포인트 지갑)는 숨긴다 — lib/nav/hidden-entries */}
+            {visibleMenuItems(MENU).map((m) => (
               <Link
                 key={m.href}
                 href={m.href}

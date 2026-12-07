@@ -145,6 +145,11 @@ const EVENT_LABEL: Record<string, string> = {
   note_form_leave: "노트 쓰기 ✕ · 저장 없이 떠남",
   onboarding_tour_skip: "온보딩 투어 건너뜀",
   onboarding_tour_complete: "온보딩 투어 완료",
+  /* [1253 · E45] 핵심 깔때기 — 검색 → 단지 보기 → 관심·알림 → 가입(metadata.funnel = "core").
+     화면 이벤트 둘은 "사람 방문"일 때만(lib/metrics/human-visit) · 관심 담기(watchlist_add)는 metadata.source 로 입구를 가른다 */
+  search_results: "핵심 1 · 검색 결과 봄(화면당 한 번)",
+  complex_view: "핵심 2 · 단지 화면 봄(사람 방문)",
+  watch_alert_click: "핵심 3 · 관심 + 가격 알림 누름",
 };
 
 function fmtDuration(ms: number | null): string {

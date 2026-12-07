@@ -129,3 +129,210 @@ test("[1250 · 4] 지도 마커 — 한 번에 다 그리지 않는다(첫 6ms �
   /* 클릭 · 호버가 읽는 data 는 그리기를 기다리지 않고 바로 최신 */
   assert.match(fx, /if \(existing\) \{\s*existing\.data = data;/);
 });
+
+/* ── [1253 · E45] "사람 방문" 한 기준 — 기록할 때 거른다 ─────────────────────────────── */
+
+const UA = {
+  x11: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36",
+  win: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36",
+  iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Mobile/15E148 Safari/604.1",
+  ipad: "Mozilla/5.0 (iPad; CPU OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1",
+  androidTab: "Mozilla/5.0 (Linux; Android 14; SM-X710N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36",
+  cubot: "Mozilla/5.0 (Linux; Android 11; CUBOT NOTE 20) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+  yeti: "Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)",
+  meta: "meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)",
+  google: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+  uptime: "Mozilla/5.0 (compatible; UptimeRobot/2.0; http://www.uptimerobot.com/)",
+};
+
+test("[1253 · E45] 사람 방문 규칙 — 로봇 목록 하나 · 컴퓨터 꼴은 사람 증거(hv) · 폰은 그대로", async () => {
+  const hv = await import("../../lib/metrics/human-visit");
+  for (const ua of [UA.yeti, UA.meta, UA.google, UA.uptime, "", "curl/8.5.0", "short ua"]) assert.equal(hv.isRobotAgent(ua), true, ua);
+  for (const ua of [UA.x11, UA.win, UA.iphone, UA.cubot]) assert.equal(hv.isRobotAgent(ua), false, ua);
+  assert.equal(hv.deviceBase(UA.x11), "d");
+  assert.equal(hv.deviceBase(UA.win), "d");
+  assert.equal(hv.deviceBase(UA.iphone), "m");
+  assert.equal(hv.deviceBase(UA.ipad), "t");
+  assert.equal(hv.deviceBase(UA.androidTab), "t");
+  /* 7일 성능 표본 79% 의 꼴 — UA 로는 사람처럼 보여도 증거 없이는 받지 않는다 */
+  assert.equal(hv.isHumanBeacon(UA.x11, undefined), false);
+  assert.equal(hv.isHumanBeacon(UA.x11, 1), true);
+  assert.equal(hv.isHumanBeacon(UA.win, "1"), false, "문자열 '1' 은 표시가 아니다");
+  assert.equal(hv.isHumanBeacon(UA.win, true), true);
+  assert.equal(hv.isHumanBeacon(UA.iphone, undefined), true, "폰은 증거 없이");
+  assert.equal(hv.isHumanBeacon(UA.google, 1), false, "로봇은 표시가 있어도 아니다");
+  /* 방문 수의 옛 좁은 목록은 이 기준에 맡긴다 — 표식 없는 Yeti · meta 수집기는 이제 로봇, Cubot 폰은 사람 */
+  const pc = await import("../../lib/metrics/page-count");
+  assert.equal(pc.isBotAgent(UA.yeti), true);
+  assert.equal(pc.isBotAgent(UA.meta), true);
+  assert.equal(pc.deviceClass(UA.cubot), "m");
+  assert.equal(pc.deviceClass(UA.x11), "d");
+});
+
+test("[1253 · E45] 브라우저 걸쇠 — 컴퓨터 꼴은 진짜 입력(또는 다른 사이트에서 온 문서) 뒤 · 스크립트 입력은 아님 · 자동화는 영영", async () => {
+  type Fn = (e: { isTrusted: boolean }) => void;
+  const listeners = new Map<string, Set<Fn>>();
+  const win: Record<string, unknown> = {
+    location: { host: "naezipnow.com" },
+    localStorage: { getItem: () => null },
+    addEventListener: (t: string, fn: Fn) => {
+      if (!listeners.has(t)) listeners.set(t, new Set());
+      listeners.get(t)?.add(fn);
+    },
+    removeEventListener: (t: string, fn: Fn) => listeners.get(t)?.delete(fn),
+  };
+  const nav = { userAgent: UA.x11, webdriver: false };
+  const doc = { referrer: "" };
+  const saved = {
+    window: Object.getOwnPropertyDescriptor(globalThis, "window"),
+    navigator: Object.getOwnPropertyDescriptor(globalThis, "navigator"),
+    document: Object.getOwnPropertyDescriptor(globalThis, "document"),
+  };
+  Object.defineProperty(globalThis, "window", { value: win, configurable: true, writable: true });
+  Object.defineProperty(globalThis, "navigator", { value: nav, configurable: true, writable: true });
+  Object.defineProperty(globalThis, "document", { value: doc, configurable: true, writable: true });
+  const fire = (t: string, isTrusted: boolean) => [...(listeners.get(t) ?? [])].forEach((fn) => fn({ isTrusted }));
+  try {
+    const hi = await import("../../lib/client/human-input");
+    assert.equal(hi.isHumanVisit(), false, "컴퓨터 꼴 · 입력 없음");
+    let calls = 0;
+    const stop = hi.whenHumanVisit(() => (calls += 1));
+    assert.equal(calls, 0);
+    assert.deepEqual([...listeners.keys()].sort(), ["keydown", "pointerdown", "touchstart", "wheel"], "스크롤은 듣지 않는다");
+    fire("pointerdown", false);
+    assert.equal(calls, 0, "스크립트가 만든 입력(isTrusted=false)은 아니다");
+    let dropped = 0;
+    const cancel = hi.whenHumanVisit(() => (dropped += 1));
+    cancel();
+    fire("wheel", true);
+    assert.equal(calls, 1);
+    assert.equal(dropped, 0, "거둔 기다림은 부르지 않는다");
+    assert.equal(hi.isHumanVisit(), true, "켜지면 이 문서 끝까지");
+    assert.equal([...listeners.values()].reduce((n, s) => n + s.size, 0), 0, "켜지면 듣기를 거둔다");
+    let now = 0;
+    hi.whenHumanVisit(() => (now += 1));
+    assert.equal(now, 1, "이미 사람 방문이면 바로");
+    stop();
+    /* 자동화(webdriver) · 로봇 UA 는 입력이 있어도 영영 아니다 */
+    nav.webdriver = true;
+    assert.equal(hi.isHumanVisit(), false);
+    let never = 0;
+    hi.whenHumanVisit(() => (never += 1));
+    assert.equal(never, 0);
+    nav.webdriver = false;
+    nav.userAgent = UA.google;
+    assert.equal(hi.isHumanVisit(), false);
+    /* 폰 꼴은 증거 없이 · 컴퓨터 꼴도 다른 사이트에서 온 문서면 */
+    nav.userAgent = UA.iphone;
+    win.__nzHumanInput = false;
+    assert.equal(hi.isHumanVisit(), true);
+    nav.userAgent = UA.win;
+    assert.equal(hi.isHumanVisit(), false);
+    doc.referrer = "https://m.search.naver.com/search.naver?query=x";
+    assert.equal(hi.isHumanVisit(), true, "검색에서 링크로 들어온 문서");
+    doc.referrer = "https://naezipnow.com/map";
+    assert.equal(hi.isHumanVisit(), false, "우리 주소에서 온 문서는 증거가 아니다");
+  } finally {
+    for (const [k, d] of Object.entries(saved)) {
+      if (d) Object.defineProperty(globalThis, k, d);
+      else delete (globalThis as Record<string, unknown>)[k];
+    }
+  }
+});
+
+test("[1253 · E45] 기록하는 네 곳이 같은 기준 — 방문 수 · 방문 기록 · 웹 바이탈 · 활동 이벤트", () => {
+  const rec = read("app/components/TrafficRecorder.tsx");
+  const send = rec.slice(rec.indexOf("function send("), rec.indexOf("export function TrafficRecorder"));
+  assert.match(send, /if \(!isHumanVisit\(\)\) return;\s*const body = JSON\.stringify\(\{ \.\.\.payload, hv: 1 \}\);/);
+  assert.match(rec, /return whenHumanVisit\(\(\) => \{\s*if \(n\.counted \|\| nav\.current !== n\) return;\s*n\.counted = true;/);
+  assert.match(rec, /const stopWaiting = whenHumanVisit\(\(\) => \{/);
+  assert.match(rec, /current\.current = \{ viewId, startedAt: shownAt, closed: false \};/, "체류는 화면이 열린 때부터");
+  assert.match(rec, /return \(\) => \{\s*stopWaiting\(\);/);
+
+  const pv = read("app/api/metrics/pageview/route.ts");
+  const human = 'if (!isHumanBeacon(req.headers.get("user-agent"), body.hv)) return NextResponse.json({ ok: true, stored: false });';
+  assert.equal(pv.split(human).length - 1, 2, "익명 수 · view/leave 두 곳");
+  assert.ok(pv.indexOf(human) < pv.indexOf("const stored = await bumpCount(req, rawPath, body);"));
+  assert.ok(pv.lastIndexOf(human) > pv.indexOf('if (isBotAgent(req.headers.get("user-agent")))'));
+  assert.ok(pv.lastIndexOf(human) < pv.indexOf('if (body.t === "view")'));
+
+  const wv = read("app/api/metrics/web-vitals/route.ts");
+  assert.ok(wv.indexOf("isBotUserAgent(ua)") < wv.indexOf("rateLimit("), "봇 204 는 여전히 속도 제한보다 앞");
+  const wvHuman = wv.indexOf("if (!isHumanBeacon(ua, list.some(");
+  assert.ok(wvHuman > wv.indexOf("const list: VitalsPayload[]") && wvHuman < wv.indexOf("const rows = list.map("));
+  const rep = read("app/components/WebVitalsReporter.tsx");
+  const sq = rep.slice(rep.indexOf("function sendQueued()"), rep.indexOf("function enqueue("));
+  assert.ok(sq.indexOf("if (!isHumanVisit()) return;") > 0 && sq.indexOf("if (!isHumanVisit()) return;") < sq.indexOf("navigator.sendBeacon("));
+  assert.match(rep, /sampleRate: VITALS_SAMPLE_RATE,[\s\S]{0,200}hv: 1,/);
+  assert.ok(rep.indexOf("armHumanInput();") > rep.indexOf("if (!isSampledSession()) return;"));
+
+  const ev = read("app/api/platform/event/route.ts");
+  assert.match(ev, /isBotUserAgent\(ua\) \|\| isRobotAgent\(ua\)\) \{/);
+});
+
+test("[1253 · E45] 핵심 깔때기 — 검색 결과 · 단지 보기(사람 방문) · 관심·알림 누름 · 담기 입구", () => {
+  const sc = read("app/search/search-client.tsx");
+  assert.match(sc, /\} else if \(outcome === "results" && !resultsTrackedRef\.current\) \{[\s\S]{0,400}resultsTrackedRef\.current = true;[\s\S]{0,200}whenHumanVisit\(\(\) =>\s*trackPlatformEvent\(\{\s*eventName: "search_results",/);
+  const beacon = read("lib/client/complex-view-beacon.ts");
+  assert.match(beacon, /return whenHumanVisit\(\(\) => \{\s*if \(sent\.has\(id\)\) return;\s*sent\.add\(id\);\s*trackPlatformEvent\(\{\s*eventName: "complex_view",/);
+  /* 단지 화면 첫 로드(예산 435KB)에는 불러오기 한 줄뿐 */
+  const cvb = read("app/components/ComplexViewBeacon.tsx");
+  assert.doesNotMatch(cvb, /^import .*(platform-events-client|human-input)/m);
+  assert.match(cvb, /void import\("@\/lib\/client\/complex-view-beacon"\)/);
+  const cta = read("app/components/WatchAlertCta.tsx");
+  assert.match(cta, /eventName: "watch_alert_click",\s*source,\s*campaign: "funnel",/);
+  assert.match(cta, /body: JSON\.stringify\(\{ complexId, complexName, source \}\)/);
+  const wl = read("app/api/me/watchlist/route.ts");
+  assert.match(wl, /const WATCH_SOURCES = new Set\(\["search", "complex"\]\);/);
+  assert.match(wl, /metadata: source \? \{ complexId, source \} : \{ complexId \},/);
+  const traffic = read("app/admin/traffic/page.tsx");
+  for (const k of ["search_results", "complex_view", "watch_alert_click"]) assert.match(traffic, new RegExp(`\\b${k}: "핵심 `));
+});
+
+/* ── [1253 · E44] 관심 단지 + 가격 알림 한 단추 · 실사용 없는 입구 숨김 ─────────────────── */
+
+test("[1253 · E44] 관심 + 가격 알림 — 담기 하나로 알림이 켜진다(문구는 크론이 실제로 하는 일) · 비로그인은 가입 뒤 단지 화면에서 마저 담기", () => {
+  const cta = read("app/components/WatchAlertCta.tsx");
+  /* "1% 넘게" — price-alerts 크론 문턱과 같아야 한다 */
+  assert.match(read("app/api/cron/price-alerts/route.ts"), /const CHANGE_THRESHOLD = 0\.01;/);
+  assert.match(cta, /시세가 1% 넘게 움직이면 알려 드려요/);
+  assert.doesNotMatch(cta, /메일로/, "메일 발송은 지금 막혀 있다(SMTP) — 경로를 약속하지 않는다");
+  assert.match(cta, /if \(res\.status === 401\) \{[\s\S]{0,200}savePendingWatch\(complexId, complexName\);\s*promptSignup\(\{\s*action: PENDING_WATCH_ACTION,/);
+  assert.match(cta, /callbackUrl: complexHrefFromId\(complexId\),\s*onDismiss: \(\) => clearPendingWatch\(\),/);
+  /* 단지 화면의 관심 단추가 마저 담는다 — 같은 창 이름 · 같은 상태 이벤트 */
+  const hub = read("app/complex/[id]/hub-client.tsx");
+  assert.match(hub, /if \(takePendingWatch\(complexId\)\) void applyRef\.current\?\.\(true, \{ replay: true \}\);/);
+  assert.ok(hub.includes('"nuguzip:watchlist"') && cta.includes('const WATCHLIST_EVENT = "nuguzip:watchlist";'), "같은 상태 이벤트");
+  assert.match(cta, /primeWatching\(complexId, true\);/);
+  /* 담은 뒤 권유 한 줄(WatchAlertHint)은 하트용 — 이 단추는 상태 이벤트 하나만 낸다(토스트와 같은 말 두 번 없음) */
+  assert.equal((cta.match(/dispatchEvent\(/g) ?? []).length, 1);
+  /* 검색 결과 — 이름으로 찾은 첫 단지(비슷한 이름 아님) · 조건 검색에는 달지 않는다 */
+  const sc = read("app/search/search-client.tsx");
+  assert.match(sc, /const watchTarget = !filterMode && results\.complexes\[0\] && !results\.complexes\[0\]\.fuzzy \? results\.complexes\[0\] : null;/);
+  assert.match(sc, /\{g\.key === "complexes" && watchTarget && \(\s*<WatchAlertCta variant="strip" source="search" complexId=\{watchTarget\.id\} complexName=\{watchTarget\.name\} \/>/);
+  /* 담는 id 는 이름 id — K-apt 와 맞은 단지의 화면 id(kapt.…)는 두 알림 크론이 건너뛴다(검색 결과 id = complex_id(지역, 이름) 는 이름 id) */
+  assert.match(read("lib/complex/complex-store.ts"), /if \(id\.startsWith\(KAPT_COMPLEX_ID_PREFIX\)\) return null;/);
+  assert.match(read("app/api/cron/watchlist-new-tx/route.ts"), /!decodeComplexId\(complexId\)\) \{\s*checked\+\+;\s*skip\("unresolvable"\);/);
+  assert.match(read("lib/market/complex-price.ts"), /const decoded = decodeComplexId\(complexId\);\s*if \(!decoded\) return \{ ok: false, reason: "unresolvable-id" \};/);
+  /* 데스크톱 레일 — 이름 id(watchId)를 받으면 비교 담기 자리에 관심 + 가격 알림(통합자가 page.tsx 에서 넘긴다) */
+  const rail = read("app/complex/[id]/ComplexRail.tsx");
+  assert.match(rail, /\{watchId \? \(\s*<WatchAlertCta complexId=\{watchId\} complexName=\{name\} source="complex" \/>\s*\) : \(\s*<CompareTrayButton complexId=\{complexId\} name=\{name\} region=\{region\} \/>\s*\)\}/);
+  assert.match(rail, /watchId = null,/);
+});
+
+test("[1253 · E44] 실사용 없는 입구 숨김 — 지우지 않고 깃발 · 목록 한 곳(비교 담기 · 포인트 메뉴 · 단지 Q&A 탭)", async () => {
+  const h = await import("../../lib/nav/hidden-entries");
+  assert.equal(h.COMPARE_TRAY_ENTRY_VISIBLE, false);
+  const menu = [{ href: "/my" }, { href: "/my/points" }, { href: "/my/points?tab=referral" }, { href: "/support" }];
+  assert.deepEqual(h.visibleMenuItems(menu).map((m) => m.href), ["/my", "/support"]);
+  const ask = [{ href: "/board" }, { href: "/talk" }, { href: "/qna" }];
+  assert.deepEqual(h.visibleTabs(ask, "/board").map((t) => t.href), ["/board", "/talk"]);
+  assert.deepEqual(h.visibleTabs(ask, "/qna").map((t) => t.href), ["/board", "/talk", "/qna"], "그 화면에 오면 제 탭은 보인다");
+  /* 주소 · 화면은 그대로(지우지 않았다) */
+  for (const f of ["app/qna/page.tsx", "app/my/points/page.tsx", "app/analysis/compare/page.tsx"]) assert.ok(readFileSync(f).length > 0, f);
+  assert.match(read("app/components/CompareTrayButton.tsx"), /export function CompareTrayButton\(props: CompareTrayButtonProps\) \{\s*if \(!COMPARE_TRAY_ENTRY_VISIBLE\) return null;/);
+  assert.match(read("app/components/nav/SectionTabs.tsx"), /\{visibleTabs\(tabs, current\)\.map\(\(t\) =>/);
+  assert.match(read("app/components/MobileMenu.tsx"), /\{visibleMenuItems\(\[\.\.\.ACCOUNT_LINKS, \.\.\.SUPPORT_LINKS\]\)\.map\(\(l\) => \(/);
+  assert.match(read("app/components/HeaderAuth.tsx"), /\{visibleMenuItems\(MENU\)\.map\(\(m\) => \(/);
+  assert.match(read("app/components/DesktopSideNavGroups.tsx"), /\{visibleMenuItems\(g\.children \?\? \[\]\)\.map\(\(c\) => \{/);
+});

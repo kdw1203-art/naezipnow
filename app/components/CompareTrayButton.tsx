@@ -12,6 +12,7 @@ import {
   toggleCompareTray,
 } from "@/lib/newui/compare-tray";
 import { useToast } from "@/app/components/toast/use-toast";
+import { COMPARE_TRAY_ENTRY_VISIBLE } from "@/lib/nav/hidden-entries";
 
 /* 비교 담기 버튼 — lib/newui/compare-tray (localStorage, 최대 5개).
  *
@@ -31,18 +32,22 @@ const COMPARE_HREF = "/analysis/compare";
    원래 자리 되돌리기. /complex/[id] 첫 로드 예산이 빠듯해 이 파일에는 토글과 담기 토스트만 둔다. */
 const loadSync = () => import("@/app/my/compare-watch-sync");
 
-export function CompareTrayButton({
-  complexId,
-  name,
-  region,
-  variant = "default",
-}: {
+type CompareTrayButtonProps = {
   complexId: string;
   name: string;
   region?: string;
   /** [1249 · 디자인 11] "bar" = 단지 화면 폰 하단 바의 아이콘 칸(아이콘 위 · 짧은 글 아래 — 관심 · 호가 · AI 와 같은 꼴) */
   variant?: "default" | "bar";
-}) {
+};
+
+/* [1253 · E44] 비교 담기 입구 숨김 — 30일 비교 활동 0(lib/nav/hidden-entries). 지우지 않는다: 깃발 하나로 모든 자리(단지 하단 단추 ·
+   레일 · 폰 하단 바 · 노트 화면)가 함께 사라지고 돌아온다. 이미 담긴 비교함 · /analysis/compare 화면은 그대로. */
+export function CompareTrayButton(props: CompareTrayButtonProps) {
+  if (!COMPARE_TRAY_ENTRY_VISIBLE) return null;
+  return <CompareTrayButtonInner {...props} />;
+}
+
+function CompareTrayButtonInner({ complexId, name, region, variant = "default" }: CompareTrayButtonProps) {
   const { showToast } = useToast();
   const [inTray, setInTray] = useState(false);
   const [full, setFull] = useState(false);

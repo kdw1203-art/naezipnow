@@ -22,6 +22,9 @@ import { dbUnavailable } from "@/lib/api/db-unavailable";
 
 export const runtime = "nodejs";
 
+/** [1253 · E44] 어디서 담았나 — 깔때기(검색 → 단지 보기 → 관심·알림 → 가입)의 입구. 아는 값만(WatchAlertCta 의 source) */
+const WATCH_SOURCES = new Set(["search", "complex"]);
+
 /** 못 읽은 목록을 "등록한 단지가 없어요"로 그리지 않기 위한 안내. */
 const WATCHLIST_UNAVAILABLE = "지금은 관심 단지를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.";
 
@@ -99,11 +102,12 @@ export async function POST(req: NextRequest) {
     } catch (err) {
       return dbUnavailable(`관심 단지 저장 실패 (complex=${complexId})`, err, "관심 단지 저장 실패 · 잠시 후 다시");
     }
+    const source = typeof body.source === "string" && WATCH_SOURCES.has(body.source) ? body.source : null;
     void recordFunnelEvent(req, {
       eventName: FUNNEL_EVENT.WATCHLIST_ADD,
       userEmail: email,
       path: "/api/me/watchlist",
-      metadata: { complexId },
+      metadata: source ? { complexId, source } : { complexId },
     });
     void appendOnboardingStep(email, "explore");
     return NextResponse.json(item, { status: 201 });
