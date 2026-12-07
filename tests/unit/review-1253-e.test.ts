@@ -103,6 +103,20 @@ test("[1250 · 10] 유형별 공유 그림 — 1200×630 PNG 넷 · 가이드 ·
   assert.match(read("app/region/[id]/report/[ym]/page.tsx"), /images: typeOgImages\("region-report", /);
 });
 
+test("[1250 · 7] 노트 — 기기 저장 뒤 칸(가입 단추 · 계속 쓰기 · 들고 돌아옴)을 노트 깔때기에 · 작성 화면 첫 로드는 그대로", () => {
+  const panel = read("app/notes/new/QuickDeviceSaved.tsx");
+  assert.match(panel, /trackPlatformEvent\(\{ eventName: step, source: "note_form", campaign: "funnel", metadata: \{ funnel: "note", count \} \}\);/);
+  assert.match(panel, /noteDeviceStep\("note_device_signup", props\.count\);\s*props\.onSignup\(copy\);/);
+  assert.match(panel, /noteDeviceStep\("note_device_continue", props\.count\);\s*props\.onContinue\(\);/);
+  const dn = read("lib/notes/device-notes.ts");
+  assert.match(dn, /eventName: "note_device_resume", source: "note_form", campaign: "funnel", metadata: \{ funnel: "note", resume \}/);
+  assert.match(dn, /void import\("@\/lib\/platform-events-client"\)/, "지연 모듈 안에서도 계측은 부를 때만");
+  /* 작성 화면(첫 로드 469.9/470KB)에는 새 계측 글자를 더하지 않았다 */
+  assert.doesNotMatch(read("app/notes/new/NoteForm.tsx"), /note_device_/);
+  const traffic = read("app/admin/traffic/page.tsx");
+  for (const k of ["note_device_signup", "note_device_continue", "note_device_resume"]) assert.match(traffic, new RegExp(`${k}: "`));
+});
+
 test("[1250 · 4] 지도 마커 — 한 번에 다 그리지 않는다(첫 6ms · 나머지는 다음 그림 뒤 8ms 조각) · 바뀌면 남은 일 버림", () => {
   const nm = read("components/map/NaverMap.tsx");
   const fx = nm.slice(nm.indexOf("type MarkerOp ="), nm.indexOf("}, [loaded, markers, fitToMarkers, declutterState]);"));
