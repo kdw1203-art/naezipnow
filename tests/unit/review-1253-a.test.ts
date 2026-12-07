@@ -506,7 +506,18 @@ test("[1253 · 25] 여러 지역 표기 최근 거래 — 표기마다 따로 �
 
 test("[1253 · 25] 동 거래 창 요약 — 하루 칸 데이터 캐시(7일 · 동 태그) · 적재 뒤 비우는 동과 같은 목록으로 태그도 비운다", async () => {
   const f = await import("../../lib/dong/format");
-  assert.equal(f.dongWindowTag(" 서울 송파구 ", "잠실동"), "dong-w:서울 송파구:잠실동");
+  /* 태그는 응답 헤더(x-next-cache-tags)로 나간다 — 한글 그대로면 Node 가 ERR_INVALID_CHAR 로 화면을 500 으로 만든다(12-08 운영).
+     Node 의 헤더 검사기로 직접 확인: 옛 꼴은 던지고 새 꼴(퍼센트 인코딩 · ASCII)은 통과 · Next 태그 길이 상한 256 */
+  const { validateHeaderValue } = await import("node:http");
+  assert.throws(() => validateHeaderValue("x-next-cache-tags", "dong-w:부천 원미구:상동"), { code: "ERR_INVALID_CHAR" });
+  assert.equal(f.dongWindowTag(" 서울 송파구 ", "잠실동"), `dong-w:${encodeURIComponent("서울 송파구")}:${encodeURIComponent("잠실동")}`);
+  for (const [r, d] of [["부천 원미구", "상동"], ["경기 고양시 일산동구", "식사동"], ["서울 노원구", "상계1동"], ["가".repeat(12), "나".repeat(10)]] as const) {
+    const tag = f.dongWindowTag(r, d);
+    assert.doesNotThrow(() => validateHeaderValue("x-next-cache-tags", tag), tag);
+    assert.match(tag, /^dong-w:[\x21-\x7e]+$/, "보이는 ASCII 만(쉼표 없음)");
+    assert.doesNotMatch(tag, /,/);
+    assert.ok(tag.length <= 256, `${tag.length}`);
+  }
   /* KST 날짜 — 12-07 15:00Z = 12-08 00:00 KST */
   assert.equal(f.dongStatsSlot(new Date("2026-12-07T14:59:59Z")), "2026-12-07");
   assert.equal(f.dongStatsSlot(new Date("2026-12-07T15:00:00Z")), "2026-12-08");
@@ -518,6 +529,35 @@ test("[1253 · 25] 동 거래 창 요약 — 하루 칸 데이터 캐시(7일 ·
   const inv = read("lib/region/invalidate-market.ts");
   assert.match(inv, /dongPaths\.push\(dongPath\(name, d\.dong\)\);\s*dongTags\.push\(dongWindowTag\(name, d\.dong\)\);/);
   assert.match(inv, /summary\.dongTags = revalidateTagList\(dongTags\.slice\(0, REVALIDATE_BUDGET\)\);/);
+});
+
+test("[1253 · 25 후속] 데이터 캐시 태그는 헤더에 실린다 — 고정 ASCII 문자열 · 상수 · 검사한 만들기 함수만", async () => {
+  /* 12-08 운영: 동 이름으로 만든 태그(한글)가 x-next-cache-tags 헤더에서 ERR_INVALID_CHAR → 동 화면 500.
+     이름 · 주소 같은 값으로 태그를 새로 만들면 여기서 막힌다 — 만들기 함수를 쓰려면 위처럼 헤더 검사기로 확인하고 아래 목록에 올린다. */
+  const { readdirSync, statSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const walk = (dir: string): string[] =>
+    readdirSync(dir).flatMap((n) => {
+      const p = join(dir, n);
+      return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(n) && !/\.test\./.test(n) ? [p] : [];
+    });
+  /* 검사한 만들기 함수 호출은 먼저 표식으로 바꾼 뒤 쉼표로 나눈다(인자 쉼표에 쪼개지지 않게) — 목록 밖 함수는 쪼개져 걸린다 */
+  const VETTED_BUILDERS = /\bdongWindowTag\([^()]*\)/g;
+  const bad: string[] = [];
+  let seen = 0;
+  for (const file of [...walk("app"), ...walk("lib")]) {
+    const src = read(file);
+    if (!/unstable_cache|next: \{/.test(src)) continue;
+    for (const m of src.matchAll(/tags: \[([^\]]*)\]/g)) {
+      for (const el of m[1].replace(VETTED_BUILDERS, "<vetted>").split(",").map((s) => s.trim()).filter(Boolean)) {
+        seen += 1;
+        const ok = /^"[\x21-\x7e]+"$/.test(el) || /^[A-Z][A-Z0-9_]*(\.[a-zA-Z]\w*)?$/.test(el) || el === "<vetted>";
+        if (!ok) bad.push(`${file}: ${el}`);
+      }
+    }
+  }
+  assert.ok(seen >= 30, `태그 ${seen}개 — 검사 범위가 줄었다`);
+  assert.deepEqual(bad, []);
 });
 
 test("[1253 · 29] 서울 UPIS — 같은 행은 다시 쓰지 않는다(트리거) · 적재 생존 경보는 끝까지 읽은 시각으로", () => {
