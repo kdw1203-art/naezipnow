@@ -1,0 +1,336 @@
+# [1253] 워크플로 변경 — 소유자 적용 필요. 이 세션의 토큰에는 Workflows 쓰기 권한이 없어 직접 푸시할 수 없습니다.
+# 적용(저장소 루트): git apply docs/patches/1253-ops-alert-workflow.patch  → 커밋 · 푸시
+# 같은 내용이 브랜치 맨 끝 워크플로 전용 커밋 둘([1253 · B9] ops-alert.yml · [1253 · B14] 워크플로 5개)로도 있다 —
+# 그대로 푸시할 수 있으면 이 파일은 필요 없다. 못 하면 두 커밋을 빼고 푸시한 뒤 이 파일을 적용한다.
+#
+# 1) [1253 · 9] .github/workflows/ops-alert.yml (새 파일) — 매시 :23 운영 경보 → `ops-alert` 이슈 하나에 새 경보마다 댓글.
+#    필요: 저장소 시크릿 CRON_SECRET(이미 있음 — etl.yml · deploy.yml 이 쓰는 값). 알림은 저장소 Watch(Issues) 설정대로 간다.
+#    피드 · 스크립트는 이미 커밋됨: app/api/cron/ops-alert-feed · scripts/ops-alert-issue.mjs(DRY_RUN=1 로 손으로 미리 볼 수 있다).
+# 2) [1253 · 14] e2e.yml · weekly-review.yml — runs-on ubuntu-24.04. ubuntu-latest 가 26.04 로 바뀐 뒤
+#    `playwright install --with-deps` 가 그 OS 를 몰라(Playwright 1.56 지원 목록 밖) 매번 실패했다.
+# 3) [1253 · 14] lighthouse.yml — 404 가 된 노트 고정 URL(측정 전체 실패) 대신 "고정 URL 이 200 이 아니면 사이트맵에서 200 인
+#    첫 항목, 그것도 없으면 목록 화면"을 고르는 스텝.
+# 4) [1253 · 14] security-audit.yml — 운영 의존성만(--omit=dev) · 같은 범위에서 고칠 판이 있는 high · critical 만 실패 ·
+#    결과는 `security-audit` 이슈 하나(scripts/audit-summary.mjs). 2026-12-07 실측: critical 2 · high 8 중 7건이
+#    `npm audit fix` 로 고쳐진다(next · maplibre-gl 등) — 고치기 전 첫 실행은 빨갛다(의도).
+# 5) [1253 · 14] deploy.yml — 링크 점검 · vercel build 출력도 로그 파일로(linkcheck.log · vercel-build.log) · 실패 리포트는
+#    실패한 단계 이름(REST jobs · permissions 에 actions: read 추가) + 그 단계 로그 끝 · 로그 속 비밀 값은 *** ·
+#    열린 `deploy-failure` 이슈 하나에 댓글(없으면 새로) · 배포가 성공하면 자동 종료.
+#    쌓인 옛 이슈 226건 정리 절차는 docs/ops/1253-stale-issues.md(실행은 소유자).
+diff --git a/.github/workflows/ops-alert.yml b/.github/workflows/ops-alert.yml
+new file mode 100644
+index 0000000..ccbfa5e
+--- /dev/null
++++ b/.github/workflows/ops-alert.yml
+@@ -0,0 +1,40 @@
++# [1253 · 9] 운영 경보 → GitHub 이슈 하나(`ops-alert` 라벨). 매시 :23(정각 회피).
++#
++# 경보 메일(/api/cron/alert-email)이 2026-11-18 부터 SMTP 인증 실패로 끊겨, 그 뒤 심각 경보가 아무에게도 닿지 않았다.
++# 메일 하나에 걸어 두지 않는다 — 크론 인증 피드(/api/cron/ops-alert-feed)를 읽어 새 경보마다 이슈에 댓글을 단다.
++# GitHub 알림은 저장소 Watch 설정대로 소유자에게 간다(메일 · 앱). 공개 저장소라 글은 피드와 스크립트가 가린다.
++# 동작 · 커서 · 첫 이슈 규칙은 scripts/ops-alert-issue.mjs 머리 주석. 피드를 못 읽으면 아무것도 쓰지 않고 실패한다.
++name: ops-alert
++
++on:
++  schedule:
++    - cron: "23 * * * *"
++  workflow_dispatch:
++
++permissions:
++  contents: read
++  issues: write
++
++# 한 번에 하나만 — 두 실행이 같은 커서로 같은 경보에 댓글을 두 번 달지 않게. 뒤 실행은 기다린다(취소하지 않음).
++concurrency:
++  group: ops-alert
++  cancel-in-progress: false
++
++jobs:
++  relay:
++    runs-on: ubuntu-24.04
++    timeout-minutes: 10
++    steps:
++      # SHA 핀 — deploy.yml 과 같은 공급망 원칙
++      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
++      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
++        with:
++          node-version: 22
++      # 의존성 없는 스크립트(node 내장만) — npm ci 를 하지 않는다
++      - name: 새 경보 → ops-alert 이슈
++        env:
++          SITE: https://naezipnow.com
++          CRON_SECRET: ${{ secrets.CRON_SECRET }}
++          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
++          GITHUB_REPOSITORY: ${{ github.repository }}
++        run: node scripts/ops-alert-issue.mjs
+diff --git a/.github/workflows/deploy.yml b/.github/workflows/deploy.yml
+index 2ef3789..8c85b47 100644
+--- a/.github/workflows/deploy.yml
++++ b/.github/workflows/deploy.yml
+@@ -25,6 +25,8 @@ env:
+ permissions:
+   contents: read
+   issues: write
++  # [1253 · 14] 실패 리포트가 "어느 단계에서 실패했나"를 실행 정보(REST · jobs)에서 읽는다
++  actions: read
+ 
+ # 같은 브랜치의 배포는 한 번에 하나만. 새 푸시가 오면 앞선 실행을 취소한다.
+ #
+@@ -214,7 +216,10 @@ jobs:
+         # 스텝 단위 상한도 따로 둔다. 잡 상한(35분)만 있으면 어느 스텝이 잡아먹었는지
+         # 로그를 끝까지 뒤져야 알 수 있는데, 여기서 끊기면 원인이 바로 드러난다.
+         timeout-minutes: 12
++        # [1253 · 14] 출력을 linkcheck.log 에도 남긴다 — 실패 리포트가 이 단계의 로그 끝을 싣는다(예전엔 deploy.log 만 봐서 "no log").
++        shell: bash
+         run: |
++          set -o pipefail
+           npx next start -p 3100 &
+           SERVER_PID=$!
+           # 서버 기동 대기 (최대 60초)
+@@ -222,8 +227,8 @@ jobs:
+             if curl -sfo /dev/null http://localhost:3100/; then break; fi
+             sleep 1
+           done
+-          PORT=3100 node scripts/check-links.mjs
+-          STATUS=$?
++          STATUS=0
++          PORT=3100 node scripts/check-links.mjs 2>&1 | tee linkcheck.log || STATUS=$?
+           kill $SERVER_PID 2>/dev/null || true
+           exit $STATUS
+       # ---- 기존 Vercel 배포 단계 (그대로 유지) ----
+@@ -321,20 +326,72 @@ jobs:
+               ;;
+             *) echo "::warning::SUPABASE_SERVICE_ROLE_KEY 형식이 서비스 키가 아니어서 빌드에 넣지 않았습니다" ;;
+           esac
+-          npx vercel build ${{ github.ref_name == 'main' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }}
++          # [1253 · 14] 실패 리포트용 로그(vercel-build.log) — pipefail 이라 빌드 실패는 그대로 실패다
++          set -o pipefail
++          npx vercel build ${{ github.ref_name == 'main' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }} 2>&1 | tee vercel-build.log
+       - name: Deploy
+         shell: bash
+         run: |
+           set -o pipefail
+           # --archive=tgz: 무료 플랜 24h 업로드 파일 수(5000) 한도 대응 — 아카이브 1개로 업로드
+           npx vercel deploy --prebuilt --archive=tgz ${{ github.ref_name == 'main' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }} 2>&1 | tee deploy.log
++      # [1253 · 14] 실패 리포트는 이슈 하나를 다시 쓴다(e2e.yml 과 같은 방식). 예전엔 실패마다 새 이슈("Deploy failure <시각>")를
++      # 열어 200건 넘게 쌓였고, 본문은 deploy.log 끝뿐이라 대부분 "no log" 였다 — 실패는 거의 그 앞 단계(빌드 · 링크 점검 · 린트)였다.
++      # 이제: 실패한 단계 이름을 실행 정보(REST · actions: read)에서 읽고 그 단계의 로그 파일 끝을 싣는다. 열린 deploy-failure
++      # 이슈가 있으면 댓글, 없으면 새로 연다. 배포가 성공하면 아래 스텝이 닫는다. 공개 저장소라 로그 속 비밀 값은 *** 로 바꾼다.
+       - name: Report deploy failure
+         if: failure()
++        shell: bash
+         env:
+           GH_TOKEN: ${{ github.token }}
++          S1: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
++          S2: ${{ secrets.VERCEL_TOKEN }}
++          S3: ${{ secrets.CRON_SECRET }}
+         run: |
+-          TAIL=$(tail -c 3000 deploy.log 2>/dev/null || echo "no log")
+-          gh api repos/${{ github.repository }}/issues -f title="Deploy failure $(date -u +%FT%TZ)" -f body="run: ${{ github.run_id }}
++          REPO="${{ github.repository }}"
++          RUN_URL="${{ github.server_url }}/$REPO/actions/runs/${{ github.run_id }}"
++          STEP=$(gh api "repos/$REPO/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs" \
++            --jq '[.jobs[].steps[] | select(.conclusion == "failure") | .name][0] // ""' 2>/dev/null || echo "")
++          case "$STEP" in
++            "Build for link check") LOG=build.log ;;
++            "Link integrity check") LOG=linkcheck.log ;;
++            "Build") LOG=vercel-build.log ;;
++            "Deploy") LOG=deploy.log ;;
++            *) LOG="" ;;
++          esac
++          if [ -n "$LOG" ] && [ -s "$LOG" ]; then
++            TAIL=$(tail -c 3000 "$LOG")
++          else
++            TAIL="(이 단계는 로그 파일을 남기지 않는다 — 실행 화면에서 확인)"
++          fi
++          for S in "$S1" "$S2" "$S3"; do
++            if [ -n "$S" ]; then TAIL="${TAIL//"$S"/***}"; fi
++          done
++          # 코드 울타리가 로그 속 백틱에 깨지지 않게
++          TAIL=$(printf '%s' "$TAIL" | tr '`' "'")
++          BODY="실패 단계: ${STEP:-알 수 없음} · 커밋 ${GITHUB_SHA:0:7} · $(date -u +%FT%TZ)
++          실행: $RUN_URL
++
+           \`\`\`
+           $TAIL
+-          \`\`\`" || true
++          \`\`\`"
++          EXISTING=$(gh issue list --repo "$REPO" --label deploy-failure --state open --limit 1 --json number --jq '.[0].number' 2>/dev/null || echo "")
++          if [ -n "$EXISTING" ]; then
++            gh issue comment "$EXISTING" --repo "$REPO" --body "$BODY" || true
++          else
++            gh label create deploy-failure --repo "$REPO" --color B60205 --description "배포 실패 리포트" 2>/dev/null || true
++            gh issue create --repo "$REPO" --title "Deploy failure" --label deploy-failure --body "$BODY" || true
++          fi
++
++      # 배포가 성공하면 열려 있던 실패 리포트를 닫는다 — 사람이 기억해서 닫아야 하는 상태를 남기지 않는다(e2e.yml 과 같음)
++      - name: Close deploy failure report on success
++        if: success()
++        env:
++          GH_TOKEN: ${{ github.token }}
++        run: |
++          for N in $(gh issue list --repo ${{ github.repository }} \
++            --label deploy-failure --state open --limit 20 --json number \
++            --jq '.[].number' 2>/dev/null); do
++            gh issue close "$N" --repo ${{ github.repository }} \
++              --comment "run ${{ github.run_id }} 배포 성공 — 자동 종료" || true
++          done
+diff --git a/.github/workflows/e2e.yml b/.github/workflows/e2e.yml
+index e61f68c..b14cd2c 100644
+--- a/.github/workflows/e2e.yml
++++ b/.github/workflows/e2e.yml
+@@ -28,7 +28,9 @@ concurrency:
+ 
+ jobs:
+   e2e:
+-    runs-on: ubuntu-latest
++    # [1253 · 14] ubuntu-latest 가 26.04 로 바뀐 뒤 `playwright install --with-deps` 가 그 OS 를 몰라 매번 실패했다
++    # (Playwright 1.56 지원 목록 밖). 지원되는 24.04 로 고정 — Playwright 를 올릴 때 함께 latest 로 되돌린다.
++    runs-on: ubuntu-24.04
+     # 정상 실행은 10분 안쪽. 기본 상한(360분)이면 Playwright 가 멈췄을 때
+     # 러너를 6시간 붙잡는다(deploy.yml 이 35분으로 줄인 것과 같은 이유).
+     timeout-minutes: 30
+diff --git a/.github/workflows/lighthouse.yml b/.github/workflows/lighthouse.yml
+index 06f1ca1..0fea724 100644
+--- a/.github/workflows/lighthouse.yml
++++ b/.github/workflows/lighthouse.yml
+@@ -36,8 +36,35 @@ jobs:
+       - uses: actions/checkout@v4
+       # [968 · 50] 대표 5화면에 단지 상세·공개 노트 상세를 더한다 — 트래픽이 실제로 떨어지는
+       # 동적 페이지 둘이 예산 밖에 있었다. URL 은 2026-09-06 sitemap-complexes.xml ·
+-      # sitemap-notes.xml 의 첫 항목(둘 다 200 확인). 노트가 비공개로 바뀌거나 단지가
+-      # 빠지면 이 줄만 사이트맵 첫 항목으로 갈아 끼운다.
++      # sitemap-notes.xml 의 첫 항목(둘 다 200 확인).
++      # [1253 · 14] 고정해 둔 노트가 404 가 되자(비공개 전환) 7화면 측정 전체가 실패로 끝났다 — 사람이 갈아 끼우기를
++      # 기다리지 않는다. 고정 URL 이 200 이 아니면 사이트맵에서 200 인 첫 항목으로, 그것도 없으면 목록 화면으로 바꾼다.
++      - name: 대표 URL 고르기(단지 · 노트)
++        id: pick
++        shell: bash
++        run: |
++          ok() { [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$1" || true)" = "200" ]; }
++          first_ok() {
++            # $1 사이트맵 · $2 경로 조각 — <loc> 앞 5개 중 200 인 첫 것
++            for U in $(curl -s --max-time 30 "$1" | grep -o '<loc>[^<]*</loc>' | sed -e 's#<loc>##' -e 's#</loc>##' | grep "$2" | head -n 5 || true); do
++              if ok "$U"; then echo "$U"; return 0; fi
++            done
++            return 0
++          }
++          COMPLEX="${SITE}/complex/%EC%95%88%EC%96%91-%EB%A7%8C%EC%95%88%EA%B5%AC-%EB%9E%98%EB%AF%B8%EC%95%88%EC%95%88%EC%96%91%EB%A9%94%EA%B0%80%ED%8A%B8%EB%A6%AC%EC%95%84.7JWI7JaRIOunjOyViOq1rAHrnpjrr7jslYjslYjslpHrqZTqsIDtirjrpqzslYQ"
++          NOTE="${SITE}/notes/1b908876-b60a-421a-bbaf-2bc8ddbbb300"
++          if ! ok "$COMPLEX"; then
++            C=$(first_ok "${SITE}/sitemap-complexes.xml" "/complex/")
++            if [ -n "$C" ]; then COMPLEX="$C"; else echo "::warning::단지 대표 URL 이 200 이 아니고 사이트맵에서도 못 찾음 — 고정 URL 그대로 잰다"; fi
++          fi
++          if ! ok "$NOTE"; then
++            N=$(first_ok "${SITE}/sitemap-notes.xml" "/notes/")
++            NOTE="${N:-${SITE}/notes}"
++          fi
++          echo "complex=$COMPLEX" >> "$GITHUB_OUTPUT"
++          echo "note=$NOTE" >> "$GITHUB_OUTPUT"
++          echo "단지: $COMPLEX"
++          echo "노트: $NOTE"
+       - name: Lighthouse CI (프로덕션 대표 7화면)
+         id: lhci
+         uses: treosh/lighthouse-ci-action@v12
+@@ -48,8 +75,8 @@ jobs:
+             https://naezipnow.com/region/gangnam
+             https://naezipnow.com/town
+             https://naezipnow.com/analysis/gap
+-            https://naezipnow.com/complex/%EC%95%88%EC%96%91-%EB%A7%8C%EC%95%88%EA%B5%AC-%EB%9E%98%EB%AF%B8%EC%95%88%EC%95%88%EC%96%91%EB%A9%94%EA%B0%80%ED%8A%B8%EB%A6%AC%EC%95%84.7JWI7JaRIOunjOyViOq1rAHrnpjrr7jslYjslYjslpHrqZTqsIDtirjrpqzslYQ
+-            https://naezipnow.com/notes/28344724-47e0-4210-a5c7-2802aab80e9b
++            ${{ steps.pick.outputs.complex }}
++            ${{ steps.pick.outputs.note }}
+           # [968 · 50] 예산 단계 하향: LCP 4,000 → 3,000ms · TBT 600 → 300ms (JSON 이라 주석을
+           # 못 달아 여기 적는다). 다음 단계는 LCP 2,500ms(코어 웹 바이탈 '좋음' 경계) —
+           # 7화면이 3,000 을 두 주 연속 지키면 내린다. 한 번에 2,500 으로 내리면 게이트가
+diff --git a/.github/workflows/security-audit.yml b/.github/workflows/security-audit.yml
+index d3aaac2..dd5471c 100644
+--- a/.github/workflows/security-audit.yml
++++ b/.github/workflows/security-audit.yml
+@@ -5,27 +5,61 @@
+ # 바꾼 것만 심판해야 한다. 대신 월 1회 스케줄로 돌리고, high 이상이 있으면
+ # 잡을 실패시켜 GitHub 알림(워치 중인 소유자 메일)으로 드러낸다.
+ #
++# [1253 · 14] 매달 빨간불이라 아무도 안 보던 것을 "지금 고칠 수 있는 운영 취약점"만 빨갛게 바꾼다.
++#  - 운영 의존성만 센다(--omit=dev) — 빌드 · 테스트 도구의 취약점은 사이트에 실리지 않는다.
++#  - 실패 조건: high · critical 중 같은 범위에서 고칠 판이 있는 것(npm audit fix 로 끝) ≥ 1.
++#    메이저 버전 변경이 필요한 것 · 고칠 판이 없는 것은 이슈에 적고 초록(scripts/audit-summary.mjs).
++#  - 결과는 `security-audit` 라벨 이슈 하나 — 열려 있으면 본문을 갈아 끼우고, 깨끗해지면 닫는다.
++#
+ # 수동 실행: Actions 탭 → security-audit → Run workflow
+ name: security-audit
+ on:
+   schedule:
+     - cron: "0 21 1 * *" # 매월 1일 06:00 KST
+   workflow_dispatch:
++
++permissions:
++  contents: read
++  issues: write
++
+ jobs:
+   npm-audit:
+-    runs-on: ubuntu-latest
++    runs-on: ubuntu-24.04
+     timeout-minutes: 15
+     steps:
+-      - uses: actions/checkout@v4
+-      - uses: actions/setup-node@v4
++      # SHA 핀 — deploy.yml 과 같은 공급망 원칙
++      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
++      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+         with:
+           node-version: 22
+-      - name: npm audit (high 이상에서 실패)
++      # 취약점이 있으면 npm audit 는 0 이 아닌 값으로 끝난다 — 판정은 다음 스텝이 JSON 으로 한다
++      - name: npm audit (운영 의존성 · JSON)
++        run: npm audit --omit=dev --json > audit.json || true
++      - name: 요약 — high · critical 과 고칠 판
++        id: sum
++        run: node scripts/audit-summary.mjs audit.json
++      - name: 이슈 하나 갱신 · 깨끗하면 닫기
++        if: steps.sum.outcome == 'success'
++        env:
++          GH_TOKEN: ${{ github.token }}
++          SERIOUS: ${{ steps.sum.outputs.serious }}
++        run: |
++          REPO="${{ github.repository }}"
++          EXISTING=$(gh issue list --repo "$REPO" --label security-audit --state open --limit 1 --json number --jq '.[0].number' 2>/dev/null || echo "")
++          if [ "${SERIOUS:-0}" = "0" ]; then
++            if [ -n "$EXISTING" ]; then
++              gh issue close "$EXISTING" --repo "$REPO" --comment "run ${{ github.run_id }} — 운영 의존성 high · critical 0 — 자동 종료" || true
++            fi
++            exit 0
++          fi
++          if [ -n "$EXISTING" ]; then
++            gh issue edit "$EXISTING" --repo "$REPO" --body-file audit.md || true
++          else
++            gh label create security-audit --repo "$REPO" --color D93F0B --description "의존성 취약점 월간 점검" 2>/dev/null || true
++            gh issue create --repo "$REPO" --title "의존성 취약점 — 운영 high · critical" --label security-audit --body-file audit.md || true
++          fi
++      - name: 같은 범위에서 고칠 수 있는 high · critical 이 있으면 실패
++        if: steps.sum.outputs.fixable != '' && steps.sum.outputs.fixable != '0'
+         run: |
+-          npm audit --audit-level=high || {
+-            echo "::error::high 이상 취약점 발견 — npm audit 출력을 확인하고 영향 범위를 판단하세요."
+-            exit 1
+-          }
+-      - name: 전체 감사 결과 (참고용, 실패시키지 않음)
+-        if: always()
+-        run: npm audit || true
++          echo "::error::운영 의존성 high · critical 중 ${{ steps.sum.outputs.fixable }}건은 npm audit fix 로 고칠 수 있습니다 — 고친 뒤 package-lock.json 을 커밋하세요(목록은 security-audit 이슈 · 실행 요약)."
++          exit 1
+diff --git a/.github/workflows/weekly-review.yml b/.github/workflows/weekly-review.yml
+index 2273b18..5e54537 100644
+--- a/.github/workflows/weekly-review.yml
++++ b/.github/workflows/weekly-review.yml
+@@ -14,7 +14,8 @@ permissions:
+ 
+ jobs:
+   review:
+-    runs-on: ubuntu-latest
++    # [1253 · 14] e2e.yml 과 같은 이유 — ubuntu-latest(26.04)는 Playwright 1.56 지원 목록 밖이라 브라우저 설치에서 멈췄다
++    runs-on: ubuntu-24.04
+     timeout-minutes: 90
+     steps:
+       - uses: actions/checkout@v4

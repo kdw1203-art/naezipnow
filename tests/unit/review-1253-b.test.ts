@@ -46,6 +46,7 @@ import {
   parseMarker,
   planRun,
 } from "../../scripts/ops-alert-issue.mjs";
+import { auditMarkdown, fixKind, summarizeAudit } from "../../scripts/audit-summary.mjs";
 import { existsSync } from "node:fs";
 import { createMailBreaker, isMailAccountFailure } from "@/lib/digest/mail-breaker";
 import { readdirSync, statSync } from "node:fs";
@@ -563,6 +564,87 @@ test("14 자동 이슈 정리 — 실행하지 않은 절차 문서(정확한 �
   assert.match(doc, /gh api -X GET search\/issues/);
   assert.match(doc, /state_reason=not_planned/);
   assert.doesNotMatch(doc, /gh issue (close|list)/, "GraphQL 쓰는 gh 명령 대신 REST(gh api)");
+});
+
+/* ── 14 CI — 워크플로(패치 파일 · 적용됐을 때) · 의존성 점검 요약 ─────────────────── */
+
+test("14 워크플로 패치 파일 — 소유자 적용 안내 · 6개 파일 · 러너 고정 · 404 노트 주소 교체 · 운영 의존성 점검 · 배포 실패 이슈 하나", () => {
+  const patch = read("docs/patches/1253-ops-alert-workflow.patch");
+  assert.match(patch, /^# \[1253\] 워크플로 변경 — 소유자 적용 필요/);
+  assert.match(patch, /git apply docs\/patches\/1253-ops-alert-workflow\.patch/);
+  for (const f of ["ops-alert", "e2e", "weekly-review", "lighthouse", "security-audit", "deploy"]) {
+    assert.match(patch, new RegExp(`^diff --git a/\\.github/workflows/${f}\\.yml b/\\.github/workflows/${f}\\.yml$`, "m"), f);
+  }
+  assert.match(patch, /^new file mode 100644$/m, "ops-alert.yml 은 새 파일");
+  assert.equal((patch.match(/^\+ {4}runs-on: ubuntu-24\.04$/gm) ?? []).length, 4, "ops-alert · e2e · weekly-review · security-audit");
+  assert.match(patch, /^-\s+https:\/\/naezipnow\.com\/notes\/28344724-47e0-4210-a5c7-2802aab80e9b$/m, "404 노트 고정 줄을 뺀다");
+  assert.doesNotMatch(patch, /^\+.*28344724-47e0-4210-a5c7-2802aab80e9b/m);
+  assert.match(patch, /^\+\s+\$\{\{ steps\.pick\.outputs\.note \}\}$/m);
+  assert.match(patch, /^\+\s+run: npm audit --omit=dev --json > audit\.json \|\| true$/m);
+  assert.match(patch, /^\+\s+run: node scripts\/audit-summary\.mjs audit\.json$/m);
+  assert.match(patch, /^\+ {2}actions: read$/m, "실패 단계 이름을 읽는 권한");
+  assert.match(patch, /^\+.*tee linkcheck\.log \|\| STATUS=\$\?$/m);
+  assert.match(patch, /^\+.*2>&1 \| tee vercel-build\.log$/m);
+  assert.match(patch, /^\+.*--label deploy-failure --state open --limit 1/m);
+  assert.match(patch, /^\+\s+- name: Close deploy failure report on success$/m);
+  assert.doesNotMatch(patch, /^\+.*title="Deploy failure \$\(date/m, "실패마다 새 이슈 금지");
+});
+
+/* 워크플로 커밋이 빠진 채(패치 미적용) 돌 수 있다 — 적용됐을 때만 본다 */
+const wfApplied = existsSync(".github/workflows/deploy.yml") && read(".github/workflows/deploy.yml").includes("[1253 · 14]");
+test("14 워크플로(적용됐을 때) — 러너 · Lighthouse 고르기 · 보안 점검 · 배포 리포트", { skip: !wfApplied }, () => {
+  for (const f of ["e2e", "weekly-review", "security-audit"]) assert.match(read(`.github/workflows/${f}.yml`), /runs-on: ubuntu-24\.04/, f);
+  const lh = read(".github/workflows/lighthouse.yml");
+  assert.doesNotMatch(lh, /28344724-47e0-4210-a5c7-2802aab80e9b/);
+  assert.match(lh, /id: pick/);
+  const sa = read(".github/workflows/security-audit.yml");
+  assert.match(sa, /npm audit --omit=dev --json/);
+  assert.doesNotMatch(sa, /--audit-level=high/);
+  const dep = read(".github/workflows/deploy.yml");
+  assert.match(dep, /actions\/runs\/\$\{\{ github\.run_id \}\}\/attempts\/\$\{\{ github\.run_attempt \}\}\/jobs/);
+  assert.match(dep, /"Link integrity check"\) LOG=linkcheck\.log ;;/);
+  assert.match(dep, /TAIL="\$\{TAIL\/\/"\$S"\/\*\*\*\}"/, "로그 속 비밀 값 가리기");
+});
+
+test("14 의존성 점검 요약 — 운영 high · critical 을 고칠 판으로 나눔 · 같은 범위 고칠 판만 실패 몫 · 멘션 · 표 칸 무해", () => {
+  assert.equal(fixKind(true), "auto");
+  assert.equal(fixKind({ name: "x", version: "2.0.0", isSemVerMajor: true }), "major");
+  assert.equal(fixKind({ name: "y", version: "1.2.0", isSemVerMajor: false }), "auto");
+  assert.equal(fixKind(false), "none");
+  const report = {
+    auditReportVersion: 2,
+    vulnerabilities: {
+      "@scope/lib": { name: "@scope/lib", severity: "high", isDirect: false, via: ["next"], range: "<1.2 || 2.0.0 - 2.1", fixAvailable: true },
+      next: {
+        name: "next",
+        severity: "critical",
+        isDirect: true,
+        via: [{ title: "RCE via @user #12 | pipe", url: "https://github.com/advisories/GHSA-aaaa-bbbb-cccc", severity: "critical" }],
+        range: "<=15.5.6",
+        fixAvailable: true,
+      },
+      mailer: { name: "mailer", severity: "high", isDirect: true, via: [], range: "<=9", fixAvailable: { name: "mailer", version: "10.0.0", isSemVerMajor: true } },
+      old: { name: "old", severity: "high", isDirect: true, via: [], range: "*", fixAvailable: false },
+      tiny: { name: "tiny", severity: "moderate", isDirect: true, via: [], range: "<1", fixAvailable: true },
+    },
+  };
+  const s = summarizeAudit(report);
+  assert.deepEqual(s.counts, { critical: 1, high: 3, moderate: 1, low: 0 });
+  assert.deepEqual(s.serious.map((r) => r.name), ["next", "@scope/lib", "mailer", "old"], "심각도 → 이름 순");
+  assert.equal(s.fixable, 2);
+  assert.equal(s.major, 1);
+  assert.equal(s.unfixed, 1);
+  const md = auditMarkdown(s, { date: "2026-12-07", runUrl: "https://github.com/o/r/actions/runs/1" });
+  assert.ok(md.startsWith("<!-- security-audit -->\n"));
+  assert.match(md, /\| `@scope\/lib` \| high \| 간접\(`next`\) \| &lt;1\.2 \\\|\\\| 2\.0\.0 - 2\.1 \| npm audit fix \|/, "이름은 코드 칸 · 표 칸 | 는 이스케이프");
+  assert.match(md, /메이저 버전 변경 필요 → `mailer@10\.0\.0`/);
+  assert.match(md, /\| `old` \| high \| 직접 \| \* \| 고칠 판 없음 \|/);
+  assert.match(md, /RCE via @​user #​12 \\\| pipe https:\/\/github\.com\/advisories\/GHSA-aaaa-bbbb-cccc/, "멘션 · 이슈 참조 무해");
+  assert.doesNotMatch(md, /tiny/, "moderate 는 표에 없다(개수만)");
+  assert.match(md, /실행: https:\/\/github\.com\/o\/r\/actions\/runs\/1/);
+  assert.match(auditMarkdown(summarizeAudit({ vulnerabilities: {} })), /운영 의존성에 high · critical 없음/);
+  assert.throws(() => summarizeAudit({ error: { code: "ENOAUDIT", summary: "endpoint error" } }), /npm audit 실패 — endpoint error/);
+  assert.throws(() => summarizeAudit({}), /vulnerabilities/);
 });
 
 /* ── 15 죽은 적재 6종 ─────────────────────────────────────────────────── */
