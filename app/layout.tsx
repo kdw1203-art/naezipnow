@@ -157,17 +157,13 @@ const THEME_CLASS_SCRIPT =
    같아 네이버의 90% 수준으로". 실측(iPhone 16 Pro 402pt · 글자 높이): 목록 제목 9.0~10.0pt · 보조 7.3pt 로 네이버(14.3 · 12.3)의
    60~70% 였다. 배율을 0.75 → 1 로 돌려 글자·상자·아이콘·간격을 한 비율(×1.33)로 키우고, 글자 단계만 globals.css
    [1026c] 블록에서 맞춰(제목은 줄이고 보조는 올려) 네이버의 약 90% 에 둔다. data-mscale 표식·한 줄 규칙·iOS 확대 막기는 그대로. */
-const MOBILE_SCALE = 1;
+/* [1253 · 40] 뷰포트 바꿔치기 제거 — 배율이 1 이 된 뒤(1026c) 이 스크립트가 실제로 한 일은 viewport 메타를 width=짧은 변(390 · 412)으로
+   **고정**하는 것뿐이었다. 그래서 안드로이드 폰을 가로로 돌려도 레이아웃 폭이 412px 그대로라 화면(915)이 2.2배 확대돼 보였고,
+   iOS 는 maximum-scale=1 로 손가락 확대 한도까지 묶였다(Lighthouse meta-viewport). iOS 포커스 확대는 globals.css [968 · 28] ·
+   [1084] 의 입력칸 1rem 규칙이 이미 막는다. 이제 폰 판정 표식(html[data-mscale] — 한 줄 규칙 · 글자 단계 · 탭바)만 남기고,
+   viewport 는 위 viewport 보내기(width=device-width, initial-scale=1 · cover · resizes-content) 그대로 둔다 — 메타를 고쳐 쓰지 않는다. */
 const MSCALE_SCRIPT =
-  "(function(){try{var S=" +
-  MOBILE_SCALE +
-  ",n=Math.min(screen.width,screen.height);if(!(n>0&&n<600))return;" +
-  "var w=Math.round(n/S),ua=navigator.userAgent||'',ios=/iP(hone|od|ad)/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);" +
-  "var C='width='+w+(ios?', initial-scale='+S+', minimum-scale='+S+', maximum-scale='+S:'')+', viewport-fit=cover, interactive-widget=resizes-content';" +
-  "function fix(){var m=document.querySelectorAll('meta[name=\"viewport\"]');for(var i=0;i<m.length;i++){if(m[i].getAttribute('content')!==C)m[i].setAttribute('content',C);}}" +
-  "fix();document.documentElement.setAttribute('data-mscale',String(S));" +
-  "if(window.MutationObserver)new MutationObserver(fix).observe(document.head,{childList:true,subtree:true,attributes:true,attributeFilter:['content']});" +
-  "}catch(e){}})();";
+  "(function(){try{var n=Math.min(screen.width,screen.height);if(n>0&&n<600)document.documentElement.setAttribute('data-mscale','1');}catch(e){}})();";
 
 /**
  * 페이지 함수 실행 상한(초) — 이 레이아웃 아래 **모든 페이지**에 적용된다.
@@ -203,7 +199,7 @@ export default function RootLayout({
             하이드레이션 경고가 없다. */}
         <script dangerouslySetInnerHTML={{ __html: LOWEND_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: AUTHED_SCRIPT }} />
-        {/* [1012 · 모바일 60%] 폰에서만 뷰포트 배율 0.6 — 위 MSCALE_SCRIPT 주석 참고 */}
+        {/* [1012 · 모바일 60%] 폰 판정 표식 — 위 MSCALE_SCRIPT 주석 참고([1253 · 40] viewport 메타는 더 고쳐 쓰지 않는다) */}
         <script dangerouslySetInnerHTML={{ __html: MSCALE_SCRIPT }} />
         {/* [1054 · 속도] 쿠키 동의 배너를 서버 HTML 에 넣고(첫 그림에 바로 보이게), 이미 결정한 브라우저는 그리기 전에
             html[data-cc] 로 숨긴다(globals.css). 예전엔 배너가 하이드레이션 뒤에야 나타나 운영 Lighthouse 에서 /town/강남구 의
