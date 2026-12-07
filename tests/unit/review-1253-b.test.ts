@@ -3,12 +3,14 @@
  *
  * 잠그는 사실(항목 번호 = 1253 목록):
  *  8  학교 · 역 조회 — 설정(키 · 요청주소)이 없는 종류는 DB 를 묻지 않는다 · "표 비었나"와 좌표별 결과는 서버 간 캐시(태그 poi) ·
- *     단지 위치 카드는 못 읽었거나 0 인 겹을 숨기고 실패 문구를 적지 않는다. */
+ *     단지 위치 카드는 못 읽었거나 0 인 겹을 숨기고 실패 문구를 적지 않는다.
+ *  12 /news → /town/news(뉴스 목록) — /town 첫 화면이 아니라. */
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { poiKindConfigured } from "@/lib/poi/parse";
 import { areaLayerShown, composeAreaView, hasRetryablePart, type AreaResponse } from "@/lib/map/area-parts";
+import { EXACT_REDIRECTS } from "@/lib/seo/redirect-map";
 
 const read = (p: string) => readFileSync(p, "utf8");
 const code = (p: string) => read(p).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
@@ -106,4 +108,11 @@ test("8 위치 카드 — 못 읽었거나 0 인 겹은 숨김 · 읽는 중은 
   assert.match(map, /const shownLayers = \(Object\.keys\(LAYER_META\) as Layer\[\]\)\.filter\(\(k\) => areaLayerShown\(view, k, radius\)\);/);
   assert.match(map, /\{shownLayers\.length > 0 && \(\s*<div className="flex flex-wrap gap-1\.5 px-1">\s*\{shownLayers\.map\(/);
   assert.match(map, /const showRetry = hasRetryablePart\(view\);/);
+});
+
+/* ── 12 리디렉션 ─────────────────────────────────────────────────────── */
+
+test("12 /news → /town/news(뉴스 목록) · 한 홉", () => {
+  assert.equal(EXACT_REDIRECTS["/news"], "/town/news");
+  assert.equal(EXACT_REDIRECTS["/town/news"], undefined, "도착지가 다시 넘기지 않는다");
 });
