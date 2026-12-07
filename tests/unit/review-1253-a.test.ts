@@ -15,6 +15,7 @@ import {
 } from "../../lib/security/complex-crawl-guard.ts";
 import { isBotUserAgent } from "../../lib/client/is-bot-ua.ts";
 import { buildDeadlineAt, buildPhaseSafe, withBuildDeadline } from "../../lib/data/build-fallback.ts";
+import { periodDateToYm, ymToPeriodDate } from "../../lib/region/monthly-report.ts";
 
 /* 1253 · A — 안정성. DB 비정상 종료 17번(7일)이 전부 단지 화면 연속 렌더 직후였다. */
 
@@ -345,4 +346,26 @@ test("[1253 · 4·5] 배선 — 느린 화면 30초 상한 · /dong 빌드 안�
   const town = read("app/town/[region]/page.tsx");
   assert.equal(town.match(/withBuildDeadline\(/g)?.length, 5);
   assert.match(town, /await shortenFallbackPageLife\(`\/town\/\$\{id\}`\)/);
+});
+
+/* ── [1253 · 16] 작은 DB 오류 2개 ─────────────────────────────────────────────── */
+test("[1253 · 16] 월 리포트 — date 열(period)에는 그 달 1일을 넘기고, 돌아온 값은 YYYYMM 으로 맞춘다", () => {
+  assert.equal(ymToPeriodDate("202610"), "2026-10-01");
+  assert.equal(periodDateToYm("2026-10-01"), "202610");
+  assert.equal(periodDateToYm(ymToPeriodDate("202512")), "202512");
+  const src = read("lib/region/monthly-report.ts");
+  assert.doesNotMatch(src, /\.in\("period", yms\)/);
+  assert.doesNotMatch(src, /\.in\("period", \[ym, pym\]\)/);
+  assert.match(src, /\.in\("period", yms\.map\(ymToPeriodDate\)\)/);
+  assert.match(src, /\.in\("period", \[ymToPeriodDate\(ym\), ymToPeriodDate\(pym\)\]\)/);
+  assert.match(src, /have\.add\(periodDateToYm\(r\.period\)\)/);
+});
+
+test("[1253 · 16] public_data_cache 쓰기는 전부 cache_key(유일 색인)로 충돌을 푼다", () => {
+  for (const f of ["lib/public-data/index.ts", "lib/public-data/geo-etl.ts", "lib/cache/last-good.ts", "lib/market/molit-cursor.ts", "lib/ecos/sync.ts", "lib/buzz/ingest.ts"]) {
+    const src = read(f);
+    const ups = src.match(/from\("public_data_cache"\)\s*\.upsert\(/g)?.length ?? 0;
+    const withKey = src.match(/onConflict: "cache_key"/g)?.length ?? 0;
+    assert.ok(ups > 0 && withKey >= ups, `${f}: upsert ${ups} · onConflict ${withKey}`);
+  }
 });

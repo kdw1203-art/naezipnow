@@ -119,7 +119,7 @@ export async function listRegionReportSlugsWithData(
       .eq("property_type", "apt")
       .eq("metric", "sale_index")
       .eq("period_type", "monthly")
-      .in("period", yms),
+      .in("period", yms.map(ymToPeriodDate)),
   ]);
   if (monthlyR.error || seriesR.error) {
     logger.warn(`[monthly-report] 아카이브 달 목록 조회 실패(${regionId}) — 달력 그대로`, monthlyR.error ?? seriesR.error);
@@ -127,7 +127,7 @@ export async function listRegionReportSlugsWithData(
   }
   const have = new Set<string>();
   for (const r of monthlyR.data ?? []) have.add(String(r.month));
-  for (const r of seriesR.data ?? []) have.add(String(r.period));
+  for (const r of seriesR.data ?? []) have.add(periodDateToYm(r.period));
   return new Set(slugs.filter((s) => have.has(s.replace("-", ""))));
 }
 
@@ -136,6 +136,17 @@ function prevYm(ym: string): string {
   const m = Number(ym.slice(4, 6));
   const d = new Date(y, m - 2, 1);
   return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+/* [1253 · 16] market_region_series.period 는 date 열("2026-10-01")이다 — "202610" 을 그대로 넘기면 Postgres 가
+   "date/time field value out of range" 로 질의를 통째로 거절했다(운영 로그 하루 수십 번). 그래서 월 리포트의 가격지수는
+   늘 "못 읽음"으로 접혔고, 아카이브 달 목록(1232 · G1)은 늘 null → 달력 12칸을 그대로 실어 404 달로 가는 링크가 남았다.
+   넘길 때는 그 달 1일로, 돌아온 값은 다시 "YYYYMM" 으로 맞춘다. */
+export function ymToPeriodDate(ym: string): string {
+  return `${ym.slice(0, 4)}-${ym.slice(4, 6)}-01`;
+}
+export function periodDateToYm(period: unknown): string {
+  return String(period ?? "").slice(0, 7).replace("-", "");
 }
 
 function median(sorted: number[]): number | null {
@@ -173,7 +184,7 @@ export async function getRegionMonthlyReport(
     .eq("property_type", "apt")
     .eq("metric", "sale_index")
     .eq("period_type", "monthly")
-    .in("period", [ym, pym]);
+    .in("period", [ymToPeriodDate(ym), ymToPeriodDate(pym)]);
 
   /* [1055] 끝까지 나눠 읽는다 — 예전 `.order(금액 desc).limit(3000)` 은 PostgREST 상한(1,000행)에서 잘려 거래 1,000건이 넘는
      달(분당 2025-06 1,157건 · 남양주 2026-07 1,022건 · 동탄 2025-10·11)은 **비싼 쪽 1,000건**의 중앙값을 "중앙값"으로 적었고,
@@ -233,8 +244,8 @@ export async function getRegionMonthlyReport(
   let index: RegionMonthlyReport["index"] = null;
   if (seriesR.status === "fulfilled" && !seriesR.value.error) {
     const rows = seriesR.value.data ?? [];
-    const cur = rows.find((r) => String(r.period) === ym);
-    const prev = rows.find((r) => String(r.period) === pym);
+    const cur = rows.find((r) => periodDateToYm(r.period) === ym);
+    const prev = rows.find((r) => periodDateToYm(r.period) === pym);
     if (cur && Number.isFinite(Number(cur.value))) {
       index = {
         value: Number(cur.value),

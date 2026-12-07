@@ -125,13 +125,18 @@ async function writeCache(key: string, payload: unknown, ttlMs = 3_600_000): Pro
   const sb = getServiceSupabase();
   if (!sb) return;
   try {
-    await sb.from("public_data_cache").upsert({
-      cache_key: key,
-      source: key.split(":")[0],
-      payload,
-      fetched_at: new Date().toISOString(),
-      expires_at: expiresAt,
-    });
+    await sb.from("public_data_cache").upsert(
+      {
+        cache_key: key,
+        source: key.split(":")[0],
+        payload,
+        fetched_at: new Date().toISOString(),
+        expires_at: expiresAt,
+      },
+      /* [1253 · 16] 충돌 기준을 cache_key(유일 색인)로 — 빠지면 PostgREST 가 기본키(id)로 충돌을 보고 INSERT 해
+         "public_data_cache_cache_key_ukey" 중복 오류가 났다(운영 하루 수십 번 · 캐시가 갱신되지 않고 낡은 값이 남았다) */
+      { onConflict: "cache_key" },
+    );
   } catch {
     // non-critical
   }
