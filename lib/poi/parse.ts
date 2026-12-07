@@ -300,6 +300,17 @@ export function resolvePoiApiPath(kind: PoiKind, envValue: string | undefined): 
   return d ? { path: d, from: "default" } : null;
 }
 
+/**
+ * [1253 · 8] 이 종류를 채울 수 있게 설정됐나 — 인증키 + 쓸 수 있는 요청주소(env 또는 기본값). ingestPoi 의 건너뜀 조건과 같다.
+ * 아니면 표는 비어 있을 수밖에 없다(채우는 길은 poi-ingest 하나) — 화면 조회가 DB 를 묻지 않고 바로 빈 값으로 간다.
+ * 운영 실측: 역 표 0행인데 단지 화면이 DB 재시작 뒤 5.4시간에 poi_stations 를 5,533번 물었다.
+ */
+export function poiKindConfigured(kind: PoiKind, serviceKey: string | undefined, envPath: string | undefined): boolean {
+  if (!serviceKey?.trim()) return false;
+  const resolved = resolvePoiApiPath(kind, envPath);
+  return resolved !== null && poiSourceBase(resolved.path) !== null;
+}
+
 /** [1104] 미구성 사유 → 기록 문구(무엇을 어디에 넣어야 하는지 · 값은 싣지 않는다) */
 export function poiUnconfiguredMessage(kind: PoiKind, reason: string | undefined): string {
   const env = POI_PATH_ENV[kind];

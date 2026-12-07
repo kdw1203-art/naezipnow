@@ -375,7 +375,8 @@ test("P6 지도 카드 — 역 출처(공공데이터) · OSM 출처는 OSM 자�
   assert.match(map, /주변 단지 = 가까운 순 · 비교할 실거래 없음/);
   assert.doesNotMatch(read("app/complex/[id]/ComplexAreaMap.tsx"), /시세/, "실거래만 있는 화면에 '시세'라 쓰지 않는다");
   assert.match(map, /`가까운 역 \$\{stationLabel\(nearestStation\)\} · \$\{formatStraightDistance\(nearestStation\.distanceM\)\}`/);
-  assert.match(map, /"역 불러오기 실패 · 잠시 후 다시"/);
+  /* [1253 · 8] 못 읽었거나 반경 안에 없으면 줄을 비운다 — 실패 · "없음" 문구 없음(review-1253-b) */
+  assert.doesNotMatch(map, /불러오기 실패/);
   assert.match(map, /const count = \(k: Layer\) => areaPartCount\(view, k, radius\);/);
   /* main → osm 순서 · main 효과는 Overpass 를 부르지 않는다 */
   assert.match(map, /fetchArea\(areaUrl\(\{ lat, lng, part: "main", name, buildYear \}\), "main", ctrl\.signal\)/);

@@ -5,6 +5,7 @@ import { getReadOnlySupabase, readOnlyClientHasServiceRole } from "@/lib/newui/s
 import { bboxForRadius } from "@/lib/map/geo-haversine";
 import { logger } from "@/lib/log";
 import { mergeStationRows } from "@/lib/poi/parse";
+import { poiStationsAvailable } from "@/lib/poi/store";
 import { stationSourceFor, type StationSource } from "@/lib/map/area-parts";
 import { kvAvailable, kvDel, kvGet, kvIncrWindow, kvSet } from "@/lib/kv/rest";
 import {
@@ -126,6 +127,9 @@ export type AreaStationsResult = { source: "public"; stations: AreaStation[] } |
  */
 export async function loadAreaStations(center: { lat: number; lng: number }): Promise<AreaStationsResult> {
   if (!readOnlyClientHasServiceRole()) return { source: "osm" };
+  /* [1253 · 8] 역 표를 채울 설정이 없거나 표가 통째로 비었으면(서버 간 캐시 확인 · lib/poi/store) 요청마다 DB 를 묻지 않는다 —
+     표가 빈 것과 같은 길(OpenStreetMap)로 바로 넘긴다 */
+  if (!(await poiStationsAvailable())) return { source: "osm" };
   const sb = getReadOnlySupabase();
   if (!sb) return { source: "osm" };
   const box = bboxForRadius(center.lat, center.lng, AREA_RADIUS_M);
