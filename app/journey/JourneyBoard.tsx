@@ -27,7 +27,8 @@ import { buildContractTimeline, SOON_DAYS, type ContractDates, type TimelineGrou
     · 데스크톱(lg+) 3열: 왼쪽 레일(진행 링 + 세로 노선도 6역 + 저장 위치, sticky) · 가운데(단계 6개 — 지금 단계만
       펼친 카드, 나머지는 한 줄 접힘) · 오른쪽 레일(다가오는 마감 3개 · 진행 중 신호 · 일정표 입구).
     · 폰·태블릿: 제목 + 작은 진행 링 + "지금 N단계 · 제목" 한 줄, 그 아래 단계 칩 가로 레일, 단계 목록.
-    · 펼침 상태는 이 컴포넌트 안(여러 개 펼칠 수 있다). ready 전에는 전부 접힘(첫 렌더 정적).
+    · 펼침 상태는 이 컴포넌트 안(여러 개 펼칠 수 있다). ready 전에는 1단계를 펼친 채로 그린다(첫 렌더 정적 —
+      [1253 · 32] 처음 온 사람의 지금 단계가 1단계라, 마운트 뒤 펼쳐지며 아래가 293px 밀리던 것을 없앤다).
     · 숫자는 있는 것만 — 시안의 "1 / 3"(할 일 체크 수)·"내 기록"은 저장된 값이 없어 그리지 않는다.
    재미는 세 순간에만 — 진행 링이 차오를 때, 체크 표시가 한 번 튈 때(njnPop), 여섯 단계를 다 채웠을 때의
    도장 장면(MomentProvider celebrate). 전부 prefers-reduced-motion 에서 멈춘다.
@@ -256,7 +257,7 @@ export function JourneyBoard() {
   const [signals, setSignals] = useState<JourneySignals>({});
   /* 방금 체크한 단계 — 체크 표시가 한 번 튄다(njn-pop-once). 키를 바꿔 매번 다시 재생 */
   const [pop, setPop] = useState<{ id: JourneyStageId; n: number } | null>(null);
-  /* [1020] 펼침 — 사람이 누른 것만 기억. 값이 없는 단계는 "지금 단계면 펼침"(ready 전에는 전부 접힘) */
+  /* [1020] 펼침 — 사람이 누른 것만 기억. 값이 없는 단계는 "지금 단계면 펼침"(ready 전에는 1단계 — 아래 viewCurrent) */
   const [openMap, setOpenMap] = useState<Partial<Record<JourneyStageId, boolean>>>({});
   /* 오늘(한국 날짜) — 마운트 뒤에만(서버 렌더에 빌드한 날이 박히지 않게) */
   const [today, setToday] = useState<string | null>(null);
@@ -278,7 +279,10 @@ export function JourneyBoard() {
   const contractDate = state.contract?.contractDate ?? null;
   const signalFor = (id: JourneyStageId): string | null =>
     id === "contract" ? (contractDate ? `일정표 · 계약일 ${formatKoreanDay(contractDate)}` : null) : signals[id] ?? null;
-  const isOpen = (id: JourneyStageId): boolean => openMap[id] ?? (ready && current === id);
+  /* [1253 · 32] 화면이 그리는 지금 단계 — ready 전에는 1단계(진행 없음 = 1단계). 폰 CLS 0.274 의 원인이 마운트 뒤 1단계 펼침이었다.
+     기록이 있는 사람만 ready 뒤 자기 단계로 옮겨 펼친다 */
+  const viewCurrent: JourneyStageId | null = ready ? current : JOURNEY_STAGE_IDS[0];
+  const isOpen = (id: JourneyStageId): boolean => openMap[id] ?? viewCurrent === id;
 
   /* [1020] 오른쪽 레일 재료 — 일정표 그룹(lib/journey/contract)·진행 중 신호 */
   const plan = state.contract;
@@ -456,7 +460,7 @@ export function JourneyBoard() {
           {JOURNEY_STAGES.map((s) => {
             const doneAt = ready ? state.done[s.id] ?? null : null;
             const isDone = Boolean(doneAt);
-            const isCurrent = ready && current === s.id;
+            const isCurrent = viewCurrent === s.id;
             const signal = !isDone ? signalFor(s.id) : null;
             const popKey = pop?.id === s.id ? pop.n : 0;
             const open = isOpen(s.id);
@@ -518,7 +522,8 @@ export function JourneyBoard() {
                       {isDone && <span className="jr-badge jr-badge--done">완료</span>}
                       {signal && <span className="jr-badge jr-badge--active">진행 중 · {signal}</span>}
                     </div>
-                    <p className="m-0 mt-1 t-sub text-text-2">{s.why}</p>
+                    {/* [1253 · 36] 폰 한 줄 규칙(html[data-mscale] li p.t-sub)에서 이유 문장이 잘렸다 — 끝까지 읽혀야 하는 설명이라 줄바꿈 */}
+                    <p className="nz-wrap m-0 mt-1 t-sub text-text-2">{s.why}</p>
                   </div>
                   <button
                     type="button"
