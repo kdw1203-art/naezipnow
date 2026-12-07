@@ -112,9 +112,10 @@ function PostMedia({ n, priority }: { n: FeedNote; priority: boolean }) {
   const src = n.coverUrl ?? (n.photos ?? []).find(Boolean) ?? null;
   return (
     <span className="relative block aspect-square w-24 shrink-0 overflow-hidden rounded-xl bg-divider md:w-28">
+      {/* [1253 · 43] 그림은 꾸밈(alt "") — 카드 링크의 이름은 보이는 글(제목 · 작성자 · 점수)로 정해진다. 예전엔 alt 가 제목을 한 번 더 읽었다 */}
       <CoverImage
         src={src}
-        alt={`${n.title} ${n.lab ? "커버 자료" : "커버 사진"}`}
+        alt=""
         priority={priority}
         sizes="112px"
         imgClassName="absolute inset-0 h-full w-full object-cover object-top"
@@ -124,6 +125,8 @@ function PostMedia({ n, priority }: { n: FeedNote; priority: boolean }) {
             className="absolute inset-0 flex items-center justify-center p-2 text-center text-ink"
             /* [1219 · 1] 표지 없는 카드의 단색 면 — 단지 이름으로 세 색 중 하나(같은 단지 = 같은 색 · lib/notes/cover-tint) */
             style={{ background: coverTint(n.title || n.id).bg }}
+            /* [1253 · 43] 면 위 제목은 오른쪽 제목과 같은 글 — 낭독기는 한 번만 */
+            aria-hidden="true"
           >
             <span className="line-clamp-3 t-caption font-bold">{n.title}</span>
           </div>
@@ -149,9 +152,10 @@ function PostCard({ n, priority = false }: { n: FeedNote; priority?: boolean }) 
           [1213 간결 · 44] 카드 = 사진 · 제목 · 점수만 — 발췌 · 배지 줄은 상세에. 작성자 · 시각 한 줄과 단지 링크는 남긴다.
           [1217 · 썸네일 목록] 사진은 왼쪽 썸네일(PostMedia) · 오른쪽에 제목 두 줄 · 한 줄 · 점수. 그림자는 걷었다(테두리 하나)
           [1218 · 15] "단지 보기 ›" 링크는 걷었다 — 카드 전체가 노트로 가는 링크 하나(단지는 노트 상세에서) */}
+      {/* [1253 · 43] aria-label("제목 노트 보기")을 뺐다 — 보이는 글(제목 · 작성자 · 기록 점수)과 낭독 이름이 달랐다(label-content-name-mismatch 110곳).
+          이름은 링크 안의 글 그대로 */}
       <Link
         href={detailHref}
-        aria-label={`${n.title} 노트 보기`}
         /* [1219 · 26] h-full — 2열 격자에서 옆 칸과 높이를 맞춘다 */
         className="press flex h-full gap-3 rounded-2xl border border-line bg-surface p-2.5 text-ink no-underline"
       >
@@ -526,6 +530,10 @@ export function NotesFeedClient({
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
   const [reachedEnd, setReachedEnd] = useState(!hasMore);
+  /* [1253 · 33] "더 보기" 뒤 포커스를 옮길 카드 자리(피드 격자의 몇 번째 카드 · 아래 효과) · 피드 격자 · 끝 안내 줄 */
+  const [focusFrom, setFocusFrom] = useState<{ i: number } | null>(null);
+  const feedGridRef = useRef<HTMLDivElement | null>(null);
+  const endNoteRef = useRef<HTMLParagraphElement | null>(null);
   /* [1222 · 13] 받은 카드(extra)는 거르지 않고 쌓는다(커서 = 마지막으로 받은 카드) — 칩은 보여 줄 때 거른다 */
   const merged = useMemo(() => (extra.length > 0 ? [...notes, ...extra] : notes), [notes, extra]);
   const kindHasMore = kind === "user" ? userHasMore : hasMore;
@@ -631,6 +639,8 @@ export function NotesFeedClient({
      크기보다 짧으면 끝. 실패는 "노트가 없다" 가 아니라 실패라고 적는다. */
   const loadMore = async () => {
     if (loadingMore || reachedEnd) return;
+    /* [1253 · 33] 누르기 전 보이던 카드 수 — 받은 뒤 그 다음 10장을 펴고 그 첫 카드로 포커스 */
+    const shown = visible.length;
     /* [1222 · 13] 커서 = 마지막으로 받은 카드(거르기 전). 이웃 노트 첫 "더 보기" 는 서버가 이미 거른 50건 뒤에서 */
     const last = merged[merged.length - 1];
     const cursor = kind === "user" && extra.length === 0 ? (userCursor ?? last?.createdAt) : last?.createdAt;
@@ -657,6 +667,9 @@ export function NotesFeedClient({
       const fresh = items.filter((n) => !seen.has(n.id));
       if (fresh.length > 0) setExtra((prev) => [...prev, ...fresh]);
       if (items.length < pageSize || data?.hasMore === false) setReachedEnd(true);
+      /* [1253 · 33] 받은 카드를 바로 편다 — 예전엔 받은 뒤 "더 보기 · N건" 단추가 하나 더 생겨 한 번 더 눌러야 보였다(자동 이어 보기가 대신 폈다) */
+      setFeedCap((c) => Math.max(c, shown + FEED_STEP));
+      setFocusFrom({ i: shown });
     } catch {
       setMoreError("네트워크 오류가 발생했어요");
     } finally {
@@ -717,33 +730,19 @@ export function NotesFeedClient({
     };
   }, []);
 
-  /* [1218 · 17] 목록 끝 자동 이어 보기 — 센티널(목록 아래 1px)이 화면 600px 앞에 들어오면 먼저 손에 든 카드를 10장 더 펴고,
-     다 폈으면 다음 페이지를 받는다. 실패 · 끝 · 받는 중에는 멈춘다(실패 뒤에는 "다시 시도" 단추가 남는다).
-     IntersectionObserver 가 없는 브라우저는 아래 "더 보기" 단추가 그대로 일한다. */
-  const canGrowCap = !mineGroups && visible.length > feedCap;
-  /* [1222 · 13] 자동 이어 받기는 작성자 칩이 꺼져 있을 때만 — 칩이 켜져 거른 결과가 짧으면 센티널이 늘 보여 표 전체를 연달아 읽는다.
-     칩이 켜져 있으면 아래 "더 보기" 단추로만(그 단추는 kindHasMore 로 따로 판정) */
-  const canFetchMore = !mine && kind === "all" && !activeLoadError && hasMore && !reachedEnd && allNotes.length > 0 && visible.length <= feedCap;
-  const autoMoreRef = useRef<() => void>(() => {});
+  /* [1253 · 33] 목록 끝 자동 이어 보기(1218 · 17)를 걷고 "더 보기" 단추로만 — 센티널이 화면 600px 앞에 들어오면 10~30장이 저절로 붙어
+     푸터 · 글쓰기 단추에 닿을 수 없었고(끝으로 갈수록 목록이 계속 늘었다) 폰 CLS 0.553 이었다.
+     누른 뒤에는 새로 펼친 첫 카드로 포커스를 옮긴다 — 키보드 · 낭독기 사용자가 제자리에서 이어 읽는다. 새 카드가 없고 끝이면 "N건 모두 표시" 줄로 */
   useEffect(() => {
-    autoMoreRef.current = () => {
-      if (canGrowCap) setFeedCap((c) => c + FEED_STEP);
-      else if (canFetchMore && !loadingMore && !moreError) void loadMore();
-    };
-  });
-  const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (!sentinel || typeof IntersectionObserver === "undefined") return;
-    /* 카드 수가 바뀔 때마다 다시 단다 — 늘어난 뒤에도 센티널이 아직 보이면 첫 관찰 콜백이 한 번 더 이어 준다 */
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) autoMoreRef.current();
-      },
-      { rootMargin: "0px 0px 600px 0px" },
-    );
-    io.observe(sentinel);
-    return () => io.disconnect();
-  }, [sentinel, feedCap, allNotes.length, extra.length, moreError]);
+    if (!focusFrom) return;
+    /* 격자의 바로 아래 칸 = 카드(article > 링크) · 홍보 칸(div) · 단추 — 카드만 센다 */
+    const card = feedGridRef.current?.querySelectorAll<HTMLElement>(":scope > article > a")[focusFrom.i] ?? null;
+    (card ?? endNoteRef.current)?.focus();
+  }, [focusFrom]);
+  const growCap = () => {
+    setFocusFrom({ i: feedCap });
+    setFeedCap((c) => c + FEED_STEP);
+  };
 
   return (
     /* [1093 · 개편] 셸(PageShell)은 app/notes/(index)/layout.tsx 한 벌 — 클라이언트 조각이 셸을 그리면 헤더 · 옆 메뉴 · 푸터가 클라이언트 번들에
@@ -1048,7 +1047,7 @@ export function NotesFeedClient({
             {/* [1215 · 17] 보기는 피드 하나 — 격자 · 목록(표)과 그 펼침(첫 누름 = 카드)은 걷었다. 첫 카드만 priority(LCP 후보) */}
             {/* [1219 · 26] PC(md+) 는 같은 줄 카드 2열 격자 — 폰은 한 열 그대로. 홍보 칸 · 더 보기 단추는 두 칸을 다 쓴다 */}
             {/* [1249 · 디자인 3] 넓은 PC(xl+)는 3열 — 오른쪽 레일을 걷어 생긴 폭을 카드가 쓴다 */}
-            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3" ref={feedGridRef}>
               {mineGroups
                 ? /* [1023 · 임장노트 ①] 내 노트 — 같은 단지 2건 이상은 묶음 카드(접힘), 나머지는 낱장 */
                   mineGroups.map((g, i) =>
@@ -1070,7 +1069,7 @@ export function NotesFeedClient({
               {!mineGroups && visible.length > feedCap && (
                 <button
                   type="button"
-                  onClick={() => setFeedCap((c) => c + FEED_STEP)}
+                  onClick={growCap}
                   className="btn-soft col-span-full justify-self-center px-5 py-2.5 t-body font-bold"
                 >
                   더 보기 · {(visible.length - feedCap).toLocaleString("ko-KR")}건
@@ -1087,7 +1086,7 @@ export function NotesFeedClient({
         {!mine && !activeLoadError && kindHasMore && (allNotes.length > 0 || kind !== "all") && visible.length <= feedCap && (
           <div className="flex flex-col items-center gap-2 py-1">
             {reachedEnd ? (
-              <p role="status" className="t-sub text-text-3">
+              <p ref={endNoteRef} role="status" tabIndex={-1} className="t-sub text-text-3 outline-none">
                 {allNotes.length}건 모두 표시
               </p>
             ) : (
@@ -1109,9 +1108,6 @@ export function NotesFeedClient({
             )}
           </div>
         )}
-
-        {/* [1218 · 17] 자동 이어 보기 센티널 — 더 펼 카드나 받을 페이지가 있을 때만 */}
-        {(canGrowCap || (canFetchMore && !moreError)) && <div ref={setSentinel} aria-hidden="true" className="h-px w-full" />}
 
         {/* [1015 · 규칙 G] 광고 — 목록이 끝난 뒤 한 곳(폰·데스크톱 같은 자리). 첫 화면·스토리 줄·격자 사이에는 없다.
             공개 목록에 노트가 있을 때만(빈 화면·오류 화면에 광고를 두지 않는다). */}
