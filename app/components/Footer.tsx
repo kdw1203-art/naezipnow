@@ -159,8 +159,11 @@ export function Footer() {
               {biz.registrationNumber || "—"} ·
             </span>
             <details className="inline-block">
+              {/* [1253 · G3] 폰 누름 면 18px → 40px — 위아래 11px 패딩을 같은 크기의 음수 마진으로 되돌려(.tap-line 과 같은 방법) 글자 · 줄 간격은 그대로다
+                  ([1209] "빈 줄처럼 보였다"는 줄 높이가 늘어서였다). 위치 지정(relative)은 하지 않는다 — 넓은 폰에서는 문의 링크가 바로 아랫줄이라
+                  넓힌 면이 겹치는 곳은 문서 순서상 뒤인 링크가 먼저 눌려야 한다 */}
               {/* dead-control-ok: summary 가 눌리는 자리 — 꺾쇠는 열림 표시 */}
-              <summary className="inline-block cursor-pointer list-none py-[5px] text-text-3 underline-offset-2 hover:underline max-md:!min-h-0 max-md:py-0">사업자 정보 ▾</summary>
+              <summary className="inline-block cursor-pointer list-none py-[5px] text-text-3 underline-offset-2 hover:underline max-md:min-h-[40px] max-md:py-[11px] max-md:-my-[11px]">사업자 정보 ▾</summary>
               <span>대표: {biz.representative || "—"}</span>
             </details>
           </div>
@@ -182,8 +185,9 @@ export function Footer() {
                 /* [989] 문장 속 링크에는 tap-line(44px)을 쓰지 않는다 — 위아래 줄과 겹쳐
                    서로의 탭을 훔친다. 이런 자리의 기준은 WCAG 2.5.8 의 24px 이다:
                    inline-block + 세로 패딩으로 글자줄(14px)만 24px 로 키운다.
-                   같은 줄에 나란히 선 링크라 좌우로는 서로를 침범하지 않는다. */
-                className="inline-block py-[5px] text-text-3 underline-offset-2 hover:underline max-md:py-0"
+                   같은 줄에 나란히 선 링크라 좌우로는 서로를 침범하지 않는다.
+                   [1253 · G3] 폰은 패딩을 0 으로 풀어 18px 이었다 — 3px 패딩 + 같은 크기 음수 마진으로 24px(줄 간격은 그대로) */
+                className="inline-block py-[5px] text-text-3 underline-offset-2 hover:underline max-md:min-h-[24px] max-md:py-[3px] max-md:-my-[3px]"
               >
                 {biz.phone}
               </a>
@@ -193,7 +197,8 @@ export function Footer() {
             ·{" "}
             <a
               href={`mailto:${biz.supportEmail}`}
-              className="inline-block py-[5px] text-text-3 underline-offset-2 hover:underline max-md:py-0"
+              /* [1253 · G3] 문의 링크도 위 전화 링크와 같이 — 폰 18px → 24px(줄 간격 그대로) */
+              className="inline-block py-[5px] text-text-3 underline-offset-2 hover:underline max-md:min-h-[24px] max-md:py-[3px] max-md:-my-[3px]"
             >
               문의 {biz.supportEmail}
             </a>

@@ -159,3 +159,20 @@ test("G2 · 월간 리포트 달력 칸 — aria-label 대신 보이는 글 + sr
   /* 빈 달은 그대로 낭독 밖 */
   assert.match(cell, /aria-hidden="true">\s*\{month\}월/);
 });
+
+test("G3 · 푸터 누름 면 — '사업자 정보' 40px · 전화 · 문의 링크 24px(폰) · 패딩을 같은 음수 마진으로 되돌려 줄 간격 그대로", () => {
+  const f = strip(read("app/components/Footer.tsx"));
+  assert.match(
+    f,
+    /<summary className="inline-block cursor-pointer list-none py-\[5px\] text-text-3 underline-offset-2 hover:underline max-md:min-h-\[40px\] max-md:py-\[11px\] max-md:-my-\[11px\]">사업자 정보 ▾<\/summary>\s*<span>대표: \{biz\.representative/,
+  );
+  assert.doesNotMatch(f, /max-md:!min-h-0/, "폰에서 summary 누름 높이를 0 으로 풀지 않는다");
+  const link = /className="inline-block py-\[5px\] text-text-3 underline-offset-2 hover:underline max-md:min-h-\[24px\] max-md:py-\[3px\] max-md:-my-\[3px\]"/g;
+  assert.equal((f.match(link) ?? []).length, 2, "전화 · 문의 둘 다");
+  assert.match(f, /href=\{`mailto:\$\{biz\.supportEmail\}`\}\s*className="inline-block py-\[5px\][^"]*max-md:min-h-\[24px\]/);
+  assert.doesNotMatch(f, /hover:underline max-md:py-0"/, "폰 18px 꼴이 남지 않는다");
+  /* 사업자 고지 문장은 그대로 */
+  assert.match(f, /내집나우 · 상호: \{biz\.legalName\}\(\{biz\.domain\}\) · 사업자등록번호:\{" "\}/);
+  assert.match(f, /\{" "\}주소: \{biz\.address \|\| "—"\}/);
+  assert.match(f, /문의 \{biz\.supportEmail\}/);
+});
