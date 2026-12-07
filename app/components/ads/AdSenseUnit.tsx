@@ -7,7 +7,7 @@ import { getAdSenseClient, isAdsExcludedPath } from "@/lib/ads/adsense-policy";
 import { getSessionLite } from "@/lib/client/session-lite";
 import { adSenseAdFree } from "@/lib/ads/ad-free";
 import { readAuthedHint } from "@/lib/auth/authed-hint";
-import { pushAdOnce, watchAdFill, whenBoxVisible } from "@/lib/ads/push-when-visible";
+import { collapseWhenSafe, holdBoxHeight, pushAdOnce, watchAdFill, whenBoxVisible } from "@/lib/ads/push-when-visible";
 
 /**
  * AdSense 수동 디스플레이 유닛 — **데스크탑 전용** (소유자 요청 2026-08-03:
@@ -81,13 +81,26 @@ export function AdSenseUnit({ className }: { className?: string }) {
   }, [show, boxVisible]);
 
   /* [1201] 안 채워지면(차단·무광고) 칸째 접는다 — 라벨만 떠 있는 280px 빈 상자를 남기지 않는다 */
+  /* [1253 · G1] AdZoneUnit 과 같은 규칙 — 홈 맨 아래(푸터 바로 위) 칸이라 화면 안에서 접히면 푸터가 밀렸다. 칸 높이를 붙잡고
+     <ins> 는 그때 바로 빼되(push 멈춤 · 광고 요청은 예전과 같다) 칸은 화면 밖에서만 치운다 */
   const [dead, setDead] = useState(false);
+  const [gone, setGone] = useState(false);
   useEffect(() => {
     if (!show || !boxVisible) return;
-    return watchAdFill(boxRef.current, () => setDead(true));
+    const box = boxRef.current;
+    holdBoxHeight(box);
+    let stopCollapse = () => {};
+    const stopWatch = watchAdFill(box, () => {
+      setDead(true);
+      stopCollapse = collapseWhenSafe(box, () => setGone(true));
+    });
+    return () => {
+      stopWatch();
+      stopCollapse();
+    };
   }, [show, boxVisible]);
 
-  if (!show || dead) return null;
+  if (!show || gone) return null;
 
   return (
     /* hidden lg:block — 모바일·태블릿 제외는 CSS 로도 이중 보장.
@@ -95,7 +108,7 @@ export function AdSenseUnit({ className }: { className?: string }) {
     <div ref={boxRef} className={`ad-zone hidden lg:block ${className ?? ""}`}>
       {/* [1201] 라벨은 채워졌을 때만(globals.css .ad-zone-label) */}
       <div className="ad-zone-label mb-1">광고</div>
-      {boxVisible && (
+      {boxVisible && !dead && (
       <ins
         ref={insRef}
         /* [1173] 고정 크기 336×280(globals.css .rect-ins) — 형식을 맡기면 넓은 글자 목록형이 들어왔다 */

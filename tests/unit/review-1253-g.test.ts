@@ -1,0 +1,147 @@
+/* [1253 · G] 마무리 묶음 — 죽은 광고 칸 접기가 보이는 글을 밀지 않게(G1) · 리포트 달력 낭독 이름(G2) · 푸터 누름 면(G3) ·
+   40px 썸네일 변환본(G4) · 데이터 출처 수치 갱신 문구(G5) · 정비사업 크론 뒤 전국 목록 다시 그리기(G6). */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  COLLAPSE_BELOW_MARGIN,
+  collapseIsSafe,
+  collapseWhenSafe,
+  holdBoxHeight,
+} from "../../lib/ads/push-when-visible.ts";
+
+const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+const strip = (s: string) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/[^\n]*$/gm, "");
+
+/* ── G1 · 브라우저 흉내(창 · 교차 관찰자 · CSS.supports) ── */
+type Rect = { top: number; bottom: number; height: number };
+type Entry = { isIntersecting: boolean; boundingClientRect: Rect; rootBounds: { bottom: number } | null };
+class FakeIO {
+  static made: FakeIO[] = [];
+  observed: unknown[] = [];
+  disconnected = false;
+  cb: (entries: Entry[]) => void;
+  opts?: { rootMargin?: string };
+  constructor(cb: (entries: Entry[]) => void, opts?: { rootMargin?: string }) {
+    this.cb = cb;
+    this.opts = opts;
+    FakeIO.made.push(this);
+  }
+  observe(el: unknown) {
+    this.observed.push(el);
+  }
+  disconnect() {
+    this.disconnected = true;
+  }
+  fire(e: Entry) {
+    this.cb([e]);
+  }
+}
+const g = globalThis as Record<string, unknown>;
+function withBrowser(opts: { io?: boolean }, fn: () => void) {
+  const saved = { window: g.window, IntersectionObserver: g.IntersectionObserver };
+  FakeIO.made = [];
+  g.window = { innerHeight: 800 };
+  g.IntersectionObserver = opts.io === false ? undefined : FakeIO;
+  try {
+    fn();
+  } finally {
+    g.window = saved.window;
+    g.IntersectionObserver = saved.IntersectionObserver;
+  }
+}
+const boxAt = (top: number, height = 286) =>
+  ({ style: {} as Record<string, string>, getBoundingClientRect: () => ({ top, bottom: top + height, height }) }) as unknown as HTMLElement;
+
+test("G1 · collapseIsSafe — 높이 0 · 화면 아래 바깥(여유 1/4 화면)만 안전 · 화면 안 · 걸침 · 화면 위 바깥은 기다린다", () => {
+  const edge = 800 * (1 + COLLAPSE_BELOW_MARGIN); // 1000
+  assert.equal(COLLAPSE_BELOW_MARGIN, 0.25);
+  assert.equal(collapseIsSafe({ top: 0, height: 0 }, edge), true, "그려지지 않은 칸");
+  assert.equal(collapseIsSafe({ top: 1000, height: 286 }, edge), true, "아래 바깥");
+  assert.equal(collapseIsSafe({ top: 900, height: 286 }, edge), false, "화면 바로 아래 — 넘기는 중이면 들어온다");
+  assert.equal(collapseIsSafe({ top: 500, height: 286 }, edge), false, "화면 안");
+  assert.equal(collapseIsSafe({ top: -400, height: 520 }, edge), false, "걸쳐 있음");
+  assert.equal(collapseIsSafe({ top: -400, height: 286 }, edge), false, "위 바깥 — 치우면 보던 글이 올라간다");
+});
+
+test("G1 · holdBoxHeight — 자리 잡은 높이를 min-height 로 세운다(0 이면 그대로)", () => {
+  const b = boxAt(0, 285.5);
+  holdBoxHeight(b);
+  assert.equal(b.style.minHeight, "285.5px");
+  const z = boxAt(0, 0);
+  holdBoxHeight(z);
+  assert.equal(z.style.minHeight, undefined);
+  holdBoxHeight(null);
+});
+
+test("G1 · collapseWhenSafe — 화면 아래 바깥이면 바로 · 화면 안이면 아래 바깥으로 나갈 때 한 번", () => {
+  withBrowser({}, () => {
+    let n = 0;
+    collapseWhenSafe(boxAt(2400), () => n++);
+    assert.equal(n, 1, "첫 화면 아래 멀리(홈 맨 아래) — 예전처럼 바로 접는다");
+    assert.equal(FakeIO.made.length, 0);
+
+    let m = 0;
+    collapseWhenSafe(boxAt(500), () => m++);
+    assert.equal(m, 0, "화면 안 — 붙잡는다");
+    const io = FakeIO.made[0];
+    assert.ok(io);
+    assert.equal(io.opts?.rootMargin, "0px 0px 25% 0px");
+    io.fire({ isIntersecting: true, boundingClientRect: { top: 300, bottom: 586, height: 286 }, rootBounds: { bottom: 1000 } });
+    io.fire({ isIntersecting: false, boundingClientRect: { top: -500, bottom: -214, height: 286 }, rootBounds: { bottom: 1000 } });
+    assert.equal(m, 0, "위로 지나감 — 아직");
+    io.fire({ isIntersecting: false, boundingClientRect: { top: 1010, bottom: 1296, height: 286 }, rootBounds: { bottom: 1000 } });
+    assert.equal(m, 1, "아래 바깥으로 나감 — 접는다");
+    assert.equal(io.disconnected, true);
+    io.fire({ isIntersecting: false, boundingClientRect: { top: 1200, bottom: 1486, height: 286 }, rootBounds: { bottom: 1000 } });
+    assert.equal(m, 1, "한 번만");
+  });
+});
+
+test("G1 · collapseWhenSafe — 화면 위 바깥은 기다림 · 그려지지 않은 칸은 바로 · 관찰자가 없으면 붙잡은 채 · 정리하면 안 접는다", () => {
+  withBrowser({}, () => {
+    let n = 0;
+    collapseWhenSafe(boxAt(-600), () => n++);
+    assert.equal(n, 0, "지나친 칸 — 치우면 보던 글이 올라간다");
+    collapseWhenSafe(boxAt(0, 0), () => n++);
+    assert.equal(n, 1, "높이 0(숨긴 칸)");
+  });
+  withBrowser({ io: false }, () => {
+    let n = 0;
+    const stop = collapseWhenSafe(boxAt(400), () => n++);
+    stop();
+    assert.equal(n, 0, "밀림보다 빈칸");
+  });
+  withBrowser({}, () => {
+    let n = 0;
+    const stop = collapseWhenSafe(boxAt(400), () => n++);
+    stop();
+    const io = FakeIO.made[0];
+    assert.equal(io.disconnected, true);
+    io.fire({ isIntersecting: false, boundingClientRect: { top: 1200, bottom: 1486, height: 286 }, rootBounds: { bottom: 1000 } });
+    assert.equal(n, 0, "떠난 부품은 안 건드린다");
+  });
+});
+
+test("G1 · 광고 부품 둘 — 높이 붙잡기 · 죽으면 <ins> 를 바로 빼고(push 멈춤) 칸은 안전할 때 치운다 · 판정 시간은 그대로", () => {
+  for (const f of ["app/components/ads/AdZoneUnit.tsx", "app/components/ads/AdSenseUnit.tsx"]) {
+    const s = strip(read(f));
+    assert.match(s, /import \{ collapseWhenSafe, holdBoxHeight, pushAdOnce, watchAdFill, whenBoxVisible \} from "@\/lib\/ads\/push-when-visible";/, f);
+    assert.match(
+      s,
+      /const box = boxRef\.current;\s*holdBoxHeight\(box\);\s*let stopCollapse = \(\) => \{\};\s*const stopWatch = watchAdFill\(box, \(\) => \{\s*setDead\(true\);\s*(?:if \(shape === "vertical"\) setGone\(true\);\s*else )?stopCollapse = collapseWhenSafe\(box, \(\) => setGone\(true\)\);\s*\}\);\s*return \(\) => \{\s*stopWatch\(\);\s*stopCollapse\(\);\s*\};/,
+      f,
+    );
+    assert.match(s, /if \(!show \|\| gone\) return null;/, f);
+    assert.doesNotMatch(s, /if \(!show \|\| dead\) return null;/, `${f} — 죽은 칸을 그 자리에서 치우지 않는다`);
+    assert.match(s, /\{boxVisible && !dead && \(\s*<ins/, f);
+  }
+  /* 좌우 세로 띠는 본문 흐름 밖(absolute) — 예전처럼 바로 치운다(본문 칸만 화면 밖까지 기다린다) */
+  assert.match(strip(read("app/components/ads/AdZoneUnit.tsx")), /if \(shape === "vertical"\) setGone\(true\);\s*else stopCollapse = collapseWhenSafe/);
+  assert.match(strip(read("app/components/ads/AdZoneUnit.tsx")), /\}, \[show, boxVisible, shape\]\);/);
+  /* 언제 죽은 칸으로 정하는지(3초 막힘 · 8초 상한) · push 시점은 손대지 않았다 */
+  const h = strip(read("lib/ads/push-when-visible.ts"));
+  assert.match(h, /export function watchAdFill\(box: HTMLElement \| null, onDead: \(\) => void, ms = 8000\): \(\) => void \{/);
+  assert.match(h, /\}, Math\.min\(3000, ms\)\);/);
+  assert.match(h, /if \(queue \|\| adsReady\(\)\) \{\s*doPush\(\);/);
+});

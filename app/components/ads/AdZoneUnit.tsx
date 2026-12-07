@@ -12,7 +12,7 @@ import {
 import { getSessionLite } from "@/lib/client/session-lite";
 import { adSenseAdFree } from "@/lib/ads/ad-free";
 import { readAuthedHint } from "@/lib/auth/authed-hint";
-import { pushAdOnce, watchAdFill, whenBoxVisible } from "@/lib/ads/push-when-visible";
+import { collapseWhenSafe, holdBoxHeight, pushAdOnce, watchAdFill, whenBoxVisible } from "@/lib/ads/push-when-visible";
 
 declare global {
   interface Window {
@@ -84,18 +84,33 @@ export function AdZoneUnit({
   }, [show, boxVisible]);
 
   /* [1201] 안 채워지면(차단·무광고) <ins> 칸을 접는다 — 대체 카드만 남긴다 */
+  /* [1253 · G1] 접기가 보이는 글을 밀지 않게 — 칸 높이를 붙잡고(holdBoxHeight), 죽은 칸의 <ins> 는 그때 바로 빼되(push 멈춤 · 광고 요청은 예전과 같다)
+     칸은 화면 밖에서만 치운다(collapseWhenSafe). 폰은 첫 입력 전 3초 판정이 "막힘"이라 푸터 위 칸이 화면 안에서 접혔다(폰 CLS) */
   const [dead, setDead] = useState(false);
+  const [gone, setGone] = useState(false);
   useEffect(() => {
     if (!show || !boxVisible) return;
-    return watchAdFill(boxRef.current, () => setDead(true));
-  }, [show, boxVisible]);
+    const box = boxRef.current;
+    holdBoxHeight(box);
+    let stopCollapse = () => {};
+    const stopWatch = watchAdFill(box, () => {
+      setDead(true);
+      /* 좌우 세로 띠(shape="vertical")는 본문 흐름 밖(absolute)이라 접어도 본문이 안 밀린다 — 예전처럼 바로 치운다 */
+      if (shape === "vertical") setGone(true);
+      else stopCollapse = collapseWhenSafe(box, () => setGone(true));
+    });
+    return () => {
+      stopWatch();
+      stopCollapse();
+    };
+  }, [show, boxVisible, shape]);
 
-  if (!show || dead) return null;
+  if (!show || gone) return null;
 
   return (
     <div ref={boxRef} className={`ad-zone-unit ${className}`}>
       <div className="ad-zone-label mb-1">광고</div>
-      {boxVisible && (
+      {boxVisible && !dead && (
       <ins
         ref={insRef}
         /* [1173] 본문 칸도 고정 크기(336×280 · 좁은 폰 300×250 — globals.css .rect-ins). 형식을 Google 에 맡기면(auto)
