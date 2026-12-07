@@ -1,4 +1,5 @@
-/* [1251 · 5] market_agg.search_complex_mv 좌표 범위 인덱스 — 지도 인기 단지(popular_complexes, 20261207100300)의 화면 범위 거르기용.
+-- [적용 2026-12-08 07:0x KST] CREATE INDEX CONCURRENTLY 는 트랜잭션 안에서 못 돌아 MCP execute_sql 로 넣었다 — supabase_migrations 원장 행 없음(인덱스는 valid 확인).
+/* [1251 · 5] market_agg.search_complex_mv 좌표 범위 인덱스 — 지도 인기 단지(popular_complexes, 20261207220422)의 화면 범위 거르기용.
 
    ── 왜 ────────────────────────────────────────────────────────────────
    popular_complexes 가 이제 이 MV(42,338행 · 25MB)만 읽는다. 지도는 늘 화면 범위(위도·경도 사각형)를 넘기므로

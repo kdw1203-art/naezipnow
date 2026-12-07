@@ -420,6 +420,19 @@ test("[1253 · 24] 단지 화면 조회 2개에 색인 — 공개 노트(complex
   assert.match(store, /q = q\.eq\("sigungu", f\.sigungu\)/);
 });
 
+test("[1253 · 27] 실거래 표 겹치는 색인 — cov 를 걷고 상위 호환 cov2 만 남긴다(기록 파일 · 트랜잭션 밖 한 문장)", () => {
+  const sql = read("supabase/migrations/20261207221000_p1253_a27_drop_mt_trade_complex_cov_idx.sql");
+  /* 이 파일이 실제로 돌리는 문장은 하나 — 지우는 쪽만(cov2 는 건드리지 않는다) */
+  const stmts = sql.split("\n").filter((l) => l.trim() && !l.trim().startsWith("--"));
+  assert.deepEqual(stmts, ["drop index concurrently if exists public.mt_trade_complex_cov_idx;"]);
+  assert.match(sql, /원장 행 없음/);
+  /* cov2 가 cov 의 열을 모두 갖는다는 근거는 처음 만든 파일 — cov 의 include 7개가 그대로다 */
+  assert.match(
+    read("supabase/migrations/20260902130000_market_transactions_covering_indexes.sql"),
+    /include \(contract_day, deal_amount_krw, area_m2, floor, build_year, address, price_per_pyeong_krw\)\s+where transaction_type = 'trade' and is_cancelled = false;/,
+  );
+});
+
 test("[1253 · E44 마운트] 단지 화면 — 관심·알림 키는 이름 id(watchId) 하나 · 비교 담기 자리에 알림 단추 · 레일 · 깔때기 비콘 · 동 OG", () => {
   const page = read("app/complex/[id]/page.tsx");
   assert.match(page, /const watchId = rowForFacts\?\.canonical_id \?\? v\.id;/);
@@ -431,4 +444,29 @@ test("[1253 · E44 마운트] 단지 화면 — 관심·알림 키는 이름 id(
   assert.equal((page.match(/<ComplexViewBeacon complexId=\{watchId\} \/>/g) ?? []).length, 1);
   assert.doesNotMatch(page, /complexId=\{v\.id\}/, "관심·알림에 kapt id 가 남았다");
   assert.match(read("app/dong/[region]/[dong]/page.tsx"), /images: typeOgImages\("dong", label\)/);
+});
+
+test("[1253 · E44 · 예산] 단지 화면 · 레일의 관심 + 가격 알림은 붙은 뒤에 받는다 — 자리 단추는 같은 꼴 · 먼저 누르면 받은 뒤 이어 처리", () => {
+  for (const f of ["app/complex/[id]/page.tsx", "app/complex/[id]/ComplexRail.tsx"]) {
+    const s = read(f);
+    assert.match(s, /import \{ WatchAlertCtaLazy as WatchAlertCta \} from "@\/app\/components\/WatchAlertCtaLazy";/, f);
+    assert.doesNotMatch(s, /from "@\/app\/components\/WatchAlertCta";/, `${f} — 본체를 첫 로드에 넣지 않는다`);
+  }
+  const lazy = read("app/components/WatchAlertCtaLazy.tsx");
+  assert.match(lazy, /import\("\.\/WatchAlertCta"\)/);
+  assert.match(lazy, /import type \{ WatchAlertSource \} from "@\/app\/components\/WatchAlertCta";/, "형식만 — 본체 코드는 끌어오지 않는다");
+  assert.match(lazy, /if \(Cta\) return <Cta \{\.\.\.props\} autoStart=\{pressed\} \/>;/);
+  assert.match(lazy, /onClick=\{\(\) => \{\s*setPressed\(true\);\s*load\(\);\s*\}\}/, "죽은 단추 없음 — 누름을 기억하고 다시 받는다");
+  const cta = read("app/components/WatchAlertCta.tsx");
+  assert.match(cta, /idle: WATCH_ALERT_IDLE_LABEL,/, "자리 단추와 같은 이름");
+  assert.match(cta, /if \(!autoRef\.current \|\| watching === null\) return;\s*autoRef\.current = false;\s*if \(!watching\) void turnOn\(\);/);
+});
+
+test("[1253 · 예산] 번들 게이트 — 노트 쓰기 472(Next 런타임 +1,481B 근거) · 반올림 경계도 '여유 부족'으로 잡는다", () => {
+  const s = read("scripts/check-bundle-budget.mjs");
+  assert.match(s, /"\/notes\/new\/page": 472, \/\/ 실측 로컬 471\.4KB/);
+  assert.match(s, /\+1,481B/);
+  /* 단지 화면 예산은 그대로(낮추는 방향만) */
+  assert.match(s, /"\/complex\/\[id\]\/page": 435,/);
+  assert.match(s, /if \(Math\.round\(bytes \/ 1024\) <= budgetKb && bytes \/ 1024 > budgetKb - NEAR_KB\) near\.push/);
 });

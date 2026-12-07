@@ -1,3 +1,4 @@
+-- [적용 2026-12-08 07:0x KST] CREATE INDEX CONCURRENTLY 는 트랜잭션 안에서 못 돌아 MCP execute_sql 로 넣었다 — supabase_migrations 원장 행 없음(인덱스는 valid 확인).
 /* [1251 · 4] 동네 글 · 뉴스 목록 질의의 정렬 인덱스 — board_posts (created_at desc) WHERE board_type='community' AND is_published.
 
    ── 왜 ────────────────────────────────────────────────────────────────

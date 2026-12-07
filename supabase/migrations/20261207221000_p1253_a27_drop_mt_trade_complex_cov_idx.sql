@@ -1,0 +1,19 @@
+-- [적용 2026-12-08 07:10 KST] DROP INDEX CONCURRENTLY 는 트랜잭션 안에서 못 돌아 MCP execute_sql 로 넣었다 — supabase_migrations 원장 행 없음.
+-- [1253 · A27] 실거래 표(market_transactions)의 겹치는 색인 하나를 걷는다.
+--
+-- ── 왜 ────────────────────────────────────────────────────────────────
+--   mt_trade_complex_cov_idx  (region_name, complex_name, contract_ym desc) include (계약일 · 금액 · 면적 · 층 · 준공 · 주소 · 평당가)
+--                             where 매매 · 해제 아님 — 202MB · 스캔 14회 (20260902130000 이 만듦)
+--   mt_trade_complex_cov2_idx 같은 열 · 같은 조건에 include 로 property_type 하나를 더 가진 상위 호환 — 218MB · 스캔 90,742회
+--   (pg_stat_user_indexes 12-06~07). 플래너가 거의 늘 cov2 를 골라 cov 는 쓰기(매일 실거래 수집 upsert)와 디스크만 먹었다.
+--   걷은 뒤 확인(12-08): 남은 cov2 valid · 표 색인 합 1,940MB · invalid 색인 0.
+--
+-- ── 되돌리기 ───────────────────────────────────────────────────────────
+--   create index concurrently if not exists mt_trade_complex_cov_idx on public.market_transactions
+--     using btree (region_name, complex_name, contract_ym desc)
+--     include (contract_day, deal_amount_krw, area_m2, floor, build_year, address, price_per_pyeong_krw)
+--     where transaction_type = 'trade' and is_cancelled = false;
+--   (수 분 · 새벽 수집 시각은 피한다. 실패하면 INVALID 색인이 남으니 drop index concurrently 뒤 다시.)
+--
+-- 재실행 안전(if exists). 트랜잭션 밖에서 한 문장으로 돌린다.
+drop index concurrently if exists public.mt_trade_complex_cov_idx;
