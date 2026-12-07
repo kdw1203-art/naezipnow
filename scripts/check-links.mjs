@@ -161,6 +161,25 @@ async function get(path, init) {
   return out.res;
 }
 
+/* [1253 · 14] 본문 읽기도 같은 상한(AbortSignal.timeout) 안이다 — 머리는 20초 안에 왔는데 본문이 늦으면 res.text() 가
+   TimeoutError 로 거절된다. 여기서 잡지 않으면 크롤 전체가 "uncaught DOMException [TimeoutError]" 한 줄로 죽는다
+   (운영 배포 2026-12-06 · 끊긴 링크 판정 전에 실패 — 무엇이 느렸는지도 남지 않았다). 응답 없음과 같게 센다. */
+async function readBody(path, res) {
+  try {
+    return await res.text();
+  } catch (err) {
+    const timeout = err?.name === "TimeoutError" || err?.name === "AbortError";
+    noResponse.set(path, timeout ? "timeout" : "error");
+    console.log(`  ! ${path} — 본문 ${timeout ? "읽기 시간 초과" : `읽기 실패: ${err?.message || String(err)}`}`);
+    return null;
+  }
+}
+
+/* [1253 · 14] 상태 코드만 보는 요청은 본문을 바로 닫는다 — 읽지 않은 본문이 상한 타이머까지 소켓을 붙잡지 않게 */
+function discardBody(res) {
+  res?.body?.cancel().catch(() => {});
+}
+
 const seeds = ['/', '/notes', '/notes/new', '/notes/compare', '/map', '/search', '/notifications', '/messages',
   '/analysis', '/analysis/compare', '/analysis/cycle', '/analysis/scenario', '/analysis/timing',
   '/town', '/town/news', '/town/market', '/town/experts', '/town/groups', '/town/groups/mock-1',
@@ -219,6 +238,7 @@ async function check(path, from) {
   if (seen.has(path)) return seen.get(path);
   const res = await get(path, { redirect: 'manual' });
   const code = res ? res.status : 0;
+  discardBody(res);
   seen.set(path, code);
   return code;
 }
@@ -237,8 +257,10 @@ console.log(
 const seedResults = await mapPool(seeds, CONCURRENCY, async (s) => {
   const res = await get(s);
   if (!res) { recordNoResponse(s, '(seed)'); return { html: null }; }
-  if (res.status !== 200) { recordBadStatus(s, res.status, '(seed)'); return { html: null }; }
-  return { html: await res.text() };
+  if (res.status !== 200) { discardBody(res); recordBadStatus(s, res.status, '(seed)'); return { html: null }; }
+  const html = await readBody(s, res);
+  if (html === null) { recordNoResponse(s, '(seed)'); return { html: null }; }
+  return { html };
 });
 
 const linkSources = new Map();

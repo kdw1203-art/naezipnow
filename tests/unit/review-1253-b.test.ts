@@ -542,3 +542,21 @@ test("9 워크플로(있을 때) — 매시간 · issues: write · 스크립트 
   assert.match(wf, /CRON_SECRET: \$\{\{ secrets\.CRON_SECRET \}\}/);
   assert.match(wf, /runs-on: ubuntu-24\.04/);
 });
+
+/* ── 14 CI ───────────────────────────────────────────────────────────── */
+
+test("14 링크 점검 — 본문 읽기 시간 초과를 잡는다(uncaught TimeoutError 로 배포 실패 금지) · 상태만 보는 요청은 본문을 닫는다", () => {
+  const src = read("scripts/check-links.mjs");
+  assert.doesNotMatch(src, /html: await res\.text\(\)/, "시드 본문을 맨손으로 읽지 않는다");
+  assert.match(src, /async function readBody\(path, res\) \{\s*try \{\s*return await res\.text\(\);\s*\} catch \(err\) \{/);
+  assert.match(src, /const html = await readBody\(s, res\);\s*if \(html === null\) \{ recordNoResponse\(s, '\(seed\)'\);/);
+  assert.match(src, /const code = res \? res\.status : 0;\s*discardBody\(res\);/);
+});
+
+test("14 자동 이슈 정리 — 실행하지 않은 절차 문서(정확한 검색 · 묶음 이슈 · ops-alert 제외)", () => {
+  const doc = read("docs/ops/1253-stale-issues.md");
+  assert.match(doc, /is:issue is:open author:app\/github-actions created:<2026-12-08 -label:ops-alert/);
+  assert.match(doc, /gh api -X GET search\/issues/);
+  assert.match(doc, /state_reason=not_planned/);
+  assert.doesNotMatch(doc, /gh issue (close|list)/, "GraphQL 쓰는 gh 명령 대신 REST(gh api)");
+});
