@@ -190,11 +190,37 @@ async function listDongLandingsUncached(): Promise<DongLanding[]> {
   return out;
 }
 
+/* [1253 · 4] 동 목록을 배포·인스턴스가 바뀌어도 남는 데이터 캐시(7일)에 둔다. 10분 메모는 인스턴스 메모리라 콜드 인스턴스마다
+   지역 214곳 RPC(16개씩 14번 직렬)를 다시 돌렸고, /dong 허브 재생성이 60초 상한에 걸려 날마다 되풀이됐다.
+   7일 · 태그 없음 — 이 모듈은 동 · 단지 · 지역 화면(7일 ISR) 번들에도 들어가므로 더 짧은 수명이나 일정 비움 태그를 달면 그 화면들
+   수명까지 끌려 내려간다(scripts/check-isr-ttl). 허브 숫자(6개월 매매 건수)는 길어야 7일 늦다. 빈 결과·실패는 저장하지 않는다
+   (빈 목록은 던져서 캐시를 건너뛰고 밖에서 [] 로 돌린다). */
+class EmptyDongList extends Error {
+  override name = "EmptyDongList";
+}
+const listDongLandingsDataCache = unstable_cache(
+  async (): Promise<DongLanding[]> => {
+    const list = await listDongLandingsUncached();
+    if (list.length === 0) throw new EmptyDongList("동 목록 0건 — 캐시하지 않음");
+    return list;
+  },
+  ["dong-landings-v1"],
+  { revalidate: 604_800 },
+);
+async function listDongLandingsCached(): Promise<DongLanding[]> {
+  try {
+    return await listDongLandingsDataCache();
+  } catch (e) {
+    if (e instanceof Error && e.name === "EmptyDongList") return [];
+    throw e;
+  }
+}
+
 /** 전체 동 목록(지역당 상한 20 · 거래 많은 순). 조회 실패는 던진다 — 사이트맵이 빈 목록을 사실처럼 내지 않게 */
 export function listDongLandings(): Promise<DongLanding[]> {
   const now = Date.now();
   if (listMemo && now - listMemo.at < LIST_MEMO_MS) return listMemo.p;
-  const p = listDongLandingsUncached().then(
+  const p = listDongLandingsCached().then(
     (list) => {
       if (list.length === 0) listMemo = null;
       return list;

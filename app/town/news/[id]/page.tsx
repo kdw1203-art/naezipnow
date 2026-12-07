@@ -71,6 +71,9 @@ import { jsonLdScript } from "@/lib/seo/jsonld";
    ※ 그 데이터 캐시가 15분일 때는 이 라우트의 실제 TTL 도 15분이었다(Next 는 세그먼트
      revalidate 와 데이터 캐시 revalidate 중 작은 값을 쓴다 — lib/town/cache-tags.ts 실측). */
 export const revalidate = 604_800;
+/* [1253 · 4] 함수 상한 30초(루트 레이아웃 120초를 이 화면만 낮춘다) — DB 장애 때 렌더 하나가 120초씩 붙들던 것을
+   30초에 끊는다. ISR 은 직전 판이 계속 나가고, 조회 예산(lib/supabase/read-budget · 장애 차단기)이 그 안에서 먼저 포기한다. */
+export const maxDuration = 30;
 // 동적 세그먼트는 이게 없으면 "요청마다 서버 렌더"로 분류된다(2026-08 complex/[id] 실측)
 export function generateStaticParams() {
   return [];

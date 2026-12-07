@@ -238,6 +238,9 @@ function kstYear(): number {
    거주민 후기는 클라이언트가 /api/complex-reviews 로 직접 받으므로 ISR HTML 과 무관하다.
    비우는 경로 표기는 lib/complex/complex-invalidate.ts 주석 참고(정규 주소는 슬러그가 붙는다). */
 export const revalidate = 604_800;
+/* [1253 · 4] 함수 상한 30초(루트 레이아웃 120초를 이 화면만 낮춘다) — DB 장애 때 렌더 하나가 120초씩 붙들던 것을
+   30초에 끊는다. ISR 은 직전 판이 계속 나가고, 조회 예산(lib/supabase/read-budget · 장애 차단기)이 그 안에서 먼저 포기한다. */
+export const maxDuration = 30;
 
 /* 빈 배열 = "빌드 때 미리 만들 경로는 없다". dynamicParams 기본값(true)이라
    실제 요청이 오면 그때 만들어 캐시한다. 지우면 다시 완전 동적 SSR 로 돌아가고

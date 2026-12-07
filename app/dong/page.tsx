@@ -5,6 +5,8 @@ import { AdZone } from "@/app/components/ads/AdZone";
 import { HubBreadcrumbLd } from "@/app/components/seo/HubBreadcrumbLd";
 import { PageShell } from "@/app/components/PageShell";
 import { listSitemapDongs } from "@/lib/dong/landing";
+import type { DongLanding } from "@/lib/dong/format";
+import { buildPhaseSafe } from "@/lib/data/build-fallback";
 import { groupBySido, sidoOfMarketRegionName } from "@/lib/market/sido-group";
 import { DongHubGroups, type DongHubRegionWire, type DongHubSidoWire } from "./DongHubGroups";
 import { seoAlternates } from "@/lib/seo/alternates";
@@ -33,7 +35,8 @@ export const metadata: Metadata = {
 const n = (v: number) => v.toLocaleString("ko-KR");
 
 export default async function DongHubPage() {
-  const dongs = await listSitemapDongs();
+  /* [1253 · 5] 빌드 중 DB 가 느리거나 죽으면 빈 허브로 굽고(판 수명 2분) 배포는 이어 간다 — 런타임 실패는 그대로 던진다(직전 판 유지) */
+  const { value: dongs, degraded } = await buildPhaseSafe("/dong", () => listSitemapDongs(), (): DongLanding[] => []);
   const byRegion = new Map<string, { region: string; regionSlug: string; total: number; items: typeof dongs }>();
   for (const d of dongs) {
     const g = byRegion.get(d.region) ?? { region: d.region, regionSlug: d.regionSlug, total: 0, items: [] };
@@ -59,6 +62,11 @@ export default async function DongHubPage() {
   return (
     <PageShell breadcrumb="홈 › 동별 실거래" title="동별 아파트 실거래">
       <HubBreadcrumbLd trail={[{ name: "동별 실거래", path: "/dong" }]} />
+      {degraded ? (
+        <p role="status" className="mb-4 rounded-xl border border-line bg-surface px-4 py-3 t-sub text-text-2 max-md:mb-3">
+          동 목록을 불러오는 중이에요. 잠시 뒤 새로고침하면 보여요.
+        </p>
+      ) : null}
       <p className="rise-in mb-4 t-sub text-text-2 max-md:mb-3">
         동 <strong className="text-ink">{n(dongs.length)}곳</strong> · 지역 <strong className="text-ink">{n(groups.length)}곳</strong> · 시/도{" "}
         <strong className="text-ink">{n(sidoGroups.length)}곳</strong> · 6개월 매매 <strong className="text-ink">{n(totalRecent)}건</strong>

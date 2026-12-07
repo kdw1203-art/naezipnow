@@ -30,6 +30,9 @@ import { EmbedFullLink } from "../../embed-link";
    ※ 여기 id 는 순수 base64url(또는 kapt.*) 이다 — EmbedSnippet 이 그 표기로 주소를 만든다.
      허브(/complex/{슬러그}.{id})와 표기가 다르므로 무효화는 두 표기를 모두 넘긴다. */
 export const revalidate = 604_800;
+/* [1253 · 4] 함수 상한 30초(루트 레이아웃 120초를 이 화면만 낮춘다) — DB 장애 때 렌더 하나가 120초씩 붙들던 것을
+   30초에 끊는다. ISR 은 직전 판이 계속 나가고, 조회 예산(lib/supabase/read-budget · 장애 차단기)이 그 안에서 먼저 포기한다. */
+export const maxDuration = 30;
 // 동적 세그먼트는 이게 없으면 "요청마다 서버 렌더"로 분류된다(2026-08 complex/[id] 실측)
 export function generateStaticParams() {
   return [];

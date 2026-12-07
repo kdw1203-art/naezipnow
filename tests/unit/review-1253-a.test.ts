@@ -14,6 +14,7 @@ import {
   CRAWL_GUARD_WINDOW_MS,
 } from "../../lib/security/complex-crawl-guard.ts";
 import { isBotUserAgent } from "../../lib/client/is-bot-ua.ts";
+import { buildDeadlineAt, buildPhaseSafe, withBuildDeadline } from "../../lib/data/build-fallback.ts";
 
 /* 1253 · A — 안정성. DB 비정상 종료 17번(7일)이 전부 단지 화면 연속 렌더 직후였다. */
 
@@ -257,25 +258,91 @@ test("[1253 · 7] 정상 응답(4xx 포함)은 그대로 · 503 JSON 은 예전�
 });
 
 /* ── [1253 · 2·3·6·26] 배포가 바뀌어도 남는 교차 요청 캐시 ───────────────────── */
-test("[1253 · 2·3·26] 단지 재료(대표행 · 공용 매매 행 · 해제 행 · 인근 단지 · 지역명 · 대장 보강)는 Data Cache 를 거친다", () => {
+test("[1253 · 2·3·26] 단지 재료는 Data Cache 를 거친다 — 화면과 같은 7일 · 단지 지역/묶음 태그 · 전역 태그 없음", () => {
   const store = read("lib/complex/complex-store.ts");
   assert.match(store, /import \{ unstable_cache \} from "next\/cache";/);
   for (const key of [
-    "complex-base-sample-v1",
-    "complex-trade-rows-v1",
-    "complex-cancelled-trade-rows-v1",
-    "complex-nearby-v1",
-    "market-region-names-v1",
+    "complex-base-sample-v2",
+    "complex-trade-rows-v2",
+    "complex-cancelled-trade-rows-v2",
+    "complex-nearby-v2",
+    "market-region-names-v2",
     "complex-apt-enrich-v1",
     "complex-master-link-v1",
   ]) {
-    assert.ok(store.includes(`["${key}"]`), key);
+    assert.ok(store.includes(`"${key}"`), key);
   }
-  /* 실거래 계열은 실거래 적재가 비우는 "market" 태그 — 하루 넘게 낡지 않는다 */
-  assert.match(store, /const MARKET_CACHE_TAG = "market";/);
-  assert.match(read("lib/cache/invalidate.ts"), /market: "market"/);
+  /* 화면 수명(7일)보다 짧은 캐시는 화면 수명을 끌어내린다(scripts/check-isr-ttl) — 하루짜리가 하나도 없어야 한다 */
+  assert.match(store, /const COMPLEX_DATA_CACHE_S = 604_800;/);
+  assert.match(read("app/complex/[id]/page.tsx"), /export const revalidate = 604_800;/);
+  assert.doesNotMatch(store, /revalidate: (DAY_S|86_400|3_600)/);
+  /* 전역 태그("market" 등)는 단지 화면(NO_GLOBAL_TAGS)에 붙으면 하루 세 번 2.4만 쪽이 통째로 비워진다 */
+  assert.doesNotMatch(store, /tags: \[[^\]]*"(market|economy|supply|town-posts|weekly-digest|home-data)"/);
+  assert.doesNotMatch(store, /MARKET_CACHE_TAG/);
+  /* 단지별 재료는 단지 화면과 같은 지역 · 묶음 태그 — 실거래 적재(complexInvalidationTagsFor)가 바뀐 단지만 비운다 */
+  assert.match(store, /tags: complexDataTags\(region, name\)/);
+  assert.match(store, /const r = complexRegionTag\(region\);/);
+  assert.match(store, /const b = complexBucketTag\(region, name\);/);
+  assert.match(read("app/api/cron/molit-transactions-ingest/route.ts"), /complexInvalidationTagsFor\(result\.touchedComplexes\)/);
   /* 렌더 안 중복 제거(React cache)는 그대로 바깥에 */
   assert.match(store, /const loadTradeRowsShared = cache\(\(region: string, name: string\): Promise<TradeRowLite\[\]> => tradeRowsCached\(region, name\)\);/);
   /* 지역명을 못 받으면 빈 목록을 캐시에 남기지 않는다(던지고 바깥에서 [] 로) */
   assert.match(store, /if \(names === null\) throw new RegionNamesUnavailable\(\);/);
+});
+
+/* ── [1253 · 4] 함수 상한 30초 · [1253 · 5] 빌드 안전판 ─────────────────────────── */
+test("[1253 · 5] buildPhaseSafe — 런타임은 그대로(실패는 던진다) · 빌드는 실패·상한 초과만 대체값", async () => {
+  assert.deepEqual(await buildPhaseSafe("t", async () => 7, () => 0, { isBuildPhase: false }), { value: 7, degraded: false });
+  await assert.rejects(
+    buildPhaseSafe("t", async () => { throw new Error("db down"); }, () => 0, { isBuildPhase: false }),
+    /db down/,
+    "런타임 실패는 던진다 — ISR 직전 판이 계속 나간다",
+  );
+  assert.deepEqual(await buildPhaseSafe("t", async () => 7, () => 0, { isBuildPhase: true }), { value: 7, degraded: false });
+  assert.deepEqual(
+    await buildPhaseSafe("t", async () => { throw new Error("db down"); }, () => 0, { isBuildPhase: true }),
+    { value: 0, degraded: true },
+  );
+  const slow = () => new Promise<number>((r) => setTimeout(() => r(9), 300));
+  assert.deepEqual(await buildPhaseSafe("t", slow, () => 0, { isBuildPhase: true, deadlineMs: 20 }), { value: 0, degraded: true });
+});
+
+test("[1253 · 5] withBuildDeadline — 런타임(null)은 원래 약속 · 빌드는 늦은 칸만 거부", async () => {
+  const p = Promise.resolve(1);
+  assert.equal(withBuildDeadline(p, null), p);
+  assert.equal(buildDeadlineAt({ isBuildPhase: false }), null);
+  assert.equal(buildDeadlineAt({ isBuildPhase: true, now: 1000, deadlineMs: 500 }), 1500);
+  const at = Date.now() + 30;
+  const [fast, late] = await Promise.allSettled([
+    withBuildDeadline(Promise.resolve("ok"), at),
+    withBuildDeadline(new Promise((r) => setTimeout(() => r("late"), 300)), at),
+  ]);
+  assert.deepEqual(fast, { status: "fulfilled", value: "ok" });
+  assert.equal(late.status, "rejected");
+});
+
+test("[1253 · 4·5] 배선 — 느린 화면 30초 상한 · /dong 빌드 안전판·동 목록 데이터 캐시 · /town 빌드 상한", () => {
+  for (const f of [
+    "app/complex/[id]/page.tsx",
+    "app/embed/complex/[id]/page.tsx",
+    "app/complex/tx/[slug]/page.tsx",
+    "app/dong/[region]/[dong]/page.tsx",
+    "app/town/news/(index)/page.tsx",
+    "app/town/news/[id]/page.tsx",
+    "app/region/[id]/report/page.tsx",
+    "app/region/[id]/report/[ym]/page.tsx",
+    "app/api/inspection/public-data-context/route.ts",
+  ]) {
+    assert.match(read(f), /^export const maxDuration = 30;$/m, f);
+  }
+  assert.match(read("app/layout.tsx"), /^export const maxDuration = 120;$/m, "나머지 화면은 루트 120초 그대로");
+  const hub = read("app/dong/page.tsx");
+  assert.match(hub, /await buildPhaseSafe\("\/dong", \(\) => listSitemapDongs\(\), \(\): DongLanding\[\] => \[\]\)/);
+  assert.match(hub, /\{degraded \? \(/);
+  const landing = read("lib/dong/landing.ts");
+  assert.match(landing, /\["dong-landings-v1"\],\s*\{ revalidate: 604_800 \}/, "동 · 단지 화면(7일) 번들에도 드는 모듈 — 더 짧거나 태그를 달면 그 화면 수명이 끌려 내려간다");
+  assert.match(landing, /if \(list\.length === 0\) throw new EmptyDongList/, "빈 목록은 캐시하지 않는다");
+  const town = read("app/town/[region]/page.tsx");
+  assert.equal(town.match(/withBuildDeadline\(/g)?.length, 5);
+  assert.match(town, /await shortenFallbackPageLife\(`\/town\/\$\{id\}`\)/);
 });

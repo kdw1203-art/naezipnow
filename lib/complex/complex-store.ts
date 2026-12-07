@@ -40,6 +40,7 @@ import { foldTradesByMonth, type TxMonthBandSlice } from "@/lib/complex/tx-month
 import { latestTradeRow, type HubDeal } from "@/lib/complex/hub-price";
 import { dealMarkKey, type DealMarks } from "@/lib/complex/deal-marks";
 import { findCatalogRegionStrict } from "@/lib/region/catalog";
+import { complexBucketTag, complexRegionTag } from "@/lib/complex/region-tag";
 export { applyDealMarks, dealMarkKey, type DealMarks } from "@/lib/complex/deal-marks";
 
 /**
@@ -303,15 +304,42 @@ export function skeletonComplexRowFromId(id: string): ComplexRow | null {
    poi · 매물 · 글 · 재개발 · 노트 · 실거래 여러 개). ISR 은 배포마다 비워져서(3일 15번 배포) 배포 직후 DB 호출이
    5분당 3~4천 → 7~12천으로 뛰었다. 단지 · 동네 단위로 하루 한 번 바뀌는 재료는 여기 담는다 — 다음 배포 · 다음 ISR
    갱신 · 같은 동의 다른 단지가 DB 대신 이 캐시를 읽는다.
-     · 실거래 계열은 "market" 태그 — 실거래 적재가 끝나면 lib/cache/invalidate.ts(molit)가 비운다(하루 넘게 낡지 않는다).
-     · 대장 마스터 보강은 "complex-master" 태그 · 7일.
+     · 수명은 단지 화면과 같은 7일(COMPLEX_DATA_CACHE_S). 더 짧으면 렌더가 읽는 순간 화면 수명이 그 값으로 끌려 내려간다
+       (Next 는 렌더 중 읽은 캐시 revalidate 의 최솟값을 화면 수명으로 쓴다 — scripts/check-isr-ttl 이 빌드에서 막는다).
+     · 단지별 재료(대표행 · 매매 행 · 해제 행)는 그 단지의 실거래 지역 · 묶음 태그(cx-r:… · lib/complex/region-tag)를 단다 —
+       실거래 적재가 새 행이 생긴 단지의 묶음(많은 날은 지역)만 비우므로 화면과 재료가 함께 새로 그려진다.
+       전역 태그("market")는 달지 않는다 — 하루 세 번 비워져 단지 2.4만 쪽이 통째로 다시 만들어진다(1089 · check-isr-ttl NO_GLOBAL_TAGS).
+     · 동네 단위 재료(인근 단지 · 지역명)와 대장 마스터 보강("complex-master" 태그 · 수동 비움용)은 7일.
    취소 신호는 캐시 키가 될 수 없어 **캐시 안에서는 쓰지 않는다**. 호출부의 상한은 기다림만 끊고(raceAbort), 안의
    조회는 읽기 클라이언트의 시도별 상한 · 총 예산 · 장애 차단기(lib/supabase/resilient-fetch.ts) 안에서 스스로 끝난다.
    실패(throw)는 캐시에 남지 않는다 — 다음 요청이 다시 묻는다.
    ────────────────────────────────────────────────────────────────────────── */
-const MARKET_CACHE_TAG = "market";
+/** 단지 화면 revalidate(604_800)와 같다 — 이보다 짧으면 화면 수명을 끌어내린다 */
+const COMPLEX_DATA_CACHE_S = 604_800;
 const COMPLEX_MASTER_CACHE_TAG = "complex-master";
-const DAY_S = 86_400;
+
+/** 단지의 실거래 지역 · 묶음 태그 — 단지 화면이 tagComplexPageRegion 으로 붙이는 것과 같은 두 개 */
+function complexDataTags(region: string, name: string): string[] {
+  const tags: string[] = [];
+  const r = complexRegionTag(region);
+  if (r) tags.push(r);
+  const b = complexBucketTag(region, name);
+  if (b) tags.push(b);
+  return tags;
+}
+
+/** 단지별 재료를 그 단지의 태그와 함께 캐시한다 — 태그가 인자마다 달라 호출마다 감싼다(키 = 접두 + 지역 + 이름) */
+function perComplexCached<T>(
+  keyPrefix: string,
+  region: string,
+  name: string,
+  query: (region: string, name: string) => Promise<T>,
+): Promise<T> {
+  return unstable_cache(() => query(region, name), [keyPrefix, region, name], {
+    revalidate: COMPLEX_DATA_CACHE_S,
+    tags: complexDataTags(region, name),
+  })();
+}
 
 /** 신호가 끝나면 기다림만 끊는다(안의 약속은 그대로 끝까지 간다 — 캐시를 채운다) */
 function raceAbort<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
@@ -555,11 +583,9 @@ async function queryBaseSample(
   return (data as { address: string | null; build_year: number | null }[] | null) ?? [];
 }
 
-/** [1253 · 3] 실거래 적재 뒤 "market" 태그로 비워진다 — 그 사이 하루짜리 안전망 */
-const baseSampleCached = unstable_cache(queryBaseSample, ["complex-base-sample-v1"], {
-  revalidate: DAY_S,
-  tags: [MARKET_CACHE_TAG, "complex-base"],
-});
+/** [1253 · 3] 그 단지에 새 실거래가 들어오면 적재가 단지 태그로 비운다 — 그 밖엔 7일 */
+const baseSampleCached = (region: string, name: string) =>
+  perComplexCached("complex-base-sample-v2", region, name, queryBaseSample);
 
 /** [1222 · 1] 최근 몇 줄 → 대표 정보 한 벌(준공년 = 최댓값 · 주소 = 앞에서 처음 나온 값). 순수 함수 */
 export function pickBaseSample(
@@ -677,12 +703,12 @@ async function enrichFromMasterLink(
 const aptEnrichCached = unstable_cache(
   (region: string, name: string, mtAddress: string | null) => enrichFromApartmentComplex(region, name, mtAddress),
   ["complex-apt-enrich-v1"],
-  { revalidate: 7 * DAY_S, tags: [COMPLEX_MASTER_CACHE_TAG] },
+  { revalidate: COMPLEX_DATA_CACHE_S, tags: [COMPLEX_MASTER_CACHE_TAG] },
 );
 const masterLinkCached = unstable_cache(
   (region: string, name: string) => enrichFromMasterLink(region, name),
   ["complex-master-link-v1"],
-  { revalidate: 7 * DAY_S, tags: [COMPLEX_MASTER_CACHE_TAG] },
+  { revalidate: COMPLEX_DATA_CACHE_S, tags: [COMPLEX_MASTER_CACHE_TAG] },
 );
 
 export async function enrichComplexRow(
@@ -837,7 +863,7 @@ async function loadRegionNames(
     return regionNamesCache.names;
   }
   /* [1253 · 26] 인스턴스 메모리 위에 배포가 바뀌어도 남는 캐시를 한 겹 더 — 몰릴 때 새로 뜬 인스턴스마다
-     market_region_names(평균 113ms)를 부르던 것을 하루 한 번으로. 실패 · 0개는 캐시에 남기지 않는다(던진다). */
+     market_region_names(평균 113ms)를 부르던 것을 7일 한 번으로(지역 218곳 — 새 지역은 드물다). 실패 · 0개는 캐시에 남기지 않는다(던진다). */
   let names: string[];
   try {
     names = await regionNamesCached();
@@ -861,8 +887,8 @@ const regionNamesCached = unstable_cache(
     if (names.length === 0) throw new Error("market_region_names 0개"); // 218개가 정상 — 0개면 못 받은 것으로 본다
     return names;
   },
-  ["market-region-names-v1"],
-  { revalidate: DAY_S, tags: [MARKET_CACHE_TAG] },
+  ["market-region-names-v2"],
+  { revalidate: COMPLEX_DATA_CACHE_S },
 );
 
 /** `.in()` 이 URL 길이를 위협하지 않는 상한. 실제 구 이름은 1~3개만 맞는다. */
@@ -1170,11 +1196,11 @@ class RegionNamesUnavailable extends Error {
 }
 
 /* [1253 · 26] "다른 단지" 후보(complex_tx_stats_base)는 동 · 구 단위라 같은 동의 단지들이 한 항목을 나눠 쓴다 —
-   크롤러가 한 동의 단지를 연달아 열 때 두 번째부터는 DB 에 가지 않는다. 실거래 적재 뒤 "market" 태그로 비워진다. */
+   크롤러가 한 동의 단지를 연달아 열 때 두 번째부터는 DB 에 가지 않는다. 곁다리 목록이라 화면과 같은 7일(태그 없음). */
 const statsBaseCached = unstable_cache(
   (district: string, dong: string | null, limit: number) => listComplexesInStatsBase(district, dong, limit),
-  ["complex-nearby-v1"],
-  { revalidate: DAY_S, tags: [MARKET_CACHE_TAG] },
+  ["complex-nearby-v2"],
+  { revalidate: COMPLEX_DATA_CACHE_S },
 );
 
 async function nearbyCachedOrEmpty(
@@ -1468,7 +1494,7 @@ type TradeRowLite = {
 };
 
 /* [1253 · 2·6] 공용 매매 행은 배포가 바뀌어도 남는 캐시에서(tradeRowsCached) — 단지 렌더의 가장 무거운 조회다
-   (운영 5.4시간 블록 읽기 상위). 실거래 적재가 "market" 태그로 비운다. React cache 는 렌더 안 중복 제거로 그대로 둔다. */
+   (운영 5.4시간 블록 읽기 상위). 그 단지에 새 행이 생기면 실거래 적재가 단지 태그로 비운다. React cache 는 렌더 안 중복 제거로 그대로 둔다. */
 const loadTradeRowsShared = cache((region: string, name: string): Promise<TradeRowLite[]> => tradeRowsCached(region, name));
 const loadCancelledTradeRowsShared = cache(
   (region: string, name: string): Promise<TradeRowLite[]> => cancelledTradeRowsCached(region, name),
@@ -1493,10 +1519,8 @@ const queryTradeRows = async (region: string, name: string): Promise<TradeRowLit
   if (error) throw dbError(`market_transactions (단지 실거래 ${name})`, error);
   return (data as TradeRowLite[] | null) ?? [];
 };
-const tradeRowsCached = unstable_cache(queryTradeRows, ["complex-trade-rows-v1"], {
-  revalidate: DAY_S,
-  tags: [MARKET_CACHE_TAG, "complex-trades"],
-});
+const tradeRowsCached = (region: string, name: string) =>
+  perComplexCached("complex-trade-rows-v2", region, name, queryTradeRows);
 
 /**
  * [1025] 해제 신고된 매매 행만 — getComplexDeals({ includeCancelled: true }) 가 공용 행에 덧붙인다.
@@ -1521,10 +1545,8 @@ const queryCancelledTradeRows = async (region: string, name: string): Promise<Tr
   if (error) throw dbError(`market_transactions (단지 해제 실거래 ${name})`, error);
   return (data as TradeRowLite[] | null) ?? [];
 };
-const cancelledTradeRowsCached = unstable_cache(queryCancelledTradeRows, ["complex-cancelled-trade-rows-v1"], {
-  revalidate: DAY_S,
-  tags: [MARKET_CACHE_TAG, "complex-trades"],
-});
+const cancelledTradeRowsCached = (region: string, name: string) =>
+  perComplexCached("complex-cancelled-trade-rows-v2", region, name, queryCancelledTradeRows);
 
 // ── 실거래가 (market_transactions 월별 집계) ──────────────────────────
 
