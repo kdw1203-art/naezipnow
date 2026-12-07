@@ -20,7 +20,7 @@ const page = strip(read(`${D}/page.tsx`));
 const head = page.slice(page.indexOf("<PageHead"), page.indexOf("{headNote &&"));
 
 test("26 · 머리 단추 = 아이콘 둘(관심 · 공유) · 더보기 없음 · 거리뷰는 위치 지도 카드", () => {
-  assert.match(head, /<WatchlistButton complexId=\{v\.id\} complexName=\{v\.name\} variant="icon" \/>/);
+  assert.match(head, /<WatchlistButton complexId=\{watchId\} complexName=\{v\.name\} variant="icon" \/>/);
   assert.match(head, /<ShareLinkButton[\s\S]*?variant="icon"[\s\S]*?size-11/);
   assert.doesNotMatch(head, /<details|더보기|<KakaoShareButton|<RoadviewButton/);
   assert.doesNotMatch(page, /from "@\/app\/components\/KakaoShareButton"|from "@\/components\/map\/RoadviewButtonLazy"/, "첫 로드 JS 에서 빠진다");

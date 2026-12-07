@@ -37,7 +37,7 @@ import { findTxRegionBySlug } from "@/lib/market/tx-bands";
 import { catalogIdForTxRegionName } from "@/lib/region/changed-region-paths";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { breadcrumbJsonLd, datasetJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
-import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
+import { typeOgImages } from "@/lib/og/type-cards";
 import { logger } from "@/lib/log";
 import { map3dPath, map3dSupported } from "@/lib/map3d/geo";
 import { FooterNote } from "@/app/components/FooterNote";
@@ -84,7 +84,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     title,
     description,
     alternates: seoAlternates(path),
-    openGraph: { title, description, url: `https://naezipnow.com${path}`, type: "website", images: DEFAULT_OG_IMAGES },
+    openGraph: { title, description, url: `https://naezipnow.com${path}`, type: "website", images: typeOgImages("dong", label) /* [1250 · 10] 유형별 공유 그림 */ },
     ...(dongIndexable(complexes.length, recent) ? {} : { robots: { index: false, follow: true } }),
   };
 }

@@ -423,3 +423,16 @@ test("[1253 · 24] 단지 화면 조회 2개에 색인 — 공개 노트(complex
   assert.match(store, /q = q\.eq\("sido", f\.sido\)/);
   assert.match(store, /q = q\.eq\("sigungu", f\.sigungu\)/);
 });
+
+test("[1253 · E44 마운트] 단지 화면 — 관심·알림 키는 이름 id(watchId) 하나 · 비교 담기 자리에 알림 단추 · 레일 · 깔때기 비콘 · 동 OG", () => {
+  const page = read("app/complex/[id]/page.tsx");
+  assert.match(page, /const watchId = rowForFacts\?\.canonical_id \?\? v\.id;/);
+  assert.match(page, /<WatchAlertCta complexId=\{watchId\} complexName=\{v\.name\} source="complex" \/>/);
+  assert.doesNotMatch(page, /<CompareTrayButton /);
+  assert.match(page, /<GuestWatchGate complexId=\{watchId\}/);
+  assert.match(page, /<MobileActionBarLazy\s+complexId=\{watchId\}/);
+  assert.match(page, /watchId=\{watchId\}\s+\/>/, "레일(ComplexRail)도 같은 키");
+  assert.equal((page.match(/<ComplexViewBeacon complexId=\{watchId\} \/>/g) ?? []).length, 1);
+  assert.doesNotMatch(page, /complexId=\{v\.id\}/, "관심·알림에 kapt id 가 남았다");
+  assert.match(read("app/dong/[region]/[dong]/page.tsx"), /images: typeOgImages\("dong", label\)/);
+});
