@@ -143,3 +143,115 @@ test("[1253 · 1] 미들웨어가 단지 경로에서 가드를 부르고 429 �
   const guardAt = src.indexOf("complexCrawlGuard.decide(");
   assert.ok(guardAt > 0 && guardAt < src.indexOf("await updateSession("));
 });
+
+/* ── [1253 · 7] DB 장애 차단기 ─────────────────────────────────────────────── */
+import {
+  makeResilientFetch,
+  __resetSupabaseBreakerForTest,
+  isSupabaseBreakerOpen,
+  recordSupabaseOutageSignal,
+  recordSupabaseSuccess,
+  BREAKER_THRESHOLD,
+  BREAKER_COOLDOWN_MS,
+} from "../../lib/supabase/resilient-fetch.ts";
+
+function withFetch(stub: typeof fetch, run: () => Promise<void>) {
+  const orig = globalThis.fetch;
+  globalThis.fetch = stub;
+  const origWarn = console.warn;
+  console.warn = () => undefined;
+  return run().finally(() => {
+    globalThis.fetch = orig;
+    console.warn = origWarn;
+    __resetSupabaseBreakerForTest();
+  });
+}
+
+test("[1253 · 7] JSON 이 아닌 5xx(장애 화면 HTML)는 짧은 JSON 503 으로 바뀌고 재시도하지 않는다", async () => {
+  __resetSupabaseBreakerForTest();
+  let calls = 0;
+  await withFetch(
+    (async () => {
+      calls += 1;
+      return new Response("<html>Web server is down</html>", { status: 521, headers: { "content-type": "text/html" } });
+    }) as typeof fetch,
+    async () => {
+      const f = makeResilientFetch({ timeoutMs: 1000, retries: 2 });
+      const res = await f("https://x.supabase.co/rest/v1/t?select=*");
+      assert.equal(res.status, 503);
+      const body = await res.json();
+      assert.equal(body.code, "UPSTREAM_DOWN");
+      assert.match(body.message, /HTTP 521/);
+      assert.doesNotMatch(body.message, /<html>/);
+      assert.equal(calls, 1);
+    },
+  );
+});
+
+test("[1253 · 7] 장애 신호가 몰리면 읽기를 멈추고(DB 에 안 감), 쓰기는 그대로 보낸다", async () => {
+  __resetSupabaseBreakerForTest();
+  let calls = 0;
+  await withFetch(
+    (async () => {
+      calls += 1;
+      return new Response("bad gateway", { status: 525, headers: { "content-type": "text/html" } });
+    }) as typeof fetch,
+    async () => {
+      const f = makeResilientFetch({ timeoutMs: 1000, retries: 0 });
+      for (let i = 0; i < BREAKER_THRESHOLD; i++) await f("https://x.supabase.co/rest/v1/t");
+      assert.equal(calls, BREAKER_THRESHOLD);
+      assert.equal(isSupabaseBreakerOpen(), true);
+      const res = await f("https://x.supabase.co/rest/v1/t");
+      assert.equal(res.status, 503);
+      assert.equal((await res.json()).code, "CIRCUIT_OPEN");
+      assert.equal(calls, BREAKER_THRESHOLD, "열린 동안 읽기는 DB 로 가지 않는다");
+      await f("https://x.supabase.co/rest/v1/t", { method: "POST", body: "{}" });
+      assert.equal(calls, BREAKER_THRESHOLD + 1, "쓰기는 차단기와 무관");
+    },
+  );
+});
+
+test("[1253 · 7] 쉬는 시간이 지나면 다시 열고, 바로 또 실패하면 곧장 닫는다 · 성공 한 번이면 원상복귀", () => {
+  __resetSupabaseBreakerForTest();
+  const origWarn = console.warn;
+  console.warn = () => undefined;
+  try {
+    const t0 = 5_000_000;
+    for (let i = 0; i < BREAKER_THRESHOLD; i++) recordSupabaseOutageSignal("HTTP 521", t0 + i);
+    assert.equal(isSupabaseBreakerOpen(t0 + 10), true);
+    assert.equal(isSupabaseBreakerOpen(t0 + BREAKER_COOLDOWN_MS + 50), false);
+    /* 재개 직후 신호 하나 → 다시 연다(이번엔 두 배) */
+    recordSupabaseOutageSignal("HTTP 521", t0 + BREAKER_COOLDOWN_MS + 60);
+    assert.equal(isSupabaseBreakerOpen(t0 + BREAKER_COOLDOWN_MS + 61), true);
+    assert.equal(isSupabaseBreakerOpen(t0 + BREAKER_COOLDOWN_MS * 2 + 70), true);
+    assert.equal(isSupabaseBreakerOpen(t0 + BREAKER_COOLDOWN_MS * 3 + 100), false);
+    recordSupabaseSuccess();
+    /* 성공 뒤엔 신호 하나로는 열리지 않는다 */
+    recordSupabaseOutageSignal("HTTP 503", t0 + BREAKER_COOLDOWN_MS * 3 + 200);
+    assert.equal(isSupabaseBreakerOpen(t0 + BREAKER_COOLDOWN_MS * 3 + 201), false);
+  } finally {
+    console.warn = origWarn;
+    __resetSupabaseBreakerForTest();
+  }
+});
+
+test("[1253 · 7] 정상 응답(4xx 포함)은 그대로 · 503 JSON 은 예전처럼 재시도", async () => {
+  __resetSupabaseBreakerForTest();
+  let calls = 0;
+  await withFetch(
+    (async () => {
+      calls += 1;
+      if (calls === 1) {
+        return new Response(JSON.stringify({ code: "PGRST002" }), { status: 503, headers: { "content-type": "application/json" } });
+      }
+      return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+    }) as typeof fetch,
+    async () => {
+      const f = makeResilientFetch({ timeoutMs: 1000, retries: 2 });
+      const res = await f("https://x.supabase.co/rest/v1/t");
+      assert.equal(res.status, 200);
+      assert.equal(calls, 2);
+      assert.equal(isSupabaseBreakerOpen(), false);
+    },
+  );
+});
