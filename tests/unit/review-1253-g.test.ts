@@ -2,7 +2,7 @@
    40px 썸네일 변환본(G4) · 데이터 출처 수치 갱신 문구(G5) · 정비사업 크론 뒤 전국 목록 다시 그리기(G6). */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import {
   COLLAPSE_BELOW_MARGIN,
   collapseIsSafe,
@@ -218,4 +218,39 @@ test("G5 · /data-sources 세는 방법 — '이 페이지를 열 때' 대신 6�
   assert.doesNotMatch(s, /이 페이지를 열 때/, "ISR 화면이라 여는 순간 세지 않는다");
   /* 문구의 6시간 = 화면 revalidate(21_600초) */
   assert.match(s, /export const revalidate = 21_600;/);
+});
+
+test("G6 · 정비사업 크론 — 전국 목록 표(redev_national_zones) · 지도 구역(redevelopment_projects)을 바꾸는 두 곳만 /redev-list 를 다시 그린다(try/catch)", () => {
+  const guarded = (tag: string) =>
+    new RegExp(
+      `try \\{\\s*revalidatePath\\("\\/redev-list"\\);\\s*\\} catch \\(e\\) \\{\\s*logger\\.warn\\("\\[${tag}\\] \\/redev-list 다시 그리기 실패", e\\);\\s*\\}`,
+    );
+  const nat = strip(read("app/api/cron/redev-national-ingest/route.ts"));
+  assert.match(nat, /import \{ logger \} from "@\/lib\/log";/);
+  /* 적재가 성공했을 때만(r.ok) — 기존 서울 지도 다시 그리기는 그대로 */
+  assert.match(nat, new RegExp(`if \\(r\\.ok\\) \\{\\s*revalidatePath\\("\\/redevelopment\\/seoul"\\);\\s*${guarded("redev-national-ingest").source}\\s*\\}`));
+  const loc = strip(read("app/api/cron/redev-zone-locate/route.ts"));
+  assert.match(loc, /import \{ logger \} from "@\/lib\/log";/);
+  assert.match(
+    loc,
+    new RegExp(`if \\(r\\.ok\\) \\{\\s*revalidatePath\\("\\/redevelopment"\\);\\s*revalidatePath\\("\\/redevelopment\\/seoul"\\);\\s*${guarded("redev-zone-locate").source}\\s*\\}`),
+  );
+  /* 목록이 읽는 표 — 두 크론이 쓰는 표와 같다 */
+  const list = read("lib/redevelopment/national-list.ts");
+  assert.match(list, /\.from\("redev_national_zones"\)/);
+  assert.match(list, /sb\.from\("redevelopment_projects"\)\.select\("id"\)/);
+  assert.match(read("lib/redevelopment/national-ingest.ts"), /sb\.from\("redev_national_zones"\)\.upsert\(/);
+  assert.match(read("lib/redevelopment/zone-locate-run.ts"), /sb\.from\("redevelopment_projects"\)\.upsert\(/);
+  /* UPIS 결정 조서(seoul_upis_*) · VWorld 경계 캐시만 바꾸는 두 크론은 목록을 건드리지 않는다 */
+  for (const f of ["app/api/cron/redevelopment-ingest/route.ts", "app/api/cron/redev-zone-shapes-refresh/route.ts"]) {
+    assert.doesNotMatch(read(f), /\/redev-list/, f);
+  }
+  /* 크론 전체에서 /redev-list 를 다시 그리는 곳은 이 두 곳뿐 */
+  const cronDir = new URL("../../app/api/cron/", import.meta.url);
+  const hits = readdirSync(cronDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => `app/api/cron/${d.name}/route.ts`)
+    .filter((f) => existsSync(new URL(`../../${f}`, import.meta.url)) && read(f).includes('revalidatePath("/redev-list")'))
+    .sort();
+  assert.deepEqual(hits, ["app/api/cron/redev-national-ingest/route.ts", "app/api/cron/redev-zone-locate/route.ts"]);
 });
