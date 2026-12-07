@@ -2,6 +2,7 @@
 /* [1024] IngestSource 에 kapt-mgmt-fee 추가 */
 import { getServiceSupabase } from "@/lib/supabase/service";
 import { marketRegionNameCandidates } from "@/lib/market/region-name-candidates";
+import { mergeRecentByContract } from "@/lib/market/recent-merge";
 import {
   pickBestSnapshotMap,
   pickBestSnapshotRow,
@@ -630,20 +631,30 @@ export async function listRegionTransactions(
 ): Promise<RegionTransactionRow[]> {
   const sb = getServiceSupabase();
   if (!sb) return [];
-  let q = sb
-    .from("market_transactions")
-    .select("complex_name,address,contract_ym,contract_day,deal_amount_krw,area_m2,floor,region_name")
-    .in("region_name", transactionNameCandidates(regionId, regionName))
-    .eq("transaction_type", "trade")
-    .eq("is_cancelled", false)
-    .eq("property_type", "apartment")
-    .not("deal_amount_krw", "is", null)
-    .order("contract_ym", { ascending: false })
-    .order("contract_day", { ascending: false, nullsFirst: false })
-    .limit(limit);
-  if (signal) q = q.abortSignal(signal);
-  const { data, error } = await q;
-  if (error || !data) throwQueryFailure(`market_transactions(${regionId})`, error);
+  /* [1253 · 25] 표기마다 따로 묻고 합친다 — region_name = ANY(후보)는 색인 순서를 못 써 그 지역 매매 전부를 읽고 정렬했다
+     (강남구 10,232행 · 198ms → 표기별 0.27ms). lib/market/recent-merge */
+  const results = await Promise.all(
+    transactionNameCandidates(regionId, regionName).map((name) => {
+      let q = sb
+        .from("market_transactions")
+        .select("complex_name,address,contract_ym,contract_day,deal_amount_krw,area_m2,floor,region_name")
+        .eq("region_name", name)
+        .eq("transaction_type", "trade")
+        .eq("is_cancelled", false)
+        .eq("property_type", "apartment")
+        .not("deal_amount_krw", "is", null)
+        .order("contract_ym", { ascending: false })
+        .order("contract_day", { ascending: false, nullsFirst: false })
+        .limit(limit);
+      if (signal) q = q.abortSignal(signal);
+      return q;
+    }),
+  );
+  const lists = results.map(({ data, error }) => {
+    if (error || !data) throwQueryFailure(`market_transactions(${regionId})`, error);
+    return data;
+  });
+  const data = mergeRecentByContract(lists, limit);
   return data.map((r) => ({
     complexName: String(r.complex_name ?? "단지명 미상"),
     address: r.address ? String(r.address) : null,

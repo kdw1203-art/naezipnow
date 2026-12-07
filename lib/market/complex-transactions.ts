@@ -9,6 +9,7 @@ import { currentYm, ymMonthsBefore } from "@/lib/format/ym";
 import { SEOUL_DISTRICTS, METRO_EXPLORE_DISTRICTS, METRO_CITY_DISTRICTS } from "@/lib/map/seoul-districts";
 import { AREA_BANDS } from "@/lib/market/bands";
 import { APT_MASTER_SOURCE_KEY } from "@/lib/complex/apartment-master";
+import { mergeRecentByContract } from "@/lib/market/recent-merge";
 
 /* ---------- 지역 매핑 ---------- */
 
@@ -270,25 +271,35 @@ async function fetchDistrictTransactions(
       `[complex-transactions] ${region.id}: Supabase 서비스 키가 없어 구 단위 실거래를 조회할 수 없습니다.`,
     );
   }
-  let q = sb
-    .from("market_transactions")
-    .select(TX_SELECT)
-    .in("region_name", transactionRegionCandidates(region))
-    .eq("transaction_type", "trade")
-    .eq("is_cancelled", false)
-    .eq("property_type", "apartment")
-    .not("deal_amount_krw", "is", null)
-    .order("contract_ym", { ascending: false })
-    .order("contract_day", { ascending: false, nullsFirst: false })
-    .limit(sampleLimit);
-  if (signal) q = q.abortSignal(signal);
-  const { data, error } = await q;
-  if (error || !data) {
-    throw new Error(
-      `[complex-transactions] ${region.id} 실거래 조회 실패${error?.message ? `: ${error.message}` : ""}`,
-    );
+  /* [1253 · 25] 표기마다 따로 묻고 합친다 — region_name = ANY(후보)는 색인 순서를 못 써 그 구 매매 전부를 읽고 정렬했다
+     (운영 7일 평균 136ms · 최대 0.6초). 표기별로는 색인 순서대로 sampleLimit 건만 읽는다. lib/market/recent-merge */
+  const results = await Promise.all(
+    transactionRegionCandidates(region).map((name) => {
+      let q = sb
+        .from("market_transactions")
+        .select(TX_SELECT)
+        .eq("region_name", name)
+        .eq("transaction_type", "trade")
+        .eq("is_cancelled", false)
+        .eq("property_type", "apartment")
+        .not("deal_amount_krw", "is", null)
+        .order("contract_ym", { ascending: false })
+        .order("contract_day", { ascending: false, nullsFirst: false })
+        .limit(sampleLimit);
+      if (signal) q = q.abortSignal(signal);
+      return q;
+    }),
+  );
+  const lists: RawTxRow[][] = [];
+  for (const { data, error } of results) {
+    if (error || !data) {
+      throw new Error(
+        `[complex-transactions] ${region.id} 실거래 조회 실패${error?.message ? `: ${error.message}` : ""}`,
+      );
+    }
+    lists.push(data as RawTxRow[]);
   }
-  return (data as RawTxRow[])
+  return mergeRecentByContract(lists, sampleLimit)
     .map(toRecord)
     .filter((r): r is ComplexTransactionRecord => r !== null);
 }

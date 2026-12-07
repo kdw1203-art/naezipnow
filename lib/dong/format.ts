@@ -55,6 +55,18 @@ export function dongPath(region: string, dong: string): string {
   return `/dong/${encodeURIComponent(regionSlugOf(region))}/${encodeURIComponent(dong)}`;
 }
 
+/** [1253 · 25] 동 거래 창 요약 캐시(lib/dong/landing loadDongStats)의 태그 — 실거래 적재 뒤 경로로 비우는 동
+ *  (lib/region/invalidate-market invalidateChangedMarketRegions · 바뀐 지역의 동 상한 20)과 같은 단위로 함께 비운다 */
+export function dongWindowTag(region: string, dong: string): string {
+  return `dong-w:${region.trim()}:${dong.trim()}`;
+}
+
+/** [1253 · 25] 동 거래 창 요약 캐시 키의 날짜 칸(KST · "2026-12-08") — 하루에 한 번은 새로 묻는다.
+ *  신고 기한(reportingClosed)도 KST 날짜 단위라 같은 칸 안에서는 "아직 신고가 들어오는 달" 표시가 바뀌지 않는다 */
+export function dongStatsSlot(now: Date): string {
+  return new Date(now.getTime() + 9 * 3_600_000).toISOString().slice(0, 10);
+}
+
 /** 슬러그("서울-송파구") → 지역 이름("서울 송파구"). 꼴이 아니면 null(임의 문자열로 빈 페이지를 만들지 않는다) */
 export function regionFromSlug(slug: string): string | null {
   let decoded = slug;

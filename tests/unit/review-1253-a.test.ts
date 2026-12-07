@@ -470,3 +470,52 @@ test("[1253 · 예산] 번들 게이트 — 노트 쓰기 472(Next 런타임 +1,
   assert.match(s, /"\/complex\/\[id\]\/page": 435,/);
   assert.match(s, /if \(Math\.round\(bytes \/ 1024\) <= budgetKb && bytes \/ 1024 > budgetKb - NEAR_KB\) near\.push/);
 });
+
+test("[1253 · 25] 여러 지역 표기 최근 거래 — 표기마다 따로 묻고 계약월·계약일(날 없음 뒤) 내림차순으로 합친다", async () => {
+  const { mergeRecentByContract, compareContractDesc } = await import("../../lib/market/recent-merge");
+  const a = [
+    { id: "a1", contract_ym: "202612", contract_day: 3 },
+    { id: "a2", contract_ym: "202611", contract_day: null },
+    { id: "a3", contract_ym: "202611", contract_day: 28 },
+  ].sort(compareContractDesc);
+  const b = [
+    { id: "b1", contract_ym: "202612", contract_day: 5 },
+    { id: "b2", contract_ym: "202612", contract_day: null },
+    { id: "b3", contract_ym: "202610", contract_day: 30 },
+  ].sort(compareContractDesc);
+  /* 표기별로도 같은 순서(같은 달 안에서 날 없음은 뒤) */
+  assert.deepEqual(a.map((r) => r.id), ["a1", "a3", "a2"]);
+  assert.deepEqual(mergeRecentByContract([a, b], 4).map((r) => r.id), ["b1", "a1", "b2", "a3"]);
+  assert.deepEqual(mergeRecentByContract([a, b], 0), []);
+  assert.deepEqual(mergeRecentByContract([[], b], 10).map((r) => r.id), ["b1", "b2", "b3"]);
+  /* 두 곳 모두 = ANY(후보) 대신 표기별 .eq + 합치기 */
+  const store = read("lib/market/store.ts");
+  const cx = read("lib/market/complex-transactions.ts");
+  /* 함수 몸통만 본다(같은 파일의 단지 하나 조회 — complex_name = ? 이라 작다 — 는 그대로 IN 을 쓴다) */
+  const body = (src: string, head: string) => src.slice(src.indexOf(head), src.indexOf("\n}\n", src.indexOf(head)));
+  for (const [fn, cand] of [
+    [body(store, "export async function listRegionTransactions("), "transactionNameCandidates(regionId, regionName)"],
+    [body(cx, "async function fetchDistrictTransactions("), "transactionRegionCandidates(region)"],
+  ] as const) {
+    assert.ok(fn.length > 200 && fn.includes(`${cand}.map((name) => {`), cand);
+    assert.ok(fn.includes('.eq("region_name", name)') && !fn.includes('.in("region_name"'), cand);
+  }
+  assert.match(store, /const data = mergeRecentByContract\(lists, limit\);/);
+  assert.match(cx, /return mergeRecentByContract\(lists, sampleLimit\)/);
+});
+
+test("[1253 · 25] 동 거래 창 요약 — 하루 칸 데이터 캐시(7일 · 동 태그) · 적재 뒤 비우는 동과 같은 목록으로 태그도 비운다", async () => {
+  const f = await import("../../lib/dong/format");
+  assert.equal(f.dongWindowTag(" 서울 송파구 ", "잠실동"), "dong-w:서울 송파구:잠실동");
+  /* KST 날짜 — 12-07 15:00Z = 12-08 00:00 KST */
+  assert.equal(f.dongStatsSlot(new Date("2026-12-07T14:59:59Z")), "2026-12-07");
+  assert.equal(f.dongStatsSlot(new Date("2026-12-07T15:00:00Z")), "2026-12-08");
+  const land = read("lib/dong/landing.ts");
+  assert.match(land, /const DONG_STATS_CACHE_S = 604_800;/);
+  assert.match(land, /\["dong-stats-v1", region, dong, dongStatsSlot\(now\)\], \{\s*revalidate: DONG_STATS_CACHE_S,\s*tags: \[dongWindowTag\(region, dong\)\],/);
+  /* 서비스 키 없음은 캐시하지 않는다 */
+  assert.match(land, /export async function loadDongStats\([^)]*\)[^{]*\{\s*if \(!getServiceSupabase\(\)\) return null;/);
+  const inv = read("lib/region/invalidate-market.ts");
+  assert.match(inv, /dongPaths\.push\(dongPath\(name, d\.dong\)\);\s*dongTags\.push\(dongWindowTag\(name, d\.dong\)\);/);
+  assert.match(inv, /summary\.dongTags = revalidateTagList\(dongTags\.slice\(0, REVALIDATE_BUDGET\)\);/);
+});
