@@ -85,8 +85,11 @@ const SOURCES: SourceDef[] = [
     key: "redevelopment",
     label: "서울 도시계획 조서",
     pipeline: "etl.yml → /api/cron/redevelopment-ingest (SEOUL_DATA_API_KEY) · [1029] 서울 UPIS 결정 조서",
-    table: "seoul_upis_records",
-    column: "fetched_at",
+    /* [1253 · 29] 적재 생존은 "끝까지 읽은 시각"으로 본다 — 조서 · 고시 표는 이제 바뀐 행만 쓴다(DB 트리거 upis_skip_unchanged ·
+       fetched_at = 그 행이 마지막으로 바뀐 시각). 새 결정은 한 주에 몇 건이라 행 시각으로 보면 조용한 주마다 거짓 경보가 난다.
+       네 서비스 모두 매일 02:58 KST 쯤 끝까지 읽는다(seoul_upis_sync · 2026-12-08 실측). */
+    table: "seoul_upis_sync",
+    column: "last_full_at",
     thresholdHours: 48,
   },
   {

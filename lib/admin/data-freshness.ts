@@ -275,9 +275,11 @@ const SPECS: Spec[] = [
     label: "서울 도시계획 결정 조서",
     source: "서울 열린데이터광장",
     table: "seoul_upis_records",
+    /* [1253 · 29] fetched_at = 그 행이 마지막으로 바뀐(또는 처음 들어온) 시각 — 적재가 내용이 같은 행은 다시 쓰지 않는다(DB 트리거
+       upis_skip_unchanged). 그래서 이 줄은 "원천이 마지막으로 바뀐 때"다. 새 결정은 한 주에 몇 건(최근 3주 조서 13건)이라 기대 주기를
+       2 → 14일로. 적재가 살아 있는지는 운영 경보(source-freshness · seoul_upis_sync.last_full_at · 48시간)와 아래 적재 기록이 본다. */
     writeCol: "fetched_at",
-    insertCol: "fetched_at",
-    expectedDays: 2,
+    expectedDays: 14,
     hasSample: false,
     logSources: ["redevelopment"],
   },

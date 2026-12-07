@@ -519,3 +519,17 @@ test("[1253 · 25] 동 거래 창 요약 — 하루 칸 데이터 캐시(7일 ·
   assert.match(inv, /dongPaths\.push\(dongPath\(name, d\.dong\)\);\s*dongTags\.push\(dongWindowTag\(name, d\.dong\)\);/);
   assert.match(inv, /summary\.dongTags = revalidateTagList\(dongTags\.slice\(0, REVALIDATE_BUDGET\)\);/);
 });
+
+test("[1253 · 29] 서울 UPIS — 같은 행은 다시 쓰지 않는다(트리거) · 적재 생존 경보는 끝까지 읽은 시각으로", () => {
+  const sql = read("supabase/migrations/20261207224850_p1253_a29_upis_skip_unchanged.sql");
+  /* fetched_at 을 뺀 행 전체가 같으면 NULL(그 행 갱신을 건너뛴다) · 바뀐 행만 fetched_at = now() */
+  assert.match(sql, /if \(to_jsonb\(new\) - 'fetched_at'\) = \(to_jsonb\(old\) - 'fetched_at'\) then\s+return null;\s+end if;\s+new\.fetched_at := now\(\);\s+return new;/);
+  assert.match(sql, /set search_path = ''/);
+  for (const t of ["seoul_upis_records", "seoul_upis_announcements"]) {
+    assert.match(sql, new RegExp(`before update on public\\.${t}\\s+for each row execute function public\\.upis_skip_unchanged\\(\\);`), t);
+  }
+  /* 운영 경보(freshness-watch)는 행 시각이 아니라 적재 진행표의 "끝까지 읽은 시각" — 조용한 주의 거짓 경보 방지 */
+  assert.match(read("lib/admin/source-freshness.ts"), /table: "seoul_upis_sync",\s*column: "last_full_at",\s*thresholdHours: 48,/);
+  /* 관리 화면 신선도는 "원천이 마지막으로 바뀐 때" — 기대 주기 14일 */
+  assert.match(read("lib/admin/data-freshness.ts"), /table: "seoul_upis_records",[\s\S]{0,400}writeCol: "fetched_at",\s*expectedDays: 14,/);
+});
