@@ -14,7 +14,7 @@ import { srcSetWidthsFor } from "../../lib/images/srcset.ts";
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const strip = (s: string) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/[^\n]*$/gm, "");
 
-/* ── G1 · 브라우저 흉내(창 · 교차 관찰자 · CSS.supports) ── */
+/* ── G1 · 브라우저 흉내(창 · 교차 관찰자) ── */
 type Rect = { top: number; bottom: number; height: number };
 type Entry = { isIntersecting: boolean; boundingClientRect: Rect; rootBounds: { bottom: number } | null };
 class FakeIO {
