@@ -412,3 +412,14 @@ test("[1253 · 23] 풀 키는 KST 3시간 칸 — 칸 안에서는 같은 키, �
     assert.match(s, /readNewsPool\(\)/, f);
   }
 });
+
+test("[1253 · 24] 단지 화면 조회 2개에 색인 — 공개 노트(complexId · 최신순 부분 색인) · 정비 sido·sigungu", () => {
+  const sql = read("supabase/migrations/20261207090818_p1253_a24_notes_complex_and_redev_sigungu_idx.sql");
+  assert.match(sql, /create index if not exists inspection_notes_public_complex_idx\s+on public\.inspection_notes \(\(metadata->>'complexId'\), created_at desc\)\s+where is_public = true;/);
+  assert.match(sql, /create index if not exists redevelopment_projects_sido_sigungu_idx\s+on public\.redevelopment_projects \(sido, sigungu\);/);
+  /* 색인이 맞추는 조회 모양이 그대로인지 — 바뀌면 색인을 다시 봐야 한다 */
+  assert.match(read("app/complex/[id]/section-loaders.ts"), /\.filter\("metadata->>complexId", "eq", complexId\)/);
+  const store = read("lib/redevelopment/store.ts");
+  assert.match(store, /q = q\.eq\("sido", f\.sido\)/);
+  assert.match(store, /q = q\.eq\("sigungu", f\.sigungu\)/);
+});
