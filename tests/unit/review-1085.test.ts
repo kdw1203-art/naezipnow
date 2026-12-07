@@ -135,7 +135,8 @@ test("끝없는 움직임 · 푸터 — 시머 4번 · 고리 3번 · 배경 블
   assert.match(tail, /\.skeleton \{\s*animation-iteration-count: 4;\s*\}/);
   assert.match(tail, /\.njn-fab::after \{\s*animation-iteration-count: 3;\s*\}/);
   assert.match(tail, /body::before,\s*body::after \{\s*animation: none;\s*\}/);
-  assert.match(tail, /footer\.footer-cv \{\s*content-visibility: auto;\s*contain-intrinsic-size: auto 760px;\s*\}/);
+  /* [1253 · 31] 폰 자리 높이 760 → 380(실측 354~408 · 의도한 변경) */
+  assert.match(tail, /footer\.footer-cv \{\s*content-visibility: auto;\s*contain-intrinsic-size: auto 380px;\s*\}/);
   assert.doesNotMatch(tail, /gradient|#[0-9a-fA-F]{6}\b|font-weight:\s*8|font-size:\s*\d/);
   assert.match(read("app/components/Footer.tsx"), /<footer className="footer-cv mt-auto /);
 });
