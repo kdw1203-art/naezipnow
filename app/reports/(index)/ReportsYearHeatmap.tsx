@@ -28,11 +28,12 @@ function Cell({ c, month }: { c: HeatCell | null; month: number }) {
   const mix = open ? 0 : LEVEL_MIX[c.level as 0 | 1 | 2 | 3 | 4];
   const dark = mix >= 70;
   return (
+    /* [1253 · G2] aria-label 이 보이는 글("3월 · 1.2만 · 17곳")을 덮어 낭독 이름과 어긋났다(label-content-name-mismatch 54칸) —
+       보이는 글이 그대로 이름이 되고, 화면에 없는 해 · 리포트 · 정확한 건수만 뒤에 sr-only 로. relative = sr-only(absolute)의 기준 상자를 칸으로 */
     <Link
       href={`/reports/${c.ym}`}
       prefetch={false}
-      aria-label={`${c.ym.slice(0, 4)}년 ${c.month}월 실거래 리포트 · ${c.txCount.toLocaleString("ko-KR")}건 · ${c.regionCount}개 지역${open ? " · 신고 중" : ""}`}
-      className={`press flex min-h-[68px] flex-col justify-between rounded-xl p-2 no-underline transition-transform hover:-translate-y-px ${
+      className={`press relative flex min-h-[68px] flex-col justify-between rounded-xl p-2 no-underline transition-transform hover:-translate-y-px ${
         open ? "border border-dashed border-primary/40 bg-surface" : ""
       }`}
       style={
@@ -51,6 +52,9 @@ function Cell({ c, month }: { c: HeatCell | null; month: number }) {
       </span>
       <span className={`t-section t-num ${dark ? "text-on-dark" : "text-ink"}`}>{countLabel(c.txCount)}</span>
       <span className={`t-caption t-num ${dark ? "text-on-dark" : "text-text-3"}`}>{c.regionCount}곳</span>
+      <span className="sr-only">
+        {" "}· {c.ym.slice(0, 4)}년 실거래 리포트 · {c.txCount.toLocaleString("ko-KR")}건
+      </span>
     </Link>
   );
 }

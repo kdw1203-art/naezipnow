@@ -145,3 +145,17 @@ test("G1 · 광고 부품 둘 — 높이 붙잡기 · 죽으면 <ins> 를 바로
   assert.match(h, /\}, Math\.min\(3000, ms\)\);/);
   assert.match(h, /if \(queue \|\| adsReady\(\)\) \{\s*doPush\(\);/);
 });
+
+test("G2 · 월간 리포트 달력 칸 — aria-label 대신 보이는 글 + sr-only(해 · 리포트 · 정확한 건수) · 기준 상자 relative", () => {
+  const s = strip(read("app/reports/(index)/ReportsYearHeatmap.tsx"));
+  const cell = s.slice(s.indexOf("function Cell("), s.indexOf("export function ReportsYearHeatmap("));
+  assert.ok(cell.length > 200, "Cell");
+  assert.doesNotMatch(cell, /aria-label=/, "보이는 글을 덮는 이름 없음");
+  assert.match(cell, /className=\{`press relative flex min-h-\[68px\] flex-col justify-between/);
+  assert.match(
+    cell,
+    /\{c\.regionCount\}곳<\/span>\s*<span className="sr-only">\s*\{" "\}· \{c\.ym\.slice\(0, 4\)\}년 실거래 리포트 · \{c\.txCount\.toLocaleString\("ko-KR"\)\}건\s*<\/span>\s*<\/Link>/,
+  );
+  /* 빈 달은 그대로 낭독 밖 */
+  assert.match(cell, /aria-hidden="true">\s*\{month\}월/);
+});
