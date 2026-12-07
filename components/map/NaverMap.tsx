@@ -1098,6 +1098,16 @@ export function NaverMap({
       return { content: buildMarkerHtml(data.label, color), anchor: new maps.Point(0, 0) };
     };
 
+    /* [1250 · 4] 지도 반응(INP) — 마커를 만들고 아이콘을 다시 그리는 일을 한 번에 하지 않고 잘게 나눠 한다.
+       필터 칩 · 축척 단계를 누르면 마커 수십~수백 개가 바뀌는데, 클릭으로 시작된 갱신의 effect 는 React 가 그 클릭 처리 안에서
+       바로 돌린다(이산 입력) — 마커 하나가 HTML 덩어리 + 리스너라 이 반복 전체가 한 덩어리 긴 작업이 되어 다음 그림을 막았다.
+       이제 ① 무엇을 할지(만들기 · 갈기 · 지우기)만 먼저 세고(클릭·호버가 읽는 data 는 바로 최신으로) ② 첫 6ms 만 지금 하고
+       ③ 나머지는 다음 그림 뒤에 8ms 씩 나눠 한다. 선택 · 관심 단지를 먼저 그린다. 그 사이 마커가 또 바뀌면 남은 일은 버리고
+       새로 센다 — 저장소(store)에는 실제로 만든 마커와 실제로 그린 모양(signature)만 있으므로 다음 계산이 빠짐없이 이어받는다. */
+    type MarkerOp =
+      | { kind: "create" | "update"; data: MapMarkerData; signature: string }
+      | { kind: "remove"; id: string };
+    const ops: MarkerOp[] = [];
     for (const data of markers) {
       nextIds.add(data.id);
       const signature = markerSignature(data, collapsedIds?.has(data.id) ?? false);
@@ -1105,13 +1115,33 @@ export function NaverMap({
 
       if (existing) {
         existing.data = data;
-        if (existing.signature !== signature) {
-          existing.marker.setPosition?.(new maps.LatLng(data.lat, data.lng));
-          existing.marker.setIcon?.(buildIcon(data));
-          existing.marker.setZIndex?.(zIndexOf(data));
-          existing.signature = signature;
-        }
+        if (existing.signature !== signature) ops.push({ kind: "update", data, signature });
         continue;
+      }
+      ops.push({ kind: "create", data, signature });
+    }
+    for (const id of store.keys()) if (!nextIds.has(id)) ops.push({ kind: "remove", id });
+    const opRank = (op: MarkerOp) => (op.kind === "remove" ? 0 : op.data.selected ? 1 : op.data.favorite ? 2 : 3);
+    ops.sort((a, b) => opRank(a) - opRank(b));
+
+    const applyOp = (op: MarkerOp) => {
+      if (op.kind === "remove") {
+        const gone = store.get(op.id);
+        if (gone) {
+          gone.marker.setMap(null);
+          store.delete(op.id);
+        }
+        return;
+      }
+      const { data, signature } = op;
+      const existing = store.get(data.id);
+      if (existing) {
+        if (existing.signature === signature) return;
+        existing.marker.setPosition?.(new maps.LatLng(data.lat, data.lng));
+        existing.marker.setIcon?.(buildIcon(data));
+        existing.marker.setZIndex?.(zIndexOf(data));
+        existing.signature = signature;
+        return;
       }
 
       const marker = new maps.Marker({
@@ -1147,15 +1177,28 @@ export function NaverMap({
         }
         onMarkerClickRef.current?.(current);
       });
-    }
+    };
 
-    // 사라진 마커 제거
-    for (const [id, entry] of store) {
-      if (!nextIds.has(id)) {
-        entry.marker.setMap(null);
-        store.delete(id);
+    let cancelled = false;
+    let raf = 0;
+    let timer = 0;
+    let next = 0;
+    const runFor = (budgetMs: number) => {
+      const t0 = performance.now();
+      while (next < ops.length) {
+        applyOp(ops[next++]);
+        if (performance.now() - t0 > budgetMs) break;
       }
-    }
+    };
+    const step = () => {
+      /* 그 사이 지도가 바뀌었거나(인증 실패 → dropSdkRefs 가 참조를 놓았다) 정리됐으면 SDK 를 더 부르지 않는다 */
+      if (cancelled || mapRef.current !== map) return;
+      runFor(8);
+      if (next < ops.length) timer = window.setTimeout(step, 0);
+    };
+    runFor(6);
+    /* 남은 일은 다음 그림 뒤부터(rAF → setTimeout) — 클릭의 다음 그림을 먼저 내보낸다 */
+    if (next < ops.length) raf = window.requestAnimationFrame(() => (timer = window.setTimeout(step, 0)));
 
     // fitBounds 는 마커 "집합"이 바뀐 경우에만 (정렬·아이콘 변경 시 생략)
     const idKey = Array.from(nextIds).sort().join("|");
@@ -1179,6 +1222,11 @@ export function NaverMap({
       );
       map.fitBounds(bounds, { top: 48, right: 48, bottom: 48, left: 48 });
     }
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
   }, [loaded, markers, fitToMarkers, declutterState]);
 
   const goToMyLocation = useCallback(() => {

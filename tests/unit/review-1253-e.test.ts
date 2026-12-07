@@ -102,3 +102,16 @@ test("[1250 · 10] 유형별 공유 그림 — 1200×630 PNG 넷 · 가이드 ·
   assert.match(read("app/glossary/[term]/page.tsx"), /images: typeOgImages\("glossary", t\.term\)/);
   assert.match(read("app/region/[id]/report/[ym]/page.tsx"), /images: typeOgImages\("region-report", /);
 });
+
+test("[1250 · 4] 지도 마커 — 한 번에 다 그리지 않는다(첫 6ms · 나머지는 다음 그림 뒤 8ms 조각) · 바뀌면 남은 일 버림", () => {
+  const nm = read("components/map/NaverMap.tsx");
+  const fx = nm.slice(nm.indexOf("type MarkerOp ="), nm.indexOf("}, [loaded, markers, fitToMarkers, declutterState]);"));
+  assert.match(fx, /if \(existing\.signature !== signature\) ops\.push\(\{ kind: "update", data, signature \}\);/);
+  assert.match(fx, /ops\.push\(\{ kind: "create", data, signature \}\);/);
+  assert.match(fx, /runFor\(6\);/);
+  assert.match(fx, /raf = window\.requestAnimationFrame\(\(\) => \(timer = window\.setTimeout\(step, 0\)\)\)/);
+  assert.match(fx, /if \(cancelled \|\| mapRef\.current !== map\) return;/);
+  assert.match(fx, /return \(\) => \{\s*cancelled = true;\s*window\.cancelAnimationFrame\(raf\);\s*window\.clearTimeout\(timer\);/);
+  /* 클릭 · 호버가 읽는 data 는 그리기를 기다리지 않고 바로 최신 */
+  assert.match(fx, /if \(existing\) \{\s*existing\.data = data;/);
+});
