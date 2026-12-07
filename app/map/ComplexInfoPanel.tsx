@@ -9,6 +9,7 @@ import { ScrubLineLazy } from "@/app/components/viz/ScrubLineLazy";
 import { Delta } from "@/app/components/num/Delta";
 import { Icon } from "@/app/components/Icon";
 import { FooterNote } from "@/app/components/FooterNote";
+import { CoverImage } from "@/app/components/CoverImage";
 import { formatEokMan } from "@/lib/format/eok-man";
 import Link from "@/app/components/IntentLink";
 import { useToast } from "@/app/components/toast/use-toast";
@@ -1297,9 +1298,10 @@ export function ComplexInfoPanel({
                     className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-brand-hanji"
                     aria-hidden="true"
                   >
+                    {/* [1253 · G4] 40px 칸에 원본(Lab 노트는 1080×1350 카드 PNG · 장당 0.2~1MB — [1253 · 18] 검색 실측)을 그대로 받던 것 —
+                        /_next/image 변환 후보(48·96·128w)만. 다 죽으면 아무것도 안 그려 칸의 한지 바탕이 남는다(예전 "단색 칸"과 같다) */}
                     {notes.latest.cover && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={notes.latest.cover} alt="" width={40} height={40} loading="lazy" className="h-10 w-10 object-cover" />
+                      <CoverImage src={notes.latest.cover} sizes="40px" imgClassName="block h-10 w-10 object-cover" />
                     )}
                   </span>
                   <div className="min-w-0 flex-1">

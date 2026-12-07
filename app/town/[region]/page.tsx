@@ -14,6 +14,7 @@ import { readTownPosts } from "@/lib/newui/board-posts";
 import { listPublicNotes, type InspectionNote } from "@/lib/inspection/store-db";
 import { noteCoverUrl } from "@/lib/notes/cover/resolve";
 import { maskNoteAuthor, seedGradient } from "@/lib/town/shared";
+import { CoverImage } from "@/app/components/CoverImage";
 import { getAllRegionSnapshots, getRegionSeries, getRegionSnapshot } from "@/lib/market/store";
 import { Spark } from "@/app/components/viz/Spark";
 import { Fineprint } from "@/app/components/Fineprint";
@@ -449,10 +450,9 @@ export default async function TownRegionHomePage({
                     style={{ background: seedGradient(n.region || n.id) }}
                     aria-hidden="true"
                   >
-                    {cover && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={cover} alt="" loading="lazy" className="h-full w-full object-cover" />
-                    )}
+                    {/* [1253 · G4] 44px 칸에 원본(Lab 노트는 1080×1350 카드 PNG · 장당 0.2~1MB — [1253 · 18] 검색 실측)을 그대로 받던 것 —
+                        /_next/image 변환 후보(sizes 44px → 48·96·256w)만. 다 죽으면 아무것도 안 그려 칸의 단색 바탕이 남는다 */}
+                    {cover && <CoverImage src={cover} sizes="44px" imgClassName="block h-full w-full object-cover" />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate t-body font-bold text-ink">{n.title}</span>

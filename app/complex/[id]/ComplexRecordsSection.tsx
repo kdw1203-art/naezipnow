@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "@/app/components/IntentLink";
 import { seedGradient } from "@/lib/town/shared";
+import { CoverImage } from "@/app/components/CoverImage";
 import { ComplexRecords, type RecordPane } from "./ComplexRecords";
 import { loadHubInspectionNotes, withSectionBudget, type HubInspectionNoteRow } from "./section-loaders";
 
@@ -46,9 +47,15 @@ export async function ComplexRecordsSection({
               style={n.cover ? undefined : { background: seedGradient(n.region || n.id) }}
               aria-hidden="true"
             >
+              {/* [1253 · G4] 40px 칸에 원본(Lab 노트는 1080×1350 카드 PNG · 장당 0.2~1MB — [1253 · 18] 검색 실측, 같은 noteCoverUrl)을 그대로 받던 것 —
+                  CoverImage 가 /_next/image 변환 후보(sizes 40px → 48·96·128w, AVIF/WebP)만. 변환이 죽으면 원본 한 번 → 그것도 죽으면 같은 단색 칸 */}
               {n.cover && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={n.cover} alt="" width={40} height={40} loading="lazy" className="h-10 w-10 object-cover" />
+                <CoverImage
+                  src={n.cover}
+                  sizes="40px"
+                  imgClassName="block h-10 w-10 object-cover"
+                  fallback={<span className="block h-full w-full" style={{ background: seedGradient(n.region || n.id) }} />}
+                />
               )}
             </span>
             <span className="min-w-0 flex-1">

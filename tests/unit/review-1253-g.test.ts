@@ -9,6 +9,7 @@ import {
   collapseWhenSafe,
   holdBoxHeight,
 } from "../../lib/ads/push-when-visible.ts";
+import { srcSetWidthsFor } from "../../lib/images/srcset.ts";
 
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const strip = (s: string) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/[^\n]*$/gm, "");
@@ -175,4 +176,35 @@ test("G3 · 푸터 누름 면 — '사업자 정보' 40px · 전화 · 문의 �
   assert.match(f, /내집나우 · 상호: \{biz\.legalName\}\(\{biz\.domain\}\) · 사업자등록번호:\{" "\}/);
   assert.match(f, /\{" "\}주소: \{biz\.address \|\| "—"\}/);
   assert.match(f, /문의 \{biz\.supportEmail\}/);
+});
+
+test("G4 · 40~44px 노트 썸네일 다섯 곳 — 원본 <img> 대신 CoverImage(/_next/image 변환 후보만) · 배치 C(검색 18)와 같은 꼴", () => {
+  /* 칸 폭별 변환 후보 — 1x · 2x · 3x 를 덮는 가장 작은 허용 폭 */
+  assert.deepEqual([...srcSetWidthsFor("40px")], [48, 96, 128]);
+  assert.deepEqual([...srcSetWidthsFor("44px")], [48, 96, 256]);
+  const sites: { f: string; src: string; sizes: string; cls: string; fallback: string | null }[] = [
+    /* 단지 상세 "이 단지 기록" 임장노트 줄(page.tsx 가 아니라 서버 조각 ComplexRecordsSection 에 있다) */
+    { f: "app/complex/[id]/ComplexRecordsSection.tsx", src: "n.cover", sizes: "40px", cls: "block h-10 w-10 object-cover", fallback: "n.region || n.id" },
+    /* 지도 단지 패널 최신 노트 — 칸이 늘 한지 바탕이라 폴백 없이 */
+    { f: "app/map/ComplexInfoPanel.tsx", src: "notes.latest.cover", sizes: "40px", cls: "block h-10 w-10 object-cover", fallback: null },
+    { f: "app/region/[id]/page.tsx", src: "cover", sizes: "40px", cls: "block h-10 w-10 object-cover", fallback: "n.region || n.id" },
+    /* 44px 두 곳 — 칸이 늘 단색 바탕(seedGradient)이라 폴백 없이 */
+    { f: "app/town/[region]/page.tsx", src: "cover", sizes: "44px", cls: "block h-full w-full object-cover", fallback: null },
+    { f: "app/my/MyHubView.tsx", src: "n.cover", sizes: "44px", cls: "block h-full w-full object-cover", fallback: null },
+  ];
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  for (const { f, src, sizes, cls, fallback } of sites) {
+    const s = strip(read(f));
+    assert.match(s, /import \{ CoverImage \} from "@\/app\/components\/CoverImage";/, f);
+    const tail = fallback
+      ? `\\s+fallback=\\{<span className="block h-full w-full" style=\\{\\{ background: seedGradient\\(${esc(fallback)}\\) \\}\\} \\/>\\}\\s*\\/>`
+      : `\\s*\\/>`;
+    assert.match(s, new RegExp(`<CoverImage\\s+src=\\{${esc(src)}\\}\\s+sizes="${sizes}"\\s+imgClassName="${esc(cls)}"${tail}`), f);
+    assert.doesNotMatch(s, new RegExp(`<img[^>]+src=\\{${esc(src)}\\}`), `${f} — 원본 <img> 가 남지 않는다`);
+  }
+  /* 칸 크기는 그대로(40px · 44px 정사각) */
+  assert.match(strip(read("app/complex/[id]/ComplexRecordsSection.tsx")), /className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-divider"/);
+  assert.match(strip(read("app/map/ComplexInfoPanel.tsx")), /className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-brand-hanji"/);
+  assert.match(strip(read("app/town/[region]/page.tsx")), /className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg"\s+style=\{\{ background: seedGradient\(n\.region \|\| n\.id\) \}\}/);
+  assert.match(strip(read("app/my/MyHubView.tsx")), /className="h-11 w-11 shrink-0 overflow-hidden rounded-lg"\s+style=\{\{ background: seedGradient\(n\.region \|\| n\.id\) \}\}/);
 });

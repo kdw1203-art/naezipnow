@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { AdZone } from "@/app/components/ads/AdZone";
 /* [1015 · 규칙 H] 노트 행 40px 정사각 썸네일 — 커버가 없으면 단색 칸(값은 단색 토큰) */
 import { seedGradient } from "@/lib/town/shared";
+import { CoverImage } from "@/app/components/CoverImage";
 import Link from "@/app/components/IntentLink";
 import { notFound } from "next/navigation";
 import { PageShell } from "../../components/PageShell";
@@ -1323,9 +1324,15 @@ export default async function RegionHubPage({
                       style={cover ? undefined : { background: seedGradient(n.region || n.id) }}
                       aria-hidden="true"
                     >
+                      {/* [1253 · G4] 40px 칸에 원본(Lab 노트는 1080×1350 카드 PNG · 장당 0.2~1MB — [1253 · 18] 검색 실측)을 그대로 받던 것 —
+                          CoverImage 가 /_next/image 변환 후보(48·96·128w)만. 변환이 죽으면 원본 한 번 → 그것도 죽으면 같은 단색 칸 */}
                       {cover && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={cover} alt="" width={40} height={40} loading="lazy" className="h-10 w-10 object-cover" />
+                        <CoverImage
+                          src={cover}
+                          sizes="40px"
+                          imgClassName="block h-10 w-10 object-cover"
+                          fallback={<span className="block h-full w-full" style={{ background: seedGradient(n.region || n.id) }} />}
+                        />
                       )}
                     </span>
                     <span className="min-w-0 flex-1">
