@@ -8,6 +8,11 @@
  * 보호: lib/cron/authorize.ts. data.go.kr 인증키 미설정이면 0행·skipped(가짜 데이터 없음).
  * 표(complex_mgmt_fee)·후보 뷰는 마이그레이션 20260928125309_1024_complex_mgmt_fee.sql — 미적용이면 upsert 가
  * 실패해 error 로 기록된다(조용히 성공하지 않는다).
+ *
+ * [1253 · 15] 일정 꺼 둠 — vercel.json crons 에서 뺐다. data.go.kr 관리비 서비스(AptCmnuseManageCostServiceV3)
+ * 활용신청이 안 돼 실행 27회 중 성공 0(활용신청 필요 · HTTP 403)이었다. 키는 있고 승인이 없는 것이라 환경변수로 가를 수 없다.
+ * 승인되면 vercel.json crons 에 { "path": "/api/cron/kapt-mgmt-fee-ingest", "schedule": "10 3 * * *" } 를 되돌린다
+ * (라우트 · 적재 코드는 그대로 — 수동 호출은 지금도 된다). 화면은 자료 있는 단지만 관리비를 그린다.
  */
 import { NextResponse } from "next/server";
 import { authorizeCron } from "@/lib/cron/authorize";

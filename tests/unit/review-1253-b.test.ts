@@ -10,6 +10,9 @@
  *  11 월간 리포트 — 집계 지역이 적은 달은 "일부 지역"(색 · 해 최대 · 전월 비교에서 뺀다) · 채우지 않는다.
  *  12 /news → /town/news(뉴스 목록) — /town 첫 화면이 아니라.
  *  13 3줄 요약 자르기 — 문장 · 구절 경계 · 괄호 안 · 숫자 한가운데에서 끊지 않음 · 끝 구분자 · 줄 머리 글머리표 걷기.
+ *  14 CI — 링크 점검이 본문 읽기 시간 초과로 죽지 않음 · 자동 이슈 정리 절차(실행 안 함) · 워크플로 변경은 docs/patches 패치 파일.
+ *  15 죽은 적재 6종 — 활용신청 전(관리비 · 비아파트)은 일정에서 뺌 · 키 없는 철도 · 네이버 관심도는 로그 없이 조용히 ·
+ *     다이제스트 메일 차단기(계정 실패면 이번 실행 메일만 끔) · 브리프 관리비 칸은 자료 있을 때만 · 지도 지표 은퇴 표시.
  *  16 Postgres 오류 2종 — date 열(period)에 yyyymm 을 넣던 지역 월간 리포트 · cache_key 충돌 기준 없는 public_data_cache upsert. */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -44,6 +47,7 @@ import {
   planRun,
 } from "../../scripts/ops-alert-issue.mjs";
 import { existsSync } from "node:fs";
+import { createMailBreaker, isMailAccountFailure } from "@/lib/digest/mail-breaker";
 import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import {
@@ -559,4 +563,85 @@ test("14 자동 이슈 정리 — 실행하지 않은 절차 문서(정확한 �
   assert.match(doc, /gh api -X GET search\/issues/);
   assert.match(doc, /state_reason=not_planned/);
   assert.doesNotMatch(doc, /gh issue (close|list)/, "GraphQL 쓰는 gh 명령 대신 REST(gh api)");
+});
+
+/* ── 15 죽은 적재 6종 ─────────────────────────────────────────────────── */
+
+test("15 일정 — 활용신청 전인 관리비 · 비아파트는 vercel.json 에서 뺐다(라우트 · 코드는 그대로) · 키로 가르는 네이버 관심도는 일정 유지", () => {
+  const crons = (JSON.parse(read("vercel.json")) as { crons: { path: string; schedule: string }[] }).crons;
+  const paths = new Set(crons.map((c) => c.path));
+  assert.ok(!paths.has("/api/cron/kapt-mgmt-fee-ingest"));
+  assert.ok(!paths.has("/api/cron/molit-nonapt-ingest"));
+  assert.ok(paths.has("/api/cron/region-buzz-ingest"), "키가 생기면 저절로 돈다");
+  for (const r of ["kapt-mgmt-fee-ingest", "molit-nonapt-ingest"]) {
+    const p = `app/api/cron/${r}/route.ts`;
+    assert.ok(existsSync(p), p);
+    const src = read(p);
+    assert.match(src, /\[1253 · 15\] 일정 꺼 둠/);
+    assert.ok(src.includes(`{ "path": "/api/cron/${r}", "schedule": `), "되돌릴 한 줄을 머리 주석에");
+  }
+});
+
+test("15 키 없는 날은 조용히 — 철도 · 네이버 관심도는 적재 로그 없이 끝낸다(\"7일 성공 0\" 경보의 원인) · 키가 생기면 다음 실행부터", () => {
+  const rail = code("app/api/cron/rail-sync/route.ts");
+  assert.match(rail, /if \(!r\.configured\) return NextResponse\.json\(\{ ok: true, skipped: "no-key" \}\);/);
+  assert.doesNotMatch(rail, /status: "skipped"/);
+  assert.doesNotMatch(rail, /KRIC_SERVICE_KEY 미설정/);
+  const buzz = code("app/api/cron/region-buzz-ingest/route.ts");
+  assert.match(buzz, /if \(!isBuzzConfigured\(\)\) return NextResponse\.json\(\{ ok: true, skipped: "no-key" \}\);/);
+  assert.doesNotMatch(buzz, /NAVER_SEARCH_CLIENT_ID 미설정/);
+  assert.match(buzz, /status: r\.ok \? "ok" : r\.skipped \? "skipped" : "error"/, "키가 있으면 예전처럼 기록");
+  /* 철도 일정(etl.yml)은 그대로 한 번 */
+  assert.equal((read(".github/workflows/etl.yml").match(/cron\/rail-sync/g) ?? []).length, 1);
+});
+
+test("15 다이제스트 메일 차단기 — 계정 실패(SMTP 인증 · Resend 키)면 이번 실행의 메일만 끈다 · 주소 거절 · 일시 오류로는 끊지 않는다", () => {
+  assert.equal(isMailAccountFailure("SMTP 인증 실패(535) · 계정·비밀번호 확인 · 포트 465·587 모두 실패"), true);
+  assert.equal(isMailAccountFailure("HTTP 401"), true);
+  assert.equal(isMailAccountFailure("HTTP 403"), true);
+  assert.equal(isMailAccountFailure("HTTP 429"), false);
+  assert.equal(isMailAccountFailure("SMTP 주소 거절(550) · 발신 주소(EMAIL_FROM) 확인"), false);
+  assert.equal(isMailAccountFailure("SMTP 서버 연결 실패(ETIMEDOUT) · 호스트·포트 확인"), false);
+  assert.equal(isMailAccountFailure(null), false);
+
+  assert.equal(createMailBreaker(false).on, false, "발송 설정이 없으면 처음부터 꺼짐");
+  const b = createMailBreaker(true);
+  assert.equal(b.on, true);
+  assert.equal(b.note({ sent: true }), false);
+  assert.equal(b.note({ sent: false, reason: "SMTP 일시 거절(421) · 잠시 후 다시" }), false);
+  assert.equal(b.on, true, "일시 거절로는 끊지 않는다");
+  assert.equal(b.note({ sent: false, reason: "SMTP 인증 실패(535) · 계정·비밀번호 확인" }), true);
+  assert.equal(b.on, false);
+  assert.equal(b.note({ sent: false, reason: "HTTP 401" }), false, "처음 끊을 때만 true");
+  assert.equal(b.stopped, "SMTP 인증 실패(535) · 계정·비밀번호 확인", "사유는 첫 것");
+
+  const daily = code("app/api/cron/daily-digest/route.ts");
+  assert.match(daily, /const mailer = createMailBreaker\(mailOn\);/);
+  assert.equal((daily.match(/await sendEmail\(/g) ?? []).length, 1, "sendEmail 은 deliver 안에서만");
+  assert.equal((daily.match(/await deliver\(email, /g) ?? []).length, 2, "메일 두 곳 모두 차단기를 거친다");
+  assert.equal((daily.match(/mailer\.on && consent\.has\(email\)/g) ?? []).length, 2);
+  assert.match(daily, /else if \(mailer\.note\(r\)\)/);
+  assert.match(daily, /mailStopped: mailer\.stopped/);
+  const weekly = code("app/api/cron/weekly-digest/route.ts");
+  assert.match(weekly, /const mailer = createMailBreaker\(emailReady\);/);
+  assert.match(weekly, /if \(emailContent && emailAllowed && mailer\.on\) \{/);
+  assert.match(weekly, /else if \(mailer\.note\(res\)\)/);
+});
+
+test("15 화면 — 브리프 관리비 칸은 자료 있을 때만(\"준비 중\" 칸 금지) · 제목 · 줄 모양은 칸 수로", () => {
+  const page = code("app/complex/[id]/brief/page.tsx");
+  assert.doesNotMatch(page, /관리비 자료 준비 중/);
+  assert.match(page, /\{mgmt && <Cell label="관리비 · 월 ㎡당" value=\{won\(mgmt\.avgPerM2Krw\)\}/);
+  assert.match(page, /const ratioCells = 2 \+ \(mgmt \? 1 : 0\) \+ \(school \? 1 : 0\);/);
+  assert.match(page, /const ratioTitle = \["전세가율", "갭", mgmt \? "관리비" : null, school \? "학교" : null\]\.filter\(Boolean\)\.join\(" · "\);/);
+  assert.match(page, /<SectionHead id="brief-ratio-title" title=\{ratioTitle\}/);
+});
+
+test("15 지도 지표 — 은퇴 소스 표시 마이그레이션(데이터 한 줄 · 구조 · 권한 변경 없음)", () => {
+  const f = readdirSync("supabase/migrations").find((n) => n.endsWith("_1253_retire_map_metrics_source.sql"));
+  assert.ok(f, "마이그레이션 파일");
+  const sql = read(`supabase/migrations/${f}`).replace(/^\s*--.*$/gm, "");
+  assert.match(sql, /insert into reporting\.retired_sources \(source, note\) values\s+\('map-metrics', '/);
+  assert.match(sql, /on conflict \(source\) do update set note = excluded\.note;/);
+  assert.doesNotMatch(sql, /\b(create|alter|drop|grant|revoke|delete|truncate)\b/i);
 });

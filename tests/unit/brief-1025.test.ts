@@ -255,7 +255,9 @@ test("[1025b] 문서 구조 — 섹션 4개(개요·타입별 표·전세가율/
   /* [1025c] 미니 차트 섹션이 개요 앞에 하나 더 */
   assert.deepEqual(ids, ["brief-minis-title", "brief-overview-title", "brief-types-title", "brief-ratio-title", "brief-notice-title"]);
   assert.ok(doc.indexOf("<BriefPublisherLine />") < doc.indexOf("<h2"), "발행자 띠가 단지명보다 앞");
-  assert.match(doc, /school \? "grid-cols-2 md:grid-cols-4" : "grid-cols-3"/);
+  /* [1253 · 15] 관리비도 값 있을 때만 한 칸 — 줄 모양은 칸 수(2~4)로 고른다 */
+  assert.match(page, /const ratioGrid = ratioCells === 4 \? "grid-cols-2 md:grid-cols-4" : ratioCells === 3 \? "grid-cols-3" : "grid-cols-2";/);
+  assert.match(doc, /grid gap-3 \$\{ratioGrid\}/);
   assert.match(doc, /\{school && <Cell/);
   assert.doesNotMatch(doc, /"— m · 도보 —"/, "학교 없음은 칸을 그리지 않는다");
   assert.equal((page.match(/<SectionHead\s/g) ?? []).length, 5, "섹션 제목 한 모양([1025c] 미니 차트 +1)");

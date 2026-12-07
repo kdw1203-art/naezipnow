@@ -163,6 +163,11 @@ export default async function ComplexBriefPage({ params }: { params: Promise<{ i
 
   /* 학교 — 가장 가까운 초등학교(없으면 가장 가까운 학교). 값이 있을 때만 ③ 에 한 칸 더 */
   const school = nearestSchool(poi?.schools ?? []);
+  /* [1253 · 15] 관리비도 값이 있을 때만 한 칸 — K-apt 관리비 수집이 활용신청 전이라(일정 꺼 둠) 모든 단지가
+     "관리비 자료 준비 중" 칸을 그리고 있었다. 칸 수(2~4)로 줄 모양을 고른다 — 클래스는 글자 그대로 둔다(Tailwind 가 소스에서 찾는다) */
+  const ratioCells = 2 + (mgmt ? 1 : 0) + (school ? 1 : 0);
+  const ratioGrid = ratioCells === 4 ? "grid-cols-2 md:grid-cols-4" : ratioCells === 3 ? "grid-cols-3" : "grid-cols-2";
+  const ratioTitle = ["전세가율", "갭", mgmt ? "관리비" : null, school ? "학교" : null].filter(Boolean).join(" · ");
 
   const freshDash = dashDate(freshness);
   const headSub = [row.address?.trim() || null, row.road_address?.trim() && row.road_address.trim() !== row.address?.trim() ? row.road_address.trim() : null]
@@ -340,10 +345,10 @@ export default async function ComplexBriefPage({ params }: { params: Promise<{ i
             )}
           </section>
 
-          {/* ③ 전세가율 · 갭 · 관리비 — 한 줄 3칸(학교는 값 있을 때만 한 칸 더). 재료는 단지 상세와 같다(전 타입 중앙값) */}
+          {/* ③ 전세가율 · 갭 · 관리비 — 한 줄 2~4칸(관리비 · 학교는 값 있을 때만). 재료는 단지 상세와 같다(전 타입 중앙값) */}
           <section aria-labelledby="brief-ratio-title" className="mt-5">
-            <SectionHead id="brief-ratio-title" title={school ? "전세가율 · 갭 · 관리비 · 학교" : "전세가율 · 갭 · 관리비"} caption={ratioWindow} />
-            <div className={`brief-cells mt-2 grid gap-3 ${school ? "grid-cols-2 md:grid-cols-4" : "grid-cols-3"}`}>
+            <SectionHead id="brief-ratio-title" title={ratioTitle} caption={ratioWindow} />
+            <div className={`brief-cells mt-2 grid gap-3 ${ratioGrid}`}>
               <Cell
                 label="전세가율"
                 value={jeonse ? `${jeonse.pct}%` : "—"}
@@ -354,11 +359,7 @@ export default async function ComplexBriefPage({ params }: { params: Promise<{ i
                 value={gap != null ? formatEokMan(gap) : "—"}
                 sub={gap != null ? `매매 ${formatEokMan(tradeMed)} − 전세 ${formatEokMan(jeonseMed)}` : "매매 중앙값 − 전세 중앙값"}
               />
-              <Cell
-                label="관리비 · 월 ㎡당"
-                value={won(mgmt?.avgPerM2Krw)}
-                sub={mgmt ? `최근 ${mgmt.months}개월 평균` : "관리비 자료 준비 중"}
-              />
+              {mgmt && <Cell label="관리비 · 월 ㎡당" value={won(mgmt.avgPerM2Krw)} sub={`최근 ${mgmt.months}개월 평균`} />}
               {school && <Cell label={school.category?.includes("초등") ? "초등학교" : school.category ?? "학교"} value={school.name} sub={schoolDistanceLabel(school.distanceM)} num={false} />}
             </div>
           </section>

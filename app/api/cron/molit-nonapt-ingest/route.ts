@@ -11,6 +11,12 @@
  *   ?skipRecent=1               A 단계 생략(수동 백필)
  *
  * 보호: lib/cron/authorize.ts. MOLIT 인증키 미설정이면 0행·skipped(가짜 데이터 없음).
+ *
+ * [1253 · 15] 일정 꺼 둠 — vercel.json crons 에서 뺐다. 비아파트 전월세 서비스(RTMSDataSvcRHRent 등)가 이 키로
+ * 활용신청이 안 돼 첫 응답(30 · 미등록 키)에서 실행 전체가 멈추고 0행이었다(한 (구, 월)의 유형을 통째로 받는 설계라
+ * 매매 유형도 같이 멈춘다). 키는 있고 승인이 없는 것이라 환경변수로 가를 수 없다. 오피스텔 · 연립다세대 · 단독다가구
+ * 전월세 활용신청이 승인되면 vercel.json crons 에 { "path": "/api/cron/molit-nonapt-ingest", "schedule": "50 2 * * *" } 를
+ * 되돌린다. /rent 는 자료가 없으면 사이트맵 · 지역 탭에서 이미 빠진다(lib/rent/params · lib/region/region-tabs).
  */
 import { NextResponse } from "next/server";
 import { authorizeCron } from "@/lib/cron/authorize";
