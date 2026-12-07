@@ -229,7 +229,8 @@ test("④ 신고가 크론 · 주간 시황 — RPC 를 부르지 않는다 · �
   for (const [f, src] of [["price-record-watch", watch], ["weekly-highs", weekly]] as const) {
     assert.doesNotMatch(src, /rpc\("detect_new_price_highs"/, `${f}: RPC 걷음`);
   }
-  assert.match(watch, /detectNewPriceHighs\(\{ hours: 26, minPrior: 10, margin: 1\.03, limit: 5 \}\)/);
+  /* [1253 · 10] skip — 지난 글에 실은 거래는 앞선 이력을 묻기 전에 뺀다(review-1253-b) */
+  assert.match(watch, /detectNewPriceHighs\(\{ hours: 26, minPrior: 10, margin: 1\.03, limit: 5, skip: wasShown \}\)/);
   assert.match(weekly, /detectNewPriceHighs\(\{ hours: 168, minPrior: 10, margin: 1\.03, limit \}\)/);
   const ph = strip(read("lib/market/price-highs.ts"));
   assert.match(ph, /^import "server-only";/m);

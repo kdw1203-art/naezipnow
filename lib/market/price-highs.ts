@@ -49,11 +49,13 @@ export type DetectPriceHighsOptions = {
   minPrior: number;
   margin: number;
   limit: number;
+  /** [1253 · 10] 고르지 않을 묶음(지난 글에 실은 거래) — 앞선 이력을 묻기 전에 뺀다(빈자리는 다음 후보가 채운다) */
+  skip?: (g: FreshGroup) => boolean;
 };
 
 type Sb = NonNullable<ReturnType<typeof getServiceSupabase>>;
 
-async function readFreshGroups(sb: Sb, hours: number, now: Date): Promise<FreshGroup[]> {
+async function readFreshGroups(sb: Sb, hours: number, now: Date, skip?: (g: FreshGroup) => boolean): Promise<FreshGroup[]> {
   const sinceIso = new Date(now.getTime() - hours * 3_600_000).toISOString();
   const ymFrom = utcYmMonthsAgo(1, now);
   const seen = new Set<string>();
@@ -85,8 +87,9 @@ async function readFreshGroups(sb: Sb, hours: number, now: Date): Promise<FreshG
     contract_day: r.contract_day == null ? null : Number(r.contract_day),
   }));
   const groups = collectFreshGroups(fresh, seen);
-  /* 쪽마다 금액 내림차순이고 쪽끼리도 내림차순이라 이어 붙이면 전체가 내림차순이다 */
-  return groups.slice(0, FRESH_CANDIDATE_CAP);
+  /* 쪽마다 금액 내림차순이고 쪽끼리도 내림차순이라 이어 붙이면 전체가 내림차순이다.
+     [1253 · 10] 지난 글에 실은 묶음은 상한을 세기 전에 뺀다 */
+  return (skip ? groups.filter((g) => !skip(g)) : groups).slice(0, FRESH_CANDIDATE_CAP);
 }
 
 /** 묶음 하나의 앞선 이력 — RPC LATERAL 과 같은 조건(취소 제외 · 직전 3년 · 계약월 이전 · 면적 ±2) */
@@ -119,7 +122,7 @@ export async function detectNewPriceHighs(opts: DetectPriceHighsOptions, now: Da
   if (!sb) return [];
   const limit = Math.max(1, Math.floor(opts.limit));
   const t0 = Date.now();
-  const candidates = await readFreshGroups(sb, opts.hours, now);
+  const candidates = await readFreshGroups(sb, opts.hours, now, opts.skip);
   const ymFloor = threeYearsAgoYm(now);
   const out: PriceHighRow[] = [];
   let checked = 0;

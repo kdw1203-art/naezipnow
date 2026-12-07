@@ -46,6 +46,57 @@ export function priorWindowLabel(firstYm: string | null | undefined, now: Date =
   return `${firstYm.slice(0, 4)}.${firstYm.slice(4)} 이후`;
 }
 
+/* ── [1253 · 10] 지난 글에 실은 거래 빼기 ─────────────────────────────────────────────────────────────
+   운영(30일 18건 중 5건): 전날 글의 거래가 이튿날 글에 다시 실렸다. 탐지 창(26시간)이 하루 2시간씩 겹치고, 재적재로
+   created_at 이 새로 찍힌 행도 "새 매매"로 들어온다. 그래서 거래마다 고정 열쇠를 두고 지난 며칠 글에 실은 것은 고르지 않는다. */
+
+type DealLike = Pick<PriceHighRow, "complex_name" | "region_name" | "area" | "deal_amount_krw" | "contract_ym" | "contract_day">;
+
+/** 지난 며칠 글을 본다 — 재적재로 다시 들어오는 거래까지 덮을 만큼 */
+export const PRICE_HIGH_SHOWN_LOOKBACK_DAYS = 14;
+
+/** 거래 한 건의 고정 열쇠 — 지역 · 단지 · 면적(반올림 ㎡ · 묶음 열쇠와 같은 값) · 계약월 · 일 · 금액. 재적재로 created_at 이 바뀌어도 같다 */
+export function priceHighDealKey(r: DealLike): string {
+  return [r.region_name, r.complex_name, r.area, r.contract_ym, r.contract_day ?? "", r.deal_amount_krw].join("|");
+}
+
+/** 본문 줄 머리 — priceHighCopy 의 줄과 같은 꼴(예전 글에는 deal_keys 가 없어 본문 줄로 맞춰 본다) */
+export function priceHighLineHead(r: Pick<PriceHighRow, "region_name" | "complex_name" | "area">): string {
+  return `· ${r.region_name} ${r.complex_name} ${r.area}㎡(`;
+}
+
+/** 오늘(KST "YYYYMMDD" 를 만든 시각) 앞 days 일의 글 열쇠(price-high:YYYYMMDD) — 오늘은 빼고 어제부터 */
+export function priceHighRecentExternalKeys(kstNow: Date, days = PRICE_HIGH_SHOWN_LOOKBACK_DAYS): string[] {
+  const out: string[] = [];
+  for (let d = 1; d <= days; d += 1) {
+    out.push(`price-high:${new Date(kstNow.getTime() - d * 86_400_000).toISOString().slice(0, 10).replace(/-/g, "")}`);
+  }
+  return out;
+}
+
+export type ShownPriceHighs = { keys: ReadonlySet<string>; lines: readonly string[] };
+
+/** 지난 글들 → 실은 거래. 새 글은 automation_meta.deal_keys, 예전 글은 본문의 "· " 줄 */
+export function collectShownPriceHighs(posts: ReadonlyArray<{ content: string | null; automation_meta: unknown }>): ShownPriceHighs {
+  const keys = new Set<string>();
+  const lines: string[] = [];
+  for (const p of posts) {
+    const meta = p.automation_meta && typeof p.automation_meta === "object" ? (p.automation_meta as Record<string, unknown>) : null;
+    const dealKeys = meta && Array.isArray(meta.deal_keys) ? meta.deal_keys : [];
+    for (const k of dealKeys) if (typeof k === "string" && k) keys.add(k);
+    for (const line of (p.content ?? "").split("\n")) if (line.startsWith("· ")) lines.push(line);
+  }
+  return { keys, lines };
+}
+
+/** 이 거래를 지난 글에 실었나 — 열쇠가 같거나, (예전 글) 같은 줄 머리 + 같은 금액 "— 25.00억 신고" */
+export function priceHighShownBefore(r: DealLike, shown: ShownPriceHighs): boolean {
+  if (shown.keys.has(priceHighDealKey(r))) return true;
+  const head = priceHighLineHead(r);
+  const amount = `— ${krwEok(r.deal_amount_krw)} 신고`;
+  return shown.lines.some((l) => l.startsWith(head) && l.includes(amount));
+}
+
 /** 글 본문·요약 — 숫자는 RPC 결과 그대로, 비교 구간은 줄마다(windows[i]) */
 export function priceHighCopy(input: {
   dateLabel: string;
@@ -59,7 +110,7 @@ export function priceHighCopy(input: {
     const pct = ((r.deal_amount_krw / r.prior_max - 1) * 100).toFixed(1);
     const rid = regionIdForName(r.region_name);
     const regionLink = rid ? ` → 지역 시세: naezipnow.com/region/${rid}` : "";
-    return `· ${r.region_name} ${r.complex_name} ${r.area}㎡(${pyeong(r.area)}) — ${krwEok(
+    return `${priceHighLineHead(r)}${pyeong(r.area)}) — ${krwEok(
       r.deal_amount_krw,
     )} 신고 (${windows[i] ?? "수집 기간"} 최고 ${krwEok(r.prior_max)} 대비 +${pct}%, 비교 표본 ${r.prior_n}건)${regionLink}`;
   });

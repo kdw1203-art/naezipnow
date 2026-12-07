@@ -4,6 +4,7 @@
  * 잠그는 사실(항목 번호 = 1253 목록):
  *  8  학교 · 역 조회 — 설정(키 · 요청주소)이 없는 종류는 DB 를 묻지 않는다 · "표 비었나"와 좌표별 결과는 서버 간 캐시(태그 poi) ·
  *     단지 위치 카드는 못 읽었거나 0 인 겹을 숨기고 실패 문구를 적지 않는다.
+ *  10 오늘의 신고가 — 지난 14일 글에 실은 거래(고정 열쇠 · 예전 글은 본문 줄)는 다시 고르지 않는다.
  *  12 /news → /town/news(뉴스 목록) — /town 첫 화면이 아니라.
  *  13 3줄 요약 자르기 — 문장 · 구절 경계 · 괄호 안 · 숫자 한가운데에서 끊지 않음 · 끝 구분자 · 줄 머리 글머리표 걷기. */
 import test from "node:test";
@@ -13,6 +14,15 @@ import { poiKindConfigured } from "@/lib/poi/parse";
 import { areaLayerShown, composeAreaView, hasRetryablePart, type AreaResponse } from "@/lib/map/area-parts";
 import { EXACT_REDIRECTS } from "@/lib/seo/redirect-map";
 import { clipSummaryLine } from "@/lib/format/summary-clip";
+import {
+  collectShownPriceHighs,
+  priceHighCopy,
+  priceHighDealKey,
+  priceHighRecentExternalKeys,
+  priceHighShownBefore,
+  PRICE_HIGH_SHOWN_LOOKBACK_DAYS,
+  type PriceHighRow,
+} from "@/lib/market/price-record-copy";
 
 const read = (p: string) => readFileSync(p, "utf8");
 const code = (p: string) => read(p).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
@@ -176,4 +186,56 @@ test("13 뉴스 상세 3줄 요약이 이 함수를 쓴다(55자 기계 자르�
   const page = code("app/town/news/[id]/page.tsx");
   assert.match(page, /\.map\(\(t\) => clipSummaryLine\(t, 55\)\)\s*\.filter\(Boolean\)\s*\.slice\(0, 3\)/);
   assert.doesNotMatch(page, /t\.slice\(0, 55\)/);
+});
+
+/* ── 10 오늘의 신고가 되풀이 ─────────────────────────────────────────── */
+
+const H1: PriceHighRow = { complex_name: "가락삼익맨숀", region_name: "서울 송파구", area: 85, deal_amount_krw: 2_730_000_000, prior_max: 2_610_000_000, prior_n: 31, contract_ym: "202611", contract_day: 28 };
+const H2: PriceHighRow = { complex_name: "강남데시앙포레", region_name: "서울 강남구", area: 85, deal_amount_krw: 2_550_000_000, prior_max: 2_450_000_000, prior_n: 14, contract_ym: "202611", contract_day: 27 };
+
+test("10 거래 열쇠 — 같은 거래는 같은 열쇠 · 금액 · 날 · 면적이 다르면 다른 열쇠", () => {
+  assert.equal(priceHighDealKey(H1), priceHighDealKey({ ...H1, prior_max: 1, prior_n: 99 }), "비교 값은 열쇠에 없다");
+  assert.notEqual(priceHighDealKey(H1), priceHighDealKey({ ...H1, deal_amount_krw: 2_740_000_000 }));
+  assert.notEqual(priceHighDealKey(H1), priceHighDealKey({ ...H1, contract_day: 29 }));
+  assert.notEqual(priceHighDealKey(H1), priceHighDealKey({ ...H1, area: 84 }));
+  assert.equal(priceHighDealKey({ ...H1, contract_day: null }), "서울 송파구|가락삼익맨숀|85|202611||2730000000");
+});
+
+test("10 지난 글 열쇠 — 어제부터 14일(KST 날짜)", () => {
+  const kst = new Date(Date.UTC(2026, 11, 7, 10)); // KST 로 옮긴 시각(12-07)
+  const keys = priceHighRecentExternalKeys(kst);
+  assert.equal(keys.length, PRICE_HIGH_SHOWN_LOOKBACK_DAYS);
+  assert.equal(keys[0], "price-high:20261206");
+  assert.equal(keys[13], "price-high:20261123");
+  assert.ok(!keys.includes("price-high:20261207"), "오늘 글은 멱등 확인이 따로 본다");
+});
+
+test("10 지난 글에 실은 거래 — 새 글(deal_keys) · 예전 글(본문 줄 머리 + 금액) 둘 다 알아본다", () => {
+  const legacy = priceHighCopy({ dateLabel: "12월 6일", items: [H1], windows: ["직전 3년"] }).content;
+  const fromLegacy = collectShownPriceHighs([{ content: legacy, automation_meta: { source: "price-record-watch", summary_v: "2" } }]);
+  assert.equal(fromLegacy.keys.size, 0);
+  assert.equal(priceHighShownBefore(H1, fromLegacy), true, "예전 글 본문 줄로");
+  assert.equal(priceHighShownBefore({ ...H1, deal_amount_krw: 2_800_000_000 }, fromLegacy), false, "같은 단지라도 더 높은 새 거래는 싣는다");
+  assert.equal(priceHighShownBefore(H2, fromLegacy), false);
+
+  const fresh = collectShownPriceHighs([{ content: null, automation_meta: { deal_keys: [priceHighDealKey(H2), 7, ""] } }, { content: "", automation_meta: null }]);
+  assert.equal(fresh.keys.size, 1);
+  assert.equal(priceHighShownBefore(H2, fresh), true);
+  assert.equal(priceHighShownBefore(H1, fresh), false);
+  /* 줄 머리는 글을 만드는 함수와 같은 꼴이다 */
+  assert.ok(legacy.split("\n").some((l) => l.startsWith("· 서울 송파구 가락삼익맨숀 85㎡(전용 26평) — 27.3억 신고 ")));
+});
+
+test("10 발행부 — 멱등 확인을 탐지 전에 · 지난 14일 글을 읽어 skip · 실은 거래 열쇠를 남긴다", () => {
+  const w = code("lib/market/price-record-watch.ts");
+  const iExisting = w.indexOf('.eq("external_key", externalKey)');
+  const iRecent = w.indexOf('.in("external_key", recentKeys)');
+  const iDetect = w.indexOf("detectNewPriceHighs({");
+  assert.ok(iExisting > 0 && iExisting < iRecent && iRecent < iDetect, "오늘 글 확인 → 지난 글 → 탐지");
+  assert.match(w, /\.select\("content, automation_meta"\)\s*\.in\("external_key", recentKeys\)\s*\.limit\(recentKeys\.length\)/);
+  assert.match(w, /const wasShown = \(g: FreshGroup\) => priceHighShownBefore\(g, shown\);/);
+  assert.match(w, /deal_keys: items\.map\(priceHighDealKey\),/);
+  const ph = code("lib/market/price-highs.ts");
+  assert.match(ph, /return \(skip \? groups\.filter\(\(g\) => !skip\(g\)\) : groups\)\.slice\(0, FRESH_CANDIDATE_CAP\);/, "상한을 세기 전에 뺀다");
+  assert.match(ph, /const candidates = await readFreshGroups\(sb, opts\.hours, now, opts\.skip\);/);
 });
