@@ -56,9 +56,12 @@ export function dongPath(region: string, dong: string): string {
 }
 
 /** [1253 · 25] 동 거래 창 요약 캐시(lib/dong/landing loadDongStats)의 태그 — 실거래 적재 뒤 경로로 비우는 동
- *  (lib/region/invalidate-market invalidateChangedMarketRegions · 바뀐 지역의 동 상한 20)과 같은 단위로 함께 비운다 */
+ *  (lib/region/invalidate-market invalidateChangedMarketRegions · 바뀐 지역의 동 상한 20)과 같은 단위로 함께 비운다.
+ *  태그는 응답 헤더 x-next-cache-tags 로 실려 나간다 — 헤더 값은 한글을 못 담는다(ERR_INVALID_CHAR · 12-08 배포 직후 동 화면 500).
+ *  그래서 지역 · 동을 퍼센트 인코딩해 ASCII 로만 만든다(dongPath 와 같은 꼴 · 쉼표도 %2C 라 태그 목록을 쪼개지 않는다).
+ *  비우는 쪽(invalidate-market)도 이 함수를 쓰므로 붙이는 태그와 비우는 태그는 늘 같다. */
 export function dongWindowTag(region: string, dong: string): string {
-  return `dong-w:${region.trim()}:${dong.trim()}`;
+  return `dong-w:${encodeURIComponent(region.trim())}:${encodeURIComponent(dong.trim())}`;
 }
 
 /** [1253 · 25] 동 거래 창 요약 캐시 키의 날짜 칸(KST · "2026-12-08") — 하루에 한 번은 새로 묻는다.
