@@ -4,6 +4,8 @@
  * 잠그는 사실(항목 번호 = 1253 목록):
  *  8  학교 · 역 조회 — 설정(키 · 요청주소)이 없는 종류는 DB 를 묻지 않는다 · "표 비었나"와 좌표별 결과는 서버 간 캐시(태그 poi) ·
  *     단지 위치 카드는 못 읽었거나 0 인 겹을 숨기고 실패 문구를 적지 않는다.
+ *  9  운영 경보 피드 — 인증된 피드(/api/cron/ops-alert-feed)가 커서 뒤 새 경보 · 울리는 경보 · 메일이 끊긴 뒤 쌓인 심각 경보를 주고,
+ *     scripts/ops-alert-issue.mjs 가 `ops-alert` 이슈 하나에 새 경보마다 댓글을 단다. 공개 저장소라 글을 가린다.
  *  10 오늘의 신고가 — 지난 14일 글에 실은 거래(고정 열쇠 · 예전 글은 본문 줄)는 다시 고르지 않는다.
  *  11 월간 리포트 — 집계 지역이 적은 달은 "일부 지역"(색 · 해 최대 · 전월 비교에서 뺀다) · 채우지 않는다.
  *  12 /news → /town/news(뉴스 목록) — /town 첫 화면이 아니라.
@@ -19,6 +21,29 @@ import { clipSummaryLine } from "@/lib/format/summary-clip";
 import { comparableCoverage, partialCoverageYms } from "@/lib/reports/coverage";
 import { buildYearHeat } from "@/lib/reports/year-heat";
 import { monthDateToYm, ymToMonthDate } from "@/lib/format/ym";
+import { foldHealthAlerts } from "@/lib/admin/health-alerts-fold";
+import {
+  activeAlerts,
+  clampInt,
+  countByCheck,
+  maxAlertId,
+  newAlertsSince,
+  parseMinSeverity,
+  redactAlertText,
+  undeliveredCriticals,
+} from "@/lib/ops/alert-feed";
+import {
+  COMMENT_CAP,
+  alertComment,
+  cursorOf,
+  feedDays,
+  issueBody,
+  markerLine,
+  mdSafe,
+  parseMarker,
+  planRun,
+} from "../../scripts/ops-alert-issue.mjs";
+import { existsSync } from "node:fs";
 import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import {
@@ -362,4 +387,158 @@ test("16 public_data_cache upsert — 전부 cache_key 를 충돌 기준으로(�
   }
   assert.ok(seen >= 6, `upsert 자리를 못 찾음(${seen})`);
   assert.deepEqual(bad, []);
+});
+
+/* ── 9 운영 경보 피드 ─────────────────────────────────────────────────── */
+
+test("9 가리기 — 열쇠 · 토큰 · JWT · 비밀 쿼리 · 메일 · IP · 프로젝트 주소 · 서명 꼬리 · 무작위 덩어리. 경로 · 한글은 둔다", () => {
+  /* 진짜 열쇠 꼴을 소스에 적지 않는다(scripts/check-secret-markers) — 실행 중에 만든다 */
+  const randomTok = "Ab3xY9".repeat(7);
+  const hex = "0123456789abcdef".repeat(3);
+  const jwt = ["eyJhbGciOiJIUzI1NiJ9", "eyJyb2xlIjoic2VydmljZSJ9", "c2lnbmF0dXJlLXZhbHVl"].join(".");
+  const raw =
+    `#sig:ingest:molit:error_unrecovered 국토부 수집 실패 — https://apis.data.go.kr/x?serviceKey=${randomTok}&pageNo=1 ` +
+    `Authorization: Bearer ${randomTok} jwt=${jwt} owner@example.com 10.0.12.34 ` +
+    `abcdefghijklmnopqrst.supabase.co api_key=sk-${randomTok} hash ${hex} 경로 /api/cron/molit-transactions-ingest-previous-month`;
+  const out = redactAlertText(raw, 1000);
+  for (const leak of [randomTok, jwt, "owner@example.com", "10.0.12.34", "abcdefghijklmnopqrst", hex, "#sig:"]) {
+    assert.ok(!out.includes(leak), `새어 나감: ${leak} → ${out}`);
+  }
+  assert.match(out, /serviceKey=\*\*\*/);
+  assert.match(out, /Bearer \*\*\*/);
+  assert.match(out, /\*\*\*\.supabase\.co/);
+  assert.match(out, /^국토부 수집 실패/, "서명 꼬리를 걷고 본문은 남긴다");
+  assert.match(out, /\/api\/cron\/molit-transactions-ingest-previous-month/, "긴 경로는 무작위가 아니다");
+  assert.equal(redactAlertText("가".repeat(500)).length, 300);
+  assert.match(redactAlertText("가".repeat(500)), /…$/);
+  assert.equal(redactAlertText(null), "");
+});
+
+const alertRows = [
+  { id: 107, checked_at: "2026-12-07T01:00:00Z", check_name: "ops.ingest", severity: "ok", detail: "#sig:ingest:molit:recovered 회복" },
+  { id: 106, checked_at: "2026-12-07T00:30:00Z", check_name: "ops.ingest", severity: "critical", detail: "#sig:ingest:kosis:error_unrecovered kosis 실패 owner@example.com" },
+  { id: 105, checked_at: "2026-12-06T23:00:00Z", check_name: "rail", severity: "warn", detail: "KRIC_SERVICE_KEY 미설정" },
+  { id: 104, checked_at: "2026-12-06T22:00:00Z", check_name: "ops.ingest", severity: "critical", detail: "#sig:ingest:molit:error_unrecovered molit 실패" },
+  { id: 90, checked_at: "2026-11-17T20:00:00Z", check_name: "site:home", severity: "critical", detail: "home 503" },
+];
+
+test("9 새 경보 — 커서 뒤 · 심각도 하한 · 회복(ok) 줄 제외 · 오래된 것부터 · 가린 글", () => {
+  assert.equal(maxAlertId(alertRows), 107, "커서는 ok 줄까지 — 다음 회차에 다시 보지 않게");
+  assert.equal(maxAlertId([]), null);
+  const crit = newAlertsSince(alertRows, 100, "critical");
+  assert.deepEqual(crit.map((a) => a.id), [104, 106]);
+  assert.ok(!crit[1].detail.includes("owner@example.com"));
+  assert.ok(!crit[1].detail.includes("#sig"));
+  assert.deepEqual(newAlertsSince(alertRows, 100, "warn").map((a) => a.id), [104, 105, 106]);
+  assert.deepEqual(newAlertsSince(alertRows, 107, "warn"), []);
+  assert.deepEqual(countByCheck([{ check: "a" }, { check: "b" }, { check: "b" }]), [{ check: "b", count: 2 }, { check: "a", count: 1 }]);
+});
+
+test("9 울리는 경보 · 닿지 않은 심각 경보 — 접기 결과에서 회복된 것은 빼고 · 마지막 메일 뒤만 센다", () => {
+  const folded = foldHealthAlerts(alertRows, new Date("2026-12-07T01:30:00Z"), 50);
+  const active = activeAlerts(folded, "critical");
+  assert.ok(active.every((a) => a.severity === "critical"));
+  assert.ok(active.some((a) => a.detail.startsWith("kosis 실패")), "kosis 는 아직 울린다");
+  assert.ok(!active.some((a) => a.detail.startsWith("molit 실패")), "molit 은 뒤따른 회복 기록으로 닫혔다");
+  assert.ok(activeAlerts(folded, "warn").some((a) => a.severity === "warn"));
+  const u = undeliveredCriticals(alertRows, "2026-11-17T23:05:00Z");
+  assert.equal(u.count, 2);
+  assert.deepEqual(u.checks, [{ check: "ops.ingest", count: 2 }]);
+  assert.equal(undeliveredCriticals(alertRows, null).count, 3, "메일 기록이 없으면 창 안 심각 경보 전부");
+  assert.equal(parseMinSeverity("warn"), "warn");
+  assert.equal(parseMinSeverity("ok"), "critical");
+  assert.equal(parseMinSeverity(null), "critical");
+  assert.equal(clampInt("abc", 2, 1, 30), 2);
+  assert.equal(clampInt("99", 2, 1, 30), 30);
+  assert.equal(clampInt(null, 0, 0, 10), 0);
+  assert.equal(clampInt("7.9", 2, 1, 30), 7);
+});
+
+test("9 피드 라우트 — 크론 인증(Bearer CRON_SECRET) · service_role RPC 두 개 · ops 스키마 REST 안 씀 · 커서는 뒤로 가지 않음", () => {
+  const src = code("app/api/cron/ops-alert-feed/route.ts");
+  assert.match(src, /if \(!\(await authorizeCron\(req\)\)\) \{\s*return NextResponse\.json\(\{ error: "권한이 필요합니다\." \}, \{ status: 403 \}\);/);
+  assert.match(src, /sb\.rpc\("admin_recent_health_alerts", \{ p_days: days, p_limit: 2000 \}\)/);
+  assert.match(src, /sb\.rpc\("admin_last_alert_email"\)/);
+  assert.doesNotMatch(src, /\.schema\("ops"\)/);
+  assert.match(src, /lastId: Math\.max\(after, maxAlertId\(rows\) \?\? 0\)/);
+  assert.match(src, /export const dynamic = "force-dynamic";/);
+  assert.match(src, /export async function GET\(req: Request\)/);
+});
+
+test("9 이슈 스크립트 — 표식 · 창 · 마크다운 무해화(멘션 · 이슈 참조 · 표 칸)", () => {
+  const at = "2026-12-07T01:00:00.000Z";
+  assert.deepEqual(parseMarker(`본문\n${markerLine(321, at)}`), { lastId: 321, at });
+  assert.deepEqual(parseMarker("<!-- ops-alert:last-id=5 -->"), { lastId: 5, at: null });
+  assert.equal(parseMarker("표식 없음"), null);
+  assert.equal(feedDays(null, new Date(at)), 2);
+  assert.equal(feedDays("2026-12-06T23:00:00Z", new Date(at)), 2);
+  assert.equal(feedDays("2026-11-01T00:00:00Z", new Date(at)), 14);
+  const safe = mdSafe("@owner 님 #12 확인 | `rm` <b>");
+  assert.doesNotMatch(safe, /@owner/);
+  assert.doesNotMatch(safe, /#12/);
+  assert.match(safe, /\\\|/);
+  assert.doesNotMatch(safe, /[`<]/);
+  const c = alertComment({ id: 4567, at, check: "ops.ingest", severity: "critical", detail: "molit 실패 #3 @x" });
+  assert.doesNotMatch(c, /#\d/, "경보 번호 · 본문 숫자가 이슈 참조가 되지 않는다");
+  assert.match(c, /^\*\*심각\*\* · `ops\.ingest` · 12-07 10:00 KST/);
+});
+
+const feedOf = (over: Record<string, unknown> = {}) => ({
+  ok: true,
+  now: "2026-12-07T02:00:00.000Z",
+  days: 2,
+  lastId: 200,
+  lastEmailAt: "2026-11-17T14:05:00Z",
+  emailConfigured: true,
+  newAlertsTotal: 0,
+  newAlerts: [] as Array<Record<string, unknown>>,
+  newByCheck: [] as Array<{ check: string; count: number }>,
+  activeTotal: 0,
+  active: [] as Array<Record<string, unknown>>,
+  ...over,
+});
+const alertN = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({ id: 150 + i, at: "2026-12-07T01:00:00Z", check: "ops.ingest", severity: "critical", detail: `실패 ${i}` }));
+
+test("9 이슈 계획 — 열린 이슈: 새 경보마다 댓글(상한 + 외 N건) · 본문 표식 갱신 · 여럿이면 새 것만 남김", () => {
+  const open = { number: 9, state: "open", body: `x\n${markerLine(149, "2026-12-07T01:00:00Z")}` };
+  const older = { number: 7, state: "open", body: markerLine(100, "2026-12-01T00:00:00Z") };
+  const pr = { number: 8, state: "open", body: "", pull_request: {} };
+  const plan = planRun([pr, open, older], feedOf({ newAlertsTotal: 13, newAlerts: alertN(13), newByCheck: [{ check: "ops.ingest", count: 13 }] }));
+  assert.equal(plan.action, "update");
+  assert.equal(plan.open.number, 9);
+  assert.deepEqual(plan.extraOpen.map((i: { number: number }) => i.number), [7]);
+  assert.equal(plan.comments.length, COMMENT_CAP + 1);
+  assert.match(plan.comments[COMMENT_CAP], /^외 3건 더/);
+  assert.deepEqual(parseMarker(plan.body), { lastId: 200, at: "2026-12-07T02:00:00.000Z" });
+  assert.deepEqual(cursorOf([pr, open, older]), { lastId: 149, at: "2026-12-07T01:00:00Z" });
+  /* 표식을 지운 열린 이슈 — 댓글 없이 커서만 다시 잡는다 */
+  const bare = planRun([{ number: 9, state: "open", body: "손으로 고침" }], feedOf({ newAlertsTotal: 5, newAlerts: alertN(5) }));
+  assert.equal(bare.comments.length, 0);
+  assert.ok(parseMarker(bare.body));
+});
+
+test("9 이슈 계획 — 첫 이슈는 닿지 않은 심각 경보 요약(댓글 없음) · 닫은 뒤에는 새 경보가 있을 때만 연다", () => {
+  const first = planRun([], feedOf({ undelivered: { count: 89, checks: [{ check: "ops.ingest", count: 60 }, { check: "site:home", count: 29 }] } }));
+  assert.equal(first.action, "create");
+  assert.equal(first.comments.length, 0);
+  assert.match(first.body, /아무에게도 닿지 않은 심각 경보 — 11-17 23:05 KST 마지막 경보 메일 뒤 89건/);
+  assert.equal(planRun([], feedOf()).action, "none", "알릴 것이 없으면 열지 않는다");
+  const closed = { number: 9, state: "closed", body: markerLine(150, "2026-12-06T00:00:00Z") };
+  assert.equal(planRun([closed], feedOf()).action, "none", "닫은 뒤 새 경보가 없으면 다시 열지 않는다");
+  const again = planRun([closed], feedOf({ newAlertsTotal: 12, newAlerts: alertN(12), newByCheck: [{ check: "ops.ingest", count: 12 }] }));
+  assert.equal(again.action, "create");
+  assert.match(again.body, /지난 이슈를 닫은 뒤 온 경보 \(12건\)/);
+  assert.match(again.body, /외 2건/);
+  assert.ok(issueBody(feedOf({ emailConfigured: false })).includes("메일 발송 미설정"));
+});
+
+/* 워크플로는 따로 적용될 수 있다(docs/patches/1253-ops-alert-workflow.patch) — 파일이 있을 때만 본다 */
+test("9 워크플로(있을 때) — 매시간 · issues: write · 스크립트 호출 · 고정 러너", { skip: !existsSync(".github/workflows/ops-alert.yml") }, () => {
+  const wf = read(".github/workflows/ops-alert.yml");
+  assert.match(wf, /cron: "\d+ \* \* \* \*"/);
+  assert.match(wf, /issues: write/);
+  assert.match(wf, /node scripts\/ops-alert-issue\.mjs/);
+  assert.match(wf, /CRON_SECRET: \$\{\{ secrets\.CRON_SECRET \}\}/);
+  assert.match(wf, /runs-on: ubuntu-24\.04/);
 });
