@@ -378,7 +378,8 @@ test("B 3D — 화면 · API · 연결(동 페이지 · 단지 칩 · CSP · 색
   assert.match(client, /OpenStreetMap/, "출처 표기");
   assert.doesNotMatch(strip(client), /linear-gradient|#[0-9a-fA-F]{6}\b|rgba\(/, "색·그림자는 화면 토큰에서");
   assert.match(client, /attributionControl: \{ compact: true \}/, "지도 출처(OpenFreeMap · OpenMapTiles · OpenStreetMap) 표기");
-  assert.match(read("package.json"), /"maplibre-gl": "5\.24\.0"/, "정확한 판 고정");
+  /* [1253 · 17] 5.24.0 → 5.24.1 — DOM.sanitize() XSS 우회(npm audit 치명, <5.24.1). 고정(캐럿 없음)은 그대로 */
+  assert.match(read("package.json"), /"maplibre-gl": "5\.24\.1"/, "정확한 판 고정");
   /* 지연 청크에서 CSS 를 import 하면 webpack 런타임에 CSS 지연 로더가 붙어 모든 화면 첫 로드가 1.3KB 는다(빌드 실측) */
   assert.doesNotMatch(client, /import "[^"]+\.css";/);
   assert.match(page, /import "maplibre-gl\/dist\/maplibre-gl\.css";/);

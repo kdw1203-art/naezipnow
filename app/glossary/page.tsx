@@ -37,11 +37,13 @@ function definedTermSetJsonLd() {
       "부동산 실거래·임대차·대출·세금·청약·경매 용어를 한 문단 정의로 정리한 사전입니다.",
     inLanguage: "ko-KR",
     url: "https://naezipnow.com/glossary",
+    /* [1253 · 21] 용어마다 설명은 한 줄 요약(short) — 본문 정의(def · 108개 44KB)는 각 용어 화면의 DefinedTerm 이 싣는다
+       (같은 @id · inDefinedTermSet 으로 이 묶음에 이어진다). 여기 def 를 다 실으면 HTML 과 RSC 에 두 번 실려 화면의 3할이었다. */
     hasDefinedTerm: GLOSSARY_TERMS.map((t) => ({
       "@type": "DefinedTerm",
       "@id": `https://naezipnow.com/glossary/${t.slug}`,
       name: t.term,
-      description: t.def,
+      description: t.short,
       termCode: t.slug,
       url: `https://naezipnow.com/glossary/${t.slug}`,
     })),

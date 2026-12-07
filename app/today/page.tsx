@@ -1,5 +1,6 @@
 /* [1224] 오늘의 실거래 — 소유자 2026-11-30 참고 화면("탭 + 2열 카드") · 소유자 선택: 새 화면 + 홈 입구 · 탭 = 거래 많은 · 최근 실거래 · 신고가.
-   재료: ops.home_deal_cards(6시간마다 새로 고침) — lib/market/deal-cards. 세 판 모두 서버 HTML 에 그리고 탭(TodayTabs)이 보이는 판만 고른다.
+   재료: ops.home_deal_cards(6시간마다 새로 고침) — lib/market/deal-cards. 세 판 모두 서버 HTML 에 그리고 탭(TodayTabs)이 보이는 판만 고른다
+   ([1253 · 21] 서버는 판마다 첫 화면 20줄만 — 다른 지역 · 구 묶음은 TodayTabs 가 /api/today-deals 에서).
    0건 · 실패는 그대로 말한다(지어내지 않는다). */
 import { Header } from "@/app/components/Header";
 import { DesktopSideNav } from "@/app/components/DesktopSideNav";
@@ -27,25 +28,20 @@ export default async function TodayPage() {
   const now = new Date();
   const panels: Record<string, React.ReactNode> = {};
   for (const t of DEAL_CARD_TABS) {
-    const cards = rows.filter((r) => r.kind === t.kind).map((r) => toDealCardView(r, now));
-    /* [1225] 지역마다 빈 줄 — 칩으로 고른 지역에 카드가 없을 때만 보인다(globals .deal-area-scope 가 data-area 로 거른다) */
-    const emptyAreas = DEAL_CARD_AREAS.filter((a) => !cards.some((c) => c.area === a.area && c.top));
-    /* [1229 · B5] 서울 구 묶음마다 빈 줄 — 구 칩으로 고른 묶음에 카드가 없을 때만 보인다 */
-    const emptyGus = DEAL_CARD_GUS.filter((g) => !cards.some((c) => c.gu === g.gu));
+    /* [1253 · 21] 서버 HTML 은 첫 화면(서울 · 서울 전체 = 서울 순위 20 안)만 — 세 판 × 20줄.
+       예전에는 세 판 × 세 지역 × 구 묶음 넷(약 400줄)을 다 그리고 CSS 로 20줄만 보였다 — HTML 809KB(그중 RSC 466KB) · DOM 4,158.
+       다른 지역 · 구 묶음은 칩을 고를 때(또는 손이 닿을 때) TodayTabs 가 /api/today-deals(CDN 1시간)에서 받아 같은 모양으로 그린다. */
+    const cards = rows.filter((r) => r.kind === t.kind && r.area === "seoul" && r.rank <= 20).map((r) => toDealCardView(r, now));
     panels[t.kind] = (
       <>
         {/* [1249 · 디자인 5] 2열 큰 카드(폰 한 화면 4건) → 왼쪽 정렬 줄 목록(폰 한 화면 10건 안팎) */}
         {cards.length > 0 && <DealRowList cards={cards} />}
-        {emptyAreas.map((a) => (
-          <p key={a.area} data-area={a.area} data-gu={a.area === "seoul" ? "all" : undefined} className="m-0 px-1 py-6 text-center t-sub text-text-3">
+        {/* [1225] 첫 화면에 카드가 없을 때만 보이는 빈 줄(다른 지역 · 구 묶음의 빈 줄은 TodayTabs 가 받은 뒤 그린다) */}
+        {cards.length === 0 && (
+          <p data-area="seoul" data-gu="all" className="m-0 px-1 py-6 text-center t-sub text-text-3">
             {failed ? "불러오기 실패 · 잠시 후 다시" : "해당 거래 없음"}
           </p>
-        ))}
-        {emptyGus.map((g) => (
-          <p key={g.gu} data-area="seoul" data-gu={g.gu} className="m-0 px-1 py-6 text-center t-sub text-text-3">
-            {failed ? "불러오기 실패 · 잠시 후 다시" : "해당 거래 없음"}
-          </p>
-        ))}
+        )}
       </>
     );
   }

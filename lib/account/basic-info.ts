@@ -138,9 +138,5 @@ export function hasAnyBasicInfo(v: Partial<BasicInfo>): boolean {
   return Object.values(v).some((x) => typeof x === "string" && x !== "");
 }
 
-/** [1138] 완성 화면으로 보내지 않는 경로 — 완성 화면 자신 · 로그인/가입/로그아웃 · 인증 콜백 · 약관/방침(동의 전에 읽는 곳) · 오프라인 */
-export const BASIC_GATE_EXEMPT = ["/my/basic-info", "/login", "/signup", "/logout", "/auth/", "/legal/", "/offline", "/api/"] as const;
-
-export function isBasicGateExempt(pathname: string): boolean {
-  return BASIC_GATE_EXEMPT.some((p) => (p.endsWith("/") ? pathname.startsWith(p) : pathname === p || pathname.startsWith(`${p}/`)));
-}
+/** [1138] 완성 화면으로 보내지 않는 경로 — [1253 · 22] 규칙은 ./basic-gate 한 곳(모든 화면의 게이트가 이 모듈 전체를 끌고 오지 않게) */
+export { BASIC_GATE_EXEMPT, isBasicGateExempt } from "./basic-gate";

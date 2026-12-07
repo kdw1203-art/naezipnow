@@ -58,7 +58,8 @@ test("입주 물량 — 압축 행 왕복(toSupplyWire → fromSupplyWire) · �
   assert.deepEqual(fromSupplyWire(wire), items);
   assert.deepEqual(wire[1], ["202712", "서울", null, null, "미정", null]);
   assert.ok(JSON.stringify(wire).length < JSON.stringify(items).length * 0.75, "키 이름이 빠진 만큼");
-  assert.match(strip(read("app/supply/page.tsx")), /itemsWire=\{toSupplyWire\(all\.items\)\}/);
+  /* [1253 · 21] 표에 오를 수 없는 행은 단지명 · 주소 · 사업유형을 비워 넘긴다(app/supply/supply-slim) */
+  assert.match(strip(read("app/supply/page.tsx")), /itemsWire=\{toSupplyWire\(slimSupplyForClient\(all\.items, builtAtMs\)\)\}/);
   const client = strip(read("app/supply/SupplyClient.tsx"));
   assert.match(client, /const items = useMemo\(\(\) => fromSupplyWire\(itemsWire\), \[itemsWire\]\);/);
   assert.match(client, /from "@\/lib\/market\/supply-wire"/);
