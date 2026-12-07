@@ -4,6 +4,7 @@ import { getClientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { logger } from "@/lib/log";
 import { countRow, isBotAgent, isCrossSite, normalizeRoute, type CountFacts } from "@/lib/metrics/page-count";
 import { telemetryWritesDisabled } from "@/lib/metrics/telemetry-write";
+import { isHumanBeacon } from "@/lib/metrics/human-visit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -65,6 +66,8 @@ type Body = {
   utmSource?: string;
   utmMedium?: string;
   utmCampaign?: string;
+  /* [1253 · E45] 사람 증거 표시 — 브라우저(lib/client/human-input)가 사람 방문으로 본 문서만 1 을 싣는다 */
+  hv?: unknown;
 };
 
 const HOST_RE = /^[a-z0-9.-]{1,120}$/i;
@@ -96,6 +99,8 @@ export async function POST(req: NextRequest): Promise<Response> {
   if (body.t === "count") {
     const rawPath = String(body.path ?? "");
     if (!rawPath.startsWith("/") || rawPath.length > 300) return NextResponse.json({ ok: false }, { status: 400 });
+    /* [1253 · E45] "사람 방문" 한 기준 — 컴퓨터 꼴 UA 는 사람 증거(hv)가 있어야 센다(lib/metrics/human-visit) */
+    if (!isHumanBeacon(req.headers.get("user-agent"), body.hv)) return NextResponse.json({ ok: true, stored: false });
     const stored = await bumpCount(req, rawPath, body);
     return NextResponse.json({ ok: true, stored });
   }
@@ -109,6 +114,8 @@ export async function POST(req: NextRequest): Promise<Response> {
   /* [1080] 로봇·측정 도구(JS 를 돌리는 크롤러 · Lighthouse · 모니터)의 view/leave 는 행을 만들지 않는다 —
      count 경로는 이미 거르고 있었는데 view 경로만 그대로였다. 응답은 같다(클라이언트가 재시도하지 않게). */
   if (isBotAgent(req.headers.get("user-agent"))) return NextResponse.json({ ok: true, stored: false });
+  /* [1253 · E45] view · leave 도 같은 기준 — 동의 표본(page_view_events)과 익명 수가 같은 "사람 방문"을 센다 */
+  if (!isHumanBeacon(req.headers.get("user-agent"), body.hv)) return NextResponse.json({ ok: true, stored: false });
 
   if (body.t === "view") {
     const rawPath = String(body.path ?? "");

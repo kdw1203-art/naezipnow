@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { SIGNUP_FREE_DAYS } from "@/lib/billing/free-grant";
 
 /**
  * 결제 미개통 상태의 사전 등록 버튼 (항목 33).
@@ -15,6 +16,11 @@ import Link from "next/link";
  * 세션 이메일이 없으면 userEmail=null 로 기록하므로, 게스트가 눌러도 "등록됐어요 —
  * 알림으로 알려드릴게요" 는 지킬 수 없는 약속이었다. 로그인 유도로 바꾸고 로그인 후
  * 이 화면으로 돌아온다.
+ *
+ * [1253 · 41] 게스트 안내를 가입 화면과 하나로 — 가격 옆은 "로그인하고 오픈 알림 받기", 가입 화면은 "가입 시 프로 요금제
+ * 90일 무료"라 같은 사람이 두 말을 들었다(결제가 안 열렸다는데 프로를 공짜로 준다?). 게스트에게 지금 실제로 열린 길은
+ * 가입 무료 기간(lib/billing/free-grant)이라 단추를 "가입하고 프로 N일 무료"(→ /signup, 돌아올 곳 유지)로 바꾸고,
+ * 아래 줄은 결제 미개통 사실 + 가입 화면과 같은 혜택 줄. 일수는 한 곳(SIGNUP_FREE_DAYS)에서 온다.
  */
 export function PreOrderCta({
   tier,
@@ -72,20 +78,20 @@ export function PreOrderCta({
     : "결제 수단 준비 중입니다. 아직 결제가 열리지 않았습니다.";
 
   if (guest) {
-    /* 로그인 후 고른 플랜·주기로 돌아온다(page.tsx 가 ?plan=·?billing= 을 읽어 강조) */
+    /* 가입(또는 그 화면의 로그인) 뒤 고른 플랜·주기로 돌아온다(page.tsx 가 ?plan=·?billing= 을 읽어 강조) */
     const back = `/subscription?plan=${tier}&billing=${billing}`;
     return (
       <>
         <Link
-          href={`/login?callbackUrl=${encodeURIComponent(back)}`}
+          href={`/signup?callbackUrl=${encodeURIComponent(back)}`}
           className={`block rounded-lg p-[13px] text-center t-body font-bold no-underline ${className}`}
         >
-          로그인하고 오픈 알림 받기
+          가입하고 프로 {SIGNUP_FREE_DAYS}일 무료
         </Link>
         <p
           className={`text-center t-sub leading-[1.6] ${dark ? "text-ai-muted" : "text-text-3"}`}
         >
-          {hint} 로그인하면 열릴 때 알림을 받습니다.
+          {hint} 가입 시 프로 요금제 {SIGNUP_FREE_DAYS}일 무료 · 자동 결제 없음.
         </p>
       </>
     );

@@ -3,8 +3,9 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { readAuthedHint } from "@/lib/auth/authed-hint";
-import { isBasicGateExempt } from "@/lib/account/basic-info";
-import { BASIC_OK_KEY } from "./useBasicInfoForm";
+/* [1253 · 22] 작은 모듈 하나만 — basic-info(직업 목록 · 검증) · useBasicInfoForm(입력 칸 · 저장 훅)은 이 게이트가 실린
+   루트 레이아웃 묶음(모든 화면)에 딸려 오지 않는다 */
+import { BASIC_OK_KEY, isBasicGateExempt } from "@/lib/account/basic-gate";
 
 /* [1138 · 필수 기본 정보] 로그인했는데 기본 정보가 비어 있으면 /my/basic-info?next=<지금 화면> 으로 보낸다.
    - 비회원(로그인 힌트 쿠키 없음)은 아무 요청도 하지 않는다.

@@ -15,6 +15,7 @@ import { Fineprint } from "@/app/components/Fineprint";
 import { getPublicRecordDatasetStatsResult } from "@/lib/market/public-records";
 import { CODEF_PRODUCTS } from "@/lib/codef/endpoints";
 import { RecordsSearchClient } from "./RecordsSearchClient";
+import { FreshnessAge } from "./FreshnessAge";
 import { SectionTabs } from "@/app/components/nav/SectionTabs";
 import { GUIDE_TABS } from "@/lib/nav/section-tabs";
 
@@ -31,8 +32,12 @@ import { GUIDE_TABS } from "@/lib/nav/section-tabs";
 
 /* [987 · 신뢰 근거] force-static → 실수치를 읽어야 해서 서버 렌더로 바꾼다.
    숫자 자체는 6시간 캐시(loadHomeCoverage·loadDataFreshness)라 매 요청마다
-   DB 를 두드리지 않는다. */
-export const dynamic = "force-dynamic";
+   DB 를 두드리지 않는다.
+   [1253 · 20] force-dynamic → ISR 6시간. 위 두 캐시는 이미 6시간·적재 태그("market")로 돌고 있었는데, 화면이 매 요청 렌더라
+   방문마다 오리진 함수 + 공공 자료 현황(public_property_records 최대 2만 행 · 캐시 없음)을 다시 읽고 no-store 로 나갔다
+   (점검 첫 응답 1.6초). 이제 6시간에 한 번 그린다(실거래 적재가 "market" 태그로 비우면 그때도). 사람마다 다른 것은 없다 —
+   단지 자료 조회(RecordsSearchClient)는 원래 클라이언트, "N시간 전"은 FreshnessAge 가 붙은 뒤 지금 시계로 다시 센다. */
+export const revalidate = 21_600;
 
 export const metadata: Metadata = {
   title: "데이터 출처와 한계 | 내집나우",
@@ -209,8 +214,10 @@ export default async function DataSourcesPage() {
         <div className="rise-in-1 card mt-5 flex flex-col gap-4 p-5">
           <div>
             <h2 className="t-section font-bold text-ink">보유 데이터</h2>
+            {/* [1253 · G5] "이 페이지를 열 때 센 값"이 틀린 말이 됐다 — 화면이 ISR 6시간([1253 · 20] revalidate 21_600)이라
+                여는 순간 세지 않는다. 다시 세는 주기를 그대로 적는다 */}
             <Fineprint inline className="mt-1" label="세는 방법">
-              아래 수치는 이 페이지를 열 때 데이터베이스에서 직접 센 값입니다.
+              아래 수치는 데이터베이스에서 직접 센 값이며, 6시간마다 다시 셉니다.
               소개용으로 적어 둔 숫자가 아닙니다.
             </Fineprint>
           </div>
@@ -263,8 +270,8 @@ export default async function DataSourcesPage() {
                           stale ? "font-bold text-warning" : "text-text-3"
                         }`}
                       >
-                        {label}
-                        {stale ? " · 밀림" : ""}
+                        {/* [1253 · 20] 캐시된 화면이라 상대 시각은 붙은 뒤 다시 센다 */}
+                        <FreshnessAge iso={f.lastOkAt} builtAt={now} />
                       </span>
                     </li>
                   );
@@ -328,7 +335,8 @@ export default async function DataSourcesPage() {
                   <div key={p.key} className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5">
                     <div className="min-w-0">
                       <div className="t-body font-bold text-ink">{p.label}</div>
-                      <div className="mt-0.5 truncate t-sub text-text-3">{p.description}</div>
+                      {/* [1253 · 36] 자료 설명 한 줄 말줄임 → 줄바꿈(무엇이 담긴 자료인지가 잘렸다) */}
+                      <div className="mt-0.5 t-sub text-text-3">{p.description}</div>
                     </div>
                     <div className="shrink-0 text-right">
                       {rows > 0 ? (

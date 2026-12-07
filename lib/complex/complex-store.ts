@@ -12,6 +12,7 @@
  * D7 매칭이 성공한 단지는 아래 enrich 에서 좌표·건설사가 채워진다.
  */
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { getServiceSupabase } from "@/lib/supabase/service";
 import { getReadOnlySupabase } from "@/lib/newui/supabase-read";
 import { AREA_BANDS } from "@/lib/market/bands";
@@ -39,6 +40,7 @@ import { foldTradesByMonth, type TxMonthBandSlice } from "@/lib/complex/tx-month
 import { latestTradeRow, type HubDeal } from "@/lib/complex/hub-price";
 import { dealMarkKey, type DealMarks } from "@/lib/complex/deal-marks";
 import { findCatalogRegionStrict } from "@/lib/region/catalog";
+import { complexBucketTag, complexRegionTag } from "@/lib/complex/region-tag";
 export { applyDealMarks, dealMarkKey, type DealMarks } from "@/lib/complex/deal-marks";
 
 /**
@@ -295,6 +297,74 @@ export function skeletonComplexRowFromId(id: string): ComplexRow | null {
 /* normalizeComplexName 은 master-match.ts 로 옮겼다 — 매칭 판정과 정규화가
    다른 규칙을 쓰기 시작하면 둘이 서로 다른 말을 하게 된다. */
 
+/* ──────────────────────────────────────────────────────────────────────────
+   [1253 · 2·3·26] 배포가 바뀌어도 남는 교차 요청 캐시(Vercel Data Cache).
+
+   단지 화면 렌더 1번에 DB 조회가 15~20개 나간다(운영 pg_stat_statements: 최근 5.4시간 단지 렌더 ~5,500번 ×
+   poi · 매물 · 글 · 재개발 · 노트 · 실거래 여러 개). ISR 은 배포마다 비워져서(3일 15번 배포) 배포 직후 DB 호출이
+   5분당 3~4천 → 7~12천으로 뛰었다. 단지 · 동네 단위로 하루 한 번 바뀌는 재료는 여기 담는다 — 다음 배포 · 다음 ISR
+   갱신 · 같은 동의 다른 단지가 DB 대신 이 캐시를 읽는다.
+     · 수명은 단지 화면과 같은 7일(COMPLEX_DATA_CACHE_S). 더 짧으면 렌더가 읽는 순간 화면 수명이 그 값으로 끌려 내려간다
+       (Next 는 렌더 중 읽은 캐시 revalidate 의 최솟값을 화면 수명으로 쓴다 — scripts/check-isr-ttl 이 빌드에서 막는다).
+     · 단지별 재료(대표행 · 매매 행 · 해제 행)는 그 단지의 실거래 지역 · 묶음 태그(cx-r:… · lib/complex/region-tag)를 단다 —
+       실거래 적재가 새 행이 생긴 단지의 묶음(많은 날은 지역)만 비우므로 화면과 재료가 함께 새로 그려진다.
+       전역 태그("market")는 달지 않는다 — 하루 세 번 비워져 단지 2.4만 쪽이 통째로 다시 만들어진다(1089 · check-isr-ttl NO_GLOBAL_TAGS).
+     · 동네 단위 재료(인근 단지 · 지역명)와 대장 마스터 보강("complex-master" 태그 · 수동 비움용)은 7일.
+   취소 신호는 캐시 키가 될 수 없어 **캐시 안에서는 쓰지 않는다**. 호출부의 상한은 기다림만 끊고(raceAbort), 안의
+   조회는 읽기 클라이언트의 시도별 상한 · 총 예산 · 장애 차단기(lib/supabase/resilient-fetch.ts) 안에서 스스로 끝난다.
+   실패(throw)는 캐시에 남지 않는다 — 다음 요청이 다시 묻는다.
+   ────────────────────────────────────────────────────────────────────────── */
+/** 단지 화면 revalidate(604_800)와 같다 — 이보다 짧으면 화면 수명을 끌어내린다 */
+const COMPLEX_DATA_CACHE_S = 604_800;
+const COMPLEX_MASTER_CACHE_TAG = "complex-master";
+
+/** 단지의 실거래 지역 · 묶음 태그 — 단지 화면이 tagComplexPageRegion 으로 붙이는 것과 같은 두 개 */
+function complexDataTags(region: string, name: string): string[] {
+  const tags: string[] = [];
+  const r = complexRegionTag(region);
+  if (r) tags.push(r);
+  const b = complexBucketTag(region, name);
+  if (b) tags.push(b);
+  return tags;
+}
+
+/** 단지별 재료를 그 단지의 태그와 함께 캐시한다 — 태그가 인자마다 달라 호출마다 감싼다(키 = 접두 + 지역 + 이름) */
+function perComplexCached<T>(
+  keyPrefix: string,
+  region: string,
+  name: string,
+  query: (region: string, name: string) => Promise<T>,
+): Promise<T> {
+  return unstable_cache(() => query(region, name), [keyPrefix, region, name], {
+    revalidate: COMPLEX_DATA_CACHE_S,
+    tags: complexDataTags(region, name),
+  })();
+}
+
+/** 신호가 끝나면 기다림만 끊는다(안의 약속은 그대로 끝까지 간다 — 캐시를 채운다) */
+function raceAbort<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return p;
+  const reason = () => signal.reason ?? new DOMException("Aborted", "AbortError");
+  if (signal.aborted) {
+    p.catch(() => undefined);
+    return Promise.reject(reason());
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(reason());
+    signal.addEventListener("abort", onAbort, { once: true });
+    p.then(
+      (v) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(v);
+      },
+      (e) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(e);
+      },
+    );
+  });
+}
+
 type AptEnrich = {
   kaptCode: string | null;
   buildYear: number | null;
@@ -473,32 +543,49 @@ export async function getComplexBaseById(
      전부**를 읽고 정렬한 뒤 1행을 남겼다 — 대단지(헬리오시티 1,000행+)일수록, 콜드 페이지일수록 길다. 이제 키 순서
      그대로 앞의 몇 줄만 읽고 멈춘다(Top-N 정렬 없음 · 단지 크기와 무관). 고르는 값: 준공년 = 그 몇 줄의 최댓값
      (재건축 뒤 같은 이름이면 최근 거래가 새 건물이라 오히려 맞다), 주소 = 가장 최근 거래의 주소(지번 · 읍면동 파싱용). */
-  let q = sb
-    .from("market_transactions")
-    .select("address, build_year")
-    .eq("complex_name", dec.name)
-    .eq("region_name", dec.region)
-    .eq("transaction_type", "trade")
-    .eq("property_type", "apartment")
-    .eq("is_cancelled", false)
-    .order("contract_ym", { ascending: false })
-    .limit(BASE_SAMPLE_ROWS);
-  /* [973] 상한이 끝나면 **질의도 같이 끊는다.** 예전에는 호출부가 Promise.race 로
-     약속만 버렸고 HTTP 요청과 그 뒤의 Postgres 질의는 계속 살아 있었다 — 포화
-     상황에서 버려진 질의가 쌓여 포화를 더 키웠다(2026-09-07 사고). */
-  if (signal) q = q.abortSignal(signal);
-  const { data, error } = await q;
-  /* 여기서 null 을 돌려주면 허브 페이지가 notFound() 를 부른다. 그 페이지는
-     revalidate = 120 인 ISR 이라 "그런 단지는 없습니다" 404 가 2분간 얼어붙는다.
-     실재하는 단지가 장애 몇 초 때문에 검색엔진에 없는 단지로 보이면 안 된다. */
-  if (error) throw dbError(`market_transactions (단지 ${dec.name})`, error);
-  const rows = (data as { address: string | null; build_year: number | null }[] | null) ?? [];
+  /* [1253 · 3] 대표행 표본은 배포가 바뀌어도 남는 캐시에서 먼저 읽는다(queryBaseSample · 아래) — 운영 7일 "단지 정보 2.5초 초과"
+     22,809번 · 사용자 3,716명이 주소 · 연식 빠진 화면을 봤다. 몰릴 때 줄 서는 조회 하나를 통째로 뺀다.
+     [973] 의 "상한이 끝나면 질의도 끊는다"는 이제 **기다림만** 끊는다(raceAbort) — 안의 조회는 인덱스 앞 8줄이라
+     읽기 예산 안에서 곧 끝나고, 끝나면 캐시를 채워 다음 렌더가 덕을 본다. 오류는 캐시에 남지 않는다(던진다). */
+  const rows = await raceAbort(baseSampleCached(dec.region, dec.name), signal);
   if (rows.length === 0) return null;
   return toComplexRow(dec.region, dec.name, pickBaseSample(rows));
 }
 
 /** [1222 · 1] 대표행 표본 줄 수 — 인덱스 키 순서로 앞에서 이만큼만 읽는다(한 잎 페이지 안) */
 const BASE_SAMPLE_ROWS = 8;
+
+/**
+ * [1222 · 1] 대표행 표본 — 정렬을 build_year → contract_ym(인덱스 키 순서)로, 1행 → 최근 BASE_SAMPLE_ROWS 행으로.
+ * 예전 꼴(ORDER BY build_year … LIMIT 1)은 인덱스(mt_trade_complex_cov2_idx — 키 region_name, complex_name, contract_ym DESC)의
+ * 순서와 달라 그 단지의 매매 전부를 읽고 정렬했다. 이제 키 순서 그대로 앞의 몇 줄만 읽고 멈춘다.
+ * [1253 · 3] getComplexBaseById 에서 떼어 교차 요청 캐시(baseSampleCached)로 감쌌다. 읽기 전용 클라이언트(상한 · 503 재시도 ·
+ * 차단기). anon 폴백도 안전하다 — market_transactions 는 anon SELECT 가 열려 있다(실측).
+ */
+async function queryBaseSample(
+  region: string,
+  name: string,
+): Promise<{ address: string | null; build_year: number | null }[]> {
+  const sb = getReadOnlySupabase();
+  if (!sb) return [];
+  const { data, error } = await sb
+    .from("market_transactions")
+    .select("address, build_year")
+    .eq("complex_name", name)
+    .eq("region_name", region)
+    .eq("transaction_type", "trade")
+    .eq("property_type", "apartment")
+    .eq("is_cancelled", false)
+    .order("contract_ym", { ascending: false })
+    .limit(BASE_SAMPLE_ROWS);
+  /* 여기서 빈 배열을 돌려주면 허브 페이지가 notFound() 를 부른다 — 못 읽은 것을 "없다"로 말하면 안 되므로 던진다. */
+  if (error) throw dbError(`market_transactions (단지 ${name})`, error);
+  return (data as { address: string | null; build_year: number | null }[] | null) ?? [];
+}
+
+/** [1253 · 3] 그 단지에 새 실거래가 들어오면 적재가 단지 태그로 비운다 — 그 밖엔 7일 */
+const baseSampleCached = (region: string, name: string) =>
+  perComplexCached("complex-base-sample-v2", region, name, queryBaseSample);
 
 /** [1222 · 1] 최근 몇 줄 → 대표 정보 한 벌(준공년 = 최댓값 · 주소 = 앞에서 처음 나온 값). 순수 함수 */
 export function pickBaseSample(
@@ -612,6 +699,18 @@ async function enrichFromMasterLink(
 }
 
 /** getComplexBaseById 결과에 대장 마스터 정보를 입힌다 (kapt 경로 결과는 그대로 통과). */
+/* [1253 · 26] 대장 마스터 보강 캐시 — 마스터는 거의 안 바뀐다(7일). 신호 없이 돌리고 기다림은 호출부가 끊는다. */
+const aptEnrichCached = unstable_cache(
+  (region: string, name: string, mtAddress: string | null) => enrichFromApartmentComplex(region, name, mtAddress),
+  ["complex-apt-enrich-v1"],
+  { revalidate: COMPLEX_DATA_CACHE_S, tags: [COMPLEX_MASTER_CACHE_TAG] },
+);
+const masterLinkCached = unstable_cache(
+  (region: string, name: string) => enrichFromMasterLink(region, name),
+  ["complex-master-link-v1"],
+  { revalidate: COMPLEX_DATA_CACHE_S, tags: [COMPLEX_MASTER_CACHE_TAG] },
+);
+
 export async function enrichComplexRow(
   base: ComplexRow,
   /** [973] 상한이 끝나면 이 보강 질의들도 같이 끊는다(선택 정보라 끊어도 화면은 선다). */
@@ -622,12 +721,8 @@ export async function enrichComplexRow(
   if (!dec) return base;
   // D7 — 대장 마스터(apartment_complexes) 매칭 enrich (세대수·준공·난방·도로명·kapt).
   // 실패해도 허브는 실거래만으로 그린다. 다만 조용히 넘기지 않고 로그는 남긴다.
-  const apt = await enrichFromApartmentComplex(
-    dec.region,
-    dec.name,
-    base.address,
-    signal,
-  ).catch((e) => {
+  /* [1253 · 26] 대장 마스터 보강은 7일 캐시에서(aptEnrichCached) — 단지 이름 ILIKE 가 렌더마다 돌았다(5.4시간 6,228번) */
+  const apt = await raceAbort(aptEnrichCached(dec.region, dec.name, base.address ?? null), signal).catch((e) => {
     /* [1007] DB 포화 순간엔 렌더마다 나온다 — 1분 1건(첫 건은 그대로) */
     logger.warnSampled("complex-enrich-master", "[complex] 대장 마스터 enrich 실패 — 실거래만으로 계속", e);
     return null;
@@ -635,7 +730,7 @@ export async function enrichComplexRow(
   if (apt) return applyMasterEnrich(base, apt);
   /* [971] 이름으로 못 가른 단지는 필지 연결로 한 번 더 본다. 여기까지 비면
      실거래만으로 그린다 — 그건 "모른다"이지 장애가 아니다. */
-  const linked = await enrichFromMasterLink(dec.region, dec.name, signal).catch((e) => {
+  const linked = await raceAbort(masterLinkCached(dec.region, dec.name), signal).catch((e) => {
     logger.warnSampled("complex-enrich-link", "[complex] 필지 연결 enrich 실패 — 실거래만으로 계속", e);
     return null;
   });
@@ -761,24 +856,40 @@ let regionNamesCache: { at: number; names: string[] } | null = null;
  * 빈 배열로 답하면 "그런 지역은 없다"가 되어 부르는 쪽이 조용히 0건을 그린다.
  */
 async function loadRegionNames(
-  sb: NonNullable<ReturnType<typeof getServiceSupabase>>,
+  _sb: NonNullable<ReturnType<typeof getServiceSupabase>>,
 ): Promise<string[] | null> {
   const now = Date.now();
   if (regionNamesCache && now - regionNamesCache.at < REGION_NAMES_TTL_MS) {
     return regionNamesCache.names;
   }
-  const { data, error } = await sb.rpc("market_region_names");
-  if (error) {
+  /* [1253 · 26] 인스턴스 메모리 위에 배포가 바뀌어도 남는 캐시를 한 겹 더 — 몰릴 때 새로 뜬 인스턴스마다
+     market_region_names(평균 113ms)를 부르던 것을 7일 한 번으로(지역 218곳 — 새 지역은 드물다). 실패 · 0개는 캐시에 남기지 않는다(던진다). */
+  let names: string[];
+  try {
+    names = await regionNamesCached();
+  } catch (error) {
     logger.warn("[complex] market_region_names 조회 실패 — ILIKE 로 물러섭니다.", error);
     return null;
   }
-  const names = ((data as { region_name: string }[] | null) ?? [])
-    .map((r) => String(r.region_name ?? ""))
-    .filter(Boolean);
-  if (names.length === 0) return null; // 218개가 정상 — 0개면 못 받은 것으로 본다
   regionNamesCache = { at: now, names };
   return names;
 }
+
+const regionNamesCached = unstable_cache(
+  async (): Promise<string[]> => {
+    const sb = getServiceSupabase();
+    if (!sb) throw new Error("supabase 미설정");
+    const { data, error } = await sb.rpc("market_region_names");
+    if (error) throw dbError("market_region_names", error);
+    const names = ((data as { region_name: string }[] | null) ?? [])
+      .map((r) => String(r.region_name ?? ""))
+      .filter(Boolean);
+    if (names.length === 0) throw new Error("market_region_names 0개"); // 218개가 정상 — 0개면 못 받은 것으로 본다
+    return names;
+  },
+  ["market-region-names-v2"],
+  { revalidate: COMPLEX_DATA_CACHE_S },
+);
 
 /** `.in()` 이 URL 길이를 위협하지 않는 상한. 실제 구 이름은 1~3개만 맞는다. */
 const REGION_IN_MAX = 60;
@@ -1052,7 +1163,7 @@ export async function listComplexesInDistrict(
   limit = 9,
   signal?: AbortSignal,
 ): Promise<ComplexRow[]> {
-  return listComplexesInStatsBase(district, null, limit, signal);
+  return nearbyCachedOrEmpty(district, null, limit, signal);
 }
 
 /**
@@ -1073,7 +1184,38 @@ export async function listComplexesInDong(
 ): Promise<ComplexRow[]> {
   const emd = (dong ?? "").replace(/[%_,()]/g, "").trim();
   if (!emd) return [];
-  return listComplexesInStatsBase(district, emd, limit, signal);
+  return nearbyCachedOrEmpty(district, emd, limit, signal);
+}
+
+/** [1253 · 26] 지역명 해석표를 못 받은 경우 — 캐시에 빈 목록을 남기지 않으려고 던지고, 바깥에서 예전처럼 [] 로 바꾼다 */
+class RegionNamesUnavailable extends Error {
+  constructor() {
+    super("market_region_names 미확보");
+    this.name = "RegionNamesUnavailable";
+  }
+}
+
+/* [1253 · 26] "다른 단지" 후보(complex_tx_stats_base)는 동 · 구 단위라 같은 동의 단지들이 한 항목을 나눠 쓴다 —
+   크롤러가 한 동의 단지를 연달아 열 때 두 번째부터는 DB 에 가지 않는다. 곁다리 목록이라 화면과 같은 7일(태그 없음). */
+const statsBaseCached = unstable_cache(
+  (district: string, dong: string | null, limit: number) => listComplexesInStatsBase(district, dong, limit),
+  ["complex-nearby-v2"],
+  { revalidate: COMPLEX_DATA_CACHE_S },
+);
+
+async function nearbyCachedOrEmpty(
+  district: string,
+  dong: string | null,
+  limit: number,
+  signal?: AbortSignal,
+): Promise<ComplexRow[]> {
+  if (!(district ?? "").trim()) return [];
+  try {
+    return await raceAbort(statsBaseCached(district, dong, limit), signal);
+  } catch (e) {
+    if ((e as Error | null)?.name === "RegionNamesUnavailable") return [];
+    throw e;
+  }
 }
 
 /** 위 두 함수의 본체 — dong 이 있으면 address 포함 필터를 얹는다. 행 모양·정렬은 같다. */
@@ -1089,7 +1231,7 @@ async function listComplexesInStatsBase(
   if (!dist) return [];
 
   const names = await loadRegionNames(sb);
-  if (names === null) return [];
+  if (names === null) throw new RegionNamesUnavailable();
   const needle = dist.toLowerCase();
   const hit = names.filter((n) => n.toLowerCase().includes(needle));
   /* 해석표에 없는 지역명은 사실 0건이다 — ILIKE 로 훑어도 결과는 같고 느리기만 하다. */
@@ -1351,7 +1493,14 @@ type TradeRowLite = {
   floor?: number | null;
 };
 
-const loadTradeRowsShared = cache(async (region: string, name: string): Promise<TradeRowLite[]> => {
+/* [1253 · 2·6] 공용 매매 행은 배포가 바뀌어도 남는 캐시에서(tradeRowsCached) — 단지 렌더의 가장 무거운 조회다
+   (운영 5.4시간 블록 읽기 상위). 그 단지에 새 행이 생기면 실거래 적재가 단지 태그로 비운다. React cache 는 렌더 안 중복 제거로 그대로 둔다. */
+const loadTradeRowsShared = cache((region: string, name: string): Promise<TradeRowLite[]> => tradeRowsCached(region, name));
+const loadCancelledTradeRowsShared = cache(
+  (region: string, name: string): Promise<TradeRowLite[]> => cancelledTradeRowsCached(region, name),
+);
+
+const queryTradeRows = async (region: string, name: string): Promise<TradeRowLite[]> => {
   const sb = getServiceSupabase();
   if (!sb) return [];
   const { data, error } = await sb
@@ -1369,14 +1518,16 @@ const loadTradeRowsShared = cache(async (region: string, name: string): Promise<
     .order("contract_ym", { ascending: false });
   if (error) throw dbError(`market_transactions (단지 실거래 ${name})`, error);
   return (data as TradeRowLite[] | null) ?? [];
-});
+};
+const tradeRowsCached = (region: string, name: string) =>
+  perComplexCached("complex-trade-rows-v2", region, name, queryTradeRows);
 
 /**
  * [1025] 해제 신고된 매매 행만 — getComplexDeals({ includeCancelled: true }) 가 공용 행에 덧붙인다.
  * 공용 행(위)은 그대로 둔다: 부분 인덱스·1,000행 상한·대표가·신고가 계산이 전부 그 행 위에 서 있고, 해제분이
  * 거기 섞이면 상한을 해제 행이 먹는다. 해제 행은 단지당 소수(실측 전체 12,725건)라 따로 한 번 더 읽는다(렌더당 1회).
  */
-const loadCancelledTradeRowsShared = cache(async (region: string, name: string): Promise<TradeRowLite[]> => {
+const queryCancelledTradeRows = async (region: string, name: string): Promise<TradeRowLite[]> => {
   const sb = getServiceSupabase();
   if (!sb) return [];
   const { data, error } = await sb
@@ -1393,7 +1544,9 @@ const loadCancelledTradeRowsShared = cache(async (region: string, name: string):
     .limit(200);
   if (error) throw dbError(`market_transactions (단지 해제 실거래 ${name})`, error);
   return (data as TradeRowLite[] | null) ?? [];
-});
+};
+const cancelledTradeRowsCached = (region: string, name: string) =>
+  perComplexCached("complex-cancelled-trade-rows-v2", region, name, queryCancelledTradeRows);
 
 // ── 실거래가 (market_transactions 월별 집계) ──────────────────────────
 

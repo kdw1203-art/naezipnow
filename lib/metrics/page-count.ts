@@ -8,22 +8,20 @@
  * 쓰기는 public.bump_page_view_agg(service_role 전용 · 마이그레이션 20261009221208).
  */
 import { inAppKind } from "@/lib/client/in-app-browser";
+import { deviceBase, isRobotAgent } from "@/lib/metrics/human-visit";
 
-/** 사람이 아닌 요청 — 검색 로봇 · 미리보기 · 성능 측정 · 스크립트 */
-const BOT_RE =
-  /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pagespeed|chrome-lighthouse|gtmetrix|preview|facebookexternalhit|embedly|python|curl\/|wget|node-fetch|undici|axios|go-http|java\/|okhttp|vercel|uptime|monitor|scan/i;
-
+/** 사람이 아닌 요청 — 검색 로봇 · 미리보기 · 성능 측정 · 스크립트.
+ *  [1253 · E45] 이 파일의 좁은 목록(meta-externalagent · 표식 없는 Yeti 등이 빠졌다)을 "사람 방문" 한 기준(lib/metrics/human-visit)에 맡긴다 —
+ *  화면 · 엣지 목록(is-bot-ua) + 이 파일의 옛 표식 + 20자 미만. Cubot 폰은 이제 사람이다(is-bot-ua 가 먼저 지운다). */
 export function isBotAgent(userAgent: string | null | undefined): boolean {
-  const ua = String(userAgent ?? "");
-  if (ua.length < 20) return true;
-  return BOT_RE.test(ua);
+  return isRobotAgent(userAgent);
 }
 
 /** 기기 종류 — d(컴퓨터) · m(폰) · t(태블릿) · 앱 안 브라우저면 뒤에 이름(m:naver). 로봇은 null */
 export function deviceClass(userAgent: string | null | undefined): string | null {
   const ua = String(userAgent ?? "");
   if (isBotAgent(ua)) return null;
-  const base = /iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)) ? "t" : /Mobi|iPhone|iPod|Android/i.test(ua) ? "m" : "d";
+  const base = deviceBase(ua);
   const app = inAppKind(ua);
   return app ? `${base}:${app}` : base;
 }

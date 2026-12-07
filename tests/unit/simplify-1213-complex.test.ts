@@ -85,7 +85,7 @@ test("34 · 판정은 한 칸 — AI 한 줄 판정만 · 결과 요약 · 종�
 test("35 · 하단 행동 — 채움 하나 + 둘째 둘 · 지도 · 여정 단추 없음", () => {
   const cta = page.slice(page.indexOf("const cta = ("), page.indexOf("return (", page.indexOf("const cta = (")));
   assert.equal((cta.match(/\bbtn-primary\b/g) ?? []).length, 1);
-  assert.match(cta, /<CompareTrayButton /);
+  assert.match(cta, /<WatchAlertCta /);
   assert.match(cta, /className="btn-secondary [^"]*">\s*호가 점검/);
   assert.doesNotMatch(cta, /btn-soft|지도에서 보기|\/journey/);
   assert.equal((page.match(/\bbtn-primary\b/g) ?? []).length, 1, "화면당 채움 하나(폰) · 레일(lg)은 따로 하나");

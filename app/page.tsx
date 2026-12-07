@@ -161,7 +161,10 @@ export default async function Home() {
             <AutoSlide label="공개 임장노트" desktopGrid className="[&>li]:w-[31%] md:grid-cols-5 md:[&>li:nth-child(n+6)]:hidden">
               {notes.slice(0, 10).map((n, i) => (
                 <li key={n.id} className="min-w-0">
-                  <Link href={`/notes/${n.id}`} aria-label={`${n.title} · ${n.region} · 기록 점수 ${n.score}`} className="press flex flex-col gap-1 no-underline">
+                  {/* [1253 · 43] aria-label(제목 · 지역 · 점수)을 뺐다 — 보이는 글(단지 이름)이 낭독 이름에 없었다(label-content-name-mismatch 11곳).
+                      이름 = 보이는 단지 이름 + 화면에 없는 사실(sr-only). relative — sr-only(absolute)의 기준 상자를 카드로 묶는다
+                      (가로 넘김 줄 밖 조상이 기준이면 화면 밖 카드의 sr-only 가 문서 폭을 늘린다 · 1009 .delta 와 같은 까닭) */}
+                  <Link href={`/notes/${n.id}`} className="press relative flex flex-col gap-1 no-underline">
                     <span className={HOME_THUMB} aria-hidden="true">
                       {n.cover ? (
                         /* [1232 · F9] 이 줄(폰 3열 × 2 · PC 6칸 한 줄)은 첫 화면 안 — 운영 실측(390px): 홈 LCP 가 이 줄의 썸네일인데 loading=lazy 라
@@ -175,6 +178,9 @@ export default async function Home() {
                       </span>
                     </span>
                     <span className={HOME_THUMB_NAME}>{n.aptName}</span>
+                    <span className="sr-only">
+                      {` · ${n.title} · ${n.region} · 기록 점수 ${n.score}`}
+                    </span>
                   </Link>
                 </li>
               ))}

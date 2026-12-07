@@ -120,10 +120,15 @@ export function RelatedChips({
   const hit = "group inline-flex h-[40px] shrink-0 items-center whitespace-nowrap no-underline md:h-[36px]";
   const pill =
     "inline-flex min-h-[26px] items-center gap-1 rounded-full border border-line bg-surface px-2.5 t-caption font-bold text-text-2 group-hover:border-primary group-hover:text-primary";
+  /* [1253 · 43] aria-label("q 검색 (N곳)")을 뺐다 — 보이는 글("라벨 N")과 낭독 이름이 달랐다(label-content-name-mismatch 32곳).
+     이름 = 보이는 글 + 화면에 없는 말(곳 · 검색어 · 검색)만 sr-only 로 뒤에 */
   const body = (r: RelatedJson) => (
     <span className={pill}>
       {r.label}
-      <span className="font-medium text-text-3">{r.count.toLocaleString("ko-KR")}</span>
+      <span className="font-medium text-text-3">
+        {r.count.toLocaleString("ko-KR")}
+        <span className="sr-only">곳 · {r.q} 검색</span>
+      </span>
     </span>
   );
   return (
@@ -131,11 +136,11 @@ export function RelatedChips({
       <span className="mr-0.5 shrink-0 whitespace-nowrap t-caption font-bold text-text-3">연관 검색</span>
       {related.map((r) =>
         hrefFor ? (
-          <Link key={r.q} href={hrefFor(r.q)} prefetch={false} className={hit} aria-label={`${r.q} 검색 (${r.count}곳)`}>
+          <Link key={r.q} href={hrefFor(r.q)} prefetch={false} className={hit}>
             {body(r)}
           </Link>
         ) : (
-          <button key={r.q} type="button" onClick={() => onPick?.(r.q)} className={hit} aria-label={`${r.q} 검색 (${r.count}곳)`}>
+          <button key={r.q} type="button" onClick={() => onPick?.(r.q)} className={hit}>
             {body(r)}
           </button>
         ),

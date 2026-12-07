@@ -54,8 +54,8 @@ function num(v: unknown): number | null {
  * 본다(72시간 유효). 맞으면 jsonb 를 그대로 풀어 0.0ms 로 돌아오고, 창을 넘기면
  * 758,872행 라이브 집계로 폴백한다 — 그 폴백이 곧 장애다(2026-08-25: 폴백 253회 →
  * /complex/[id] 조회 시간 초과 521건 · 사용자 40명).
- * 캐시를 채우는 쪽은 pg_cron 'rent-yield-cache-refresh'(매일 19:50 UTC,
- * ops.refresh_rent_yield_cache). 그 잡이 실패하면 ops.cron_job_failure_check 가
+ * 캐시를 채우는 쪽은 pg_cron 'rent-yield-cache-refresh'(매일 20:50 UTC = 05:50 KST ·
+ * 시장 집계 05:30 뒤 · ops.refresh_rent_yield_cache). 그 잡이 실패하면 ops.cron_job_failure_check 가
  * 매시 critical 로, 0행을 집계하면 refresh 함수가 warn 으로 /admin/ops 에 띄운다.
  * 그러니 여기 6시간 캐시는 "DB 왕복을 줄이는" 층이지 "느린 집계를 막는" 층이 아니다.
  */
@@ -105,7 +105,7 @@ const loadRentYieldRows = cache(
     ["region-rent-yield-v1"],
     /* [1010] 6시간 → 1일 + market 태그. 키가 고정이라 모든 요청이 한 벌을 공유하고
        (인자 없음 — RPC 한 번으로 전국 지역 맵을 만든다), 원천인 ops.rent_yield_cache 는
-       pg_cron 'rent-yield-cache-refresh' 가 **하루 1회**(19:50 UTC) 채운다. 즉 6시간
+       pg_cron 'rent-yield-cache-refresh' 가 **하루 1회**(20:50 UTC) 채운다. 즉 6시간
        눈금은 원천보다 4배 촘촘해서, 같은 답을 받으려고 하루 세 번 더 왕복하고 그만큼
        데이터 캐시를 다시 썼다. 태그를 붙여 실거래·부동산원 적재 직후 즉시 비워지게
        한다(lib/cache/invalidate.ts revalidateTag("market")) — TTL 은 안전망이다. */

@@ -47,6 +47,9 @@ import {
      실제 TTL 을 정하고 있었다 — .next/prerender-manifest.json 의 /town/news = 3600 이 그 증거다.
      그 캐시도 같이 1일 + weekly-digest 태그로 바꿨다(lib/newui/digest.ts). */
 export const revalidate = 86_400;
+/* [1253 · 4] 함수 상한 30초(루트 레이아웃 120초를 이 화면만 낮춘다) — DB 장애 때 렌더 하나가 120초씩 붙들던 것을
+   30초에 끊는다. ISR 은 직전 판이 계속 나가고, 조회 예산(lib/supabase/read-budget · 장애 차단기)이 그 안에서 먼저 포기한다. */
+export const maxDuration = 30;
 
 /* N7 — ?region= 으로 목록만 좁히는 값이라 조합마다 색인되면 안 된다. canonical 고정. */
 export const metadata = buildPageMetadata({

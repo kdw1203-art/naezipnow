@@ -77,11 +77,17 @@ function TownIndex({ markers, openList = false }: { markers: RegionMapMarker[]; 
           <span className="transition-transform group-open:rotate-45" aria-hidden="true">+</span>
         </summary>
         <div className="flex flex-col gap-2 pb-1 pt-1">
+          {/* [1253 · 39] 지역 링크 줄 높이 22~24px 에 tap-line(위아래 -7px 겹침 여백)이라 줄 사이 누름 면이 서로 겹쳤다 —
+              링크 자체를 40px 칸(폰 누름 하한 · PC 32px)으로 세우고 줄 사이 간격을 없앤다(겹침 여백 없음) */}
           {groups.map((g) => (
-            <div key={g.key} className="flex flex-wrap items-center gap-1.5">
+            <div key={g.key} className="flex flex-wrap items-center gap-x-1 gap-y-0">
               <span className="mr-1 t-caption font-bold text-text-3">{g.city}</span>
               {g.items.map((r) => (
-                <Link key={r.id} href={`/town/${r.id}`} className="tap-line t-caption text-text-2 no-underline hover:underline">
+                <Link
+                  key={r.id}
+                  href={`/town/${r.id}`}
+                  className="inline-flex min-h-10 items-center px-2 t-caption text-text-2 no-underline hover:underline md:min-h-8"
+                >
                   {r.name}
                 </Link>
               ))}

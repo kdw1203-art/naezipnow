@@ -26,7 +26,8 @@ test("[1230 · A1·A12] 쪽 번호가 끝을 넘으면(416) 오류가 아니라 
   assert.equal(lastPageFor(0, 20), 1);
   assert.throws(() => throwListError(e416), (e: unknown) => e instanceof RangeOverflowError && e.total === 37);
   assert.throws(() => throwListError({ message: "boom" }), (e: unknown) => e instanceof Error && !(e instanceof RangeOverflowError));
-  for (const p of ["app/redev-list/page.tsx", "app/board/page.tsx"]) {
+  /* [1253 · 20] 전국 정비구역 목록 읽기는 화면(ISR)과 /api/redev-list 가 같이 쓰도록 lib 로 옮겼다 */
+  for (const p of ["lib/redevelopment/national-list.ts", "app/board/page.tsx"]) {
     const src = code(p);
     assert.match(src, /throwListError\(/, p);
     assert.match(src, /e instanceof RangeOverflowError/, p);

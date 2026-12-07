@@ -4,6 +4,7 @@ import { authorizeCron } from "@/lib/cron/authorize";
 import { ingestNationalRedevZones, isNationalRedevConfigured } from "@/lib/redevelopment/national-ingest";
 import { NATIONAL_DATASET } from "@/lib/redevelopment/national";
 import { ingestErrorMessage, logIngest } from "@/lib/market/store";
+import { logger } from "@/lib/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,7 +28,16 @@ export async function GET(req: Request) {
       message: r.reason ?? `받음 ${r.fetched} · 저장 ${r.upserted}${r.total !== null ? ` · 공표 ${r.total}` : ""}`,
     });
     /* [1151] 서울 구별 정비구역 수 지도(하루 캐시)를 바로 새로 그린다 */
-    if (r.ok) revalidatePath("/redevelopment/seoul");
+    if (r.ok) {
+      revalidatePath("/redevelopment/seoul");
+      /* [1253 · G6] 전국 정비구역 목록(/redev-list · ISR 6시간)도 이 표(redev_national_zones)를 그린다 — 적재 뒤 최대 6시간 옛 목록이 나갔다.
+         다시 그리기가 실패해도 적재는 성공이다 — 바깥 catch(500 · "error" 적재 기록)로 떨어지지 않게 감싼다(6시간 TTL 이 안전망) */
+      try {
+        revalidatePath("/redev-list");
+      } catch (e) {
+        logger.warn("[redev-national-ingest] /redev-list 다시 그리기 실패", e);
+      }
+    }
     return NextResponse.json(r);
   } catch (err) {
     const message = ingestErrorMessage(err, "전국 정비구역 적재 실패");

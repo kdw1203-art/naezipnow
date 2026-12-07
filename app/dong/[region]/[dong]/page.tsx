@@ -37,7 +37,7 @@ import { findTxRegionBySlug } from "@/lib/market/tx-bands";
 import { catalogIdForTxRegionName } from "@/lib/region/changed-region-paths";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { breadcrumbJsonLd, datasetJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
-import { DEFAULT_OG_IMAGES } from "@/lib/seo/page-metadata";
+import { typeOgImages } from "@/lib/og/type-cards";
 import { logger } from "@/lib/log";
 import { map3dPath, map3dSupported } from "@/lib/map3d/geo";
 import { FooterNote } from "@/app/components/FooterNote";
@@ -48,6 +48,9 @@ const TOP_LINK = "tap-line inline-flex min-h-10 items-center font-bold text-text
 
 /* 7일 ISR — 원천(국토부 실거래)은 하루 1회 적재. /tx·/region 과 같은 눈금. 빈 배열 = 요청이 오면 그때 만들어 캐시(ISR 분류) */
 export const revalidate = 604_800;
+/* [1253 · 4] 함수 상한 30초(루트 레이아웃 120초를 이 화면만 낮춘다) — DB 장애 때 렌더 하나가 120초씩 붙들던 것을
+   30초에 끊는다. ISR 은 직전 판이 계속 나가고, 조회 예산(lib/supabase/read-budget · 장애 차단기)이 그 안에서 먼저 포기한다. */
+export const maxDuration = 30;
 export function generateStaticParams(): { region: string; dong: string }[] {
   return [];
 }
@@ -81,7 +84,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     title,
     description,
     alternates: seoAlternates(path),
-    openGraph: { title, description, url: `https://naezipnow.com${path}`, type: "website", images: DEFAULT_OG_IMAGES },
+    openGraph: { title, description, url: `https://naezipnow.com${path}`, type: "website", images: typeOgImages("dong", label) /* [1250 · 10] 유형별 공유 그림 */ },
     ...(dongIndexable(complexes.length, recent) ? {} : { robots: { index: false, follow: true } }),
   };
 }

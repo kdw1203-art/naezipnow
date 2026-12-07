@@ -18,6 +18,7 @@ import { newsHref } from "@/lib/town/post-href";
 import { TALK_REGIONS, talkRegionById, talkRegionNoteTokens, type TalkRegion } from "@/lib/talk/regions";
 import { countRecentTalks } from "@/lib/talk/store";
 import { signedPct, ymMonthLabel, type TalkBoard, type TalkBoardRegion, type TalkFact } from "@/lib/talk/rules";
+import { pickByTitleTokens, readNewsPool } from "@/lib/news/news-pool";
 
 type MarketPart = {
   indexYm: string | null;
@@ -125,18 +126,9 @@ async function readNewsFacts(r: TalkRegion): Promise<TalkFact[]> {
   const tokens = regionNewsTokens(r.txNames[0] ?? r.name).map(safeIlikeToken).filter((t) => t.length >= 2);
   if (tokens.length === 0) return [];
   const since = new Date(Date.now() - 21 * 86_400_000).toISOString();
-  const { data, error } = await sb
-    .from("board_posts")
-    .select("id,title,created_at,source_name,source_published_at")
-    .eq("is_automated", true)
-    .eq("is_published", true)
-    .gte("created_at", since)
-    .or(tokens.map((t) => `title.ilike.%${t}%`).join(","))
-    .order("created_at", { ascending: false })
-    .limit(30);
-  if (error) throw new Error(`board_posts(토론 뉴스 ${r.name}) 조회 실패: ${error.message}`);
-  return ((data ?? []) as { id: string; title: string | null; created_at: string; source_name: string | null; source_published_at: string | null }[])
-    .filter((p) => isRegionNews({ title: String(p.title ?? ""), summary: null }, tokens))
+  /* [1253 · 23] DB ILIKE 대신 뉴스 풀(3시간 칸 캐시)에서 — lib/news/news-pool */
+  return pickByTitleTokens(await readNewsPool(), tokens, 30, { sinceIso: since, publishedOnly: true })
+    .filter((p) => isRegionNews({ title: p.title, summary: null }, tokens))
     .filter((p) => !isOwnGeneratedPost({ title: p.title, sourceName: p.source_name }))
     .slice(0, 3)
     .map((p) => ({

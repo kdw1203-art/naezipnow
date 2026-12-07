@@ -61,9 +61,8 @@ export interface HubListing {
 }
 
 /* ===== 비교 담기 버튼 — #412 로 app/components/CompareTrayButton.tsx 분리.
-   /map 이 버튼 하나 때문에 이 파일 전체(차트·AI 패널·탭)를 정적으로 끌고
-   오던 것을 끊었다. 기존 임포터 호환을 위해 재수출만 남긴다. ===== */
-export { CompareTrayButton } from "@/app/components/CompareTrayButton";
+   [1253 · 예산] 호환용 재수출도 걷었다 — 이 파일은 "use client" 경계라 재수출 하나가 비교함 코드(버튼 + 비교함 저장소 · 약 4KB)를
+   단지 화면 첫 로드에 붙였다(아무도 여기서 가져가지 않는데도). 쓰는 곳은 원본(@/app/components/CompareTrayButton)에서 직접 가져온다. ===== */
 
 /* [967 · 17] 같은 단지의 관심 버튼이 한 화면에 둘(히어로·하단 바) 있다.
    한쪽에서 토글하면 다른 쪽도 같은 상태를 말해야 하므로 window 이벤트로 맞춘다

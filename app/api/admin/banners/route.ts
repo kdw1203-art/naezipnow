@@ -16,6 +16,7 @@ import {
   createBanner,
   updateBanner,
   deleteBanner,
+  invalidateBannerCache,
   type BannerPlacement,
 } from "@/lib/admin/banners";
 
@@ -110,6 +111,8 @@ export async function POST(req: Request) {
   });
 
   if (!banner) return NextResponse.json({ error: "Supabase 미설정" }, { status: 503 });
+  /* [1250 · 2] 노출용 조회는 인스턴스 메모리에 5분 머문다 — 바꾼 인스턴스는 바로 비운다(다른 인스턴스는 5분 안) */
+  invalidateBannerCache();
   return NextResponse.json({ banner }, { status: 201 });
 }
 
@@ -145,6 +148,7 @@ export async function PATCH(req: Request) {
   });
 
   if (!ok) return NextResponse.json({ error: "수정 실패 또는 Supabase 미설정" }, { status: 500 });
+  invalidateBannerCache();
   return NextResponse.json({ ok: true });
 }
 
@@ -160,5 +164,6 @@ export async function DELETE(req: Request) {
 
   const ok = await deleteBanner(id);
   if (!ok) return NextResponse.json({ error: "삭제 실패 또는 Supabase 미설정" }, { status: 500 });
+  invalidateBannerCache();
   return NextResponse.json({ ok: true });
 }

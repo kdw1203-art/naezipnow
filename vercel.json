@@ -81,14 +81,6 @@
       "schedule": "40 2,6,10,14,18,22 * * *"
     },
     {
-      "path": "/api/cron/molit-nonapt-ingest",
-      "schedule": "50 2 * * *"
-    },
-    {
-      "path": "/api/cron/kapt-mgmt-fee-ingest",
-      "schedule": "10 3 * * *"
-    },
-    {
       "path": "/api/cron/notification-outbox-drain",
       "schedule": "*/15 * * * *"
     },

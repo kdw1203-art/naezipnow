@@ -38,6 +38,7 @@ import {
 } from "@/lib/auth/keep-login";
 import { isBotUserAgent } from "@/lib/client/is-bot-ua";
 import { isScriptPageFetch } from "@/lib/security/bot-prefetch";
+import { createCrawlGuard, CRAWL_LIMIT_BODY } from "@/lib/security/complex-crawl-guard";
 
 /* [1007 · V2a-1] 로그인 힌트 쿠키(nz_authed) — 세션 쿠키 **유무**가 힌트와 다를 때만 Set-Cookie.
    같으면 아무것도 하지 않는다: 미들웨어가 쿠키를 심으면 그 응답은 아래 applySecurityHeaders 에서
@@ -283,6 +284,17 @@ function maybeStripLegacyWdParam(request: NextRequest): NextResponse | null {
   return applySecurityHeaders(NextResponse.redirect(url, 308), request);
 }
 
+/* [1253 · 1] 단지 화면 몰림 제한 — 인스턴스 메모리 고정 창(판정 규칙·근거는 lib/security/complex-crawl-guard.ts) */
+const complexCrawlGuard = createCrawlGuard();
+
+function clientIp(request: NextRequest): string | null {
+  return (
+    request.headers.get("x-real-ip") ??
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    null
+  );
+}
+
 /** [1085] 서버 액션("use server")을 쓰는 화면 경로 — 이 밖의 Next-Action POST 는 엣지에서 400 */
 const SERVER_ACTION_PATHS: readonly string[] = ["/safety"];
 
@@ -352,6 +364,37 @@ export async function middleware(request: NextRequest) {
       console.info(`[bot-prefetch] 204 path=${request.nextUrl.pathname.slice(0, 60)} ua="${ua}"`);
     }
     return new NextResponse(null, { status: 204, headers: { "Cache-Control": "private, no-store" } });
+  }
+
+  /* [1253 · 1] 단지 화면(/complex/*) 몰림 제한 — DB 비정상 종료 17번(7일)이 전부 단지 화면 연속 렌더 직후였다.
+     맨 "Mozilla/5.0"은 403, 봇은 계열별 · 해외 표식 없는 브라우저는 IP별 · 인스턴스 합계로 분당 상한을 넘으면 429(Retry-After).
+     검색엔진(구글·네이버·다음·빙)은 넉넉한 상한만 건다. 막힌 요청은 5% 표본만 로그로 남긴다(누가 · 왜). */
+  if (request.nextUrl.pathname.startsWith("/complex/")) {
+    const ua = request.headers.get("user-agent");
+    const decision = complexCrawlGuard.decide({
+      method: request.method,
+      pathname: request.nextUrl.pathname,
+      userAgent: ua,
+      country: request.headers.get("x-vercel-ip-country"),
+      ip: clientIp(request),
+      isBot: isBotUserAgent(ua),
+      now: Date.now(),
+    });
+    if (decision.action !== "pass") {
+      if (Math.random() < 0.05) {
+        console.info(`[complex-guard] ${decision.status} reason=${decision.reason} ua="${(ua ?? "").slice(0, 100)}"`);
+      }
+      const headers: Record<string, string> = {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex",
+      };
+      if (decision.action === "limit") headers["Retry-After"] = String(decision.retryAfterSec);
+      return new NextResponse(
+        decision.action === "block" ? "crawler not permitted — see /robots.txt" : CRAWL_LIMIT_BODY,
+        { status: decision.status, headers },
+      );
+    }
   }
 
   /* [939 · I004] 관리자 API 속도 제한 — 25개 라우트의 유일한 관문(이 미들웨어)에서

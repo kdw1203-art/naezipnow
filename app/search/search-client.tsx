@@ -15,12 +15,15 @@ import { useSettledSearchQuery } from "@/lib/search/settle";
 import { complexHrefFromId } from "@/lib/seo/complex-slug";
 import { trackPlatformEvent } from "@/lib/platform-events-client";
 import { searchOutcome } from "@/lib/search/search-outcome";
+import { whenHumanVisit } from "@/lib/client/human-input";
+import { WatchAlertCta } from "@/app/components/WatchAlertCta";
 import { useScrollRestore } from "@/lib/client/use-scroll-restore";
 import { formatKrwManwon } from "@/lib/format/krw";
 import { newsHref, storyHref } from "@/lib/town/post-href";
 import { relativeTimeLabel } from "@/lib/format/relative-time";
 /* [1015 · 규칙 H] 임장노트 행 40px 정사각 썸네일 — 커버가 없으면 단색 칸(값은 단색 토큰) */
 import { seedGradient } from "@/lib/town/shared";
+import { CoverImage } from "@/app/components/CoverImage";
 import { FuzzyBadge, Hl, complexMetaLine } from "./complex-hit";
 import { NaverMap } from "@/components/map/NaverMapLazy";
 import type { MapMarkerData } from "@/components/map/NaverMap";
@@ -281,6 +284,8 @@ export function SearchClient() {
     Array<{ id: string; name: string; regionName: string; recentTradeCount: number; avgPriceManwon: number | null }>
   >([]);
   const abortRef = useRef<AbortController | null>(null);
+  /* [1253 · E45] 깔때기 1칸(search_results)은 이 화면에서 한 번 */
+  const resultsTrackedRef = useRef(false);
   const { query: settledQuery, compositionProps } = useSettledSearchQuery(q);
   const settledQueryRef = useRef(settledQuery);
   settledQueryRef.current = settledQuery;
@@ -433,6 +438,20 @@ export function SearchClient() {
             campaign: "funnel",
             metadata: { query: query.slice(0, 80), fuzzyComplexes, suggestions: suggestionCount },
           });
+        } else if (outcome === "results" && !resultsTrackedRef.current) {
+          /* [1253 · E45] 깔때기 1칸 "검색해서 결과를 봤다"(검색 → 단지 보기 → 관심·알림 → 가입) — 이 화면에서 한 번 ·
+             사람 방문일 때(?q= 주소로 들어와 아무것도 누르지 않은 컴퓨터는 첫 입력 뒤 · lib/client/human-input) */
+          resultsTrackedRef.current = true;
+          const sure = (json.complexes?.length ?? 0) - fuzzyComplexes;
+          whenHumanVisit(() =>
+            trackPlatformEvent({
+              eventName: "search_results",
+              source: "client",
+              campaign: "funnel",
+              path: "/search",
+              metadata: { funnel: "core", query: query.slice(0, 80), complexes: sure },
+            }),
+          );
         }
       } catch {
         if (!ac.signal.aborted) {
@@ -631,6 +650,8 @@ export function SearchClient() {
       ? ADD_CONDITIONS.filter((c) => !presentKeys.has(c.key))
       : [];
   const filterMode = !!intent && intent.mode !== "name";
+  /* [1253 · E44] 이름으로 찾은 첫 단지(비슷한 이름 아님)에 "관심 + 가격 알림" 한 줄 — 조건 검색(목록 훑기)에는 달지 않는다 */
+  const watchTarget = !filterMode && results.complexes[0] && !results.complexes[0].fuzzy ? results.complexes[0] : null;
   /* [1026d 보강] 범위와 같은 지역 줄은 지역 묶음에서 뺀다(범위 줄에 이미 있다) */
   const shownAreas = areas.filter((a) => !(filterMode && intent?.scope && a.label === intent.scope.label));
   const sortNow = intent?.chips.find((c) => c.key === "sort");
@@ -1287,9 +1308,16 @@ export function SearchClient() {
                             style={r.note.cover ? undefined : { background: seedGradient(r.note.seed) }}
                             aria-hidden="true"
                           >
+                            {/* [1253 · 18] 40px 칸에 원본(1080×1350 PNG · 장당 0.2~1MB · 다섯 장 3.2MB)을 그대로 받던 것 —
+                                CoverImage 가 /_next/image 변환 후보(sizes 40px → 48·96·128w, AVIF/WebP · 장당 몇 KB)만 내려보낸다.
+                                변환이 죽으면 원본 한 번 → 그것도 죽으면 같은 단색 칸 */}
                             {r.note.cover && (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src={r.note.cover} alt="" width={40} height={40} loading="lazy" className="h-10 w-10 object-cover" />
+                              <CoverImage
+                                src={r.note.cover}
+                                sizes="40px"
+                                imgClassName="block h-10 w-10 object-cover"
+                                fallback={<span className="block h-full w-full" style={{ background: seedGradient(r.note.seed) }} />}
+                              />
                             )}
                           </span>
                         )}
@@ -1303,6 +1331,9 @@ export function SearchClient() {
                     );
                   })}
                 </div>
+                {g.key === "complexes" && watchTarget && (
+                  <WatchAlertCta variant="strip" source="search" complexId={watchTarget.id} complexName={watchTarget.name} />
+                )}
                 {/* [1026d 보강] 같은 조건으로 다음 20곳 */}
                 {g.key === "complexes" && canMore && (
                   <button

@@ -48,7 +48,7 @@ test("28 · 관심 등록 뒤 가격 알림 한 줄 — 새로 담기 성공에�
   assert.match(hint, /<Link href="\/my\/watchlist"/);
   assert.match(hint, /가격 알림도 받기 ›/);
   assert.doesNotMatch(hint, /btn-primary/, "채움 파랑 아님");
-  assert.match(page, /<WatchAlertHint complexId=\{v\.id\} \/>/);
+  assert.match(page, /<WatchAlertHint complexId=\{watchId\} \/>/);
   /* 비로그인 변형(GuestWatchGate)은 이 이벤트를 내지 않는다 */
   assert.doesNotMatch(read("app/components/GuestWatchGate.tsx"), /nuguzip:watch-added/);
 });

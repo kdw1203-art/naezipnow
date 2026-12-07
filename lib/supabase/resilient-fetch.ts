@@ -53,6 +53,107 @@ export type ResilientFetchOptions = {
 /** 일시적이라고 보고 다시 시도할 상태 코드 — PostgREST 스키마 캐시(503)·게이트웨이(502/504) */
 const RETRYABLE_STATUS = new Set([502, 503, 504]);
 
+/* ──────────────────────────────────────────────────────────────────────────
+   [1253 · 7] DB 장애 차단기(circuit breaker) — 인스턴스 하나가 같이 쓰는 상태.
+
+   운영 사실: DB 가 내려간 동안 Supabase 앞단(Cloudflare)이 521/525 **HTML 장애 화면**을 돌려줬고,
+   supabase-js 는 그 HTML 을 그대로 오류 메시지로 넘겨 "데이터 오류"로 기록됐다(실거래 1,795 · 단지 963 ·
+   시세 773건, 단지 이름마다 따로 묶여 상위 오류 50묶음 중 45개). 그동안 화면들은 죽은 DB 에 계속
+   물어보며 120초 한도까지 기다렸다(1251-7).
+   그래서 두 가지를 한다.
+     1. JSON 이 아닌 5xx 는 짧은 JSON 오류(code UPSTREAM_DOWN, "Supabase 일시 장애 (HTTP 521)")로 바꿔 올린다.
+     2. 짧은 창에서 장애 신호(5xx · 시간 초과 · 연결 실패)가 몰리면 **잠깐 호출을 멈춘다** — 그동안 읽기는
+        DB 에 가지 않고 즉시 503(code CIRCUIT_OPEN)으로 끝난다. 쉬는 시간이 지나면 다시 열되, 다음 신호 하나에
+        곧바로 다시 닫는다(쉬는 시간은 두 배씩, 상한 60초). 성공 한 번이면 원상복귀.
+   쓰기는 여전히 손대지 않는다(멱등하지 않다 — 위 머리 주석). 상태는 인스턴스 메모리라 전역이 아니지만,
+   장애 중 같은 인스턴스가 쏟아내는 조회를 끊는 데는 충분하다.
+   ────────────────────────────────────────────────────────────────────────── */
+/** 이 창 안에 장애 신호가 BREAKER_THRESHOLD 번 쌓이면 연다 */
+export const BREAKER_WINDOW_MS = 10_000;
+export const BREAKER_THRESHOLD = 8;
+/** 처음 쉬는 시간 — 다시 열자마자 또 실패하면 두 배씩, 상한 BREAKER_MAX_COOLDOWN_MS */
+export const BREAKER_COOLDOWN_MS = 15_000;
+export const BREAKER_MAX_COOLDOWN_MS = 60_000;
+
+type BreakerState = {
+  /** 최근 장애 신호 시각들(창 밖은 버린다) */
+  signals: number[];
+  /** 이 시각까지 읽기를 멈춘다 */
+  openUntil: number;
+  /** 다음 쉬는 시간 */
+  cooldownMs: number;
+  /** 쉬는 시간이 막 끝난 상태 — 다음 신호 하나에 바로 다시 연다 */
+  primed: boolean;
+};
+
+const breaker: BreakerState = { signals: [], openUntil: 0, cooldownMs: BREAKER_COOLDOWN_MS, primed: false };
+
+/** 테스트 전용 — 상태를 처음으로 */
+export function __resetSupabaseBreakerForTest(): void {
+  breaker.signals = [];
+  breaker.openUntil = 0;
+  breaker.cooldownMs = BREAKER_COOLDOWN_MS;
+  breaker.primed = false;
+}
+
+/** 지금 읽기를 멈춘 상태인가 */
+export function isSupabaseBreakerOpen(now = Date.now()): boolean {
+  if (breaker.openUntil > now) return true;
+  if (breaker.openUntil !== 0) {
+    /* 쉬는 시간이 끝났다 — 다시 열되 "다음 신호 하나면 다시 닫는" 상태로 */
+    breaker.openUntil = 0;
+    breaker.primed = true;
+    breaker.signals = [];
+  }
+  return false;
+}
+
+function openBreaker(now: number, reason: string): void {
+  breaker.openUntil = now + breaker.cooldownMs;
+  /* 다음에 또 열리면 더 오래 쉰다 */
+  const cooldown = breaker.cooldownMs;
+  breaker.cooldownMs = Math.min(breaker.cooldownMs * 2, BREAKER_MAX_COOLDOWN_MS);
+  breaker.signals = [];
+  breaker.primed = false;
+  /* 열릴 때 한 줄만 — 요청마다 남기지 않는다 */
+  console.warn(`[supabase-breaker] 읽기 ${Math.round(cooldown / 1000)}초 멈춤 — ${reason}`);
+}
+
+/** 장애 신호 하나 — 창 안에 문턱만큼 쌓이거나, 막 다시 연 상태면 곧바로 연다 */
+export function recordSupabaseOutageSignal(reason: string, now = Date.now()): void {
+  if (breaker.openUntil > now) return;
+  if (breaker.primed) {
+    openBreaker(now, `재개 직후 다시 실패 (${reason})`);
+    return;
+  }
+  breaker.signals = breaker.signals.filter((t) => now - t < BREAKER_WINDOW_MS);
+  breaker.signals.push(now);
+  if (breaker.signals.length >= BREAKER_THRESHOLD) {
+    openBreaker(now, `${BREAKER_WINDOW_MS / 1000}초에 장애 신호 ${breaker.signals.length}번 (${reason})`);
+  }
+}
+
+/** 정상 응답 하나 — 신호를 비우고 쉬는 시간을 처음 값으로 */
+export function recordSupabaseSuccess(): void {
+  breaker.signals = [];
+  breaker.primed = false;
+  breaker.cooldownMs = BREAKER_COOLDOWN_MS;
+}
+
+function jsonError(status: number, code: string, message: string): Response {
+  return new Response(JSON.stringify({ code, message, details: null, hint: null }), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+}
+
+/** JSON 이 아닌 5xx(Cloudflare 52x 장애 화면 등)인가 */
+function isNonJson5xx(res: Response): boolean {
+  if (res.status < 500) return false;
+  const ct = res.headers.get("content-type") ?? "";
+  return !/json/i.test(ct);
+}
+
 /** 재시도 간격(ms). 짧게 두 번 — DB 가 밀리는 중에 부하를 더 얹지 않는다. */
 const BACKOFF_MS = [300, 900];
 
@@ -80,6 +181,11 @@ export function makeResilientFetch(
 
     /* 쓰기는 원본 그대로 — 상한도 재시도도 걸지 않는다. */
     if (!isRead) return fetch(input, init);
+
+    /* [1253 · 7] 차단기가 열려 있으면 DB 에 가지 않는다 — 즉시 503(JSON). 호출부는 "조회 실패"로 그린다. */
+    if (isSupabaseBreakerOpen()) {
+      return jsonError(503, "CIRCUIT_OPEN", "Supabase 일시 장애 — 잠시 호출을 멈췄어요");
+    }
 
     const startedAt = Date.now();
     /** 남은 총 예산(ms). 총 상한이 없으면 Infinity. */
@@ -112,14 +218,28 @@ export function makeResilientFetch(
 
       try {
         const res = await fetch(input, { ...init, signal });
-        if (!RETRYABLE_STATUS.has(res.status) || attempt === retries) return res;
+        if (res.status < 500) {
+          recordSupabaseSuccess();
+          return res;
+        }
+        /* [1253 · 7] JSON 이 아닌 5xx — 장애 화면 HTML 이다. 본문은 버리고 짧은 JSON 오류로 바꾼다.
+           DB 가 내려간 동안의 52x 는 다시 물어도 소용없으므로 재시도하지 않는다(차단기에 신호만 준다). */
+        if (isNonJson5xx(res)) {
+          await res.body?.cancel().catch(() => undefined);
+          recordSupabaseOutageSignal(`HTTP ${res.status}`);
+          return jsonError(503, "UPSTREAM_DOWN", `Supabase 일시 장애 (HTTP ${res.status})`);
+        }
+        recordSupabaseOutageSignal(`HTTP ${res.status}`);
+        if (!RETRYABLE_STATUS.has(res.status) || attempt === retries || isSupabaseBreakerOpen()) return res;
         /* 재시도할 응답의 본문은 읽지 않고 버린다 — 안 버리면 연결이 붙잡힌다. */
         await res.body?.cancel().catch(() => undefined);
       } catch (e) {
         lastError = e;
         /* 호출자가 직접 취소한 것이면 재시도하지 않는다(요청이 이미 버려졌다). */
         if (init?.signal?.aborted) throw e;
-        if (attempt === retries) throw e;
+        /* [1253 · 7] 우리 상한(시간 초과) · 연결 실패 — 장애 신호. 차단기가 열렸으면 더 묻지 않는다. */
+        recordSupabaseOutageSignal(e instanceof Error ? e.name : "fetch-error");
+        if (attempt === retries || isSupabaseBreakerOpen()) throw e;
       }
       /* 백오프도 총 예산 안에서만 잔다 — 예산이 다 됐으면 자지 않고 끝낸다. */
       const pause = Math.min(BACKOFF_MS[attempt] ?? 900, Math.max(0, budgetLeft()));

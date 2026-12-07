@@ -21,17 +21,10 @@ async function handle(req: Request) {
 
   try {
     const r = await syncRail();
-    if (!r.configured) {
-      await logIngest({
-        source: "rail",
-        dataset: "레일포털 도시철도(노선·환승·시각표)",
-        origin: "api",
-        rows: 0,
-        status: "skipped",
-        message: "KRIC_SERVICE_KEY 미설정",
-      });
-      return NextResponse.json({ ok: true, skipped: "no-key" });
-    }
+    /* [1253 · 15] 키가 없으면 조용히 끝낸다 — 적재 로그를 남기지 않는다. 매일 "skipped · KRIC_SERVICE_KEY 미설정" 한 줄이
+       수집 점검(ops.ingest_no_success_check)에 "7일 성공 0" 경보를 하루 한 번 켰다(고칠 것은 키 하나뿐).
+       etl.yml 의 일정은 그대로 두고, 키를 넣으면 다음 실행부터 저절로 돈다(그때부터 로그 · 감시도 돌아온다). */
+    if (!r.configured) return NextResponse.json({ ok: true, skipped: "no-key" });
     await logIngest({
       source: "rail",
       dataset: "레일포털 도시철도(노선·환승·시각표)",

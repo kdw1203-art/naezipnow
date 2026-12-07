@@ -211,12 +211,14 @@ export default async function TownBoardPage({ searchParams }: { searchParams: Pr
                       key={n}
                       href={boardHref({ ...p, page: n })}
                       aria-current={n === win.current ? "page" : undefined}
-                      aria-label={`${n}쪽`}
                       className={`flex h-10 min-w-10 items-center justify-center rounded-lg border px-2 t-sub font-bold no-underline ${
                         n === win.current ? "border-primary bg-primary-soft text-primary" : "border-line bg-surface text-text-2"
                       }`}
                     >
+                      {/* [1253 · 43] aria-label("N쪽")을 뺐다 — 보이는 "N"이 낭독 이름의 낱말과 달랐다(label-content-name-mismatch).
+                          이름 = 보이는 N + sr-only "쪽" */}
                       {n}
+                      <span className="sr-only">쪽</span>
                     </Link>
                   ),
                 )}

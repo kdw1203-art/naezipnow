@@ -1,12 +1,13 @@
 import "server-only";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { getReadOnlySupabase } from "@/lib/newui/supabase-read";
 import { getServiceSupabase } from "@/lib/supabase/service";
 import { logger } from "@/lib/log";
 import { loadDongSiblings } from "@/lib/dong/landing";
-import { dongPath } from "@/lib/dong/format";
+import { dongPath, dongWindowTag } from "@/lib/dong/format";
 import {
+  REVALIDATE_BUDGET,
   invalidatePathList,
   invalidateRegionCodes,
   type InvalidateStats,
@@ -52,10 +53,11 @@ import {
  *
  * 왜 48시간인가: 구간 집계(tx_band_landing_source)의 `last_data_at` 은
  * `max(created_at)` 이고, 그 뷰의 원본 MV 는 **DB 안 pg_cron**
- * ('market-aggregates-daily', 09:00·19:00 UTC)이 갱신한다. 앱 크론(00:50 UTC)이
- * 보는 MV 는 전날 19:00 판이므로, 전날 00:40 의 molit 적재까지만 담겨 있다.
- * 24시간 창으로는 그 적재를 놓치고, 36시간이면 겨우 걸친다 — 경계 산수에
- * 기대지 않으려고 48시간으로 둔다. 하루치를 두 번 비우는 손해(그 지역이 하루 더
+ * ('market-agg-smoketest', 하루 1회 20:30 UTC = 05:30 KST · 1253 · 28)이 갱신한다.
+ * 앱 크론(00:50 UTC)이 보는 MV 는 4시간 20분 전 판이므로, 전날 00:40 의 molit
+ * 적재(약 24시간 10분 전)와 밤사이 GitHub 수집까지 담겨 있다. 24시간 창으로는 그
+ * 적재를 놓치고, 20:30 뒤에 끝난 수집은 다음 날 판에 담겨 28시간쯤 뒤에야 보인다 —
+ * 경계 산수에 기대지 않으려고 48시간으로 둔다. 하루치를 두 번 비우는 손해(그 지역이 하루 더
  * 재생성되는 것)는 있지만, 놓치는 손해(틀린 숫자가 7일 고정)는 없다.
  */
 export const TX_CHANGE_LOOKBACK_HOURS = 48;
@@ -74,6 +76,8 @@ export type MarketInvalidateSummary = {
   reportPaths: number;
   /** [1083] 비운 동별 실거래 경로 수(/dong/<지역>/<동> · 바뀐 지역의 동 상한 20씩) */
   dongPaths?: number;
+  /** [1253 · 25] 함께 비운 동 거래 창 요약 캐시 태그 수(dong-w:<지역>:<동> · 비운 동 경로와 같은 목록) */
+  dongTags?: number;
   /** 조회 실패 사유(있으면) — 실패해도 호출부를 죽이지 않는다 */
   error?: string;
 };
@@ -115,6 +119,20 @@ async function listChangedBandCells(hours: number): Promise<ChangedBandCell[]> {
   }));
 }
 
+/** 태그 목록 비움 — 실패는 삼킨다(요청 밖 호출에서 던질 수 있다). 비운 수를 돌려준다 */
+function revalidateTagList(tags: readonly string[]): number {
+  let done = 0;
+  for (const t of new Set(tags)) {
+    try {
+      revalidateTag(t);
+      done += 1;
+    } catch (e) {
+      logger.warn("[invalidate-market] 태그 재검증 실패(무시)", t, e);
+    }
+  }
+  return done;
+}
+
 /**
  * 실거래가 바뀐 지역만 비운다 — /tx/{지역}, /tx/{지역}/{축}/{구간},
  * /region/{id}, /embed/region/{id}, /region/{id}/report(+최근 완결 월).
@@ -150,11 +168,18 @@ export async function invalidateChangedMarketRegions(
   /* [1083] 동별 실거래 — 바뀐 지역의 동(상한 20씩)을 같이 비운다. 지역마다 RPC 1회(하루 16~24 지역). 실패는 빈 배열(TTL 7일이 받는다) */
   const changedRegionNames = [...new Set(cells.map((c) => c.regionName).filter(Boolean))];
   const dongPaths: string[] = [];
+  const dongTags: string[] = [];
   for (const name of changedRegionNames) {
     const dongs = await loadDongSiblings(name);
-    for (const d of dongs) dongPaths.push(dongPath(name, d.dong));
+    for (const d of dongs) {
+      dongPaths.push(dongPath(name, d.dong));
+      dongTags.push(dongWindowTag(name, d.dong));
+    }
   }
   if (dongPaths.length > 0) summary.dongPaths = invalidatePathList(dongPaths, { label: "dong" }).revalidated;
+  /* [1253 · 25] 같은 동의 거래 창 요약 캐시(lib/dong/landing loadDongStats · 하루 칸 · 7일)도 함께 — 경로만 비우면 다시 그린 화면이
+     오늘 칸에 먼저 담긴 적재 전 요약을 읽는다. 경로와 같은 목록 · 같은 상한이라 다시 그리는 화면 수는 그대로다. */
+  if (dongTags.length > 0) summary.dongTags = revalidateTagList(dongTags.slice(0, REVALIDATE_BUDGET));
 
   const regionIds = catalogIdsForTxRegionNames(cells.map((c) => c.regionName));
   summary.changedRegions = regionIds.length;

@@ -4,18 +4,38 @@
    비회원이 저장을 누른 뒤에만 그린다 — NoteForm 이 지연 로드한다(/notes/new 첫 로드 예산 470KB). */
 import { ActionButton } from "@/app/components/ui/ActionButton";
 import { Icon } from "@/app/components/Icon";
+import { trackPlatformEvent } from "@/lib/platform-events-client";
 
 /* [1222 · 27] 노트는 이미 이 기기에 있다 — 가입 창은 "저장하려면 로그인"이 아니라 "올리기"(문구는 이 지연 조각에 둔다) */
 const SIGNUP_COPY = { title: "가입하고 내 노트로 올리기", benefit: "이 기기에 저장한 노트 그대로 · AI 정리 · 지도 비교" };
 
-export function QuickDeviceSaved(p: {
+type QuickDeviceSavedProps = {
   aptName: string;
   stars: number;
   summary: string;
   count: number;
   onSignup: (copy?: { title: string; benefit: string }) => void;
   onContinue: () => void;
-}) {
+};
+
+/* [1250 · 7] 기기 저장 뒤 두 갈래(가입하고 올리기 · 계속 쓰기)를 노트 깔때기에 — 가입 창 계측(soft_signup_prompt_*)은 source 가 달라
+   노트 깔때기("저장 시도 2 → 기기 저장 2 → 완료 0")에 안 잡혔다. 이 조각은 기기 저장 뒤에만 내려오므로 첫 로드 예산과 무관 */
+function noteDeviceStep(step: "note_device_signup" | "note_device_continue", count: number) {
+  trackPlatformEvent({ eventName: step, source: "note_form", campaign: "funnel", metadata: { funnel: "note", count } });
+}
+
+export function QuickDeviceSaved(props: QuickDeviceSavedProps) {
+  const p: QuickDeviceSavedProps = {
+    ...props,
+    onSignup: (copy) => {
+      noteDeviceStep("note_device_signup", props.count);
+      props.onSignup(copy);
+    },
+    onContinue: () => {
+      noteDeviceStep("note_device_continue", props.count);
+      props.onContinue();
+    },
+  };
   return (
     <section aria-label="이 기기에 저장됨" className="card flex flex-col gap-3 rounded-2xl p-5">
       <div className="flex items-center gap-2">

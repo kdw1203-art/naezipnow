@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { authorizeCron } from "@/lib/cron/authorize";
 import { locateSeoulZones } from "@/lib/redevelopment/zone-locate-run";
 import { ingestErrorMessage, logIngest } from "@/lib/market/store";
+import { logger } from "@/lib/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,6 +27,13 @@ export async function GET(req: Request) {
     if (r.ok) {
       revalidatePath("/redevelopment");
       revalidatePath("/redevelopment/seoul");
+      /* [1253 · G6] 전국 목록(/redev-list · ISR 6시간)은 redevelopment_projects 에 실린 구역에만 이름 → 지도 링크를 단다(lib/redevelopment/national-list) —
+         위치를 새로 찍으면 목록도 다시 그린다. 실패해도 위치 붙이기는 성공이다 — 바깥 catch(500 · "error" 적재 기록)로 떨어지지 않게 감싼다 */
+      try {
+        revalidatePath("/redev-list");
+      } catch (e) {
+        logger.warn("[redev-zone-locate] /redev-list 다시 그리기 실패", e);
+      }
     }
     return NextResponse.json(r);
   } catch (err) {

@@ -136,11 +136,20 @@ const EVENT_LABEL: Record<string, string> = {
   note_save_attempt: "노트 쓰기 2 · 저장 누름(위치 통과)",
   note_save_login_required: "노트 쓰기 3 · 로그인 요구",
   note_save_device: "노트 쓰기 3b · 기기에 저장(비회원)",
+  /* [1250 · 7] 기기 저장 뒤 — 가입 단추 · 계속 쓰기 · 그 편을 들고 돌아옴(가입 뒤면 저장이 이어진다 → 완료 metadata.fromDevice) */
+  note_device_signup: "노트 쓰기 3c · 기기 저장 뒤 가입 단추",
+  note_device_continue: "노트 쓰기 3c · 기기 저장 뒤 계속 쓰기",
+  note_device_resume: "노트 쓰기 3d · 기기 저장 편 들고 돌아옴",
   note_save_done: "노트 쓰기 4 · 저장 완료",
   /* [1240] 저장 없이 떠남 — metadata.reached(open · first_input · save_attempt · login_required) · 채운 칸 · 머문 초 */
   note_form_leave: "노트 쓰기 ✕ · 저장 없이 떠남",
   onboarding_tour_skip: "온보딩 투어 건너뜀",
   onboarding_tour_complete: "온보딩 투어 완료",
+  /* [1253 · E45] 핵심 깔때기 — 검색 → 단지 보기 → 관심·알림 → 가입(metadata.funnel = "core").
+     화면 이벤트 둘은 "사람 방문"일 때만(lib/metrics/human-visit) · 관심 담기(watchlist_add)는 metadata.source 로 입구를 가른다 */
+  search_results: "핵심 1 · 검색 결과 봄(화면당 한 번)",
+  complex_view: "핵심 2 · 단지 화면 봄(사람 방문)",
+  watch_alert_click: "핵심 3 · 관심 + 가격 알림 누름",
 };
 
 function fmtDuration(ms: number | null): string {

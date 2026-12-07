@@ -16,6 +16,7 @@ import type {
   SectionState,
 } from "@/lib/me/my-hub";
 import { seedGradient } from "@/lib/town/shared";
+import { CoverImage } from "@/app/components/CoverImage";
 import { AttendanceButton } from "./points/AttendanceButton";
 import { ColumnBars } from "@/app/components/viz/ColumnBars";
 import type { MyActivity } from "@/lib/me/my-activity";
@@ -241,10 +242,9 @@ function NoteThumb({ n }: { n: MyHubNote }) {
       className="h-11 w-11 shrink-0 overflow-hidden rounded-lg"
       style={{ background: seedGradient(n.region || n.id) }}
     >
-      {n.cover && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={n.cover} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
-      )}
+      {/* [1253 · G4] 44px 칸에 원본(Lab 노트는 1080×1350 카드 PNG · 장당 0.2~1MB — [1253 · 18] 검색 실측)을 그대로 받던 것 —
+          /_next/image 변환 후보(sizes 44px → 48·96·256w)만. 다 죽으면 아무것도 안 그려 칸의 단색 바탕이 남는다 */}
+      {n.cover && <CoverImage src={n.cover} sizes="44px" imgClassName="block h-full w-full object-cover" />}
     </span>
   );
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import { currentYm, ymMonthsBefore } from "@/lib/format/ym";
+import { currentYm, monthDateToYm, ymMonthsBefore, ymToMonthDate } from "@/lib/format/ym";
 
 import { getServiceSupabase } from "@/lib/supabase/service";
 import { transactionNameCandidates } from "@/lib/market/store";
@@ -104,6 +104,10 @@ export async function listRegionReportSlugsWithData(
   if (!sb) return null;
   const names = transactionNameCandidates(regionId, regionName);
   const yms = slugs.map((s) => s.replace("-", ""));
+  /* [1253 · 16] market_region_series.period 는 date 열("2026-10-01") — "202610" 을 그대로 넘기면 Postgres 가 "date/time field value
+     out of range" 로 질의를 통째로 거절했다(운영 로그 하루 수십 번 · 가격지수 늘 "못 읽음" · 아카이브 달 목록 늘 null → 404 달 링크).
+     넘길 때는 그 달 1일(lib/format/ym ymToMonthDate), 돌아온 값은 다시 YYYYMM(monthDateToYm)으로 맞춘다. */
+  const periods = yms.map(ymToMonthDate).filter((p): p is string => p !== null);
   const [monthlyR, seriesR] = await Promise.all([
     sb
       .from("market_region_monthly")
@@ -119,7 +123,7 @@ export async function listRegionReportSlugsWithData(
       .eq("property_type", "apt")
       .eq("metric", "sale_index")
       .eq("period_type", "monthly")
-      .in("period", yms),
+      .in("period", periods),
   ]);
   if (monthlyR.error || seriesR.error) {
     logger.warn(`[monthly-report] 아카이브 달 목록 조회 실패(${regionId}) — 달력 그대로`, monthlyR.error ?? seriesR.error);
@@ -127,7 +131,7 @@ export async function listRegionReportSlugsWithData(
   }
   const have = new Set<string>();
   for (const r of monthlyR.data ?? []) have.add(String(r.month));
-  for (const r of seriesR.data ?? []) have.add(String(r.period));
+  for (const r of seriesR.data ?? []) have.add(monthDateToYm(r.period));
   return new Set(slugs.filter((s) => have.has(s.replace("-", ""))));
 }
 
@@ -137,6 +141,7 @@ function prevYm(ym: string): string {
   const d = new Date(y, m - 2, 1);
   return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
+
 
 function median(sorted: number[]): number | null {
   if (sorted.length === 0) return null;
@@ -173,7 +178,7 @@ export async function getRegionMonthlyReport(
     .eq("property_type", "apt")
     .eq("metric", "sale_index")
     .eq("period_type", "monthly")
-    .in("period", [ym, pym]);
+    .in("period", [ym, pym].map(ymToMonthDate).filter((p): p is string => p !== null));
 
   /* [1055] 끝까지 나눠 읽는다 — 예전 `.order(금액 desc).limit(3000)` 은 PostgREST 상한(1,000행)에서 잘려 거래 1,000건이 넘는
      달(분당 2025-06 1,157건 · 남양주 2026-07 1,022건 · 동탄 2025-10·11)은 **비싼 쪽 1,000건**의 중앙값을 "중앙값"으로 적었고,
@@ -233,8 +238,8 @@ export async function getRegionMonthlyReport(
   let index: RegionMonthlyReport["index"] = null;
   if (seriesR.status === "fulfilled" && !seriesR.value.error) {
     const rows = seriesR.value.data ?? [];
-    const cur = rows.find((r) => String(r.period) === ym);
-    const prev = rows.find((r) => String(r.period) === pym);
+    const cur = rows.find((r) => monthDateToYm(r.period) === ym);
+    const prev = rows.find((r) => monthDateToYm(r.period) === pym);
     if (cur && Number.isFinite(Number(cur.value))) {
       index = {
         value: Number(cur.value),

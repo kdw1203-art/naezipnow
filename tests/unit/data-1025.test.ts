@@ -187,8 +187,9 @@ test("[1025 · Q3 → 1027] 이력 백필 — 1회 45곳(≤ 270회) · 수동 �
   const vercel = JSON.parse(read("vercel.json")) as { crons: { path: string; schedule: string }[] };
   const by = new Map(vercel.crons.map((c) => [c.path, c.schedule]));
   assert.equal(by.get("/api/cron/molit-history-backfill"), "40 2,6,10,14,18,22 * * *");
-  assert.equal(by.get("/api/cron/kapt-mgmt-fee-ingest"), "10 3 * * *", "관리비는 하루 1회 그대로");
-  assert.equal(by.get("/api/cron/molit-nonapt-ingest"), "50 2 * * *");
+  /* [1253 · 15] 관리비 · 비아파트는 활용신청 승인 전까지 일정에서 뺐다(되돌릴 때 하루 1회 — 10 3 · 50 2) */
+  assert.equal(by.get("/api/cron/kapt-mgmt-fee-ingest"), undefined, "관리비는 승인 전까지 일정 없음");
+  assert.equal(by.get("/api/cron/molit-nonapt-ingest"), undefined);
   /* 호출량 — 관리비 200×22 · 백필 270×6 · 비아파트 (12+30)×6 · 아파트 일일 16×2 · apt-master/detail ≈400 */
   const backfillRuns = (by.get("/api/cron/molit-history-backfill") ?? "").split(" ")[1].split(",").length;
   assert.equal(backfillRuns, 6);

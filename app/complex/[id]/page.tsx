@@ -101,7 +101,6 @@ import { getTradeWindowSamples } from "@/lib/complex/complex-trade-window";
 import { ComplexFactsCard } from "./ComplexFactsCard";
 import {
   ComplexHubTabs,
-  CompareTrayButton,
   WatchlistButton,
   WatchAlertHint,
   type HubTrade,
@@ -176,6 +175,8 @@ import {
   type PublicListing,
 } from "@/lib/listings/store-db";
 import { GuestWatchGateLazy as GuestWatchGate } from "@/app/components/GuestWatchGateLazy";
+import { WatchAlertCtaLazy as WatchAlertCta } from "@/app/components/WatchAlertCtaLazy"; /* [1253 · E44 · 예산] 본체는 붙은 뒤에 */
+import { ComplexViewBeacon } from "@/app/components/ComplexViewBeacon";
 
 /* [1213 간결] 요약 글 끝의 기준 · 고지 한 줄 — 두 갈래(대표가 · 월평균 폴백)가 같은 글을 쓴다(한 곳에서만 적는다) */
 const SUMMARY_BASIS = "국토교통부 실거래·공공데이터 기준 · 투자 권유 아님 · 현장 확인 후 판단";
@@ -238,6 +239,9 @@ function kstYear(): number {
    거주민 후기는 클라이언트가 /api/complex-reviews 로 직접 받으므로 ISR HTML 과 무관하다.
    비우는 경로 표기는 lib/complex/complex-invalidate.ts 주석 참고(정규 주소는 슬러그가 붙는다). */
 export const revalidate = 604_800;
+/* [1253 · 4] 함수 상한 30초(루트 레이아웃 120초를 이 화면만 낮춘다) — DB 장애 때 렌더 하나가 120초씩 붙들던 것을
+   30초에 끊는다. ISR 은 직전 판이 계속 나가고, 조회 예산(lib/supabase/read-budget · 장애 차단기)이 그 안에서 먼저 포기한다. */
+export const maxDuration = 30;
 
 /* 빈 배열 = "빌드 때 미리 만들 경로는 없다". dynamicParams 기본값(true)이라
    실제 요청이 오면 그때 만들어 캐시한다. 지우면 다시 완전 동적 SSR 로 돌아가고
@@ -1706,13 +1710,17 @@ export default async function ComplexHubPage({
      "지도에서 보기"는 위치 지도 카드의 "크게 보기 ›" · 매물 탭 지도 단추와 같은 곳이라 걷었다 · 여정 입구는 상단 메뉴가 맡는다. */
   /* [1230 · B4] 다음 행동 하나가 또렷하게 — "노트 쓰기" → "이 단지 노트 쓰기"(무엇에 쓰는지). 셋째 단추(호가 점검)가 있으면 채움은 한 줄을
      다 쓰고 둘째 둘이 아래 줄(폰 3칸에서는 이름이 두 줄로 꺾였다). 레일 · 폰 하단 바도 같은 이름 */
+  /* [1253 · E44] 관심·알림 키 = 이름 id(canonical_id). K-apt 매칭 단지는 v.id 가 `kapt.…` 인데 알림 크론(watchlist-new-tx ·
+     price-alerts)이 그 id 를 풀지 못해 건너뛰었다 — 하트 · 알림 단추 · 하단 바가 한 키를 쓴다(운영 관심 단지 2건 · kapt id 0건) */
+  const watchId = rowForFacts?.canonical_id ?? v.id;
   const cta = (
     <div className="grid grid-cols-2 gap-2">
       {/* 연결성: 단지명·지역·단지ID·좌표 프리필로 임장노트 작성 진입 */}
       <Link href={noteHref} className={`btn-primary btn-cta rounded-lg p-3 text-center t-body ${showAsking ? "col-span-2" : ""}`}>
         이 단지 노트 쓰기
       </Link>
-      <CompareTrayButton complexId={complexId} name={v.name} region={v.dong} />
+      {/* [1253 · E44] 비교 담기(실사용 없음 · lib/nav/hidden-entries) 자리에 관심 + 가격 알림 단추 하나 */}
+      <WatchAlertCta complexId={watchId} complexName={v.name} source="complex" />
       {showAsking && (
         <a href="#asking-check" className="btn-secondary inline-flex items-center justify-center rounded-lg p-3 text-center t-body">
           호가 점검
@@ -1790,8 +1798,8 @@ export default async function ComplexHubPage({
               {/* [1218 · 26] 머리 단추 = 아이콘 둘(관심 · 공유 · 이름은 aria-label) — "더보기"(카카오톡 · 거리뷰)를 걷었다.
                   카카오톡은 폰 "공유"의 시스템 공유 시트가 같은 길 · 거리뷰는 위치 지도 카드 "크게 보기" 옆. */}
               {/* [1215 · 49] 비로그인도 관심 단지 3곳까지 이 기기에 — 로그인이면 원래 단추 그대로 */}
-              <GuestWatchGate complexId={v.id} complexName={v.name} icon>
-                <WatchlistButton complexId={v.id} complexName={v.name} variant="icon" />
+              <GuestWatchGate complexId={watchId} complexName={v.name} icon>
+                <WatchlistButton complexId={watchId} complexName={v.name} variant="icon" />
               </GuestWatchGate>
               {/* [1046] 공유 링크에 출처 표시 — 관리자 트래픽의 '공유 유입'과 가입 채널('공유 링크')이 이 값을 센다.
                   지금 화면 경로는 그대로 두고 쿼리만 바꾼다(정규 URL 은 canonical 이 지킨다). */}
@@ -1829,7 +1837,7 @@ export default async function ComplexHubPage({
           }
         />
         {/* [1219 · 28] 관심 등록 뒤 한 줄 권유(가격 알림 · 로그인 · 단지마다 한 번) — 붙은 뒤에만 선다 */}
-        <WatchAlertHint complexId={v.id} />
+        <WatchAlertHint complexId={watchId} />
         {/* [1219 · 27] 머리 끝 표식 — 이 줄이 화면 위로 지나가면 위에 단지명 · 최근가 한 줄이 붙는다(ComplexMiniBar) */}
         <div id="complex-head-end" aria-hidden="true" />
         {headNote && <FooterNote label="실거래">{headNote}</FooterNote>}
@@ -2123,6 +2131,7 @@ export default async function ComplexHubPage({
           nearbyLabel={v.emd && v.nearbyLabel.startsWith(v.emd) ? v.emd : v.dong}
           briefingRegion={v.dong ?? v.city ?? ""}
           location={typeof v.lat === "number" && typeof v.lng === "number" ? { lat: v.lat, lng: v.lng, buildYear: v.buildYear ?? null } : null}
+          watchId={watchId}
         />
       </div>
 
@@ -2132,9 +2141,12 @@ export default async function ComplexHubPage({
         <AdZone placement="page_bottom" seed={1} plan={null} className="mt-6 max-md:mt-3" />
       )}
 
+      {/* [1253 · E45] 깔때기 "단지 보기" 비콘 — 그리는 것 없음 · 코드는 화면이 뜬 뒤 받는다 */}
+      <ComplexViewBeacon complexId={watchId} />
+
       {/* [967 · 17] 모바일 하단 액션 바 — 관심·노트 쓰기·호가 점검·AI 분석. 하단 CTA 블록이 화면에 있으면 숨긴다 */}
       <MobileActionBarLazy
-        complexId={v.id}
+        complexId={watchId}
         complexName={v.name}
         noteHref={noteHref}
         analysisHref={analysisHref}

@@ -32,12 +32,16 @@ test("[1218 · 2] 검색 아래 링크 하나 — 처음 온 사람 임장 가�
   assert.doesNotMatch(src, /<span aria-hidden="true"[^>]*>·<\/span>/);
 });
 
-test("[1218 · 3] 공개 노트 썸네일 아래 = 단지 이름 · 지역은 aria-label", () => {
+test("[1218 · 3] 공개 노트 썸네일 아래 = 단지 이름 · 지역은 낭독 전용([1253 · 43] aria-label → sr-only)", () => {
   const page = strip(read("app/page.tsx"));
   /* [1235] 썸네일 아래 이름은 공용 규칙(HOME_THUMB_NAME) */
   assert.match(page, /<span className=\{HOME_THUMB_NAME\}>\{n\.aptName\}<\/span>/);
   assert.doesNotMatch(page, /<span className="truncate px-0\.5 t-caption text-text-3">\{n\.region\}<\/span>/);
-  assert.match(page, /aria-label=\{`\$\{n\.title\} · \$\{n\.region\} · 기록 점수 \$\{n\.score\}`\}/);
+  /* [1253 · 43] 의도한 변경 — aria-label 이 보이는 단지 이름을 덮어 낭독 이름과 달랐다(label-content-name-mismatch).
+     이름 = 보이는 단지 이름 + sr-only(제목 · 지역 · 점수) · 카드가 sr-only 의 기준 상자(relative) */
+  assert.doesNotMatch(page, /aria-label=\{`\$\{n\.title\}/);
+  assert.match(page, /<span className="sr-only">\s*\{` · \$\{n\.title\} · \$\{n\.region\} · 기록 점수 \$\{n\.score\}`\}\s*<\/span>/);
+  assert.match(page, /<Link href=\{`\/notes\/\$\{n\.id\}`\} className="press relative flex flex-col gap-1 no-underline">/);
   const data = read("lib/newui/home-data.ts");
   assert.match(data, /aptName: homeNoteAptName\(n\),/);
   /* home-data 는 next/cache 를 물어 시험에서 못 부른다 — 자르는 정규식을 원문에서 꺼내 실제 제목 꼴에 대 본다 */

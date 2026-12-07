@@ -60,6 +60,17 @@ export async function resolve(specifier, context, nextResolve) {
       throw new Error("server-only 를 풀 수 없음");
     }
   }
+  /* [1253] `next/cache` 처럼 확장자 없는 next 하위 진입점 — ESM 은 package exports 가 없는 CJS 하위 경로를 못 푼다.
+     next 가 루트에 둔 `next/<이름>.js` 로 푼다(서버 모듈이 unstable_cache 를 import 해도 순수 함수 테스트가 그대로 돈다). */
+  if (/^next\/[a-z][a-z-]*$/.test(specifier)) {
+    try {
+      return await nextResolve(specifier, context);
+    } catch {
+      const js = path.resolve(ROOT, `node_modules/${specifier}.js`);
+      if (existsSync(js)) return nextResolve(pathToFileURL(js).href, context);
+      throw new Error(`${specifier} 를 풀 수 없음`);
+    }
+  }
   // @/foo/bar → <root>/foo/bar(.ts|.tsx|/index.ts)
   if (specifier.startsWith("@/")) {
     const hit = firstExisting(path.resolve(ROOT, specifier.slice(2)));

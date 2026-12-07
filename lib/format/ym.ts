@@ -44,3 +44,21 @@ export function ymKoLabel(ym: string): string {
 export function ymShortLabel(ym: string): string {
   return `${ym.slice(2, 4)}.${ym.slice(4, 6)}`;
 }
+
+/* [1253 · 16] date 열(market_region_series.period — 달 계열은 "YYYY-MM-01")에 yyyymm 을 그대로 넣으면 Postgres 가
+   '202611'::date 로 읽다 "date/time field value out of range" 로 문장째 실패한다(운영 로그 12-07 · 지역 월간 리포트).
+   보낼 때 날짜로 바꾸고, 받은 날짜는 yyyymm 으로 되돌려 견준다. */
+
+/** "202611" → "2026-11-01" (형식이 아니면 null — 날짜 열에 보내지 않는다) */
+export function ymToMonthDate(ym: string): string | null {
+  if (!/^\d{6}$/.test(ym)) return null;
+  const m = Number(ym.slice(4, 6));
+  if (m < 1 || m > 12) return null;
+  return `${ym.slice(0, 4)}-${ym.slice(4, 6)}-01`;
+}
+
+/** "2026-11-01" · "2026-11-01T00:00:00Z" → "202611" (형식이 아니면 "") */
+export function monthDateToYm(v: unknown): string {
+  const m = /^(\d{4})-(\d{2})/.exec(String(v ?? ""));
+  return m ? `${m[1]}${m[2]}` : "";
+}

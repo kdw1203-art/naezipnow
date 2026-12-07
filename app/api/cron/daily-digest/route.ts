@@ -17,6 +17,7 @@ import { dailyDigestEmail } from "@/lib/email/templates";
 import { dropUnreachableImages } from "@/lib/email/verify-image";
 import { personalDigestLines } from "@/lib/digest/personal-format";
 import { logIngest } from "@/lib/market/store";
+import { createMailBreaker } from "@/lib/digest/mail-breaker";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -102,6 +103,8 @@ export async function GET(req: Request) {
     return `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${"일월화수목금토"[d.getUTCDay()]})`;
   })();
   const mailOn = isEmailConfigured();
+  /* [1253 · 15] 메일 차단기 — 계정 실패(SMTP 인증 실패 · Resend 키 거절)면 첫 실패에서 이번 실행의 메일만 끈다. 수신함은 계속(lib/digest/mail-breaker) */
+  const mailer = createMailBreaker(mailOn);
   const dayStart = new Date(Date.parse(`${ymd}T00:00:00+09:00`)).toISOString();
   let sent = 0;
   let mailed = 0;
@@ -109,6 +112,11 @@ export async function GET(req: Request) {
   let skipped = 0;
   let failed = 0;
   let stopped = false;
+  const deliver = async (to: string, mail: { subject: string; html: string; text?: string }) => {
+    const r = await sendEmail({ to, subject: mail.subject, html: mail.html, text: mail.text });
+    if (r.sent) mailed += 1;
+    else if (mailer.note(r)) logger.warn(`[cron/daily-digest] 메일 계정 실패 — 이번 실행의 남은 메일을 끈다 · ${r.reason}`);
+  };
   for (const email of targets) {
     if (Date.now() - started > BUDGET_MS) {
       stopped = true;
@@ -118,11 +126,9 @@ export async function GET(req: Request) {
       const d = personalSet.has(email) ? toDailyDigest(await buildPersonalDigest(email, { now, days: 1, shared })) : null;
       if (!d) {
         /* 내 소식이 없어도 새 임장노트가 있으면 메일은 나간다(동의자만 · 하루 한 번) */
-        if (notes.items.length > 0 && mailOn && consent.has(email) && !alreadyMailed) {
+        if (notes.items.length > 0 && mailer.on && consent.has(email) && !alreadyMailed) {
           if (dry) { sent += 1; continue; }
-          const mail = dailyDigestEmail({ dayLabel, notes: notes.items, noteTotal: notes.total });
-          const r = await sendEmail({ to: email, subject: mail.subject, html: mail.html, text: mail.text });
-          if (r.sent) mailed += 1;
+          await deliver(email, dailyDigestEmail({ dayLabel, notes: notes.items, noteTotal: notes.total }));
         } else empty += 1;
         continue;
       }
@@ -150,14 +156,13 @@ export async function GET(req: Request) {
         channel: "user",
       });
       sent += 1;
-      if (mailOn && consent.has(email) && !alreadyMailed) {
+      if (mailer.on && consent.has(email) && !alreadyMailed) {
         /* [1194] 노트가 있으면 일일 다이제스트(노트 + 내 소식), 없으면 예전 내 요약 메일 */
         const mail =
           notes.items.length > 0
             ? dailyDigestEmail({ dayLabel, notes: notes.items, noteTotal: notes.total, personalLines: personalDigestLines(d), personalHref: personalDigestPrimaryHref(d) })
             : formatDailyDigestEmail(d, ymd, { siteUrl: SITE_ORIGIN });
-        const r = await sendEmail({ to: email, subject: mail.subject, html: mail.html, text: mail.text });
-        if (r.sent) mailed += 1;
+        await deliver(email, mail);
       }
     } catch (e) {
       failed += 1;
@@ -167,5 +172,5 @@ export async function GET(req: Request) {
   if (!dry && !alreadyMailed && mailed > 0) {
     await logIngest({ source: "digest", dataset: DATASET, origin: "cron-fetch", rows: mailed, status: "ok", message: `메일 ${mailed} · 수신함 ${sent} · 새 임장노트 ${notes.total}편` });
   }
-  return NextResponse.json({ ok: true, dry, targets: targets.length, sent, mailed, empty, skipped, failed, stopped, mailOn, notes: notes.total, alreadyMailed });
+  return NextResponse.json({ ok: true, dry, targets: targets.length, sent, mailed, empty, skipped, failed, stopped, mailOn, mailStopped: mailer.stopped, notes: notes.total, alreadyMailed });
 }

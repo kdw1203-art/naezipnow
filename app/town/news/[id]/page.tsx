@@ -23,6 +23,7 @@ import {
   resolveComplexHrefs,
 } from "@/lib/newui/complex-link";
 import { NEWS_TAGS } from "@/lib/news/tags";
+import { clipSummaryLine } from "@/lib/format/summary-clip";
 import { townHandoff } from "@/lib/town/handoff";
 import { StartSteps } from "@/app/components/nav/StartSteps";
 import { AdZone } from "@/app/components/ads/AdZone";
@@ -71,6 +72,9 @@ import { jsonLdScript } from "@/lib/seo/jsonld";
    ※ 그 데이터 캐시가 15분일 때는 이 라우트의 실제 TTL 도 15분이었다(Next 는 세그먼트
      revalidate 와 데이터 캐시 revalidate 중 작은 값을 쓴다 — lib/town/cache-tags.ts 실측). */
 export const revalidate = 604_800;
+/* [1253 · 4] 함수 상한 30초(루트 레이아웃 120초를 이 화면만 낮춘다) — DB 장애 때 렌더 하나가 120초씩 붙들던 것을
+   30초에 끊는다. ISR 은 직전 판이 계속 나가고, 조회 예산(lib/supabase/read-budget · 장애 차단기)이 그 안에서 먼저 포기한다. */
+export const maxDuration = 30;
 // 동적 세그먼트는 이게 없으면 "요청마다 서버 렌더"로 분류된다(2026-08 complex/[id] 실측)
 export function generateStaticParams() {
   return [];
@@ -274,12 +278,16 @@ export default async function TownNewsDetailPage({
   const summaryParas = summary ? splitSummary(summary) : [];
   const keyPoints = seo.key_points ?? [];
   const faq = seo.faq ?? [];
-  /* 예전 3줄 요약은 원문 앞 3문단을 55자로 자른 것 — 우리 요약이 있으면 새로 쓴 핵심 문장을 쓴다. */
+  /* 예전 3줄 요약은 원문 앞 3문단을 55자로 자른 것 — 우리 요약이 있으면 새로 쓴 핵심 문장을 쓴다.
+     [1253 · 13] 55자 기계 자르기가 괄호 · 숫자 한가운데서 끊었다("(직전 3년 최고 3") · 줄 머리 "·" 가 ①② 뒤에 남았다 —
+     문장 · 구절 경계에서 자르고 끝의 구분자를 걷는다(lib/format/summary-clip). */
   const legacySummary = renderOwnSummary
     ? []
     : paragraphs(post.body)
+        .map((t) => clipSummaryLine(t, 55))
+        .filter(Boolean)
         .slice(0, 3)
-        .map((t, i) => `${["①", "②", "③"][i] ?? "·"} ${t.slice(0, 55)}`);
+        .map((t, i) => `${["①", "②", "③"][i] ?? "·"} ${t}`);
   /* [1058 · B2] Post.bookmarkCount 는 어떤 저장소도 채우지 않아 "저장 0"이 늘 적혔다 — bookmarks 를 직접 센다(못 세면 숫자 없이) */
   const saveCount = await countPostBookmarks(post.id);
   const heroImage = newsImageUrl(post);

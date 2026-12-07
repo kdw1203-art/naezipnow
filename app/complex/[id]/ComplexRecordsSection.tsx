@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "@/app/components/IntentLink";
 import { seedGradient } from "@/lib/town/shared";
+import { buildImageSrcSet, canOptimizeImage, srcSetWidthsFor } from "@/lib/images/srcset";
 import { ComplexRecords, type RecordPane } from "./ComplexRecords";
 import { loadHubInspectionNotes, withSectionBudget, type HubInspectionNoteRow } from "./section-loaders";
 
@@ -43,12 +44,24 @@ export async function ComplexRecordsSection({
             {/* 40px 정사각 썸네일 — 고른 템플릿 → 첫 사진 → 단색 칸 */}
             <span
               className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-divider"
-              style={n.cover ? undefined : { background: seedGradient(n.region || n.id) }}
+              style={{ background: seedGradient(n.region || n.id) }}
               aria-hidden="true"
             >
+              {/* [1253 · G4] 40px 칸에 원본(Lab 노트는 1080×1350 카드 PNG · 장당 0.2~1MB — [1253 · 18] 검색 실측, 같은 noteCoverUrl)을 그대로 받던 것 —
+                  /_next/image 변환 후보(sizes 40px → 48·96·128w, AVIF/WebP)만. [예산] CoverImage(클라이언트 조각)는 단지 화면 첫 로드를
+                  435KB 예산 밖으로 밀어(로컬 컴파일 439KB) 서버 <img> 로 같은 srcSet 만 쓴다 — 깨지면 alt="" 라 아이콘 없이 뒤의 단색 칸이 보인다 */}
               {n.cover && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={n.cover} alt="" width={40} height={40} loading="lazy" className="h-10 w-10 object-cover" />
+                <img
+                  src={n.cover}
+                  {...(canOptimizeImage(n.cover) ? { srcSet: buildImageSrcSet(n.cover, srcSetWidthsFor("40px")), sizes: "40px" } : {})}
+                  alt=""
+                  width={40}
+                  height={40}
+                  loading="lazy"
+                  decoding="async"
+                  className="block h-10 w-10 object-cover"
+                />
               )}
             </span>
             <span className="min-w-0 flex-1">

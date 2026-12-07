@@ -14,6 +14,7 @@ import { readTownPosts } from "@/lib/newui/board-posts";
 import { listPublicNotes, type InspectionNote } from "@/lib/inspection/store-db";
 import { noteCoverUrl } from "@/lib/notes/cover/resolve";
 import { maskNoteAuthor, seedGradient } from "@/lib/town/shared";
+import { CoverImage } from "@/app/components/CoverImage";
 import { getAllRegionSnapshots, getRegionSeries, getRegionSnapshot } from "@/lib/market/store";
 import { Spark } from "@/app/components/viz/Spark";
 import { Fineprint } from "@/app/components/Fineprint";
@@ -25,6 +26,7 @@ import { KeywordAlertButton } from "@/app/components/KeywordAlertButton";
 import { seoAlternates } from "@/lib/seo/alternates";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/jsonld";
 import { logger } from "@/lib/log";
+import { buildDeadlineAt, shortenFallbackPageLife, withBuildDeadline } from "@/lib/data/build-fallback";
 import { relativeTimeLabel } from "@/lib/format/relative-time";
 import { cityOfRegion, groupRegionsByCity } from "@/lib/town/region-groups";
 import { isStoryPost } from "@/lib/town/story";
@@ -126,16 +128,23 @@ export default async function TownRegionHomePage({
      그리려면 카드 전용 컬럼만으로는 부족하다(브리프 규칙 H). 공개 노트는 34편 남짓이고 이 화면은 7일 ISR 이라
      무게는 감당된다(프로필 /u/[handle] 과 같은 호출). */
   /* [1038 · 11·18] 16주 매매지수(스파크라인) · 같은 시·도 지역 스냅샷(인근 비교 막대) — 실패하면 그 조각만 뺀다 */
+  /* [1253 · 5] 빌드 중에는 다섯 조회를 30초(BUILD_DEADLINE_MS)에 끊는다 — 늦은 칸만 접고 굽는다(62곳 중 한 곳이 120초 빌드 상한을
+     넘겨 배포가 실패했다). 런타임은 상한 없음(deadline null). 접힌 칸이 있는 판은 빌드·런타임 모두 수명을 2분으로 —
+     7일 동안 빈 칸으로 얼지 않고 다음 방문이 뒤에서 완성본으로 다시 굽는다. */
+  const deadline = buildDeadlineAt();
   const [postsR, notesR, snapR, seriesR, allSnapR] = await Promise.allSettled([
-    readTownPosts(),
-    listPublicNotes(100),
-    getRegionSnapshot(id),
-    getRegionSeries(id, "sale_index", "weekly", 16),
-    getAllRegionSnapshots(),
+    withBuildDeadline(readTownPosts(), deadline),
+    withBuildDeadline(listPublicNotes(100), deadline),
+    withBuildDeadline(getRegionSnapshot(id), deadline),
+    withBuildDeadline(getRegionSeries(id, "sale_index", "weekly", 16), deadline),
+    withBuildDeadline(getAllRegionSnapshots(), deadline),
   ]);
   if (postsR.status === "rejected") logger.error(`[town/${id}] 글 조회 실패`, postsR.reason);
   if (notesR.status === "rejected") logger.error(`[town/${id}] 노트 조회 실패`, notesR.reason);
   if (snapR.status === "rejected") logger.error(`[town/${id}] 시세 조회 실패`, snapR.reason);
+  if ([postsR, notesR, snapR, seriesR, allSnapR].some((r) => r.status === "rejected")) {
+    await shortenFallbackPageLife(`/town/${id}`);
+  }
 
   const allPosts: Post[] = postsR.status === "fulfilled" ? postsR.value : [];
   const regionPosts = allPosts.filter((p) => postMatchesRegion(p, nameKey));
@@ -441,10 +450,9 @@ export default async function TownRegionHomePage({
                     style={{ background: seedGradient(n.region || n.id) }}
                     aria-hidden="true"
                   >
-                    {cover && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={cover} alt="" loading="lazy" className="h-full w-full object-cover" />
-                    )}
+                    {/* [1253 · G4] 44px 칸에 원본(Lab 노트는 1080×1350 카드 PNG · 장당 0.2~1MB — [1253 · 18] 검색 실측)을 그대로 받던 것 —
+                        /_next/image 변환 후보(sizes 44px → 48·96·256w)만. 다 죽으면 아무것도 안 그려 칸의 단색 바탕이 남는다 */}
+                    {cover && <CoverImage src={cover} sizes="44px" imgClassName="block h-full w-full object-cover" />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate t-body font-bold text-ink">{n.title}</span>

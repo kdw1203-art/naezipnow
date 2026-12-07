@@ -264,11 +264,13 @@ export function NotePhotoCarousel({ photos, label = "현장 사진", roles, capt
           <button
             type="button"
             onClick={() => setZoom(true)}
-            aria-label="사진 전체화면으로 보기"
-            /* [1232 · F5] 누를 자리 28px → 40px(min-h-10 은 폰 간격 눈금과 무관하게 40px 고정) */
+            /* [1232 · F5] 누를 자리 28px → 40px(min-h-10 은 폰 간격 눈금과 무관하게 40px 고정)
+               [1253 · 43] aria-label("사진 전체화면으로 보기")을 뺐다 — 보이는 "크게 보기"가 낭독 이름에 없었다.
+               이름 = 보이는 글 + sr-only "— 사진 전체화면" */
             className="brand-photo-chip absolute right-2 top-2 z-10 inline-flex min-h-10 items-center rounded-full px-3 t-sub font-bold backdrop-blur-sm transition"
           >
             <span className="njn-dot mr-1.5 inline-block h-[7px] w-[7px] align-middle" aria-hidden="true" />크게 보기
+            <span className="sr-only"> — 사진 전체화면</span>
           </button>
         )}
       </div>

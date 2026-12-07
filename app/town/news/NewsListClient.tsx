@@ -94,12 +94,11 @@ function NewsRowView({ row, lead = false }: { row: NewsRow; lead?: boolean }) {
         <time dateTime={row.publishedAt}>{row.timeLabel}</time>
         {row.city && <span>· {row.city}</span>}
         {row.related.length > 0 && (
-          <Link
-            href={`/town/news/${row.id}#related`}
-            className="news-tag relative z-10 no-underline"
-            aria-label={`관련 보도 ${row.related.length}건`}
-          >
+          /* [1253 · 43] aria-label("관련 보도 N건")을 뺐다 — 보이는 "관련 N"과 낭독 이름이 낱말째 달랐다(label-content-name-mismatch).
+             이름 = 보이는 글 + sr-only "건 · 같은 사건 보도" */
+          <Link href={`/town/news/${row.id}#related`} className="news-tag relative z-10 no-underline">
             관련 {row.related.length}
+            <span className="sr-only">건 · 같은 사건 보도</span>
           </Link>
         )}
       </span>

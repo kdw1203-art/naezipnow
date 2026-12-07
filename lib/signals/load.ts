@@ -44,6 +44,7 @@ import {
   type NewsDailyPayload,
   type SearchTrendPayload,
 } from "@/lib/buzz/model";
+import { pickByTitleTokens, readNewsPool } from "@/lib/news/news-pool";
 
 const NEWS_WINDOW_DAYS = 60;
 const DAY_MS = 86_400_000;
@@ -108,17 +109,9 @@ async function readRegionNews(regionName: string): Promise<{ title: string; at: 
   const tokens = regionNewsTokens(regionName).map(safeIlikeToken).filter((t) => t.length >= 2);
   if (tokens.length === 0) return [];
   const since = new Date(Date.now() - NEWS_WINDOW_DAYS * DAY_MS).toISOString();
-  const { data, error } = await sb
-    .from("board_posts")
-    .select("title,created_at,source_name")
-    .eq("is_automated", true)
-    .gte("created_at", since)
-    .or(tokens.map((t) => `title.ilike.%${t}%`).join(","))
-    .order("created_at", { ascending: false })
-    .limit(80);
-  if (error) throw new Error(`board_posts(지역 기사 ${regionName}) 조회 실패: ${error.message}`);
-  return ((data ?? []) as Array<{ title: string | null; created_at: string; source_name: string | null }>)
-    .filter((r) => isRegionNews({ title: String(r.title ?? ""), summary: null }, tokens))
+  /* [1253 · 23] DB ILIKE 대신 뉴스 풀(3시간 칸 캐시)에서 — lib/news/news-pool */
+  return pickByTitleTokens(await readNewsPool(), tokens, 80, { sinceIso: since })
+    .filter((r) => isRegionNews({ title: r.title, summary: null }, tokens))
     .filter((r) => !isOwnGeneratedPost({ title: r.title, sourceName: r.source_name }))
     .map((r) => ({ title: String(r.title ?? ""), at: String(r.created_at) }));
 }

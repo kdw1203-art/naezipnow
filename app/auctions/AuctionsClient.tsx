@@ -232,19 +232,18 @@ export function shortAuctionName(name: string): string {
 }
 function AuctionLine({ c }: { c: AuctionCardData }) {
   const region = c.region && !nameHasRegion(c.name, c.region) ? shortRegion(c.region) : "";
-  const facts = `${c.name} · ${c.usage ?? "용도 미상"} · ${c.region || "소재지 미상"} · 감정가 ${c.appraisalValue} · 최저입찰가 ${c.minBidValue}${
-    c.bidRatio != null ? ` · 감정가 대비 ${c.bidRatio}%` : ""
-  } · 입찰마감 ${c.dateValue}`;
+  /* [1253 · 35] 한 줄 목록에서 물건 이름이 7자 안팎에서 잘려 지번 · 호수가 안 보였다(폰 24곳) — 두 줄로 나눈다.
+     1줄: 마감 배지 + 물건 이름(끝까지 · 줄바꿈) · 2줄: 마감일 · 지역 | 최저가 · 감정가 대비 %.
+     [1253 · 43] aria-label(사실 한 줄 — 온비드 검색)을 뺐다 — 보이는 글과 낭독 이름이 달랐다. 이름 = 보이는 글 + 화면에 없는 사실(sr-only) */
+  const hidden = ` · ${c.usage ?? "용도 미상"} · 감정가 ${c.appraisalValue} · 입찰마감 ${c.dateValue} · 온비드 검색(새 창)`;
   return (
     <a
       href={c.href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`${facts} — 온비드 검색`}
-      title={facts}
-      className="flex min-h-[40px] items-center justify-between gap-2 py-2 no-underline"
+      className="flex min-h-[40px] flex-col gap-1 py-2.5 no-underline"
     >
-      <span className="flex min-w-0 items-center gap-1.5">
+      <span className="flex min-w-0 items-baseline gap-1.5">
         {c.dday && (
           /* [970 · B-35] 좁은 카드에서 "D-17"이 두 줄로 꺾였다 — 줄바꿈·수축 금지
              [1104] 임박 = bg-danger-fill(테마 고정) — bg-danger 는 다크에서 #ff6b6b 로 밝아져 흰 "D-DAY" 가 2.77:1(실측 · 폰 목록 전 줄) */
@@ -256,26 +255,29 @@ function AuctionLine({ c }: { c: AuctionCardData }) {
             {c.dday.label}
           </span>
         )}
-        <span className="truncate t-body font-bold text-ink">{shortAuctionName(c.name)}</span>
-        <span className="shrink-0 whitespace-nowrap t-caption tabular-nums text-text-3">
+        <span className="min-w-0 t-body font-bold text-ink [overflow-wrap:anywhere]">{shortAuctionName(c.name)}</span>
+      </span>
+      <span className="flex min-w-0 items-center justify-between gap-2">
+        <span className="min-w-0 truncate t-caption tabular-nums text-text-3">
           {c.dayShort}
           {region ? ` · ${region}` : ""}
         </span>
+        <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
+          <b className="t-num t-sub text-primary">최저 {c.minBidValue}</b>
+          {/* [1038 · 19] 감정가 대비 최저입찰가 % — 낮을수록 유찰이 쌓인 물건(70% 미만 빨강 · 90% 미만 노랑)
+              [1104] t-num → tabular-nums — 목록 판(divide-y)의 `.t-num { color: var(--lq-ink) }` 가 빨강·노랑을 덮어 전부 잉크로 그려졌다(실측) */}
+          {c.bidRatio != null && (
+            <span
+              className={`rounded bg-bg px-1 t-caption font-bold tabular-nums ${
+                c.bidRatio < 70 ? "text-danger" : c.bidRatio < 90 ? "text-warning" : "text-text-2"
+              }`}
+            >
+              {c.bidRatio}%
+            </span>
+          )}
+        </span>
       </span>
-      <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
-        <b className="t-num t-sub text-primary">최저 {c.minBidValue}</b>
-        {/* [1038 · 19] 감정가 대비 최저입찰가 % — 낮을수록 유찰이 쌓인 물건(70% 미만 빨강 · 90% 미만 노랑)
-            [1104] t-num → tabular-nums — 목록 판(divide-y)의 `.t-num { color: var(--lq-ink) }` 가 빨강·노랑을 덮어 전부 잉크로 그려졌다(실측) */}
-        {c.bidRatio != null && (
-          <span
-            className={`rounded bg-bg px-1 t-caption font-bold tabular-nums ${
-              c.bidRatio < 70 ? "text-danger" : c.bidRatio < 90 ? "text-warning" : "text-text-2"
-            }`}
-          >
-            {c.bidRatio}%
-          </span>
-        )}
-      </span>
+      <span className="sr-only">{hidden}</span>
     </a>
   );
 }
@@ -473,10 +475,9 @@ export function AuctionsClient({
   const basisNote = listTotal != null && cards.length > 0 && cards.length < listTotal ? `표시 중 ${cards.length.toLocaleString()}건 기준` : null;
   const weekdays = ["월", "화", "수", "목", "금", "토", "일"];
 
+  /* [1253 · 35] 고른 칩에 칩의 기본 꼴(.chip — 둥근 끝 · 굵기 · 줄바꿈 금지)과 테두리가 빠져 있었다(chip-active 만) — 모양은 같고 색만 갈린다 */
   const chip = (on: boolean) =>
-    on
-      ? "chip-active px-3 py-1.5 text-xs"
-      : "press chip border border-line bg-surface px-3 py-1.5 text-xs text-text-2";
+    `press chip border px-3 py-1.5 text-xs ${on ? "chip-active" : "border-line bg-surface text-text-2"}`;
 
   /* [개선 #23, 2026-08-22] 경매(법원) 탭 제거 — 결정 근거:
      대법원 법원경매정보는 공개 API 를 제공하지 않고, 동기화 코드는 소스 키
@@ -494,6 +495,7 @@ export function AuctionsClient({
         <button
           type="button"
           onClick={() => set({ sido: AUCTION_DEFAULT_SIDO, gu: null })}
+          aria-pressed={f.sido === AUCTION_DEFAULT_SIDO}
           className={chip(f.sido === AUCTION_DEFAULT_SIDO)}
         >
           수도권
@@ -501,6 +503,7 @@ export function AuctionsClient({
         <button
           type="button"
           onClick={() => set({ sido: null, gu: null })}
+          aria-pressed={!f.sido}
           className={chip(!f.sido)}
         >
           전국
@@ -510,6 +513,7 @@ export function AuctionsClient({
             key={x.value}
             type="button"
             onClick={() => set({ sido: f.sido === x.value ? AUCTION_DEFAULT_SIDO : x.value, gu: null })}
+            aria-pressed={f.sido === x.value}
             className={chip(f.sido === x.value)}
           >
             {x.label}
@@ -521,14 +525,12 @@ export function AuctionsClient({
           <button
             type="button"
             onClick={() => set({ usage: null })}
+            aria-pressed={!f.usage}
             /* [975] 예전엔 여기 style={{color:"#fff"}} 가 있었다. 962 에서 chip-active
                배경이 잉크 채움 → 한지(#F6F1E7)로 바뀌었는데 이 인라인만 남아서
-               크림 위 흰 글자, 1.13:1 이 됐다. 색은 클래스가 정한다. */
-            className={
-              !f.usage
-                ? "chip-active px-3 py-1.5 text-xs"
-                : "press chip border border-line bg-surface px-3 py-1.5 text-xs text-text-2"
-            }
+               크림 위 흰 글자, 1.13:1 이 됐다. 색은 클래스가 정한다.
+               [1253 · 35] 옆 칩들과 같은 chip() — 따로 적은 문자열이 고른 칩의 기본 꼴을 빠뜨렸다 */
+            className={chip(!f.usage)}
           >
             전체
           </button>
@@ -537,6 +539,7 @@ export function AuctionsClient({
               key={x.key}
               type="button"
               onClick={() => set({ usage: f.usage === x.key ? null : x.key })}
+              aria-pressed={f.usage === x.key}
               /* [1030 · G6] 인라인 흰 글자 삭제 — chip-active 는 한지(크림) 바탕이라 고른 용도 칩 글자가 안 보였다("전체" 칩은 [975]에서 이미 뺐다) */
               className={chip(f.usage === x.key)}
             >
@@ -713,7 +716,8 @@ export function AuctionsClient({
                         i < arr.length - 1 ? "border-b border-divider" : ""
                       }`}
                     >
-                      <span className="truncate-1 font-bold text-ink">
+                      {/* [1253 · 35] 물건 이름 한 줄 말줄임 → 두 줄(지번 · 호수가 이름 끝에 있다) */}
+                      <span className="clamp-2 font-bold text-ink [overflow-wrap:anywhere]">
                         {shortAuctionName(c.name)}
                         {/* [1084 · D-054] 물건명이 이미 소재지(시·도부터)로 시작하면 회색 지역을 다시 붙이지 않는다 — 같은 주소가 두 번 나와 말줄임됐다 */}
                         {c.region && !nameHasRegion(c.name, c.region) ? (
@@ -820,7 +824,7 @@ export function AuctionsClient({
                           i < arr.length - 1 ? "border-b border-divider" : ""
                         }`}
                       >
-                        <span className="truncate-1 font-bold text-ink">
+                        <span className="clamp-2 font-bold text-ink [overflow-wrap:anywhere]">
                           {c.name}
                           {c.region && !nameHasRegion(c.name, c.region) ? (
                             <span className="ml-1 t-caption font-medium text-text-3">

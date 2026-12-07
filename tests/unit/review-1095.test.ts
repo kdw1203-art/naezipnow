@@ -38,7 +38,9 @@ test("비교 조합 — 7일 데이터 캐시 한 벌(날짜 필드 없이) · �
   assert.match(src, /\.filter\(\(p\) => p\.region === region && \(p\.a === name \|\| p\.b === name\)\)/);
   assert.match(src, /other: p\.a === name \? p\.b : p\.a/);
   assert.equal((src.match(/loadAllPairsCached\(\)\.catch\(/g) ?? []).length, 2, "실패는 둘 다 빈 배열(캐시에 남기지 않는다)");
-  assert.doesNotMatch(src, /tags:/, "일정 비움 태그 없음(check-isr-ttl)");
+  /* 일정 비움(전역 적재) 태그 없음(check-isr-ttl). [1253 · 25] 이 파일의 태그는 동 하나짜리 거래 창(dong-w:)뿐 —
+     적재가 그 동을 바꿨을 때만 비운다(lib/region/invalidate-market.ts) */
+  assert.deepEqual([...src.matchAll(/tags: \[([^\]]*)\]/g)].map((m) => m[1]), ["dongWindowTag(region, dong)"], "일정 비움 태그 없음(check-isr-ttl)");
 });
 
 test("동 화면 '단지 비교' · 단지 화면 '○○ 비교' 칩(폰 블록 + 데스크톱 레일 같은 조각)", () => {

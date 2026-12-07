@@ -139,6 +139,10 @@ interface Spec {
   hasSample?: boolean;
   /** [1230 · A6] 큰 표 — 행 수를 실집계(count(*)) 대신 통계 추정으로 */
   estimateRows?: boolean;
+  /** [1250 · 8] 큰 표 — 최신 시각 · 기준 시점 조회를 부분 색인의 조건과 같게 건다(조건 없는 정렬 = 표 전체 읽기 → 시간 제한) */
+  filters?: { column: string; value: boolean | string | number }[];
+  /** [1250 · 8] 기준 시점을 asOfCol 전체 최댓값 대신 "최근 적재 N행 안의 최댓값"으로(asOfCol 이 앞에 오는 색인이 없는 표) */
+  asOfRecentRows?: number;
   /**
    * market_ingest_log.source 중 이 테이블을 채우는 것들. 여러 개면 가장 최근 실행을 쓴다.
    * 비워 두면 "수집 로그 없음" 으로 표시한다 — 아무 로그나 갖다 붙이지 않는다.
@@ -153,13 +157,25 @@ const SPECS: Spec[] = [
     label: "실거래 (아파트 매매·전월세)",
     source: "국토교통부 RTMS",
     table: "market_transactions",
-    writeCol: "updated_at",
+    /* [1250 · 8] 점검표의 "실거래 마지막 수집"이 비어 있었다 — 조건 없는 max(updated_at) · max(created_at) · max(contract_ym) 세 조회가
+       새 DB(11-10)에서 맞는 색인 없이 표 전체를 읽다 시간 제한에 걸렸다(try 전체가 실패 → "확인불가"). 수집이 멎어도 같은 칸이라 경보가 될 수 없었다.
+       · 판정 기준인 신규 행 시각은 적재 시각 부분 색인(mt_trade_apt_created_idx · 20261122010000)의 조건으로 읽는다(색인 첫 줄).
+       · updated_at 은 색인이 없고 백필에 흔들리는 값이라(머리말 (1)) 따로 읽지 않는다 — 쓰기 시각 = 신규 행 시각.
+       · 기준 시점(계약월)은 같은 색인이 함께 들고 있는 contract_ym 으로 최근 적재 200행 안의 최댓값을 본다(매일 적재가 이번 달 · 지난달을 받는다). */
+    writeCol: "created_at",
     insertCol: "created_at",
     asOfCol: "contract_ym",
+    filters: [
+      { column: "transaction_type", value: "trade" },
+      { column: "property_type", value: "apartment" },
+      { column: "is_cancelled", value: false },
+    ],
+    asOfRecentRows: 200,
     expectedDays: 10,
     logSources: ["molit"],
     /* [1230 · A6] 수십만 행 count(*) 가 /admin 렌더 중 DB 상한에 걸려 "행 수 집계 실패"(빈 메시지)로 행 전체가 "확인불가"가 됐다 */
     estimateRows: true,
+    note: "신규 행 · 기준 시점은 아파트 매매(취소 제외) 기준 — 적재 시각 색인으로 읽는다.",
   },
   {
     key: "apt-master",
@@ -259,9 +275,11 @@ const SPECS: Spec[] = [
     label: "서울 도시계획 결정 조서",
     source: "서울 열린데이터광장",
     table: "seoul_upis_records",
+    /* [1253 · 29] fetched_at = 그 행이 마지막으로 바뀐(또는 처음 들어온) 시각 — 적재가 내용이 같은 행은 다시 쓰지 않는다(DB 트리거
+       upis_skip_unchanged). 그래서 이 줄은 "원천이 마지막으로 바뀐 때"다. 새 결정은 한 주에 몇 건(최근 3주 조서 13건)이라 기대 주기를
+       2 → 14일로. 적재가 살아 있는지는 운영 경보(source-freshness · seoul_upis_sync.last_full_at · 48시간)와 아래 적재 기록이 본다. */
     writeCol: "fetched_at",
-    insertCol: "fetched_at",
-    expectedDays: 2,
+    expectedDays: 14,
     hasSample: false,
     logSources: ["redevelopment"],
   },
@@ -374,11 +392,34 @@ async function loadOne(
     note: spec.note,
   };
 
+  /** [1250 · 8] 부분 색인 조건(spec.filters)을 건 조회 — 조건 없는 정렬이 큰 표 전체를 읽지 않게 */
+  const scoped = (cols: string) => {
+    let q = sb.from(spec.table).select(cols);
+    for (const f of spec.filters ?? []) q = q.eq(f.column, f.value);
+    return q;
+  };
+
   /** 컬럼 1개의 최댓값 — 정렬 후 1건. */
   const latest = async (col: string): Promise<string | null> => {
-    const res = await sb.from(spec.table).select(col).order(col, { ascending: false }).limit(1);
-    const row = (res as { data?: Record<string, unknown>[] | null }).data?.[0];
+    const res = await scoped(col).not(col, "is", null).order(col, { ascending: false }).limit(1);
+    /* [1250 · 8] 실패가 조용하면 "멈춤"과 "못 읽음"이 같은 빈칸이다 — 사유를 표본 로그로 남긴다(판정은 그대로 "확인불가") */
+    if (res.error) {
+      logger.warnSampled(`data-freshness:latest:${spec.table}.${col}`, `[data-freshness] ${spec.table}.${col} 최신값 조회 실패`, res.error.message || res.error.code || "");
+      return null;
+    }
+    const row = (res as unknown as { data?: Record<string, unknown>[] | null }).data?.[0];
     return row ? ((row[col] as string | null) ?? null) : null;
+  };
+
+  /** [1250 · 8] 최근 적재 N행 안의 기준 시점 최댓값 — asOfCol 이 앞에 오는 색인이 없는 큰 표 */
+  const recentAsOf = async (insertCol: string, asOfCol: string, n: number) => {
+    const res = await scoped(`${insertCol},${asOfCol}`).not(insertCol, "is", null).order(insertCol, { ascending: false }).limit(n);
+    if (res.error) return res;
+    const rows = ((res.data ?? []) as unknown as Record<string, unknown>[])
+      .map((r) => String(r[asOfCol] ?? ""))
+      .filter(Boolean)
+      .sort();
+    return { data: rows.length ? [{ [asOfCol]: rows[rows.length - 1] }] : [], error: null };
   };
 
   try {
@@ -390,7 +431,9 @@ async function loadOne(
         ? latest(spec.insertCol)
         : Promise.resolve(null),
       spec.asOfCol
-        ? sb.from(spec.table).select(spec.asOfCol).order(spec.asOfCol, { ascending: false }).limit(1)
+        ? spec.asOfRecentRows && spec.insertCol
+          ? recentAsOf(spec.insertCol, spec.asOfCol, spec.asOfRecentRows)
+          : scoped(spec.asOfCol).order(spec.asOfCol, { ascending: false }).limit(1)
         : Promise.resolve({ data: null }),
       spec.hasSample
         ? sb.from(spec.table).select("*", { count: "exact", head: true }).eq("is_sample", true)

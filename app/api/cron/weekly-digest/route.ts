@@ -24,6 +24,7 @@ import {
   type PersonalDigest,
 } from "@/lib/digest/personal-format";
 import { logger } from "@/lib/log";
+import { createMailBreaker } from "@/lib/digest/mail-breaker";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -299,6 +300,8 @@ async function run(dryRun: boolean): Promise<RunSummary> {
   const startedAt = Date.now();
   const now = new Date();
   const emailReady = isEmailConfigured();
+  /* [1253 · 15] 메일 차단기 — 계정 실패(SMTP 인증 실패 · Resend 키 거절)면 이번 실행의 남은 메일만 끈다. 수신함 · 푸시는 계속(lib/digest/mail-breaker) */
+  const mailer = createMailBreaker(emailReady);
 
   let optOut: Set<string>;
   let emailConsent: Set<string>;
@@ -383,10 +386,11 @@ async function run(dryRun: boolean): Promise<RunSummary> {
       captureException(e, { where: "cron/weekly-digest", email: r.email });
     }
     /* 메일은 명시 동의자에게만 — prefs 행이 없는 사람은 여기서 걸린다 */
-    if (emailContent && emailAllowed) {
+    if (emailContent && emailAllowed && mailer.on) {
       try {
         const res = await sendEmail({ to: r.email, ...emailContent });
         if (res.sent) counters.emailSent += 1;
+        else if (mailer.note(res)) logger.warn(`[cron/weekly-digest] 메일 계정 실패 — 이번 실행의 남은 메일을 끈다 · ${res.reason}`);
       } catch (e) {
         captureException(e, { where: "cron/weekly-digest:email", email: r.email });
       }
@@ -437,7 +441,7 @@ async function run(dryRun: boolean): Promise<RunSummary> {
   return {
     ...counters,
     optedIn,
-    ...(emailReady ? {} : { emailSkipped: "메일 발송 미설정" }),
+    ...(emailReady ? (mailer.stopped ? { emailSkipped: `메일 계정 실패로 중단 — ${mailer.stopped}` } : {}) : { emailSkipped: "메일 발송 미설정" }),
     ...(remaining > 0 ? { remaining } : {}),
     ...(dryRun ? { wouldNotify, previews, skipped: "dry-run" } : {}),
     ...(nothing ? { skipped: siteFailed ? "digest-read-failed" : "empty" } : {}),

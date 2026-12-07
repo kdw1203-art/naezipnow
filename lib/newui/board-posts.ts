@@ -70,6 +70,16 @@ function boardRowToPost(row: Record<string, unknown>): Post {
  * 별도 경량 질의로 붙인다 — 그것도 댓글 수를 실제로 그리는 **이웃 글(비자동수집)** 에만. */
 const BOARD_SELECT_PLAIN = "*";
 
+/* [1251 · 4] 목록("full") 조회는 `*` 대신 boardRowToPost 가 실제로 읽는 열만 — 열 목록이 그 함수의 입력과 같다.
+ * 운영 실측(2026-12-07): `*` 300행이 평균 176ms · 최대 1.1초(14시간 1,517회 · 최대 7.1초 — 제안 1251-4). 빠지는 열은
+ * ai_summary(행당 666B) · ai_keywords · image_url · 작성자 열 등 목록이 그리지 않는 것뿐이다. 본문(content)은 남긴다 —
+ * 뉴스 목록 한 줄 요약(lib/town/news-list) · RSS 설명(feed.xml) · 정비사업 뉴스 고르기가 읽는다.
+ * 단건 상세(getBoardPost)는 여전히 `*`(상세 화면이 무엇을 더 읽을지 이 파일이 다 모른다).
+ * 정렬 인덱스: supabase/migrations/20261207100200_1251_board_posts_community_created_idx.sql */
+export const BOARD_SELECT_LIST =
+  "id,board_type,category,region,title,content,tags,source_url,source_name," +
+  "source_published_at,external_key,is_automated,automation_meta,created_at,updated_at";
+
 /** 댓글 수 조회를 한 번에 묶는 post_id 개수 — URL 길이(uuid 36자 × n) 상한 안쪽 */
 const COMMENT_COUNT_CHUNK = 100;
 
@@ -241,7 +251,7 @@ async function fetchBoardPosts(limit: number, kind: BoardQueryKind): Promise<Pos
   /* 미구성은 "고장"이 아니라 "이 환경엔 DB 가 없음"이다 — 던지지 않는다.
      (getBoardPost 도 같은 자리에서 null 을 준다.) */
   if (!sb) return [];
-  const select = kind === "light" ? BOARD_SELECT_LIGHT : kind === "taghub" ? BOARD_SELECT_TAGHUB : BOARD_SELECT_PLAIN;
+  const select = kind === "light" ? BOARD_SELECT_LIGHT : kind === "taghub" ? BOARD_SELECT_TAGHUB : BOARD_SELECT_LIST;
   /* 모든 시도가 **함께** 쓰는 예산(12초, 위 boardReadBudgetMs). resilient-fetch 는 넘겨받은
      signal 이 이미 끊겼으면 자기 재시도(503 백오프)도 멈추므로, 이 하나로 전 구간이 잘린다.
      [1007] 시도는 ① 서비스 롤 → ② anon 두 단계다. 예전의 "중첩 count → count 없이 → anon"

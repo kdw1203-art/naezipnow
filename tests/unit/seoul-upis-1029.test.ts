@@ -278,7 +278,8 @@ test("[1029] 카탈로그·운영 — 자료 출처 안내·공개 데이터 목
   const fresh = code("lib/admin/data-freshness.ts");
   assert.ok(fresh.includes("seoul_upis_records"));
   const fresh2 = code("lib/admin/source-freshness.ts");
-  assert.ok(fresh2.includes("seoul_upis_records"));
+  /* [1253 · 29] 운영 경보는 적재 진행표(끝까지 읽은 시각)를 본다 — 조서 표는 이제 바뀐 행만 쓴다(트리거 upis_skip_unchanged) */
+  assert.ok(fresh2.includes("seoul_upis_sync"));
 });
 
 /* ── [1029b] 검색 ─────────────────────────────────────────────────────── */

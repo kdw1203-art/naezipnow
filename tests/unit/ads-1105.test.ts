@@ -94,7 +94,8 @@ test("[1105] 숨긴 칸(폭 0)에는 <ins> 를 그리지 않는다 — 보이면
     const src = readFileSync(f, "utf8");
     assert.match(src, /return whenBoxVisible\(boxRef\.current, \(\) => setBoxVisible\(true\)\);/, f);
     assert.match(src, /if \(!show \|\| !boxVisible \|\| pushedRef\.current\) return;/, f);
-    assert.match(src, /\{boxVisible && \(\s*<ins/, f);
+    /* [1253 · G1] 의도한 변경 — 죽은 칸(dead)은 <ins> 를 바로 빼고(push 멈춤) 칸 높이만 붙잡아 둔다. 보일 때만 그리는 규칙은 그대로 */
+    assert.match(src, /\{boxVisible && !dead && \(\s*<ins/, f);
     assert.match(src, /<div ref=\{boxRef\} className=/, f);
   }
   const csp = readFileSync("lib/security/content-security-policy.ts", "utf8");

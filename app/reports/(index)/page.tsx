@@ -9,6 +9,7 @@ import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { logger } from "@/lib/log";
 import { reportingClosed } from "@/lib/newui/reporting-window";
 import { buildYearHeat } from "@/lib/reports/year-heat";
+import { partialCoverageYms } from "@/lib/reports/coverage";
 import { ReportsYearHeatmap } from "./ReportsYearHeatmap";
 import { SectionTabs } from "@/app/components/nav/SectionTabs";
 import { REPORT_TABS } from "@/lib/nav/section-tabs";
@@ -115,8 +116,10 @@ export default async function ReportsIndexPage() {
     else byYear.set(y, [m]);
   }
   const years = [...byYear.keys()].sort((a, b) => b.localeCompare(a));
-  /* [1118] 연도별 달력 칸 — 그 해 안에서 견준 색(lib/reports/year-heat) */
-  const heat = buildYearHeat(months, (ym) => !reportingClosed(ym, now));
+  /* [1118] 연도별 달력 칸 — 그 해 안에서 견준 색(lib/reports/year-heat)
+     [1253 · 11] 집계 지역이 적은 달(2024-10 ~ 2025-07 16곳)은 "일부 지역" — 색 · 그 해 최대에서 뺀다(lib/reports/coverage) */
+  const isOpenYm = (ym: string) => !reportingClosed(ym, now);
+  const heat = buildYearHeat(months, isOpenYm, partialCoverageYms(months, isOpenYm));
 
   return (
     <>

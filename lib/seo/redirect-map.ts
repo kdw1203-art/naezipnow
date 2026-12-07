@@ -108,7 +108,8 @@ const REDIRECT_GROUPS: readonly RedirectGroup[] = [
       ["/expert-matching", "/town/experts"],
       ["/expert-verification", "/town/experts"],
       ["/development-info", "/town/news"],
-      ["/news", "/town"],
+      /* [1253 · 12] 뉴스 목록은 /town/news — /town 으로 보내면 동네 첫 화면이 나와 다시 찾아야 했다 */
+      ["/news", "/town/news"],
       ["/notice", "/town"],
       ["/events", "/town"],
       ["/price-prediction", "/analysis/timing"],

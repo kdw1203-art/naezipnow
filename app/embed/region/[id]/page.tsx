@@ -8,6 +8,7 @@ import { formatKrwShort, formatYm } from "@/lib/market/format";
 import { logger } from "@/lib/log";
 import { DELTA_ARROW, DELTA_WORD, absPctText, deltaDir } from "@/lib/format/delta";
 import { EmbedFullLink } from "../../embed-link";
+import { embedBeaconScript } from "../../embed-beacon";
 
 /* [1009 · H] 등락 표기를 사이트 표준으로(lib/format/delta: ▲/▼ 소수 한 자리 · |x|<0.05% 보합).
    색은 사이트 토큰 --up/--down 의 **라이트 값**을 그대로 적는다 — 이 카드는 남의 블로그 안(iframe)에 흰 카드로
@@ -114,14 +115,6 @@ export default async function EmbedRegionPage({
       style={{ fontFamily: "system-ui, sans-serif" }}
       className="flex flex-col gap-2 rounded-2xl border border-[#e3e8f1] bg-white p-4"
     >
-      {/* [#107] 임베드 채택 비콘 — 부모 페이지(host)만 일집계, 개인 식별 없음 */}
-      <script
-        dangerouslySetInnerHTML={{
-          __html:
-            'try{var r=document.referrer;if(r&&navigator.sendBeacon){navigator.sendBeacon("/api/embed/beacon",new Blob([JSON.stringify({ref:r,kind:"region"})],{type:"application/json"}))}}catch(e){}',
-        }}
-      />
-
       <div className="flex items-baseline justify-between gap-2">
         <div className="text-[15px] font-bold text-[#1c2433]">
           {region.name} 아파트 시세
@@ -182,6 +175,9 @@ export default async function EmbedRegionPage({
         {/* [1222 · 10] "{지역} 시세 전체 보기 ↗" → 단지 위젯과 같은 부품 "내집나우에서 전체 보기 ›"(utm_source=embed) — 지역 이름은 카드 머리에 있다 */}
         <EmbedFullLink path={`/region/${id}`} kind="region" className="shrink-0 t-sub font-bold text-[#1b4b91]" />
       </div>
+
+      {/* [#107] 임베드 채택 비콘 — [1253 · 30] 카드 맨 끝 · load 뒤에(../../embed-beacon) */}
+      <script dangerouslySetInnerHTML={{ __html: embedBeaconScript("region") }} />
     </div>
   );
 }

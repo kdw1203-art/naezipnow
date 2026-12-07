@@ -23,6 +23,7 @@ import {
 import { buildRegionTrend, patchSnapshot, type RegionTrend, type SeriesPoint } from "@/lib/ai/region-trend";
 import { summarizeNeighborNotes, type NoteRowLite } from "@/lib/ai/neighbor-notes";
 import { logger } from "@/lib/log";
+import { pickByTitleOrSummary, pickByTitleTokens, readNewsPool } from "@/lib/news/news-pool";
 
 /* [AI-09~17] 라이브 도구 컨텍스트 — AI 워크벤치의 실데이터 백본.
  *
@@ -197,18 +198,12 @@ async function loadNews(
     const token = complexNewsToken(complexName);
     const safe = token ? safeIlikeToken(token) : "";
     if (safe.length >= 2) {
-      const { data, error } = await sb
-        .from("board_posts")
-        .select("id,title,ai_summary,created_at")
-        .eq("is_automated", true)
-        .or(`title.ilike.%${safe}%,ai_summary.ilike.%${safe}%`)
-        .order("created_at", { ascending: false })
-        .limit(NEWS_CANDIDATES);
-      if (error) throw new Error(`board_posts(단지 뉴스 ${safe}) 조회 실패: ${error.message}`);
+      /* [1253 · 23] DB ILIKE(렌더마다 요약 전문을 훑던 부하 1위) 대신 뉴스 풀(3시간 칸 캐시)에서 고른다 — lib/news/news-pool */
+      const candidates = pickByTitleOrSummary(await readNewsPool(), safe, NEWS_CANDIDATES);
       const district = regionParts(regionName)?.district ?? null;
       const hints = district ? [...regionTokens, district] : regionTokens;
-      picked = ((data ?? []) as Array<{ id: string; title: string; ai_summary: string | null; created_at: string }>)
-        .filter((r) => isComplexNews({ title: String(r.title ?? ""), summary: r.ai_summary }, safe, hints))
+      picked = candidates
+        .filter((r) => isComplexNews({ title: r.title, summary: r.summaryHead }, safe, hints))
         .slice(0, 3);
     }
     if (picked.length === 0) {
@@ -218,16 +213,8 @@ async function loadNews(
   } else {
     const tokens = regionTokens.map(safeIlikeToken).filter((t) => t.length >= 2);
     if (tokens.length === 0) return null;
-    const { data, error } = await sb
-      .from("board_posts")
-      .select("id,title,created_at")
-      .eq("is_automated", true)
-      .or(tokens.map((t) => `title.ilike.%${t}%`).join(","))
-      .order("created_at", { ascending: false })
-      .limit(NEWS_CANDIDATES);
-    if (error) throw new Error(`board_posts(지역 뉴스 ${regionName}) 조회 실패: ${error.message}`);
-    picked = ((data ?? []) as Array<{ id: string; title: string; created_at: string }>)
-      .filter((r) => isRegionNews({ title: String(r.title ?? ""), summary: null }, tokens))
+    picked = pickByTitleTokens(await readNewsPool(), tokens, NEWS_CANDIDATES)
+      .filter((r) => isRegionNews({ title: r.title, summary: null }, tokens))
       .slice(0, 3);
   }
   if (picked.length === 0) return null;

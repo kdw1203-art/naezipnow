@@ -23,6 +23,7 @@ import { getSessionLite } from "@/lib/client/session-lite";
 import { loginReturnHref, signupReturnHref } from "@/lib/client/shell-gates";
 import { useScrollLock } from "@/lib/client/use-scroll-lock";
 import { isInstalled, trackPwa } from "@/lib/client/pwa-install";
+import { visibleMenuItems } from "@/lib/nav/hidden-entries";
 import {
   captureInstallPrompt,
   isIosSafari,
@@ -418,7 +419,8 @@ export function MobileMenu() {
                   내 계정 · 지원
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {[...ACCOUNT_LINKS, ...SUPPORT_LINKS].map((l) => (
+                  {/* [1253 · E44] 실사용 없는 입구(포인트 · 미션)는 숨긴다 — lib/nav/hidden-entries */}
+                  {visibleMenuItems([...ACCOUNT_LINKS, ...SUPPORT_LINKS]).map((l) => (
                     <Link prefetch={false} key={l.href + l.label} href={l.href} className={rowClass(l.href)}>
                       <Icon name={l.icon} size={17} />
                       <span className="truncate">{l.label}</span>
