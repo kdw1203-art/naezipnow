@@ -60,6 +60,9 @@ export const ADSENSE_EXCLUDED_PATH_PREFIXES = [
   "/offline",
   "/welcome",
   "/invite",
+  /* [1253 · 30] 임베드 카드(남의 블로그 · 카페 안 iframe) — 광고 칸이 없는데 스크립트(≈300KB · 긴 작업)를 받았고, 자동 광고가
+     남의 페이지 안 작은 카드 위에 붙을 수 있었다. 폭 1024px 이상 iframe 은 head 에서 바로 넣으므로 경로로 막는다(좁은 폭은 app/embed/layout 의 data-nz-noads 도). */
+  "/embed",
 ] as const;
 
 const PLACEMENT_ENV: Record<AdPlacement, string> = {

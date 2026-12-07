@@ -21,6 +21,10 @@ import {
   supplyQuarterOf,
 } from "../../app/supply/supply-slim.ts";
 import { toSupplyWire, type SupplyItemLike } from "../../lib/market/supply-wire.ts";
+import { embedBeaconScript } from "../../app/embed/embed-beacon.ts";
+import { ADSENSE_EXCLUDED_PATH_PREFIXES, isAdsExcludedPath } from "../../lib/ads/adsense-policy.ts";
+import { buildAdSenseBootScript, pathExcluded } from "../../lib/ads/adsense-boot.ts";
+import { runInNewContext } from "node:vm";
 
 const read = (p: string) => readFileSync(p, "utf8");
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");
@@ -491,4 +495,70 @@ test("22 BasicInfoGate(모든 화면) — 작은 basic-gate 만 가져온다 · 
     assert.equal(g.isBasicGateExempt(p), want, p);
   }
   assert.match(read("app/components/account/useBasicInfoForm.ts"), /import \{ BASIC_OK_KEY \} from "@\/lib\/account\/basic-gate";\s*[\s\S]*export \{ BASIC_OK_KEY \};/);
+});
+
+/* ── 30. /embed LCP ─────────────────────────────────────────────────────── */
+test("30 임베드 셸 — 쿠키 동의 띠(운영 LCP 요소) · 띠 여백을 끄고 광고 표식(data-nz-noads) · 레이아웃은 Next 규격 export 만", () => {
+  const layout = read("app/embed/layout.tsx");
+  const code = strip(layout);
+  assert.match(code, /<div data-nz-noads="" className="w-full bg-transparent p-2 sm:p-3">/);
+  assert.match(code, /<style dangerouslySetInnerHTML=\{\{ __html: EMBED_SHELL_CSS \}\} \/>\s*\{children\}/, "카드보다 앞(띠는 루트 레이아웃에서 children 뒤)");
+  const css = /const EMBED_SHELL_CSS = "([^"]+)";/.exec(code)?.[1] ?? "";
+  assert.match(css, /\[data-consent-banner\]\{display:none!important\}/);
+  assert.match(css, /body\.nz-consent-pad\{padding-bottom:0!important\}/);
+  assert.doesNotMatch(code, /export const (?!metadata\b)/, "layout 파일의 다른 export 는 next build 타입 검사가 막는다");
+  /* 고르는 이름이 실제로 그 자리에 있다 — 이름이 바뀌면 여기서 먼저 깨진다 */
+  assert.match(read("components/consent/cookie-consent-banner.tsx"), /\n\s*data-consent-banner\n/);
+  assert.match(read("app/globals.css"), /body\.nz-consent-pad \{\s*padding-bottom: 168px;/);
+  assert.match(read("lib/ads/adsense-boot.ts"), /document\.querySelector\(\\?"\[data-nz-noads\]\\?"\)/);
+});
+
+test("30 애드센스 — /embed 는 경로로 제외(넓은 iframe 의 head 즉시 삽입까지) · 비슷한 이름은 그대로", () => {
+  assert.ok((ADSENSE_EXCLUDED_PATH_PREFIXES as readonly string[]).includes("/embed"));
+  for (const p of ["/embed/complex/abc", "/embed/region/11680", "/embed"]) {
+    assert.equal(isAdsExcludedPath(p), true, p);
+    assert.equal(pathExcluded(p, ADSENSE_EXCLUDED_PATH_PREFIXES), true, p);
+  }
+  assert.equal(isAdsExcludedPath("/embedded"), false);
+  assert.equal(isAdsExcludedPath("/complex/abc"), false);
+  assert.ok(buildAdSenseBootScript("ca-pub-test", ADSENSE_EXCLUDED_PATH_PREFIXES).includes('"/embed"'));
+});
+
+test("30 채택 비콘 — 카드 맨 끝 · load 뒤에 한 번 · 본문 {ref, kind} 그대로 · 참조 주소 없으면 보내지 않는다", async () => {
+  const run = (kind: "complex" | "region", readyState: string, referrer: string) => {
+    const calls: { url: string; blob: Blob }[] = [];
+    const listeners: Record<string, () => void> = {};
+    runInNewContext(embedBeaconScript(kind), {
+      document: { referrer, readyState },
+      navigator: { sendBeacon: (url: string, blob: Blob) => (calls.push({ url, blob }), true) },
+      window: { addEventListener: (t: string, fn: () => void) => (listeners[t] = fn) },
+      Blob,
+      JSON,
+    });
+    return { calls, listeners };
+  };
+  const loading = run("complex", "loading", "https://blog.example.com/post/1");
+  assert.equal(loading.calls.length, 0, "그리는 동안에는 보내지 않는다");
+  loading.listeners.load();
+  assert.equal(loading.calls.length, 1);
+  assert.equal(loading.calls[0].url, "/api/embed/beacon");
+  assert.deepEqual(JSON.parse(await loading.calls[0].blob.text()), { ref: "https://blog.example.com/post/1", kind: "complex" });
+  assert.equal(loading.calls[0].blob.type, "application/json");
+
+  const done = run("region", "complete", "https://cafe.example.com/a");
+  assert.equal(done.calls.length, 1, "이미 load 가 지났으면 바로");
+  assert.deepEqual(JSON.parse(await done.calls[0].blob.text()), { ref: "https://cafe.example.com/a", kind: "region" });
+  assert.equal(run("complex", "complete", "").calls.length, 0, "직접 연 주소(참조 없음)는 세지 않는다");
+
+  const cx = strip(read("app/embed/complex/[id]/page.tsx"));
+  const rg = strip(read("app/embed/region/[id]/page.tsx"));
+  for (const [src, kind, last] of [
+    [cx, "complex", "국토교통부 실거래가(해제 신고 제외) 기준 · 매물 호가 아님"],
+    [rg, "region", "<EmbedFullLink path={`/region/${id}`} kind=\"region\""],
+  ] as const) {
+    assert.equal((src.match(/<script/g) ?? []).length, 1, kind);
+    assert.ok(src.indexOf(`embedBeaconScript("${kind}")`) > src.indexOf(last), `${kind}: 카드 글 뒤`);
+    assert.doesNotMatch(src, /navigator\.sendBeacon/, "줄은 embed-beacon 한 곳");
+  }
+  assert.doesNotMatch(cx, /IntentLink|from "next\/link"/, "카드에 클라이언트 링크 없음(iframe 안 마우스마다 홈 RSC 미리 받기)");
 });

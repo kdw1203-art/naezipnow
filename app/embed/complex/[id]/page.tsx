@@ -1,6 +1,5 @@
 /* [1012 · 규칙 8] font-bold(800) → font-bold(700) — 굵기 3단(400·500·700). 이 파일의 모든 자리에 적용. */
 import type { Metadata } from "next";
-import Link from "@/app/components/IntentLink";
 import { Icon } from "@/app/components/Icon";
 import { Won } from "@/app/components/num/Won";
 import { Delta } from "@/app/components/num/Delta";
@@ -9,6 +8,7 @@ import { baseSince, hubHeadline, type HubDeal, type HubHeadline } from "@/lib/co
 import { dealDateLabel, floorLabel } from "@/lib/complex/deal-format";
 import { pctChange } from "@/lib/format/delta";
 import { EmbedFullLink } from "../../embed-link";
+import { embedBeaconScript } from "../../embed-beacon";
 
 /* ============================================================
    항목 H39 — 임베드 위젯 (블로그·카페 배포)
@@ -111,10 +111,12 @@ function UnavailableCard({ reason, id }: { reason: "notfound" | "error"; id?: st
   );
 }
 
-/** 코너 워드마크(attribution) — 홈 링크 */
+/** 코너 워드마크(attribution) — 홈 링크.
+ *  [1253 · 30] IntentLink(클라이언트 · 손이 닿으면 홈 RSC 를 미리 받는다) → 평범한 <a>. 새 탭으로 여는 링크라 화면 안 이동이 없고,
+ *  남의 블로그 iframe 안에서 마우스가 스칠 때마다 홈 RSC 를 받을 까닭이 없다 — 카드 전체가 JS 없는 서버 마크업이 된다. */
 function Wordmark() {
   return (
-    <Link
+    <a
       href="/"
       target="_blank"
       rel="noopener noreferrer"
@@ -123,7 +125,7 @@ function Wordmark() {
     >
       <Icon name="house" size={11} />
       내집나우
-    </Link>
+    </a>
   );
 }
 
@@ -176,13 +178,6 @@ function EmbedCard({ view }: { view: EmbedView }) {
 
   return (
     <div className="card card-pad-sm relative mx-auto w-full max-w-[360px]">
-      {/* [#107] 임베드 채택 비콘 — 부모 페이지(host)만 일집계, 개인 식별 없음 */}
-      <script
-        dangerouslySetInnerHTML={{
-          __html:
-            'try{var r=document.referrer;if(r&&navigator.sendBeacon){navigator.sendBeacon("/api/embed/beacon",new Blob([JSON.stringify({ref:r,kind:"complex"})],{type:"application/json"}))}}catch(e){}',
-        }}
-      />
       <Wordmark />
 
       {/* 헤더 — 단지명 · 지역 */}
@@ -225,6 +220,9 @@ function EmbedCard({ view }: { view: EmbedView }) {
       <div className="mt-1.5 text-center t-caption text-text-3">
         국토교통부 실거래가(해제 신고 제외) 기준 · 매물 호가 아님
       </div>
+
+      {/* [#107] 임베드 채택 비콘 — [1253 · 30] 카드 맨 끝 · load 뒤에(../../embed-beacon) */}
+      <script dangerouslySetInnerHTML={{ __html: embedBeaconScript("complex") }} />
     </div>
   );
 }
