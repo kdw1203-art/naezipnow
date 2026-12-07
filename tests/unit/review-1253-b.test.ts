@@ -5,6 +5,7 @@
  *  8  학교 · 역 조회 — 설정(키 · 요청주소)이 없는 종류는 DB 를 묻지 않는다 · "표 비었나"와 좌표별 결과는 서버 간 캐시(태그 poi) ·
  *     단지 위치 카드는 못 읽었거나 0 인 겹을 숨기고 실패 문구를 적지 않는다.
  *  10 오늘의 신고가 — 지난 14일 글에 실은 거래(고정 열쇠 · 예전 글은 본문 줄)는 다시 고르지 않는다.
+ *  11 월간 리포트 — 집계 지역이 적은 달은 "일부 지역"(색 · 해 최대 · 전월 비교에서 뺀다) · 채우지 않는다.
  *  12 /news → /town/news(뉴스 목록) — /town 첫 화면이 아니라.
  *  13 3줄 요약 자르기 — 문장 · 구절 경계 · 괄호 안 · 숫자 한가운데에서 끊지 않음 · 끝 구분자 · 줄 머리 글머리표 걷기. */
 import test from "node:test";
@@ -14,6 +15,8 @@ import { poiKindConfigured } from "@/lib/poi/parse";
 import { areaLayerShown, composeAreaView, hasRetryablePart, type AreaResponse } from "@/lib/map/area-parts";
 import { EXACT_REDIRECTS } from "@/lib/seo/redirect-map";
 import { clipSummaryLine } from "@/lib/format/summary-clip";
+import { comparableCoverage, partialCoverageYms } from "@/lib/reports/coverage";
+import { buildYearHeat } from "@/lib/reports/year-heat";
 import {
   collectShownPriceHighs,
   priceHighCopy,
@@ -238,4 +241,70 @@ test("10 발행부 — 멱등 확인을 탐지 전에 · 지난 14일 글을 읽
   const ph = code("lib/market/price-highs.ts");
   assert.match(ph, /return \(skip \? groups\.filter\(\(g\) => !skip\(g\)\) : groups\)\.slice\(0, FRESH_CANDIDATE_CAP\);/, "상한을 세기 전에 뺀다");
   assert.match(ph, /const candidates = await readFreshGroups\(sb, opts\.hours, now, opts\.skip\);/);
+});
+
+/* ── 11 월간 리포트 "일부 지역" ──────────────────────────────────────── */
+
+/** 운영 모양 — 2024-10 ~ 2025-07 16곳 · 2025-08 부터 250곳 안팎 · 2026-11 신고 중 */
+function prodLikeMonths() {
+  const out: Array<{ ym: string; regionCount: number; txCount: number; updatedAt: null }> = [];
+  for (let y = 2024, m = 10; y < 2026 || (y === 2026 && m <= 11); m === 12 ? ((y += 1), (m = 1)) : (m += 1)) {
+    const ym = `${y}${String(m).padStart(2, "0")}`;
+    const few = ym <= "202507";
+    out.push({ ym, regionCount: ym === "202611" ? 32 : few ? 16 : 250, txCount: ym === "202611" ? 400 : few ? 2_500 : 30_000 + m * 100, updatedAt: null });
+  }
+  return out.reverse();
+}
+
+test("11 일부 지역 — 지난 달 가운데 최대 집계 지역의 절반 미만 · 신고 중인 달은 넣지 않는다", () => {
+  const months = prodLikeMonths();
+  const open = (ym: string) => ym >= "202611";
+  const partial = partialCoverageYms(months, open);
+  assert.equal(partial.size, 10, "2024-10 ~ 2025-07");
+  assert.ok(partial.has("202410") && partial.has("202507"));
+  assert.ok(!partial.has("202508"));
+  assert.ok(!partial.has("202611"), "신고 중(32곳)은 '신고 중'으로 따로");
+  assert.equal(partialCoverageYms([], open).size, 0);
+  assert.equal(partialCoverageYms([{ ym: "202601", regionCount: 218 }, { ym: "202603", regionCount: 252 }], () => false).size, 0, "218 대 252 는 같은 범위");
+});
+
+test("11 전월 비교 — 공통 지역이 큰 쪽 집계 지역의 절반 이상일 때만", () => {
+  assert.equal(comparableCoverage(16, 250, 16), false, "2025-08 대 07 — 공통 16곳으로 '전월 대비'를 내세우지 않는다");
+  assert.equal(comparableCoverage(217, 252, 218), true);
+  assert.equal(comparableCoverage(0, 0, 0), false);
+});
+
+test("11 달력 — 일부 지역 달은 색 없음(-1 · partial) · 그 해 최대에서 빠짐 · 3번째 인자 없으면 예전 그대로", () => {
+  const months = prodLikeMonths();
+  const open = (ym: string) => ym >= "202611";
+  const partial = partialCoverageYms(months, open);
+  const ys = buildYearHeat(months, open, partial);
+  const y25 = ys.find((y) => y.year === "2025")!;
+  assert.equal(y25.partialMonths, 7);
+  assert.deepEqual(y25.cells.slice(0, 7).map((c) => [c!.level, c!.partial]), Array.from({ length: 7 }, () => [-1, true]));
+  assert.equal(y25.cells[7]!.partial, undefined);
+  assert.ok(y25.cells[7]!.level >= 3, "8월은 8~12월 안에서 견준다 — 1~7월 대비 '급증'이 아니다");
+  assert.equal(ys.find((y) => y.year === "2024")!.partialMonths, 3);
+  const y26 = ys.find((y) => y.year === "2026")!;
+  assert.equal(y26.partialMonths, 0);
+  assert.equal(y26.cells[10]!.level, -1);
+  assert.equal(y26.cells[10]!.partial, undefined, "신고 중은 일부 지역이 아니다");
+  /* 예전 호출(2개 인자)은 그대로 — 8월이 그 해 최대에 견줘진다 */
+  const legacy = buildYearHeat(months, open).find((y) => y.year === "2025")!;
+  assert.equal(legacy.cells[0]!.level, 0);
+  assert.equal(legacy.partialMonths, 0);
+});
+
+test("11 화면 — 목록 달력은 일부 지역 집합을 넘기고 · 상세는 비교를 거르고 꼬리표를 단다 · 달 목록 캐시는 7일", () => {
+  const index = code("app/reports/(index)/page.tsx");
+  assert.match(index, /const heat = buildYearHeat\(months, isOpenYm, partialCoverageYms\(months, isOpenYm\)\);/);
+  assert.match(index, /<ReportsYearHeatmap years=\{heat\} \/>/);
+  const heat = code("app/reports/(index)/ReportsYearHeatmap.tsx");
+  assert.match(heat, /const tag = c\.partial \? "일부 지역" : open \? "신고 중" : null;/);
+  assert.match(heat, /일부 지역 \$\{y\.partialMonths\}개월 포함/);
+  const detail = code("app/reports/[ym]/page.tsx");
+  assert.match(detail, /if \(compare && prev && !comparableCoverage\(compare\.regionCount, report\.regionCount, prev\.regionCount\)\) compare = null;/);
+  assert.match(detail, /partial = partialCoverageYms\(months, \(m\) => !reportingClosed\(m, now\)\)\.has\(report\.ym\);/);
+  assert.match(detail, /export const revalidate = 604_800;/);
+  assert.match(code("lib/reports/monthly.ts"), /export const listReportMonthsCached = unstable_cache\(listReportMonths, \["report-months-v1"\], \{ revalidate: 604_800 \}\);/);
 });

@@ -24,6 +24,7 @@
  *    "없는 달의 리포트를 만들지 않는다" 는 원칙은 그대로다 — 조회가 **성공했는데**
  *    행이 없을 때만 null 이다.
  */
+import { unstable_cache } from "next/cache";
 import { getReadOnlySupabase } from "@/lib/newui/supabase-read";
 import { summarizeReportMonths, type MonthRow } from "@/lib/reports/month-summary";
 
@@ -118,6 +119,12 @@ export async function listReportMonths(): Promise<ReportMonthSummary[]> {
   }
   return summarizeReportMonths(rows);
 }
+
+/**
+ * [1253 · 11] 달 목록의 서버 간 캐시 — 월 상세(/reports/[ym] · 7일 ISR)가 "일부 지역" 기준(lib/reports/coverage)을 읽는다.
+ * 달 목록은 지역 × 달 전부(쪽 나눠 수천 행)라 상세마다 읽지 않는다. 수명은 화면 수명 이상(scripts/check-isr-ttl) · 실패는 캐시되지 않는다.
+ */
+export const listReportMonthsCached = unstable_cache(listReportMonths, ["report-months-v1"], { revalidate: 604_800 });
 
 /** 특정 월 리포트. 데이터 없으면 null (없는 달의 리포트를 만들지 않는다). */
 export async function getMonthlyReport(ym: string): Promise<MonthlyReport | null> {
