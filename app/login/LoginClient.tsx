@@ -82,6 +82,19 @@ const SOCIAL_BUTTON: Record<SocialProvider, { label: string; className: string }
   },
 };
 
+/* [1253 · 42] 구글 단추에 표준 "G" 로고 — 글자만 있어 구글 로그인으로 바로 읽히지 않았다(구글 로그인 단추 규정: 흰 면 · 다크 면 위 4색 G).
+   단추 면 · 테두리 · 글자는 테마 토큰 그대로, 로고 4색만 로고 그림의 색 */
+function GoogleG() {
+  return (
+    <svg viewBox="0 0 48 48" width={18} height={18} aria-hidden="true" focusable="false" className="shrink-0">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+
 /* [1028 · 제안 5] 권유 제목("임장 기록을 이어가세요")과 "3초면 시작" 부제를 걷고 "로그인" 한 줄만.
    켜진 로그인 수단은 바로 아래 버튼이 말한다. */
 function genericContext(): LoginContext {
@@ -270,9 +283,10 @@ export function LoginClient({
   const [ctx, setCtx] = useState<LoginContext>(generic);
   /* [970 · A-14] 가입 링크 — callbackUrl 이 홈이 아니면 그대로 싣는다(마운트 후, 같은 이유) */
   const [signupHref, setSignupHref] = useState("/signup");
-  /* [1076] 자동 로그인(로그인 유지) — 기본 켬(세션 쿠키 30일 · 지금까지와 같다). 끄면 브라우저를 닫을 때 로그아웃.
-     지난번에 껐으면(nz_keep=0) 꺼진 채로 시작한다(마운트 뒤 — 쿠키는 서버 렌더에 없다). lib/auth/keep-login.ts */
-  const [keep, setKeep] = useState(true);
+  /* [1076] 자동 로그인(로그인 유지) — 끄면 브라우저를 닫을 때 로그아웃. lib/auth/keep-login.ts
+     [1253 · 42] 기본 끔 — 공용 PC 에서 체크를 못 보고 로그인하면 30일 남았다. 지난번에 켰으면(nz_keep=1) 켜진 채로 시작한다
+     (마운트 뒤 — 쿠키는 서버 렌더에 없다) */
+  const [keep, setKeep] = useState(false);
   useEffect(() => {
     setKeep(keepLoginDefault(document.cookie));
   }, []);
@@ -613,10 +627,11 @@ export function LoginClient({
                 type="button"
                 onClick={() => socialSignIn(provider)}
                 disabled={busy !== null}
-                className={`relative rounded-lg p-3.5 text-center text-[15px] font-bold disabled:opacity-60 ${SOCIAL_BUTTON[provider].className}${
+                className={`relative flex items-center justify-center gap-2.5 rounded-lg p-3.5 text-center text-[15px] font-bold disabled:opacity-60 ${SOCIAL_BUTTON[provider].className}${
                   lastShown === provider ? " ring-2 ring-line-strong ring-offset-2 ring-offset-bg" : ""
                 }`}
               >
+                {provider === "google" ? <GoogleG /> : null}
                 {SOCIAL_BUTTON[provider].label}
               </button>
             ))}

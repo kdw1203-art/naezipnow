@@ -16,12 +16,18 @@
  * nz_keep 을 같이 지우므로 세션 쿠키 삭제가 어떤 이유로 안 먹어도 되돌이표(redirect loop)는 없다.
  * 켠 경우(기본)는 쿠키를 심지 않는다 — 30일 유지 그대로.
  *
+ * [1253 · 42] 기본을 **끔**으로 — 공용 PC 에서 체크를 못 보고 로그인하면 30일 동안 로그인이 남았다(국내 포털의 "로그인 상태 유지"도
+ * 기본 해제). 켠 선택은 nz_keep=1(30일)로 기억해 다음 로그인 화면이 체크된 채로 시작한다. 미들웨어는 여전히 nz_keep=0 만 본다
+ * (=1 은 "켬" — 세션 쿠키 30일 그대로) · nz_keep=1 은 켤 때 nz_sess 를 지운다.
+ *
  * 이 파일은 의존성이 없다 — 엣지 미들웨어·클라이언트·node 테스트가 같은 판정을 쓴다.
  */
 import { SESSION_COOKIE_NAMES } from "@/lib/auth/authed-hint";
 
 export const KEEP_LOGIN_COOKIE = "nz_keep";
 export const KEEP_LOGIN_OFF = "0";
+/** [1253 · 42] 켠 선택의 기억(30일) — 로그인 화면이 다음에 체크된 채로 시작한다 */
+export const KEEP_LOGIN_ON = "1";
 export const SESSION_MARK_COOKIE = "nz_sess";
 export const SESSION_MARK_VALUE = "1";
 /** nz_keep=0 의 수명 — 세션 쿠키(30일)와 같다 */
@@ -46,20 +52,20 @@ export function sessionCookieNamesIn(cookieNames: Iterable<string>): string[] {
   return out;
 }
 
-/** 로그인 화면의 체크 기본값 — 지난번에 껐으면(nz_keep=0) 꺼진 채로 */
+/** 로그인 화면의 체크 기본값 — [1253 · 42] 기본 끔 · 지난번에 켰으면(nz_keep=1) 켜진 채로 */
 export function keepLoginDefault(cookieHeader: string): boolean {
-  return !new RegExp(`(?:^|;\\s*)${KEEP_LOGIN_COOKIE}=${KEEP_LOGIN_OFF}(?:;|$)`).test(cookieHeader);
+  return new RegExp(`(?:^|;\\s*)${KEEP_LOGIN_COOKIE}=${KEEP_LOGIN_ON}(?:;|$)`).test(cookieHeader);
 }
 
 /**
- * 클라이언트 — 로그인 직전에 부른다. 켬: nz_keep 삭제 · 끔: nz_keep=0(30일) + nz_sess=1(브라우저 세션).
+ * 클라이언트 — 로그인 직전에 부른다. 켬: nz_keep=1(30일 · 선택 기억) + nz_sess 삭제 · 끔: nz_keep=0(30일) + nz_sess=1(브라우저 세션).
  * `__Secure-` 세션 쿠키와 달리 이 둘은 비밀이 아니다(사실 두 가지뿐) — HttpOnly 없이 JS 가 심는다.
  */
 export function keepLoginCookieStrings(keep: boolean, secure: boolean): string[] {
   const sec = secure ? "; Secure" : "";
   if (keep) {
     return [
-      `${KEEP_LOGIN_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax${sec}`,
+      `${KEEP_LOGIN_COOKIE}=${KEEP_LOGIN_ON}; Max-Age=${KEEP_LOGIN_MAX_AGE_SEC}; Path=/; SameSite=Lax${sec}`,
       `${SESSION_MARK_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax${sec}`,
     ];
   }
