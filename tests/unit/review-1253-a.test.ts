@@ -255,3 +255,27 @@ test("[1253 · 7] 정상 응답(4xx 포함)은 그대로 · 503 JSON 은 예전�
     },
   );
 });
+
+/* ── [1253 · 2·3·6·26] 배포가 바뀌어도 남는 교차 요청 캐시 ───────────────────── */
+test("[1253 · 2·3·26] 단지 재료(대표행 · 공용 매매 행 · 해제 행 · 인근 단지 · 지역명 · 대장 보강)는 Data Cache 를 거친다", () => {
+  const store = read("lib/complex/complex-store.ts");
+  assert.match(store, /import \{ unstable_cache \} from "next\/cache";/);
+  for (const key of [
+    "complex-base-sample-v1",
+    "complex-trade-rows-v1",
+    "complex-cancelled-trade-rows-v1",
+    "complex-nearby-v1",
+    "market-region-names-v1",
+    "complex-apt-enrich-v1",
+    "complex-master-link-v1",
+  ]) {
+    assert.ok(store.includes(`["${key}"]`), key);
+  }
+  /* 실거래 계열은 실거래 적재가 비우는 "market" 태그 — 하루 넘게 낡지 않는다 */
+  assert.match(store, /const MARKET_CACHE_TAG = "market";/);
+  assert.match(read("lib/cache/invalidate.ts"), /market: "market"/);
+  /* 렌더 안 중복 제거(React cache)는 그대로 바깥에 */
+  assert.match(store, /const loadTradeRowsShared = cache\(\(region: string, name: string\): Promise<TradeRowLite\[\]> => tradeRowsCached\(region, name\)\);/);
+  /* 지역명을 못 받으면 빈 목록을 캐시에 남기지 않는다(던지고 바깥에서 [] 로) */
+  assert.match(store, /if \(names === null\) throw new RegionNamesUnavailable\(\);/);
+});

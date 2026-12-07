@@ -19,9 +19,12 @@ const life = strip(read("lib/complex/degraded-page-life.ts"));
 
 test("1 · 대표행 질의 — 인덱스 키 순서(contract_ym DESC) 몇 줄 · Top-N 정렬(build_year) 없음", () => {
   const fn = between(store, "export async function getComplexBaseById(", "const BASE_SAMPLE_ROWS");
-  assert.match(fn, /\.order\("contract_ym", \{ ascending: false \}\)\s*\.limit\(BASE_SAMPLE_ROWS\);/);
-  assert.doesNotMatch(fn, /\.order\("build_year"/, "단지 매매 전부를 읽어 정렬하던 꼴 없음");
-  assert.match(fn, /\.abortSignal\(signal\)/, "상한이 끝나면 질의도 끊는다([973] 그대로)");
+  /* [1253 · 3] 질의 본문은 queryBaseSample 로 떼어 교차 요청 캐시(baseSampleCached)로 감쌌다 — 상한은 기다림을 끊는다(raceAbort) */
+  const q = between(store, "async function queryBaseSample(", "const baseSampleCached");
+  assert.match(q, /\.order\("contract_ym", \{ ascending: false \}\)\s*\.limit\(BASE_SAMPLE_ROWS\);/);
+  assert.doesNotMatch(q, /\.order\("build_year"/, "단지 매매 전부를 읽어 정렬하던 꼴 없음");
+  assert.doesNotMatch(fn, /\.order\("build_year"/);
+  assert.match(fn, /raceAbort\(baseSampleCached\(dec\.region, dec\.name\), signal\)/, "상한이 끝나면 기다림을 끊는다");
   assert.match(store, /const BASE_SAMPLE_ROWS = 8;/);
   assert.match(fn, /return toComplexRow\(dec\.region, dec\.name, pickBaseSample\(rows\)\);/);
 });
