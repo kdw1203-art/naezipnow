@@ -974,7 +974,7 @@ test("[1156] 정비구역 목록 내려받기(CSV) · 단지 좌표 채우기 �
   assert.match(csv, /출처: 출처기관\r\n$/);
   const crons = (JSON.parse(read("vercel.json")) as { crons: { path: string }[] }).crons;
   assert.ok(crons.some((c) => c.path === "/api/cron/geocode-complexes?limit=800"));
-  assert.match(read("app/redev-list/page.tsx"), /엑셀로 내려받기\(CSV\)/);
+  assert.match(read("app/redev-list/RedevListClient.tsx"), /엑셀로 내려받기\(CSV\)/); /* [1253 · 20] 표 · 쪽 번호는 클라이언트 섬으로 */
 });
 
 test("[1157] 정비구역 마커 색 — 사업종류 · 진행단계 · 위치 붙이기는 하루 2회(사람이 눌러야 하지 않게)", async () => {

@@ -176,6 +176,11 @@ export const PUBLIC_CACHE_RULES: readonly PublicCacheRule[] = [
   /* [1045] 서울 자치구별 결정 조서 목차 — 아래 /redevelopment/[id] 패턴에 가려지는 실제 화면이라 제 이름으로 올린다
      (하루 ISR · auth·cookies·searchParams 없음). */
   { path: "/redevelopment/seoul", sMaxAge: 86_400, swr: 86400 },
+  /* [1253 · 20] force-dynamic(방문마다 오리진 · no-store) → ISR 21_600. 서버 렌더에 사용자별 값 없음 — 전국 정비구역 목록은
+     기본 첫 쪽만 서버가 그리고 조건 · 쪽은 클라이언트가 /api/redev-list 로 받는다. 데이터 출처는 공개 집계 + 클라이언트 조회.
+     눈금은 각 라우트 revalidate 와 같다. */
+  { path: "/redev-list", sMaxAge: 21_600, swr: 86400 },
+  { path: "/data-sources", sMaxAge: 21_600, swr: 86400 },
   { path: "/safety", ...STATIC_DOC },
   { path: "/methodology", ...STATIC_DOC },
   { path: "/glossary", ...STATIC_DOC },
