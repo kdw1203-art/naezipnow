@@ -12,6 +12,15 @@ import {
 } from "../../lib/cache/warm-pages.ts";
 import { isBotUserAgent } from "../../lib/client/is-bot-ua.ts";
 import { PUBLIC_CACHE_RULES, publicDocumentCacheControl } from "../../lib/http/cache-policy.ts";
+import {
+  SUPPLY_FEATURED_QUARTERS,
+  SUPPLY_FEATURED_ROWS,
+  kstQuarterKey,
+  slimSupplyForClient,
+  supplyFeaturedCandidates,
+  supplyQuarterOf,
+} from "../../app/supply/supply-slim.ts";
+import { toSupplyWire, type SupplyItemLike } from "../../lib/market/supply-wire.ts";
 
 const read = (p: string) => readFileSync(p, "utf8");
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");
@@ -243,4 +252,200 @@ test("20 개인 화면은 그대로 — 결제 수단 · 노트 상세는 동적
   assert.equal(publicDocumentCacheControl("/subscription/payment-methods"), null);
   assert.match(read("app/notes/[id]/(index)/page.tsx"), /export const dynamic = "force-dynamic";/);
   assert.equal(publicDocumentCacheControl("/notes/abc"), null);
+});
+
+/* ── 21. 큰 HTML 줄이기 ─────────────────────────────────────────────────── */
+test("21 /today — 서버 HTML 은 첫 화면(서울 · 순위 20 안)만 · 나머지는 /api/today-deals(CDN 1시간)에서 한 번", () => {
+  const page = strip(read("app/today/page.tsx"));
+  assert.match(page, /rows\.filter\(\(r\) => r\.kind === t\.kind && r\.area === "seoul" && r\.rank <= 20\)/);
+  assert.doesNotMatch(page, /emptyAreas|emptyGus/, "다른 지역 · 구 묶음 빈 줄은 서버에서 그리지 않는다");
+  assert.match(page, /export const revalidate = 3600;/);
+
+  const tabs = strip(read("app/today/TodayTabs.tsx"));
+  assert.match(tabs, /fetch\("\/api\/today-deals"\)/);
+  assert.match(tabs, /const needsFull = area !== \(areas\[0\]\?\.area \?\? ""\) \|\| gu !== "all";/);
+  assert.equal((tabs.match(/onPointerEnter=\{ensureFull\} onFocus=\{ensureFull\}/g) ?? []).length, 2, "지역 · 구 칩 줄에 손이 닿으면 미리");
+  assert.match(tabs, /\{fullPanels \? \(\s*fullPanels\[t\.kind\]\s*\) : needsFull \? \(/);
+  assert.match(tabs, /panels\[t\.kind\]/, "첫 화면은 서버 판 그대로(하이드레이션 일치)");
+  assert.match(tabs, /import \{ toDealCardView, type DealCardRow \} from "@\/lib\/market\/deal-cards-view";/);
+  assert.doesNotMatch(tabs, /from "@\/lib\/market\/deal-cards"/, "서버 로더(unstable_cache)는 클라이언트에 들이지 않는다");
+  /* 받은 뒤의 판은 예전 서버 판과 같은 모양 — 지역 · 구 묶음 빈 줄(data-area · data-gu)까지 */
+  assert.match(tabs, /data-area=\{a\.area\} data-gu=\{a\.area === "seoul" \? "all" : undefined\}/);
+  assert.match(tabs, /data-area="seoul" data-gu=\{g\.gu\}/);
+
+  const api = strip(read("app/api/today-deals/route.ts"));
+  assert.match(api, /"Cache-Control": failed \? "no-store" : "public, s-maxage=3600, stale-while-revalidate=21600"/, "실패는 CDN 에 남기지 않는다");
+  assert.match(api, /loadDealCards\(\)/);
+});
+
+test("21 /tx — 접힌 시/도 묶음은 링크만(펼치는 순간 칸으로) · 첫 묶음은 처음부터 칸", () => {
+  const t = strip(read("app/tx/TxRegionGroups.tsx"));
+  assert.match(t, /useState<ReadonlySet<number>>\(\(\) => new Set\(\[0\]\)\)/, "서버 · 첫 그림 모두 첫 묶음만 칸(하이드레이션 일치)");
+  assert.match(t, /if \(e\.currentTarget\.open\) show\(gi\);/, "찾기 등으로 열려도 칸으로");
+  assert.match(t, /<summary\s+onClick=\{\(\) => show\(gi\)\}/);
+  assert.match(t, /\{!shown\.has\(gi\) \? \(/);
+  assert.match(t, /<a key=\{slug\} href=\{`\/tx\/\$\{encodeURIComponent\(slug\)\}`\}>/, "접힌 묶음도 모든 지역 링크(크롤러 · JS 없는 환경)");
+});
+
+/* SupplyClient 의 "이번(다음) 분기 입주" 표 — 같은 규칙을 따로 옮긴 참조(supply-slim 을 쓰지 않는다):
+   목록 순으로 분기 묶음 → 지금 분기, 없으면 그 뒤 첫 분기 → 앞 6줄 */
+function referenceFeatured(items: readonly SupplyItemLike[], nowMs: number, region: string | null): number[] {
+  const k = new Date(nowMs + 9 * 3600_000);
+  const nowKey = `${k.getUTCFullYear()}-${Math.ceil((k.getUTCMonth() + 1) / 3)}`;
+  const groups: { key: string; idx: number[] }[] = [];
+  items.forEach((s, i) => {
+    if (region && (s.region || "기타") !== region) return;
+    const mo = Number(s.moveInYm.slice(4, 6));
+    const valid = /^\d{6}$/.test(s.moveInYm) && mo >= 1 && mo <= 12;
+    const key = valid ? `${s.moveInYm.slice(0, 4)}-${Math.ceil(mo / 3)}` : "unknown";
+    let g = groups.find((x) => x.key === key);
+    if (!g) groups.push((g = { key, idx: [] }));
+    g.idx.push(i);
+  });
+  let cur = groups.findIndex((g) => g.key === nowKey);
+  if (cur < 0) cur = groups.findIndex((g) => g.key !== "unknown" && g.key > nowKey);
+  return cur >= 0 ? groups[cur].idx.slice(0, 6) : [];
+}
+
+/** 입주월 오름차순(getSupplyAll 정렬) 시험 자료 — 지난 분기 · 이번 분기 6줄 초과 · 달이 잘못된 행 · 빈 지역(기타) · 이번 분기 없는 지역 */
+function supplyFixture(): SupplyItemLike[] {
+  const spec: [string, string, number][] = [
+    ["202503", "서울", 3],
+    ["202609", "서울", 2],
+    ["202609", "경기", 1],
+    ["202610", "서울", 4],
+    ["202611", "경기", 2],
+    ["202612", "서울", 5],
+    ["202700", "강원", 1],
+    ["202701", "서울", 3],
+    ["202702", "경기", 7],
+    ["202702", "", 1],
+    ["202703", "강원", 2],
+    ["202704", "서울", 2],
+    ["202704", "강원", 1],
+    ["202707", "부산", 4],
+    ["202707", "서울", 1],
+    ["202801", "부산", 2],
+    ["202801", "서울", 1],
+  ];
+  const out: SupplyItemLike[] = [];
+  for (const [ym, region, n] of spec) {
+    for (let j = 0; j < n; j++) {
+      out.push({
+        moveInYm: ym,
+        region,
+        bizType: j % 2 ? "분양" : null,
+        address: `${region || "어딘가"} ○○시 ○○동 ${ym}-${j} 외 12필지`,
+        aptName: `${region || "기타"} ${ym} 단지 ${j}`,
+        households: 100 + j,
+      });
+    }
+  }
+  return out;
+}
+
+test("21 /supply — 분기 키(한국 날짜) · 달이 잘못된 행은 표 밖", () => {
+  assert.equal(kstQuarterKey(Date.UTC(2026, 11, 31, 14, 59, 59)), "2026-4");
+  assert.equal(kstQuarterKey(Date.UTC(2026, 11, 31, 15, 0, 0)), "2027-1", "KST 1월 1일 0시");
+  assert.equal(supplyQuarterOf("202612"), "2026-4");
+  assert.equal(supplyQuarterOf("202701"), "2027-1");
+  assert.equal(supplyQuarterOf("202700"), null);
+  assert.equal(supplyQuarterOf(""), null);
+});
+
+test("21 /supply — 표에 오를 수 있는 행(지역마다 · 그린 시각과 다음 분기)만 단지명 · 주소 · 사업유형을 남긴다", () => {
+  const items = supplyFixture();
+  const built = Date.UTC(2026, 11, 7, 3); /* 2026-12-07 12:00 KST — 4분기 */
+  const slim = slimSupplyForClient(items, built);
+  const keep = supplyFeaturedCandidates(items, built);
+
+  /* 행 수 · 순서 · 집계 값(입주월 · 지역 · 세대수)은 그대로 */
+  assert.equal(slim.length, items.length);
+  assert.deepEqual(
+    slim.map((s) => [s.moveInYm, s.region, s.households]),
+    items.map((s) => [s.moveInYm, s.region, s.households]),
+  );
+
+  /* 그린 시각 · 같은 분기 끝 · 다음 분기 첫 순간(KST 0시) · 다음 분기 끝에 화면이 고를 표 줄은 모두 온전하다 */
+  const times = [built, Date.UTC(2026, 11, 31, 14, 59), Date.UTC(2026, 11, 31, 15, 0), Date.UTC(2027, 2, 31, 14, 59)];
+  const scopes = [null, "서울", "경기", "강원", "부산", "기타"];
+  for (const now of times) {
+    for (const scope of scopes) {
+      const fi = referenceFeatured(items, now, scope);
+      /* 전국은 두 분기 모두 6줄이 넘친다 · 서울은 4분기만(1분기는 3줄) — 앞 6줄만 고르는 경계까지 본다 */
+      if (scope === null || (scope === "서울" && now === built)) assert.equal(fi.length, SUPPLY_FEATURED_ROWS, `${scope} @${now}`);
+      for (const i of fi) {
+        assert.ok(keep.has(i), `${scope} @${now}: ${i}번 행`);
+        assert.deepEqual(slim[i], items[i]);
+      }
+    }
+  }
+  /* 이번 분기가 없는 지역(부산)은 그 뒤 첫 분기 — 2027년 3분기 */
+  assert.deepEqual(
+    referenceFeatured(items, built, "부산").map((i) => items[i].moveInYm),
+    ["202707", "202707", "202707", "202707"],
+  );
+
+  /* 그 밖의 행은 세 값이 비고, 지난 분기 · 달이 잘못된 행은 남기지 않는다 */
+  items.forEach((s, i) => {
+    if (keep.has(i)) return;
+    assert.deepEqual([slim[i].aptName, slim[i].address, slim[i].bizType], [null, null, null], `${i}번 행`);
+    const q = supplyQuarterOf(s.moveInYm);
+    if (!q || q < "2026-4") assert.ok(!keep.has(i));
+  });
+  for (const i of keep) {
+    const q = supplyQuarterOf(items[i].moveInYm);
+    assert.ok(q !== null && q >= "2026-4", `${items[i].moveInYm} ${items[i].region}`);
+  }
+  /* 범위마다 두 분기 × 6줄을 넘지 않는다 */
+  assert.ok(keep.size <= scopes.length * SUPPLY_FEATURED_QUARTERS * SUPPLY_FEATURED_ROWS);
+  assert.ok(keep.size < items.length);
+
+  /* 운영 규모(17개 시·도 × 24분기 × 3행 ≈ 1,200행) — 세 값을 남기는 행은 1할 안팎, 넘기는 바이트는 절반 아래 */
+  const big: SupplyItemLike[] = [];
+  for (let y = 2024; y <= 2029; y++) {
+    for (let m = 1; m <= 12; m += 3) {
+      for (let r = 0; r < 17; r++) {
+        for (let j = 0; j < 3; j++) {
+          big.push({
+            moveInYm: `${y}${String(m).padStart(2, "0")}`,
+            region: `시도${r}`,
+            bizType: "분양",
+            address: `시도${r} ○○군 ○○면 ○○리 산${j}번지 외 44필지`,
+            aptName: `○○ 단지 ${y}-${m}-${r}-${j}`,
+            households: 300 + j,
+          });
+        }
+      }
+    }
+  }
+  const bigKeep = supplyFeaturedCandidates(big, built);
+  assert.ok(bigKeep.size <= 18 * SUPPLY_FEATURED_QUARTERS * SUPPLY_FEATURED_ROWS && bigKeep.size < big.length * 0.12, `${bigKeep.size}/${big.length}`);
+  const before = Buffer.byteLength(JSON.stringify(toSupplyWire(big)));
+  const after = Buffer.byteLength(JSON.stringify(toSupplyWire(slimSupplyForClient(big, built))));
+  assert.ok(after < before * 0.5, `${after}/${before}`);
+});
+
+test("21 /supply 배선 — 서버는 slim 을 넘기고 클라이언트는 그린 시각 앞으로 돌아가지 않는다", () => {
+  const page = strip(read("app/supply/page.tsx"));
+  assert.match(page, /import \{ slimSupplyForClient \} from "\.\/supply-slim";/);
+  assert.match(page, /const builtAtMs = Date\.now\(\);/);
+  assert.match(page, /itemsWire=\{toSupplyWire\(slimSupplyForClient\(all\.items, builtAtMs\)\)\}/);
+  assert.match(page, /builtAtMs=\{builtAtMs\}/);
+  const client = strip(read("app/supply/SupplyClient.tsx"));
+  assert.match(client, /setNowMs\(Math\.max\(Date\.now\(\), builtAtMs\)\)/);
+  const slimSrc = strip(read("app/supply/supply-slim.ts"));
+  assert.doesNotMatch(slimSrc, /server-only|supabase/, "순수 함수(클라이언트 · 테스트 공용)");
+});
+
+test("21 /glossary — 허브 DefinedTermSet 은 한 줄 요약(short) · 본문 정의(def)는 용어 화면 DefinedTerm 에만", () => {
+  const hub = strip(read("app/glossary/page.tsx"));
+  assert.match(hub, /name: t\.term,\s*description: t\.short,/);
+  assert.doesNotMatch(hub, /t\.def\b/, "허브 HTML · RSC 에 정의 본문 108개를 두 번 싣지 않는다");
+  const term = strip(read("app/glossary/[term]/page.tsx"));
+  assert.match(
+    term,
+    /"@id": `https:\/\/naezipnow\.com\/glossary\/\$\{t\.slug\}`,\s*name: t\.term,\s*description: t\.def,/,
+    "같은 @id 의 용어 화면이 정의 본문을 싣는다",
+  );
 });

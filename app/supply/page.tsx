@@ -12,6 +12,7 @@ import { FactTable } from "@/app/components/compact/FactTable";
 import { Fineprint } from "@/app/components/Fineprint";
 import { PopupSheet } from "@/app/components/PopupSheet";
 import { SupplyClient } from "./SupplyClient";
+import { slimSupplyForClient } from "./supply-slim";
 
 /* ── ISR 전환 (사용량 절감 9차, 2026-08-10) ─────────────────────────────────
    예전에는 force-dynamic + ?region= 서버 필터(요청마다 함수 실행 + DB 4쿼리)였다.
@@ -76,6 +77,8 @@ export default async function SupplyPage() {
     getSupplyAll(),
     getSupplyDataAsOf(),
   ]);
+  /* 그린 시각 — 클라이언트의 첫 분기 판정과 넘길 행 고르기가 같은 시각을 본다 */
+  const builtAtMs = Date.now();
 
   // 갱신 기준 표기 — 하드코딩 대신 DB(apartment_supply) 최신 적재 시점(created_at).
   // [1009 · H 리뷰] 두 원천(청약홈 분양공고 매일 자동 · 2026-02 수동 업로드분)을 함께 적는다 — 예전 "자동 갱신 없음"은
@@ -189,10 +192,11 @@ export default async function SupplyPage() {
 
         {all.ok ? (
           <SupplyClient
-            itemsWire={toSupplyWire(all.items)}
+            /* [1253 · 21] 단지명 · 주소 · 사업유형은 "이번 분기 입주" 표에 오를 수 있는 행만(./supply-slim) — 집계 값은 전량 그대로 */
+            itemsWire={toSupplyWire(slimSupplyForClient(all.items, builtAtMs))}
             truncated={all.truncated}
             asOfLabel={asOfLabel}
-            builtAtMs={Date.now()}
+            builtAtMs={builtAtMs}
             adSlot={<AdZone placement="community_feed" seed={0} plan={null} />}
           />
         ) : (

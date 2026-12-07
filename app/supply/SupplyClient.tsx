@@ -159,14 +159,16 @@ export function SupplyClient({
   const [nowMs, setNowMs] = useState(builtAtMs);
 
   useEffect(() => {
-    setNowMs(Date.now());
+    /* [1253 · 21] 그린 시각보다 앞으로는 돌리지 않는다 — 기기 시계가 늦으면 지난 분기를 "이번 분기"로 골랐다
+       (화면은 그린 시각 기준 앞 두 분기 표 줄만 단지명 · 주소를 싣는다 — supply-slim) */
+    setNowMs(Math.max(Date.now(), builtAtMs));
     setRegion(readRegionFromLocation());
     const onPop = () => {
       setRegion(readRegionFromLocation());
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, []);
+  }, [builtAtMs]);
 
   const selectRegion = (next: string | null) => {
     setRegion(next);
