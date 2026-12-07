@@ -42,15 +42,21 @@ test("K2 자동 로그인 판정 — 끔 + 브라우저 다시 열림에만 종�
     sessionCookieNamesIn(["nz_authed", "__Secure-authjs.session-token", "__Secure-authjs.session-token.0", "authjs.csrf-token", "nz_keep"]),
     ["__Secure-authjs.session-token", "__Secure-authjs.session-token.0"],
   );
+  /* [1253 · 42] 기본 끔(의도한 변경) — 켠 선택(nz_keep=1)만 켜진 채로 시작 */
   assert.equal(keepLoginDefault("nz_authed=1; nz_keep=0; x=y"), false);
-  assert.equal(keepLoginDefault("nz_authed=1; nz_keeper=0"), true);
-  assert.equal(keepLoginDefault(""), true);
+  assert.equal(keepLoginDefault("nz_authed=1; nz_keeper=1"), false);
+  assert.equal(keepLoginDefault(""), false);
+  assert.equal(keepLoginDefault("nz_authed=1; nz_keep=1; x=y"), true);
   const off = keepLoginCookieStrings(false, true);
   assert.equal(off.length, 2);
   assert.match(off[0], new RegExp(`^${KEEP_LOGIN_COOKIE}=${KEEP_LOGIN_OFF}; Max-Age=2592000; Path=/; SameSite=Lax; Secure$`));
   assert.match(off[1], new RegExp(`^${SESSION_MARK_COOKIE}=1; Path=/; SameSite=Lax; Secure$`), "표식은 Max-Age 없음(브라우저 세션)");
+  /* [1253 · 42] 켬 = nz_keep=1(30일 · 선택 기억) + 표식 삭제(의도한 변경) */
   const on = keepLoginCookieStrings(true, false);
-  assert.ok(on.every((c) => c.includes("Max-Age=0") && !c.includes("Secure")));
+  assert.equal(on.length, 2);
+  assert.match(on[0], new RegExp(`^${KEEP_LOGIN_COOKIE}=1; Max-Age=2592000; Path=/; SameSite=Lax$`));
+  assert.match(on[1], new RegExp(`^${SESSION_MARK_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax$`));
+  assert.ok(on.every((c) => !c.includes("Secure")));
 });
 
 test("K3 미들웨어 — 문서 GET/HEAD 에서 세션·nz_keep·nz_authed 삭제 + 같은 주소 302 · 로그인 가드보다 앞", () => {
@@ -67,10 +73,11 @@ test("K3 미들웨어 — 문서 GET/HEAD 에서 세션·nz_keep·nz_authed 삭�
   assert.match(m, /if \(!isApi\) \{\s*const ended = endSessionIfBrowserClosed\(request\);\s*if \(ended\) return applySecurityHeaders\(ended, request\);\s*\}/);
 });
 
-test("K4 로그인 화면 — 자동 로그인 체크(기본 켬·20px·기억) · 로그인 직전 반영 · 회원가입 단추", () => {
+test("K4 로그인 화면 — 자동 로그인 체크([1253 · 42] 기본 끔·20px·기억) · 로그인 직전 반영 · 회원가입 단추", () => {
   const s = read("app/login/LoginClient.tsx");
   assert.match(s, /import \{ applyKeepLoginChoice, keepLoginDefault \} from "@\/lib\/auth\/keep-login";/);
-  assert.match(s, /const \[keep, setKeep\] = useState\(true\);\s*useEffect\(\(\) => \{\s*setKeep\(keepLoginDefault\(document\.cookie\)\);\s*\}, \[\]\);/);
+  /* [1253 · 42] 기본 끔(의도한 변경) */
+  assert.match(s, /const \[keep, setKeep\] = useState\(false\);\s*useEffect\(\(\) => \{\s*setKeep\(keepLoginDefault\(document\.cookie\)\);\s*\}, \[\]\);/);
   assert.equal((s.match(/applyKeepLoginChoice\(keep\);/g) ?? []).length, 2, "비밀번호 · 소셜");
   assert.ok(s.indexOf("applyKeepLoginChoice(keep);") < s.indexOf('window.location.href = `/api/auth/toss/start'), "토스 시작 전에도");
   assert.match(s, /<input\s+type="checkbox"\s+checked=\{keep\}\s+onChange=\{\(e\) => setKeep\(e\.target\.checked\)\}\s+className="h-\[20px\] w-\[20px\] shrink-0 accent-ink"/); /* [1230] owner-approved: 체크 색 파랑 → 잉크(테마) */

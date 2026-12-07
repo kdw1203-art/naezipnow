@@ -8,19 +8,21 @@ const layout = readFileSync("app/layout.tsx", "utf8");
 const css = readFileSync("app/globals.css", "utf8");
 const tabbar = readFileSync("app/components/TabBar.tsx", "utf8");
 
-test("폰만 — 짧은 변 600px 미만에서만 배율을 건다(태블릿·데스크톱은 그대로)", () => {
-  /* [1026c] 배율 0.75 → 1(네이버 90%) — 장치(폰 판정·메타 되돌리기·data-mscale)는 그대로 */
-  assert.match(layout, /const MOBILE_SCALE = 1;/);
-  assert.match(layout, /Math\.min\(screen\.width,screen\.height\);if\(!\(n>0&&n<600\)\)return;/);
-});
-
-test("하이드레이션 뒤 Next 가 다시 꽂는 viewport 메타도 같은 값으로 되돌린다", () => {
-  assert.match(layout, /new MutationObserver\(fix\)\.observe\(document\.head/);
+test("폰만 — 짧은 변 600px 미만에서만 표식(data-mscale)을 단다(태블릿·데스크톱은 그대로)", () => {
+  /* [1026c] 배율 0.75 → 1(네이버 90%). [1253 · 40] 배율 1 이라 viewport 바꿔치기는 지웠다 — 폰 판정 · 표식만 남는다(의도한 변경) */
+  assert.match(layout, /Math\.min\(screen\.width,screen\.height\);if\(n>0&&n<600\)document\.documentElement\.setAttribute\('data-mscale','1'\);/);
   assert.match(layout, /<script dangerouslySetInnerHTML=\{\{ __html: MSCALE_SCRIPT \}\} \/>/);
 });
 
-test("iOS 만 maximum-scale — 입력칸 포커스 확대 방지, 안드로이드는 손가락 확대 유지", () => {
-  assert.match(layout, /ios\?', initial-scale='\+S\+', minimum-scale='\+S\+', maximum-scale='\+S:''/);
+test("[1253 · 40] viewport 메타를 고쳐 쓰지 않는다 — 가로 화면 폭 고정 · maximum-scale 없음", () => {
+  const start = layout.indexOf("const MSCALE_SCRIPT =");
+  const script = layout.slice(start, layout.indexOf('})();";', start) + 7);
+  assert.ok(start > 0 && script.includes("data-mscale"));
+  assert.doesNotMatch(script, /meta\[name|maximum-scale|MutationObserver|width='\+/);
+});
+
+test("iOS 포커스 확대는 입력칸 1rem 규칙이 막는다(maximum-scale 대신)", () => {
+  assert.match(css, /select,\s*textarea \{\s*font-size: 1rem;/);
 });
 
 test("탭바는 85% — 안쪽 줄만 0.85/0.75 배, 탭바 위 오프셋도 같은 배율", () => {

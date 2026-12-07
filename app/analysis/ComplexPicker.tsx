@@ -450,23 +450,25 @@ export function ComplexPicker({
           }
         />
         {/* [975] 지도 단추 — 부르는 쪽이 서랍을 갖고 있으면 화면을 떠나지 않는다.
-            (예전엔 무조건 /map 으로 나갔다가 다시 ?complexId= 로 돌아와야 했다.) */}
+            (예전엔 무조건 /map 으로 나갔다가 다시 ?complexId= 로 돌아와야 했다.)
+            [1253 · 43] aria-label("지도에서 단지 찾기")을 뺐다 — 보이는 "지도로 찾기"가 낭독 이름에 없었다(label-content-name-mismatch).
+            이름 = 보이는 글 + sr-only "— 단지" */}
         {onMapClick === null ? null : onMapClick ? (
           <button
             type="button"
             onClick={onMapClick}
             className="press flex shrink-0 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 t-sub font-bold text-ink hover:border-ink"
-            aria-label="지도에서 단지 찾기"
           >
             <Icon name="map" size={14} /> 지도로 찾기
+            <span className="sr-only"> — 단지</span>
           </button>
         ) : (
           <Link
             href="/map"
             className="flex shrink-0 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 t-sub font-bold text-ink no-underline hover:border-ink"
-            aria-label="지도에서 단지 찾기"
           >
             <Icon name="map" size={14} /> 지도로 찾기
+            <span className="sr-only"> — 단지</span>
           </Link>
         )}
       </div>

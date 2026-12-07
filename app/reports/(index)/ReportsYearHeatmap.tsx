@@ -8,6 +8,9 @@ import { FooterNote } from "@/app/components/FooterNote";
 
 /* 단계별 파랑 섞음(%) — 3·4단만 흰 글자(대비 4.5:1 이상이 되는 진하기), 0~2단은 짙은 글자 */
 const LEVEL_MIX = { 0: 6, 1: 15, 2: 28, 3: 75, 4: 92 } as const;
+/* [1253 · 38] 3·4단 칸 — 파랑을 흰 면(surface)에 섞으면 92% 칸도 #1472d0 이라 한지 글자(on-dark) 대비 4.29:1(기준 4.5 · 48곳)이었다.
+   파랑을 남색(--brand-navy)에 섞어 칸을 더 깊게 — 3단 65% · 4단 50%: 라이트 7.6 · 9.1:1, 다크 4.9 · 6.4:1(다크는 예전 3.0~4.1) */
+const DEEP_MIX = { 3: 65, 4: 50 } as const;
 
 function countLabel(n: number): string {
   return n >= 10_000 ? `${(n / 10_000).toFixed(1)}만` : n.toLocaleString("ko-KR");
@@ -32,7 +35,15 @@ function Cell({ c, month }: { c: HeatCell | null; month: number }) {
       className={`press flex min-h-[68px] flex-col justify-between rounded-xl p-2 no-underline transition-transform hover:-translate-y-px ${
         open ? "border border-dashed border-primary/40 bg-surface" : ""
       }`}
-      style={open ? undefined : { background: `color-mix(in srgb, var(--primary) ${mix}%, var(--surface))` }}
+      style={
+        open
+          ? undefined
+          : {
+              background: dark
+                ? `color-mix(in srgb, var(--primary) ${DEEP_MIX[c.level as 3 | 4]}%, var(--brand-navy))`
+                : `color-mix(in srgb, var(--primary) ${mix}%, var(--surface))`,
+            }
+      }
     >
       <span className={`flex flex-wrap items-center justify-between gap-x-1 t-caption font-bold ${dark ? "text-on-dark" : "text-text-2"}`}>
         {c.month}월

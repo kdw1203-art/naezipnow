@@ -8,9 +8,10 @@ import { readFileSync } from "node:fs";
 const layout = readFileSync("app/layout.tsx", "utf8");
 const css = readFileSync("app/globals.css", "utf8");
 
-test("폰 배율 1 — 장치(폰 판정·메타 되돌리기·data-mscale·iOS 포커스 확대 막기)는 그대로", () => {
-  assert.match(layout, /const MOBILE_SCALE = 1;/);
-  assert.match(layout, /document\.documentElement\.setAttribute\('data-mscale',String\(S\)\)/);
+test("폰 배율 1 — 폰 판정 표식(data-mscale)은 그대로 · viewport 메타 바꿔치기는 없다([1253 · 40] 의도한 변경)", () => {
+  /* [1253 · 40] 배율 1 에서 메타 바꿔치기는 폭 고정(안드로이드 가로 2.2배 확대)만 남겨 지웠다 — 표식만 남는다 */
+  assert.match(layout, /document\.documentElement\.setAttribute\('data-mscale','1'\)/);
+  assert.doesNotMatch(layout, /const MOBILE_SCALE\b/);
 });
 
 test("글자 단계 — 폰(data-mscale)에서만, 네이버 90% 에 맞춘 값", () => {

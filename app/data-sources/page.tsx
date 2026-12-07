@@ -333,7 +333,8 @@ export default async function DataSourcesPage() {
                   <div key={p.key} className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5">
                     <div className="min-w-0">
                       <div className="t-body font-bold text-ink">{p.label}</div>
-                      <div className="mt-0.5 truncate t-sub text-text-3">{p.description}</div>
+                      {/* [1253 · 36] 자료 설명 한 줄 말줄임 → 줄바꿈(무엇이 담긴 자료인지가 잘렸다) */}
+                      <div className="mt-0.5 t-sub text-text-3">{p.description}</div>
                     </div>
                     <div className="shrink-0 text-right">
                       {rows > 0 ? (

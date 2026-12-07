@@ -31,12 +31,14 @@ test("16 · Lab 썸네일 배지 — '자료'(장수 없음) · 실사진은 '�
   assert.doesNotMatch(f, /"자료"\} \{n\.photoCount\}/);
 });
 
-test("17 · 목록 끝 — IntersectionObserver 센티널이 이어 보기 · 단추는 폴백으로 남는다", () => {
+test("17 · 목록 끝 — [1253 · 33] 자동 이어 보기를 걷고 '더 보기' 단추로만(의도한 변경) · 누른 뒤 새 첫 카드로 포커스", () => {
   const f = strip(read(FEED));
-  assert.match(f, /typeof IntersectionObserver === "undefined"/, "IO 없으면 단추만");
-  assert.match(f, /new IntersectionObserver\(/);
-  assert.match(f, /<div ref=\{setSentinel\} aria-hidden="true"/);
-  assert.match(f, /canFetchMore && !loadingMore && !moreError\) void loadMore\(\)/, "실패 뒤 자동 재시도 없음");
+  /* [1253 · 33] 센티널 자동 이어 보기는 폰 CLS 0.553 · 푸터에 못 닿음의 원인이라 걷었다 */
+  assert.doesNotMatch(f, /new IntersectionObserver\(/);
+  assert.doesNotMatch(f, /setSentinel|autoMoreRef/);
+  assert.match(f, /setFeedCap\(\(c\) => Math\.max\(c, shown \+ FEED_STEP\)\);\s*setFocusFrom\(\{ i: shown \}\);/, "받은 카드는 바로 편다");
+  assert.match(f, /feedGridRef\.current\?\.querySelectorAll<HTMLElement>\(":scope > article > a"\)\[focusFrom\.i\]/);
+  assert.match(f, /onClick=\{growCap\}/);
   assert.match(f, /더 보기 · \{\(visible\.length - feedCap\)/, "손에 든 카드 더 보기 단추");
   assert.match(f, /loadingMore \? "불러오는 중…" : moreError \? "다시 시도" : "더 보기"/, "다음 페이지 단추");
 });

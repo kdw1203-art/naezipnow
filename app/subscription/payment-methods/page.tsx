@@ -113,7 +113,8 @@ export default function PaymentMethodsPage() {
                   <span className="t-body font-bold text-ink">{rail.name}</span>
                   <span className="t-sub text-text-3">결제사: {rail.provider}</span>
                 </div>
-                <p className="mt-1 t-sub leading-[1.7] text-text-2">{rail.detail}</p>
+                {/* [1253 · 36] 결제 수단 설명은 끝까지 — 폰 한 줄 규칙(html[data-mscale] li p.t-sub)에서 첫 줄만 보이고 잘렸다 */}
+                <p className="nz-wrap mt-1 t-sub leading-[1.7] text-text-2">{rail.detail}</p>
               </li>
             ))}
           </ul>

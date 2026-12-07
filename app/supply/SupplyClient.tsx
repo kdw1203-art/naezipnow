@@ -363,7 +363,8 @@ export function SupplyClient({
         {/* 이번 분기 입주 (청약 센터 접수중 카드 — 초록 강조) */}
         {featured.length > 0 && (
           <>
-            <div className="rise-in-2 flex items-baseline justify-between px-1">
+            {/* [1253 · 36] 폰에서 제목("… · 78곳")이 옆 분기 · 세대 글에 밀려 5px 모자라 말줄임됐다 — 자리가 모자라면 오른쪽 글을 다음 줄로 */}
+            <div className="rise-in-2 flex flex-wrap items-baseline justify-between gap-x-2 px-1">
               {/* [1063] 섹션 제목은 램프 한 단(t-section) — 12px 굵은 라벨이 제목 노릇을 하던 줄들을 맞춘다 */}
               <h2 className="t-section font-bold text-primary">
                 {thisQuarterIsNow ? "이번 분기 입주" : "다음 입주 분기"} · {thisQuarter?.items.length ?? 0}곳

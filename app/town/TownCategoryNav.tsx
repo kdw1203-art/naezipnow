@@ -110,6 +110,7 @@ export function TownCategoryNav({
     >
       {shown.map((l) => {
         const pinned = pending === l.href || activeHref === l.href;
+        const short = TOWN_NAV_SHORT[l.href] ?? l.label;
         return (
           <Link
             key={l.href}
@@ -121,15 +122,16 @@ export function TownCategoryNav({
             }}
             aria-current={pinned ? "page" : undefined}
             /* [974] "모집 중" 표식을 이름에 넣는다 — 예전에는 빨간 점의 뜻이
-               title 툴팁에만 있어 화면 낭독기·터치 기기에서는 아예 없는 정보였다. */
-            aria-label={`${l.label} — ${l.desc}${l.humanSupplied ? " (모집 중)" : ""}`}
+               title 툴팁에만 있어 화면 낭독기·터치 기기에서는 아예 없는 정보였다.
+               [1253 · 43] aria-label 을 뺐다 — 보이는 짧은 이름("이야기")이 낭독 이름("동네이야기 — …")에 없었다(label-content-name-mismatch).
+               이름 = 보이는 짧은 이름 + 아래 sr-only(카탈로그 이름 · 설명 · 모집 중) */
             title={`${l.label} — ${l.desc}${l.humanSupplied ? " · 참여자를 모집 중인 칸" : ""}`}
             /* 제안 모바일2(2026-08-03) — 카드 축소: 모바일 92×76px(기존 104×92).
                md+ 는 가로 균등 분배 유지. */
             /* [959] 램프 상향(sub 12·caption 10)에 맞춰 높이 +4px. 그림자는 토큰 3단 중 md. */
             /* [1209] 소유자 "중복 · 크기 정리" — 폰은 큰 타일(80px · 설명 두 줄) 대신 알약 한 줄(아이콘 + 이름 · 40px). PC 그대로 */
             /* [1211] 소유자 "정리정돈"(PC 캡처) — PC 도 폰과 같은 알약 한 줄(아이콘 + 이름 · 40px). 큰 타일(96px · 설명 줄)이 머리 아래를 크게 차지했다.
-               설명은 aria-label · title 에 그대로 */
+               설명은 aria-label · title 에 그대로 → [1253 · 43] sr-only · title 에 그대로(relative 가 sr-only 를 가로 레일 안에 묶는다) */
             className={`press relative flex h-10 shrink-0 flex-row items-center justify-center gap-1.5 rounded-full border px-3 text-center no-underline transition-colors md:px-3.5 ${
               pinned
                 ? /* [1229 · 테마] 고른 칸 = 잉크 테두리 · 흰 면(파랑 면 걷음) */ "border-ink bg-surface"
@@ -163,8 +165,9 @@ export function TownCategoryNav({
                 pinned ? "text-ink" : "text-ink"
               }`}
             >
-              {TOWN_NAV_SHORT[l.href] ?? l.label}
+              {short}
             </span>
+            <span className="sr-only">{` — ${short === l.label ? "" : `${l.label} · `}${l.desc}${l.humanSupplied ? " (모집 중)" : ""}`}</span>
           </Link>
         );
       })}

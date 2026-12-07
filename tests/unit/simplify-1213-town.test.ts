@@ -31,8 +31,16 @@ test("47 · 동네 카테고리 줄 — 앞 네 칸(이야기 · 청약 · 정�
   assert.match(c, /<button\s+type="button"\s+onClick=\{\(\) => setMoreOpen\(\(v\) => !v\)\}\s+aria-expanded=\{moreOpen\}/, "더보기는 진짜 단추(aria-expanded)");
   assert.match(c, /\{moreOpen \? "접기" : "더보기"\}/);
   assert.doesNotMatch(c, /▾|<details/, "접기 기호 · 접기 안 접기 없음");
-  assert.match(c, /\{TOWN_NAV_SHORT\[l\.href\] \?\? l\.label\}/);
-  assert.match(c, /aria-label=\{`\$\{l\.label\} — \$\{l\.desc\}/, "읽기 이름은 카탈로그 라벨 그대로");
+  /* [1253 · 43] 의도한 변경 — 보이는 짧은 이름("이야기")이 aria-label("동네이야기 — …")에 없었다(label-content-name-mismatch).
+     읽기 이름 = 보이는 짧은 이름 + sr-only(카탈로그 라벨 · 설명 · 모집 중) */
+  assert.match(c, /const short = TOWN_NAV_SHORT\[l\.href\] \?\? l\.label;/);
+  assert.match(c, /\{short\}\s*<\/span>/);
+  assert.doesNotMatch(c, /aria-label=\{`\$\{l\.label\}/);
+  assert.match(
+    c,
+    /<span className="sr-only">\{` — \$\{short === l\.label \? "" : `\$\{l\.label\} · `\}\$\{l\.desc\}\$\{l\.humanSupplied \? " \(모집 중\)" : ""\}`\}<\/span>/,
+    "읽기 이름에 카탈로그 라벨 · 설명이 그대로",
+  );
 });
 
 test("머리 — 제목만(설명 한 줄 없음) · 모수 설명은 푸터로", () => {
@@ -70,16 +78,18 @@ test("동네 허브 — 가장 활발한 동네는 머리 숫자 줄 한 번(아
   assert.match(hub, /<a href="#town-index" className="no-underline">\s*동네 고르기 ›/);
 });
 
-test("48 · 공매 폰 목록 — 한 줄(D-day · 이름 · 마감일 · 지역 | 최저가 · % 칩) · 감정가는 이름표 · PC 표에", () => {
+test("48 · 공매 폰 목록 — [1253 · 35] 두 줄(D-day · 이름 끝까지 | 마감일 · 지역 · 최저가 · % 칩) · 감정가는 낭독 이름에 · PC 표에", () => {
   const a = strip(read("app/auctions/AuctionsClient.tsx"));
   const line = a.slice(a.indexOf("function AuctionLine("), a.indexOf("const AUCTION_SIDO_CHIPS"));
-  assert.doesNotMatch(line, /flex-col/, "보조 줄(세로 쌓기) 없음");
+  /* [1253 · 35] 한 줄(1213 · 48)에서는 이름이 7자 안팎에서 잘려 지번이 안 보였다 — 이름 줄 · 보조 줄 둘로(의도한 변경) */
+  assert.match(line, /className="flex min-h-\[40px\] flex-col gap-1 py-2\.5 no-underline"/);
   /* [1247] owner-approved — "정보수집·간결화" 요청(12-04): 보이는 이름은 시도를 줄인 꼴(shortAuctionName) */
-  assert.match(line, /<span className="truncate t-body font-bold text-ink">\{shortAuctionName\(c\.name\)\}<\/span>/);
+  assert.match(line, /<span className="min-w-0 t-body font-bold text-ink \[overflow-wrap:anywhere\]">\{shortAuctionName\(c\.name\)\}<\/span>/);
   assert.match(line, /\{c\.dayShort\}\s*\{region \? ` · \$\{region\}` : ""\}/);
   assert.match(line, /const region = c\.region && !nameHasRegion\(c\.name, c\.region\) \? shortRegion\(c\.region\) : "";/, "이름에 이미 있는 지역은 다시 적지 않는다");
   assert.match(line, /최저 \{c\.minBidValue\}/);
-  assert.match(line, /감정가 \$\{c\.appraisalValue\}/, "감정가는 이름표(aria-label · title)에 남는다");
+  assert.match(line, /감정가 \$\{c\.appraisalValue\}/, "감정가는 낭독 이름(sr-only)에 남는다");
+  assert.doesNotMatch(line, /aria-label=/, "[1253 · 43] 보이는 글과 다른 이름표 없음");
   assert.match(a, /dayShort: shortDay\(a\.bidEnd, now\),/);
   assert.match(a, /<AuctionLine key=\{c\.key\} c=\{c\} \/>/);
   /* 같은 출처 줄 두 번(폰 · PC) → 한 번 */
