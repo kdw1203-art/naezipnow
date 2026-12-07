@@ -31,8 +31,16 @@ test("47 · 동네 카테고리 줄 — 앞 네 칸(이야기 · 청약 · 정�
   assert.match(c, /<button\s+type="button"\s+onClick=\{\(\) => setMoreOpen\(\(v\) => !v\)\}\s+aria-expanded=\{moreOpen\}/, "더보기는 진짜 단추(aria-expanded)");
   assert.match(c, /\{moreOpen \? "접기" : "더보기"\}/);
   assert.doesNotMatch(c, /▾|<details/, "접기 기호 · 접기 안 접기 없음");
-  assert.match(c, /\{TOWN_NAV_SHORT\[l\.href\] \?\? l\.label\}/);
-  assert.match(c, /aria-label=\{`\$\{l\.label\} — \$\{l\.desc\}/, "읽기 이름은 카탈로그 라벨 그대로");
+  /* [1253 · 43] 의도한 변경 — 보이는 짧은 이름("이야기")이 aria-label("동네이야기 — …")에 없었다(label-content-name-mismatch).
+     읽기 이름 = 보이는 짧은 이름 + sr-only(카탈로그 라벨 · 설명 · 모집 중) */
+  assert.match(c, /const short = TOWN_NAV_SHORT\[l\.href\] \?\? l\.label;/);
+  assert.match(c, /\{short\}\s*<\/span>/);
+  assert.doesNotMatch(c, /aria-label=\{`\$\{l\.label\}/);
+  assert.match(
+    c,
+    /<span className="sr-only">\{` — \$\{short === l\.label \? "" : `\$\{l\.label\} · `\}\$\{l\.desc\}\$\{l\.humanSupplied \? " \(모집 중\)" : ""\}`\}<\/span>/,
+    "읽기 이름에 카탈로그 라벨 · 설명이 그대로",
+  );
 });
 
 test("머리 — 제목만(설명 한 줄 없음) · 모수 설명은 푸터로", () => {

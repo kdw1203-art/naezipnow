@@ -1632,10 +1632,12 @@ export default async function NoteDetailPage({
                     key={visit.id}
                     href={`/notes/${visit.id}`}
                     className={`${rowClass} press no-underline`}
-                    aria-label={`${visit.label} 노트 보기`}
                   >
+                    {/* [1253 · 43] aria-label("N차 · 날짜 노트 보기")을 뺐다 — 보이는 요약이 낭독 이름에 없었다.
+                        이름 = 보이는 회차 · 요약 + sr-only "노트 보기" */}
                     {label}
                     {summary}
+                    <span className="sr-only"> · 노트 보기</span>
                   </Link>
                 );
               })}
