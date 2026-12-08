@@ -5,6 +5,7 @@ import { transactionNameCandidates } from "@/lib/market/store";
 import { logger } from "@/lib/log";
 import { currentYm, ymMonthsBefore } from "@/lib/format/ym";
 import { readRecentMonths } from "@/lib/supabase/read-paged";
+import { loadRegionSideSummary, pickSideSummaryRow, rentSnapshotFromSummary } from "@/lib/market/region-side-summary";
 
 /* [#94, 2026-08-23] 전월세 실거래 표면화 — 46.9만 행(216개 지역, 최근 12개월)이
  * DB에 있는데 보여주는 화면이 없었다. 이 모듈은 지역 단위 전월세 스냅샷을
@@ -64,6 +65,14 @@ export async function getRegionRentSnapshot(
   const names = transactionNameCandidates(regionId, regionName);
   const from3 = ymMonthsAgo(2); // 이번 달 포함 3개 캘린더 월
   const from12 = ymMonthsAgo(11);
+
+  /* [1254 · 2] 요약 먼저 — ops.region_side_summary(있는 크론이 적재 뒤 미리 계산 · 같은 규칙) · 렌더당 RPC 한 번(면적대와 같이 쓴다).
+     창이 다르거나 · 30시간보다 오래됐거나 · 후보 표기 둘 이상에 행이 있으면(중앙값을 못 합친다) 아래 예전 실시간 조회.
+     운영 "[rent] 월별 집계 조회 실패(busan-gijang)" — 아래 길은 렌더마다 요청 4~10개 · 원본 최대 수천 행이었다. 근거는 region-side-summary-view.ts */
+  const toYm = ymMonthsAgo(0);
+  const summary = await loadRegionSideSummary(names, from12, signal);
+  const picked = pickSideSummaryRow(summary, from3, toYm, Date.now());
+  if (summary && picked) return rentSnapshotFromSummary(summary, picked, from3, toYm);
 
   let volQ = sb
     .from("market_region_monthly")

@@ -5,6 +5,12 @@ import { transactionNameCandidates } from "@/lib/market/store";
 import { logger } from "@/lib/log";
 import { currentYm, ymMonthsBefore } from "@/lib/format/ym";
 import { readPaged } from "@/lib/supabase/read-paged";
+import {
+  REGION_AREA_BANDS,
+  areaBandsFromSummary,
+  loadRegionSideSummary,
+  pickSideSummaryRow,
+} from "@/lib/market/region-side-summary";
 
 /* [#52, 2026-08-23] 지역 페이지 평형대별 시세 섹션용 경량 로더.
  * "강남구 30평대 시세" 류 검색 수요를 지역 페이지 안에서 받는다(새 URL 없음).
@@ -30,12 +36,8 @@ export type RegionAreaBands = {
 const CAP = 4000;
 const PYEONG = 3.305785;
 
-const BANDS: Array<{ key: string; label: string; min: number; max: number | null }> = [
-  { key: "lt60", label: "60㎡ 미만 (~24평)", min: 0, max: 60 },
-  { key: "b6085", label: "60~85㎡ (25~33평)", min: 60, max: 85.001 },
-  { key: "b85102", label: "85~102㎡ (34~40평)", min: 85.001, max: 102 },
-  { key: "gte102", label: "102㎡ 이상 (41평~)", min: 102, max: null },
-];
+/* [1254 · 2] 경계 · 이름표는 한 곳(region-side-summary-view) — 요약표(SQL case)가 같은 경계로 미리 계산한다 */
+const BANDS = REGION_AREA_BANDS;
 
 function median(sorted: number[]): number {
   const mid = Math.floor(sorted.length / 2);
@@ -55,6 +57,14 @@ export async function getRegionTradeAreaBands(
   const sb = getServiceSupabase();
   if (!sb) return null;
   const from3 = ymMonthsAgo(2);
+  const names = transactionNameCandidates(regionId, regionName);
+  /* [1254 · 2] 요약 먼저 — 전월세 스냅샷(rent.ts)과 같은 RPC 한 번(같은 렌더 · 같은 인자라 React cache 가 하나로 묶는다 — 둘째 인자는
+     rent.ts 의 from12 와 같아야 한다). 못 쓰면(창 · 30시간 · 후보 표기 둘 이상) 아래 예전 실시간 조회.
+     운영 "[area-bands] 조회 실패(ulsan-ulju)" — 아래 길은 1,000행 쪽 1~4개를 차례로 읽었다. 근거는 region-side-summary-view.ts */
+  const toYm = ymMonthsAgo(0);
+  const summary = await loadRegionSideSummary(names, ymMonthsAgo(11), signal);
+  const picked = pickSideSummaryRow(summary, from3, toYm, Date.now());
+  if (summary && picked) return areaBandsFromSummary(picked, from3, toYm);
   /* [1055] 끝까지 나눠 읽는다 — `.limit(4000)` 은 PostgREST 상한(1,000행)에서 잘려 큰 구의 3개월 매매 표본이 임의의 1,000행이었다 */
   let paged: { rows: Array<Record<string, unknown>>; truncated: boolean };
   try {
@@ -62,7 +72,7 @@ export async function getRegionTradeAreaBands(
       let q = sb
         .from("market_transactions")
         .select("deal_amount_krw, area_m2")
-        .in("region_name", transactionNameCandidates(regionId, regionName))
+        .in("region_name", names)
         .eq("transaction_type", "trade")
         .eq("is_cancelled", false)
         .eq("property_type", "apartment")
