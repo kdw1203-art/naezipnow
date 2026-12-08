@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useDeferredValue, useState } from "react";
 import { Segmented } from "@/app/components/ui/Segmented";
 import { ScrubLineLazy } from "@/app/components/viz/ScrubLineLazy";
 import { Explain } from "@/app/components/explain/Explain";
@@ -53,8 +53,13 @@ export function RegionTrendCard({
   after?: React.ReactNode;
 }) {
   const [key, setKey] = useState<TrendKey>(datasets[0]?.key ?? "index");
-  const cur = datasets.find((d) => d.key === key) ?? datasets[0];
+  /* [1254 · INP] 탭(Segmented)은 누른 프레임에 바로 옮기고, 차트 교체(ScrubLine 을 새로 그리기 · 폭 재기)는 뒤로 미룬 렌더에서 —
+     실측(390px · CPU 4배 느림) 탭 전환 64~80ms 가운데 대부분이 새 차트 그리기였다. 미룬 렌더는 다음 입력이 오면 양보한다.
+     보이는 결과(그 지표의 차트 · ⓘ · 범례)는 같다. */
+  const shownKey = useDeferredValue(key);
+  const cur = datasets.find((d) => d.key === shownKey) ?? datasets[0];
   if (!cur) return null;
+  const tab = datasets.find((d) => d.key === key) ?? cur;
   return (
     <section aria-labelledby="region-trend-h" className={`card p-[var(--pad-card)] ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -67,12 +72,22 @@ export function RegionTrendCard({
         {datasets.length > 1 && (
           <Segmented
             options={datasets.map((d) => ({ value: d.key, label: d.tab }))}
-            value={cur.key}
+            value={tab.key}
             onChange={(k) => setKey(k)}
             ariaLabel="지표"
           />
         )}
       </div>
+      <TrendChart cur={cur} />
+      {after}
+    </section>
+  );
+}
+
+/* [1254 · INP] 차트 + 신고 중 범례 — 탭만 바뀐 렌더(같은 cur)에서는 다시 그리지 않는다(memo) */
+const TrendChart = memo(function TrendChart({ cur }: { cur: RegionTrendDataset }) {
+  return (
+    <>
       <ScrubLineLazy
         key={cur.key}
         className="mt-3"
@@ -93,9 +108,8 @@ export function RegionTrendCard({
         height={152}
       />
       {cur.pending && cur.pending.length > 0 && <PendingLegend points={cur.pending} className="mt-1.5" />}
-      {after}
-    </section>
+    </>
   );
-}
+});
 
 export default RegionTrendCard;

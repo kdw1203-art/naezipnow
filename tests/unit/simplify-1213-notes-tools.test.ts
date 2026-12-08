@@ -95,7 +95,8 @@ test("8 · 살까 빌릴까 — 조건 칸(접힘 없음) · 숫자 셋 · 계�
 });
 
 test("8 · 대출 계산기 — 결과 숫자 셋(월 상환 · 총이자 · 필요 현금) · 근거 문장은 푸터", () => {
-  const c = strip(read("app/calculator/calculator-client.tsx"));
+  /* [1254 · 번들] 결과 카드는 따로 받는 청크(LoanResults)로 옮겼다 — 마크업 그대로 */
+  const c = strip(read("app/calculator/LoanResults.tsx"));
   const grid = c.slice(c.indexOf('<dl className="m-0 grid grid-cols-3'), c.indexOf("{breakdown && ("));
   const at = ["월 상환", "총이자", "필요 현금"].map((k) => grid.indexOf(k));
   for (const i of at) assert.ok(i > 0);

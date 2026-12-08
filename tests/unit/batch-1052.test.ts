@@ -176,7 +176,10 @@ test("AI 허브 — [1110] 펼침 칸 없음(줄이 바로 도구) · 분석 순
 
 test("계산기 — 최대 대출 계산식 카드는 따로 받는 청크(서버 렌더 유지)", () => {
   const src = code("app/calculator/calculator-client.tsx");
-  assert.match(src, /const LoanRuleCard = nextDynamic\(\(\) => import\("\.\/LoanRuleCard"\)/);
+  /* [1254] 결과 조각(LoanResults)과 같은 청크로 합쳤다 — 여전히 따로 받는 청크 */
+  assert.match(src, /const loadLoanResults = \(\) => import\("\.\/LoanResults"\);/);
+  assert.match(src, /const LoanRuleCard = nextDynamic\(\(\) => loadLoanResults\(\)\.then\(\(m\) => m\.LoanRuleCard\)/);
+  assert.match(code("app/calculator/LoanResults.tsx"), /export \{ LoanRuleCard \} from "\.\/LoanRuleCard";/);
   assert.doesNotMatch(src, /ssr: false,\s*loading: \(\) => <div aria-hidden className="card min-h-\[320px\]/);
   assert.match(code("app/calculator/LoanRuleCard.tsx"), /최대 대출 계산식/);
 });

@@ -1,4 +1,5 @@
 import { getMortgageRates } from "@/lib/finance/mortgage-rates";
+import { PageShell } from "@/app/components/PageShell";
 import { CalculatorClient } from "./calculator-client";
 import { CalculatorExplainer } from "./CalculatorExplainer";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
@@ -25,5 +26,10 @@ export default async function CalculatorPage() {
   const mortgage = await getMortgageRates();
   /* [1081 · #13] 계산 방법·예시·확인 사항·관련 — 검색엔진이 읽는 본문(클라이언트 셸의 끝에 꽂는다) */
   /* [1084 · D-056] 설명 블록 왼쪽 정렬 — 전체 폭 계산기와 왼쪽 선을 맞춘다(가운데 720px 이면 선이 어긋났다) */
-  return <CalculatorClient mortgage={mortgage} after={<div className="w-full max-w-[720px]"><CalculatorExplainer id="loan" /></div>} />;
+  /* [1254 · 번들] 셸은 여기(서버)서 — 클라이언트 계산기 안에서 부르면 서버 컴포넌트인 푸터 · 사업자 정보가 브라우저 묶음에 실렸다 */
+  return (
+    <PageShell breadcrumb="투자 도구 › 대출 계산기" title="대출 계산기" wide>
+      <CalculatorClient mortgage={mortgage} after={<div className="w-full max-w-[720px]"><CalculatorExplainer id="loan" /></div>} />
+    </PageShell>
+  );
 }
