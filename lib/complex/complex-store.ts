@@ -25,15 +25,15 @@ import {
 import { logger } from "@/lib/log";
 /* [1008 · S] 단지 이름 검색 규칙(순수 함수) — searchComplexes·suggestComplexes 가 쓴다 */
 import {
-  complexNameKey,
   matchComplex,
   normalizeComplexQueryText,
   parseComplexQuery,
   rankComplexes,
   tokenizeComplexQuery,
-  trigramSimilarity,
 } from "@/lib/search/complex-match";
 import { expandComplexAlias } from "@/lib/search/normalize-query";
+/* [1254] 자판 낱자 오타(이마크빙 → 리마크빌) — 0건 제안의 조각 · 순위 */
+import { rankTokenSuggestions, typoNeedles } from "@/lib/search/fuzzy-suggest";
 import { decoratedParam } from "@/lib/seo/complex-slug";
 /* [967 · 16] 월별 접기(면적대 분할 포함) — getTransactionHistoryWithBands 가 쓴다 */
 import { foldTradesByMonth, type TxMonthBandSlice } from "@/lib/complex/tx-month-fold";
@@ -1295,6 +1295,12 @@ async function listComplexesInStatsBase(
  * 실측(2026-09-21): "중리현대" 는 실거래 신고가 없는 단지(K-apt 대장에만 창원 마산회원구)다 —
  * 예전 제안은 0건이었고, 이제 같은 내서읍의 "중리백로"·"중리근로복지"·"중리2차서광" 이 먼저 뜬다.
  * 이건 "혹시 이 단지?" 라는 제안이지 검색 결과가 아니다 — 화면도 그렇게 적는다.
+ *
+ * [1254 · 검색 0건] 자판 오타("이마크빙" → 리마크빌 · "시그닟니" → 시그니처)는 토큰도 앞 두 글자도 안 겹친다. 3음절 이상 낱말의
+ * 나머지 두 글자 조각(lib/search/fuzzy-suggest typoNeedles — "마크" · "크빙")을 **따로** 한 번 더 묻고(같은 표 · 같은 꼴 · 나란히),
+ * 자판 낱자로 몇 타 차이인지(jamoTypoScore)를 순위 맨 앞에 둔다 — 허용 타수 밖이면 0 이라 예전 순서 그대로다.
+ * 조각 질의를 따로 두는 까닭: 흔한 조각("시티")이 합집합을 키워 최근 거래순 300행 컷에 예전 후보가 밀리지 않게.
+ * 매매가 없는 단지(trade_count 0 · 전월세만)는 단지 화면이 없다(404 — lib/search/complex-search 와 같은 규칙) — 두 질의 다 뺀다.
  */
 export async function suggestComplexes(query: string, limit = 6): Promise<ComplexRow[]> {
   const sb = getServiceSupabase();
@@ -1304,28 +1310,35 @@ export async function suggestComplexes(query: string, limit = 6): Promise<Comple
   const needles = new Set<string>(tokens.slice(0, 3));
   for (const t of tokens.slice(0, 3)) if (t.length >= 4) needles.add(t.slice(0, 2));
   if (needles.size === 0) return [];
+  const pieces = typoNeedles(raw).filter((p) => !needles.has(p));
 
-  const ors = [...needles].map((t) => `complex_name.${likeOp(t)}.%${t}%`).join(",");
-  const { data, error } = await sb
-    .from("complex_tx_stats_base")
-    .select("region_name, complex_name, address, build_year, trade_count, recent_trade_count")
-    .or(ors)
-    .order("recent_trade_count", { ascending: false })
-    .limit(300);
+  const ask = (ns: readonly string[], lim: number) =>
+    sb
+      .from("complex_tx_stats_base")
+      .select("region_name, complex_name, address, build_year, trade_count, recent_trade_count")
+      .or(ns.map((t) => `complex_name.${likeOp(t)}.%${t}%`).join(","))
+      .gt("trade_count", 0)
+      .order("recent_trade_count", { ascending: false })
+      .limit(lim);
+  const [main, typo] = await Promise.all([ask([...needles], 300), pieces.length > 0 ? ask(pieces, 200) : null]);
   /* 이 함수는 "결과가 하나도 없을 때" 부르는 대안 제안이다. 여기서 또 빈 배열을
      돌려주면 화면은 "제안할 만한 단지도 없다"까지 단정하게 된다. */
-  if (error) throw dbError("complex_tx_stats_base (대안 제안)", error);
+  if (main.error) throw dbError("complex_tx_stats_base (대안 제안)", main.error);
+  /* 조각 질의는 덤이다 — 실패하면 예전 후보만으로 */
+  if (typo?.error) logger.warn("[complex] 대안 제안 오타 조각 조회 실패 — 토큰 후보만 씁니다", { message: typo.error.message });
 
-  const rows = ((data as StatsBaseRow[] | null) ?? []).filter((r) => r.complex_name && r.region_name);
-  const scored = rows.map((r) => {
-    const nn = complexNameKey(r.complex_name);
-    const hay = `${nn} ${r.region_name} ${r.address ?? ""}`.toLowerCase();
-    let hits = 0;
-    for (const t of needles) if (hay.includes(t)) hits++;
-    return { r, hits, sim: trigramSimilarity(r.complex_name, raw), recent: r.recent_trade_count ?? 0 };
+  const seen = new Set<string>();
+  const rows = [
+    ...((main.data as StatsBaseRow[] | null) ?? []),
+    ...(typo && !typo.error ? ((typo.data as StatsBaseRow[] | null) ?? []) : []),
+  ].filter((r) => {
+    if (!r.complex_name || !r.region_name) return false;
+    const k = `${r.region_name}${SEP}${r.complex_name}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
   });
-  scored.sort((a, b) => b.hits - a.hits || b.sim - a.sim || b.recent - a.recent);
-  return scored.slice(0, limit).map(({ r }) => toComplexRow(r.region_name, r.complex_name, r));
+  return rankTokenSuggestions(raw, needles, rows, limit).map((r) => toComplexRow(r.region_name, r.complex_name, r));
 }
 
 // ── 지역 대비 상대 위치 (D6) ──────────────────────────────────────────

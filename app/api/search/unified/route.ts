@@ -2,7 +2,13 @@ import { NextResponse } from "next/server";
 import { searchComplexes, suggestComplexes, type ComplexRow } from "@/lib/complex/complex-store";
 import { noteCoverUrl } from "@/lib/notes/cover/resolve";
 import { parseDong } from "@/lib/complex/dong";
-import { searchComplexPreviews } from "@/lib/search/complex-search";
+import {
+  searchComplexPreviews,
+  searchComplexesByJibun,
+  searchComplexesInScope,
+  type ComplexSearchHit,
+} from "@/lib/search/complex-search";
+import { inRegionScope, jibunQuery, mergeJibunHits, nameScope, scopeFirst } from "@/lib/search/scope-boost";
 import type { ComplexPreview } from "@/lib/search/complex-preview";
 import { LISTING_TYPE_LABEL, type ListingType } from "@/lib/listings/store-db";
 import { getServiceSupabase } from "@/lib/supabase/service";
@@ -92,6 +98,23 @@ async function withCoords(
   } catch {
     return rows;
   }
+}
+
+/** [1254] 검색 결과 한 줄(지역 안 후보 · 지번) → 통합 검색 단지 항목 */
+function hitToUnified(h: ComplexSearchHit): UnifiedComplex {
+  return {
+    id: h.id,
+    name: h.name,
+    region: h.region,
+    area: h.area ?? null,
+    address: h.address ?? null,
+    roadAddress: h.roadAddress ?? null,
+    households: h.households ?? null,
+    recentTradeCount: h.recentTradeCount ?? null,
+    avgPriceManwon: h.avgPriceManwon ?? null,
+    buildYear: h.buildYear ?? null,
+    fuzzy: h.fuzzy === true,
+  };
 }
 
 /** 단지 행 → 통합 검색 단지 항목("사천시 사천시" 처럼 시군구가 한 낱말일 때 두 번 적지 않는다) */
@@ -251,6 +274,10 @@ export async function GET(req: Request) {
         }));
       }
       const nameQ = plan.nameQuery || complexQ;
+      /* [1254 · 검색 0건] 동 + 지번("서초동 1685") — 이름 색인은 숫자를 이름에서만 찾아 0건이었다. 대표 지번 주소로 나란히 찾는다
+         (단지 집계표 · 지역 열로 좁힌 뒤 주소 한 줄 — lib/search/scope-boost jibunQuery). 맞으면 그 단지가 확실한 결과다. */
+      const jq = jibunQuery(plan);
+      const jibunP = jq ? searchComplexesByJibun(jq, complexCap).catch(() => null) : null;
       const rawHits = earlyHits && nameQ === pre.nameQuery ? await earlyHits : await searchComplexPreviews(nameQ, complexCap);
       /* [1248 · 검색 0건] 브랜드 오타만 고치면 이름이 **그대로** 같은 후보는 '비슷한 이름' 이 아니라 그 단지다
          ("레미안하이어스" → 래미안하이어스 · 운영 무결과 4회). 오타 접기는 lib/search/fuzzy-suggest suggestKey 한 곳. */
@@ -273,20 +300,35 @@ export async function GET(req: Request) {
           buildYear: h.buildYear ?? null,
           fuzzy: h.fuzzy === true,
         }));
-      if (hits && hits.some((h) => !h.fuzzy)) return fromHits();
-      /* 실패(null)·0건·'비슷한 이름' 뿐이면 집계표 경로(같은 순위 규칙, 확실한 일치만)가 한 번 더 본다 —
-         RPC 가 아직 v1 이면 동네+단지명·괄호·띄어쓰기 차이를 여기서 잡는다(suggest 라우트 주석의 실측).
-         거기서도 없으면 RPC 의 비슷한 이름 후보를 배지와 함께 둔다. RPC 는 다시 부르지 않는다(skipRpc). */
-      let rows: ComplexRow[] = [];
-      try {
-        rows = await searchComplexes(nameQ, undefined, complexCap, undefined, { skipRpc: true });
-      } catch (e) {
-        if (!hits || hits.length === 0) throw e;
-        /* 비슷한 이름 후보는 있다 — 보여 주되 불완전한 답이라 캐시하지 않는다(아래 Cache-Control) */
-        complexPartial = true;
-        logger.warn("[search] 통합 검색 단지 집계표 경로 실패 — 비슷한 이름 후보만 보냅니다", e);
+      if (jibunP) {
+        const byJibun = await jibunP;
+        if (byJibun === null) complexPartial = true;
+        else if (jq && byJibun.length > 0) return mergeJibunHits(byJibun.map(hitToUnified), fromHits(), jq, complexCap);
       }
-      return rows.length > 0 ? rows.slice(0, complexCap).map(complexRowToUnified) : fromHits();
+      const named = await (async (): Promise<UnifiedComplex[]> => {
+        if (hits && hits.some((h) => !h.fuzzy)) return fromHits();
+        /* 실패(null)·0건·'비슷한 이름' 뿐이면 집계표 경로(같은 순위 규칙, 확실한 일치만)가 한 번 더 본다 —
+           RPC 가 아직 v1 이면 동네+단지명·괄호·띄어쓰기 차이를 여기서 잡는다(suggest 라우트 주석의 실측).
+           거기서도 없으면 RPC 의 비슷한 이름 후보를 배지와 함께 둔다. RPC 는 다시 부르지 않는다(skipRpc). */
+        let rows: ComplexRow[] = [];
+        try {
+          rows = await searchComplexes(nameQ, undefined, complexCap, undefined, { skipRpc: true });
+        } catch (e) {
+          if (!hits || hits.length === 0) throw e;
+          /* 비슷한 이름 후보는 있다 — 보여 주되 불완전한 답이라 캐시하지 않는다(아래 Cache-Control) */
+          complexPartial = true;
+          logger.warn("[search] 통합 검색 단지 집계표 경로 실패 — 비슷한 이름 후보만 보냅니다", e);
+        }
+        return rows.length > 0 ? rows.slice(0, complexCap).map(complexRowToUnified) : fromHits();
+      })();
+      /* [1254] 지역 낱말 + 이름("광명롯데캐슬시그니처" · "부평 …" · "노원 …") — 범위 줄은 광명시인데 단지 1위가 노원롯데캐슬시그니처였다.
+         범위(시·군·구·동) 안 확실한 결과가 없으면 그 지역 안에서만 이름 조각으로 한 번 더 묻고, 지역 안 비슷한 이름을 다른 지역의
+         비슷한 이름보다 위에 둔다(확실한 결과는 그 순서 그대로 맨 앞 — lib/search/scope-boost scopeFirst). */
+      const rs = nameScope(plan);
+      if (!rs || named.some((c) => c.fuzzy !== true && inRegionScope(c, rs))) return named;
+      const scoped = await searchComplexesInScope(rs, plan.nameTokens.join(" "), complexCap).catch(() => null);
+      if (scoped === null) complexPartial = true;
+      return scopeFirst(named, (scoped ?? []).map(hitToUnified), rs, complexCap);
     }),
     // 매물 — 승인 매물에서 단지명·지역·설명을 DB단 ilike 매칭
     safe<UnifiedListing>("매물", async () => {
