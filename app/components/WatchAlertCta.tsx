@@ -46,6 +46,7 @@ export const WATCH_ALERT_COPY = {
   on: "알림 받는 중",
   busy: "켜는 중…",
   stripTitle: "이 단지 알림 받기",
+  bar: "가격 알림 받기",
   stripBody: "새 실거래가 올라오거나 시세가 1% 넘게 움직이면 알려 드려요.",
   signupTitle: "이 단지 알림을 받을까요?",
   signupBenefit: "가입하면 이 단지를 관심 단지로 담아 두고, 새 실거래가 올라오거나 시세가 1% 넘게 움직일 때 알려 드려요.",
@@ -63,8 +64,9 @@ export function WatchAlertCta({
   complexId: string;
   complexName: string;
   source: WatchAlertSource;
-  /** "button" = 행동 칸의 둘째 단추(btn-secondary 꼴) · "strip" = 검색 결과 아래 한 줄 카드 */
-  variant?: "button" | "strip";
+  /** "button" = 행동 칸의 둘째 단추(btn-secondary 꼴) · "strip" = 검색 결과 아래 한 줄 카드 ·
+   *  "bar" = [1254 · 1] 폰 하단 바의 채움 단추(관심 전에만 — 담은 뒤엔 바가 노트 쓰기로 돌아간다) */
+  variant?: "button" | "strip" | "bar";
   /** [1253 · E44 · 예산] 붙기 전 자리 단추(WatchAlertCtaLazy)를 이미 눌렀다 — 관심 여부를 읽은 뒤 그 누름을 한 번 이어서 처리한다 */
   autoStart?: boolean;
 }) {
@@ -108,7 +110,7 @@ export function WatchAlertCta({
       eventName: "watch_alert_click",
       source,
       campaign: "funnel",
-      metadata: { funnel: "core", complexId: complexId.slice(0, 120) },
+      metadata: { funnel: "core", complexId: complexId.slice(0, 120), ...(variant === "bar" ? { placement: "bar" } : {}) },
     });
     busyRef.current = true;
     setBusy(true);
@@ -176,6 +178,23 @@ export function WatchAlertCta({
       {label}
     </button>
   );
+
+  /* [1254 · 1] 폰 하단 바 — 네이버로 단지 화면에 들어온 15세션 중 11세션이 한 쪽만 보고 떠났고(재방문 30일 70명 중 7명),
+     노트 쓰기는 14일 열기 10 → 저장 2. 다시 올 이유(새 실거래 · 시세 알림)를 채움 하나로 앞에 둔다. 담긴 뒤 바는 노트 쓰기로 돌아간다 */
+  if (variant === "bar") {
+    return (
+      <button
+        type="button"
+        onClick={() => void turnOn()}
+        disabled={busy || on}
+        aria-busy={busy}
+        className="btn-primary press ml-1 inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 t-body font-bold whitespace-nowrap disabled:opacity-60"
+      >
+        <Icon name="bell" size={18} />
+        {busy ? WATCH_ALERT_COPY.busy : on ? WATCH_ALERT_COPY.on : WATCH_ALERT_COPY.bar}
+      </button>
+    );
+  }
 
   if (variant === "strip") {
     return (

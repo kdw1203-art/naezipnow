@@ -116,7 +116,8 @@ test("24 · 폰 하단 바 — 판 하나(유리 · 그림자 한 번) · 왼쪽
   const at = (n: string) => row.indexOf(n);
   assert.ok(at("<WatchlistButton") < at('aria-label="호가 점검"'));
   assert.ok(at('aria-label="호가 점검"') < at('aria-label="AI 분석"'));
-  assert.ok(at('aria-label="AI 분석"') < at("href={noteHref}"));
+  /* [1254 · 1] 담기 전에는 왼쪽 첫 칸이 노트 아이콘(href={noteHref})이라 채움 노트 쓰기는 마지막 noteHref */
+  assert.ok(at('aria-label="AI 분석"') < row.lastIndexOf("href={noteHref}"));
   assert.match(row, /btn-primary press ml-1 inline-flex h-11 min-w-0 flex-1 /);
   assert.equal((bar.match(/\bbtn-primary\b/g) ?? []).length, 1, "채움 하나");
   /* 행동 · 주소 그대로 */

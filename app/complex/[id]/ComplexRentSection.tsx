@@ -19,6 +19,9 @@ import { FooterNote } from "@/app/components/FooterNote";
    표 위에 전세 보증금 중앙값 추이(ScrubLine — 누르고 끌면 그 달 값·건수, 1~2건 달은 속 빈 점)를 얹었다: 12줄 표를
    위아래로 읽어야 보이던 흐름을 한 번에 본다. 차트 청크는 허브 가격 추이와 같은 것을 나눠 쓴다(라우트 번들 밖). */
 
+/** [1254 · 6] 폰에서 처음 펴 두는 달 수 — 나머지는 "이전 N개월 더 보기" */
+const MOBILE_HEAD = 6;
+
 /** 원 → "11.3억" · "9,800만" — 중앙값(요약)이라 짧은 표기 */
 const eok1 = (krw: number | null) => formatKrwWon(krw, { style: "eok1" });
 
@@ -105,6 +108,33 @@ export function RentView({
   const jeonseCounts = yms.map((ym) => byYm.get(ym)?.jeonseCount ?? 0);
   const valued = jeonseValues.filter((v) => v != null).length;
 
+  /* [1254 · 6] 폰 월별 줄 — 앞 6개월은 펼쳐 두고, 나머지는 "더 보기" 안에 같은 꼴로 */
+  const mobileRow = (m: (typeof shown)[number]) => (
+    <li key={m.month} className="flex flex-col gap-1 py-2.5">
+      <span className="t-sub font-bold text-ink tabular-nums">{ymDot(m.month)}</span>
+      <div className="flex items-baseline justify-between gap-3 t-body">
+        <span className="shrink-0 text-text-3">전세</span>
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span className="font-bold text-ink tabular-nums">{eok1(m.jeonseMedianDepositKrw)}</span>
+          <span className="t-sub text-text-2 tabular-nums">{m.jeonseCount > 0 ? `${m.jeonseCount}건` : "—"}</span>
+        </span>
+      </div>
+      <div className="flex items-baseline justify-between gap-3 t-body">
+        <span className="shrink-0 text-text-3">
+          월세 <span className="t-caption">보증금/월세</span>
+        </span>
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span className="font-bold text-ink tabular-nums">
+            {m.wolseCount > 0
+              ? `${eok1(m.wolseMedianDepositKrw)} / ${formatKrwWon(m.wolseMedianMonthlyKrw)}`
+              : "—"}
+          </span>
+          <span className="t-sub text-text-2 tabular-nums">{m.wolseCount > 0 ? `${m.wolseCount}건` : "—"}</span>
+        </span>
+      </div>
+    </li>
+  );
+
   return (
     /* [968 · 7] cv-auto — 뷰포트 밖이면 레이아웃·페인트를 미룬다(page.tsx 주석 참고) */
     <section className="cv-auto rise-in-5 mt-6 max-md:mt-3">
@@ -172,32 +202,19 @@ export function RentView({
           <span>중앙값 · 건수</span>
         </p>
         <ul className="lq-panel m-0 flex list-none flex-col divide-y p-0" data-tone="plain">
-          {shown.map((m) => (
-            <li key={m.month} className="flex flex-col gap-1 py-2.5">
-              <span className="t-sub font-bold text-ink tabular-nums">{ymDot(m.month)}</span>
-              <div className="flex items-baseline justify-between gap-3 t-body">
-                <span className="shrink-0 text-text-3">전세</span>
-                <span className="flex min-w-0 items-baseline gap-2">
-                  <span className="font-bold text-ink tabular-nums">{eok1(m.jeonseMedianDepositKrw)}</span>
-                  <span className="t-sub text-text-2 tabular-nums">{m.jeonseCount > 0 ? `${m.jeonseCount}건` : "—"}</span>
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between gap-3 t-body">
-                <span className="shrink-0 text-text-3">
-                  월세 <span className="t-caption">보증금/월세</span>
-                </span>
-                <span className="flex min-w-0 items-baseline gap-2">
-                  <span className="font-bold text-ink tabular-nums">
-                    {m.wolseCount > 0
-                      ? `${eok1(m.wolseMedianDepositKrw)} / ${formatKrwWon(m.wolseMedianMonthlyKrw)}`
-                      : "—"}
-                  </span>
-                  <span className="t-sub text-text-2 tabular-nums">{m.wolseCount > 0 ? `${m.wolseCount}건` : "—"}</span>
-                </span>
-              </div>
-            </li>
-          ))}
+          {shown.slice(0, MOBILE_HEAD).map(mobileRow)}
         </ul>
+        {/* [1254 · 6] 폰 단지 화면 6,095px 중 이 표가 약 1,400px(12개월 × 세 줄) — 최근 6개월만 펴고 나머지는 접는다(서버 마크업 · JS 0) */}
+        {shown.length > MOBILE_HEAD && (
+          <details className="group" data-rent-more="">
+            <summary className="press flex min-h-11 cursor-pointer list-none items-center justify-center border-t border-line t-sub font-bold text-primary group-open:hidden [&::-webkit-details-marker]:hidden">
+              이전 {shown.length - MOBILE_HEAD}개월 더 보기
+            </summary>
+            <ul className="lq-panel m-0 flex list-none flex-col divide-y border-t border-line p-0" data-tone="plain">
+              {shown.slice(MOBILE_HEAD).map(mobileRow)}
+            </ul>
+          </details>
+        )}
       </div>
       <div className="card hidden overflow-x-auto rounded-2xl px-4 py-2 md:block">
         <table className="w-full min-w-[520px] t-body">

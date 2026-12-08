@@ -1358,7 +1358,8 @@ test("[1177] 신선도 — 빈 표를 보던 경보 두 개를 실제 적재 기
   const idx = src.slice(src.indexOf('key: "market_index"'), src.indexOf('key: "molit_tx"'));
   assert.match(idx, /table: "market_region_series"/);
   assert.match(idx, /filter: \{ column: "source", value: "reb" \}/);
-  assert.match(src, /q = q\.not\(s\.column, "is", null\)/, "빈 값이 맨 앞에 오지 않게");
+  /* [1254 · 10] 조회가 latestAt(table, column, …) 함수로 빠졌다(대체 출처도 같은 규칙) */
+  assert.match(src, /q = q\.not\((?:s\.)?column, "is", null\)/, "빈 값이 맨 앞에 오지 않게");
   const m = await import("../../lib/market/ingest-outcome.ts");
   const msg = 'slice=6 시도=16 오류=1 첫오류=36110: insert or update on table "market_transactions" violates foreign key constraint "market_transactions_region_code_fkey"(0/1634행 저장)';
   assert.equal(m.failureReasonLabel(m.firstErrorOf(msg)), "지역 표(legal_regions)에 없는 시군구 코드 36110 · 그 구의 실거래가 저장되지 않음");

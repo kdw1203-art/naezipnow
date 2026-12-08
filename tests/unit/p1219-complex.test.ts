@@ -60,8 +60,9 @@ test("29 · 하단 단추 줄 — [1222] 판 하나 52px · 단추 44px · 아�
   assert.match(bar, /h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0\.5/);
   assert.match(bar, /btn-primary press ml-1 inline-flex h-11 /, "채움 단추도 같은 높이");
   assert.doesNotMatch(bar, /h-12|min-h-12/);
+  /* [1254 · 1] 채움은 두 갈래 중 하나만 그린다(담기 전 = 가격 알림 받기(WatchAlertCta) · 담은 뒤 = 노트 쓰기) · 담기 전 노트 아이콘 칸에 글 하나 */
   assert.equal((bar.match(/\bbtn-primary\b/g) ?? []).length, 1);
-  assert.equal((bar.match(/t-caption font-bold leading-none/g) ?? []).length, 2);
+  assert.equal((bar.match(/t-caption font-bold leading-none/g) ?? []).length, 3);
   const hub = strip(read(`${D}/hub-client.tsx`));
   assert.match(hub, /"h-11 min-w-11 flex-col gap-0\.5 rounded-xl px-1\.5"/);
 });

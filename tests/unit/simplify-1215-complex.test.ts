@@ -104,7 +104,8 @@ test("8 · 하단 단추 줄 — 유리판 네 칸 없이 아이콘 단추 + 채
   assert.doesNotMatch(bar, /grid-cols-4|grid-cols-3/, "네 칸 판 없음");
   assert.match(bar, /aria-label="호가 점검"/);
   assert.match(bar, /aria-label="AI 분석"/);
-  const np = bar.slice(bar.indexOf("<Link\n          href={noteHref}"));
+  /* [1254 · 1] 채움 노트 쓰기는 담은 뒤 갈래(한 단계 더 들여씀) */
+  const np = bar.slice(bar.indexOf("<Link\n            href={noteHref}"));
   assert.match(np, /노트 쓰기/);
   const hub = strip(read(`${D}/hub-client.tsx`));
   /* [1218 · 26] bar · icon 이 한 갈래(if (variant !== "default")) */

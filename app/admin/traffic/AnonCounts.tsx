@@ -40,7 +40,7 @@ export function AnonCountsView({ data }: { data: CountSummary | null }) {
       </h2>
       {/* [1253 · E45] 기록할 때 거르는 기준이 바뀌었다 — lib/metrics/human-visit */}
       <p className="mt-1 text-[12px] text-text-3">
-        2026-12-07 배포부터 &quot;사람 방문&quot;만 셉니다 — 컴퓨터는 첫 누름 · 키 · 휠(또는 다른 사이트 링크로 들어옴) 뒤. 그 전 수와 바로 비교하지 마세요.
+        2026-12-08 08:43 배포(1253)부터 &quot;사람 방문&quot;만 셉니다 — 컴퓨터는 첫 누름 · 키 · 휠(또는 다른 사이트 링크로 들어옴) 뒤. 그 전 수와 바로 비교하지 마세요.
       </p>
 
       {!data ? (
