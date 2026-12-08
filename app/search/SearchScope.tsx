@@ -117,7 +117,9 @@ export function RelatedChips({
   if (related.length === 0) return null;
   /* 누르는 칸은 36px(투명) · 보이는 알약은 그 안 — 촘촘히 줄지어도 옆 칩 탭을 가져가지 않는다.
      [1053] 폰은 40px(손가락 기준) · 컴퓨터는 36px 그대로. ✕ 도 폰 40px 칸(바깥 여백을 음수로 — 칩 높이는 그대로) */
-  const hit = "group inline-flex h-[40px] shrink-0 items-center whitespace-nowrap no-underline md:h-[36px]";
+  /* [1253 후속 · 폰 가로 넘침] relative — 칩 안 sr-only(absolute)의 기준 상자를 칩으로 묶는다. 없으면 기준이 가로 스크롤 줄 바깥이라
+     스크롤 줄이 자르지 못하고, 화면 밖 칩의 sr-only 가 문서 폭을 넓혀 /search 폰 화면이 651px 로 벌어졌다(아래 탭 막대가 화면 밖 · 축소 표시) */
+  const hit = "group relative inline-flex h-[40px] shrink-0 items-center whitespace-nowrap no-underline md:h-[36px]";
   const pill =
     "inline-flex min-h-[26px] items-center gap-1 rounded-full border border-line bg-surface px-2.5 t-caption font-bold text-text-2 group-hover:border-primary group-hover:text-primary";
   /* [1253 · 43] aria-label("q 검색 (N곳)")을 뺐다 — 보이는 글("라벨 N")과 낭독 이름이 달랐다(label-content-name-mismatch 32곳).

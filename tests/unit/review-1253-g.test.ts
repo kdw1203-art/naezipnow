@@ -4,10 +4,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import {
+  AD_ATTACH_WAIT_MAX_MS,
+  AD_BLOCKED_AFTER_MS,
+  AD_WATCH_TICK_MS,
   COLLAPSE_BELOW_MARGIN,
+  SCROLL_SETTLE_MS,
+  SETTLED_BELOW_MARGIN_PX,
   collapseIsSafe,
   collapseWhenSafe,
   holdBoxHeight,
+  watchAdFill,
 } from "../../lib/ads/push-when-visible.ts";
 import { srcSetWidthsFor } from "../../lib/images/srcset.ts";
 
@@ -140,11 +146,180 @@ test("G1 · 광고 부품 둘 — 높이 붙잡기 · 죽으면 <ins> 를 바로
   /* 좌우 세로 띠는 본문 흐름 밖(absolute) — 예전처럼 바로 치운다(본문 칸만 화면 밖까지 기다린다) */
   assert.match(strip(read("app/components/ads/AdZoneUnit.tsx")), /if \(shape === "vertical"\) setGone\(true\);\s*else stopCollapse = collapseWhenSafe/);
   assert.match(strip(read("app/components/ads/AdZoneUnit.tsx")), /\}, \[show, boxVisible, shape\]\);/);
-  /* 언제 죽은 칸으로 정하는지(3초 막힘 · 8초 상한) · push 시점은 손대지 않았다 */
+  /* [1253 · 후속] 죽은 칸 판정 시계는 스크립트가 붙은 뒤부터(아래 동작 테스트) — 기본값은 문서의 스크립트 태그 · push 시점은 손대지 않았다 */
   const h = strip(read("lib/ads/push-when-visible.ts"));
-  assert.match(h, /export function watchAdFill\(box: HTMLElement \| null, onDead: \(\) => void, ms = 8000\): \(\) => void \{/);
-  assert.match(h, /\}, Math\.min\(3000, ms\)\);/);
+  assert.match(
+    h,
+    /export function watchAdFill\(\s*box: HTMLElement \| null,\s*onDead: \(\) => void,\s*ms = 8000,\s*attached: \(\) => boolean = adScriptAttached,\s*now: \(\) => number = Date\.now,\s*\): \(\) => void \{/,
+  );
+  assert.match(h, /import \{ ADSENSE_SCRIPT_ID \} from "\.\/adsense-boot";/);
+  assert.match(h, /return typeof document === "undefined" \|\| document\.getElementById\(ADSENSE_SCRIPT_ID\) !== null;/);
   assert.match(h, /if \(queue \|\| adsReady\(\)\) \{\s*doPush\(\);/);
+});
+
+/* ── [1253 · 후속] 운영 12-08 폰 홈 맨 아래 286px 빈칸 — ① 폰의 이른 "막힘" 판정 ② 짧은 화면에서 끝내 안 접힘 ── */
+test("[1253 · 후속] watchAdFill — 시계는 스크립트가 붙은 뒤부터: 폰은 붙기 전 3초가 막힘이 아니다 · 데스크톱은 예전처럼 3초 막힘 · 8초 상한", (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const saved = { MO: g.MutationObserver, ads: g.adsbygoogle };
+  g.MutationObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  try {
+    let clock = 0;
+    const now = () => clock;
+    const advance = (ms: number) => {
+      for (let i = 0; i < ms / AD_WATCH_TICK_MS; i++) {
+        clock += AD_WATCH_TICK_MS;
+        t.mock.timers.tick(AD_WATCH_TICK_MS);
+      }
+    };
+    let status: string | null = null;
+    const box = { querySelector: () => ({ getAttribute: () => status }) } as unknown as HTMLElement;
+    assert.equal(AD_BLOCKED_AFTER_MS, 3000);
+
+    /* 폰 · 광고 차단기 — 손대지 않은 10초는 판정하지 않고, 스크립트가 붙은 뒤 3초에 막힘 */
+    g.adsbygoogle = undefined;
+    let attached = false;
+    let dead = 0;
+    watchAdFill(box, () => dead++, 8000, () => attached, now);
+    advance(10_000);
+    assert.equal(dead, 0, "붙기 전 10초 — 예전엔 3초에 막힘(광고 없음 · 빈칸)");
+    attached = true;
+    advance(AD_WATCH_TICK_MS); // 붙은 것을 본 칸
+    advance(AD_BLOCKED_AFTER_MS - AD_WATCH_TICK_MS);
+    assert.equal(dead, 0, "붙은 뒤 2.5초");
+    advance(AD_WATCH_TICK_MS);
+    assert.equal(dead, 1, "붙은 뒤 3초 — 돌지 않음 = 막힘");
+    advance(10_000);
+    assert.equal(dead, 1, "한 번만");
+
+    /* 폰 · 정상 — 첫 스크롤에 붙어 돌고 채워짐 → 죽지 않음 */
+    g.adsbygoogle = { loaded: true };
+    status = null;
+    attached = false;
+    let dead2 = 0;
+    watchAdFill(box, () => dead2++, 8000, () => attached, now);
+    advance(6_000);
+    attached = true;
+    advance(4_000);
+    status = "filled";
+    advance(8_000);
+    assert.equal(dead2, 0);
+
+    /* 데스크톱 — 처음부터 붙어 있음 · 막힘은 예전처럼 3초 */
+    g.adsbygoogle = undefined;
+    status = null;
+    let dead3 = 0;
+    watchAdFill(box, () => dead3++, 8000, () => true, now);
+    advance(AD_BLOCKED_AFTER_MS - AD_WATCH_TICK_MS);
+    assert.equal(dead3, 0);
+    advance(AD_WATCH_TICK_MS);
+    assert.equal(dead3, 1);
+
+    /* 돌지만 끝내 상태가 안 적힘 — 붙은 뒤 8초 상한 */
+    g.adsbygoogle = { loaded: true };
+    let dead4 = 0;
+    watchAdFill(box, () => dead4++, 8000, () => true, now);
+    advance(7_500);
+    assert.equal(dead4, 0);
+    advance(500);
+    assert.equal(dead4, 1);
+
+    /* 끝내 안 붙는 화면 — 30초 상한 · 정리하면 판정 안 함 */
+    let dead5 = 0;
+    watchAdFill(box, () => dead5++, 8000, () => false, now);
+    advance(AD_ATTACH_WAIT_MAX_MS - AD_WATCH_TICK_MS);
+    assert.equal(dead5, 0);
+    advance(AD_WATCH_TICK_MS);
+    assert.equal(dead5, 1);
+    let dead6 = 0;
+    const stop = watchAdFill(box, () => dead6++, 8000, () => true, now);
+    g.adsbygoogle = undefined;
+    stop();
+    advance(10_000);
+    assert.equal(dead6, 0);
+  } finally {
+    g.MutationObserver = saved.MO;
+    g.adsbygoogle = saved.ads;
+  }
+});
+
+test("[1253 · 후속] collapseWhenSafe — 스크롤이 멎으면 화면 바로 아래(25% 띠 안)도 치운다 · 넘기는 중 · 화면 안 · 위 바깥은 기다린다", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const listeners = new Map<string, Set<() => void>>();
+  const win = {
+    innerHeight: 800,
+    addEventListener: (type: string, fn: () => void) => {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type)?.add(fn);
+    },
+    removeEventListener: (type: string, fn: () => void) => listeners.get(type)?.delete(fn),
+  };
+  const scroll = () => [...(listeners.get("scroll") ?? [])].forEach((fn) => fn());
+  const saved = { window: g.window, IntersectionObserver: g.IntersectionObserver };
+  g.window = win;
+  g.IntersectionObserver = FakeIO;
+  FakeIO.made = [];
+  try {
+    const movable = (top0: number) => {
+      const b = { top: top0, style: {}, getBoundingClientRect: () => ({ top: b.top, bottom: b.top + 286, height: 286 }) };
+      return b;
+    };
+    assert.equal(SETTLED_BELOW_MARGIN_PX, 24);
+
+    /* 폰 홈 — 칸 900(화면 800 바로 아래 · 25% 띠 1000 안) · 손대지 않음 → 멎은 지 160ms 뒤 치운다 */
+    let n = 0;
+    collapseWhenSafe(movable(900) as unknown as HTMLElement, () => n++);
+    assert.equal(n, 0, "25% 띠 안 — 바로는 안 접는다");
+    t.mock.timers.tick(SCROLL_SETTLE_MS - 1);
+    assert.equal(n, 0);
+    t.mock.timers.tick(1);
+    assert.equal(n, 1, "멎음 + 화면 바로 아래 바깥 → 접는다(예전엔 끝내 빈칸)");
+    assert.equal(listeners.get("scroll")?.size ?? 0, 0, "듣기 해제");
+    assert.equal(FakeIO.made[0]?.disconnected, true, "관찰 해제");
+
+    /* 넘기는 중 — 스크롤이 이어지는 동안은 판정하지 않고, 멎은 뒤 위치로 */
+    let m = 0;
+    const b2 = movable(500);
+    collapseWhenSafe(b2 as unknown as HTMLElement, () => m++);
+    for (let i = 0; i < 5; i++) {
+      t.mock.timers.tick(100);
+      scroll();
+    }
+    assert.equal(m, 0, "화면 안 · 넘기는 중");
+    b2.top = 800 + SETTLED_BELOW_MARGIN_PX - 1;
+    scroll();
+    t.mock.timers.tick(SCROLL_SETTLE_MS);
+    assert.equal(m, 0, "화면 바로 아래 여유 안 — 기다린다");
+    b2.top = 800 + SETTLED_BELOW_MARGIN_PX;
+    scroll();
+    t.mock.timers.tick(SCROLL_SETTLE_MS - 1);
+    assert.equal(m, 0, "아직 안 멎음");
+    t.mock.timers.tick(1);
+    assert.equal(m, 1, "멎음 + 아래 바깥");
+    scroll();
+    t.mock.timers.tick(SCROLL_SETTLE_MS);
+    assert.equal(m, 1, "한 번만");
+
+    /* 화면 안 · 위 바깥(보던 글이 올라간다) — 멎어도 그대로 · 정리하면 안 접는다 */
+    let k = 0;
+    collapseWhenSafe(movable(300) as unknown as HTMLElement, () => k++);
+    collapseWhenSafe(movable(-600) as unknown as HTMLElement, () => k++);
+    t.mock.timers.tick(SCROLL_SETTLE_MS * 3);
+    assert.equal(k, 0);
+    let z = 0;
+    const b3 = movable(500);
+    const stop = collapseWhenSafe(b3 as unknown as HTMLElement, () => z++);
+    stop();
+    b3.top = 2000;
+    scroll();
+    t.mock.timers.tick(SCROLL_SETTLE_MS * 2);
+    assert.equal(z, 0, "떠난 부품은 안 건드린다");
+  } finally {
+    g.window = saved.window;
+    g.IntersectionObserver = saved.IntersectionObserver;
+  }
 });
 
 test("G2 · 월간 리포트 달력 칸 — aria-label 대신 보이는 글 + sr-only(해 · 리포트 · 정확한 건수) · 기준 상자 relative", () => {
@@ -159,6 +334,23 @@ test("G2 · 월간 리포트 달력 칸 — aria-label 대신 보이는 글 + sr
   );
   /* 빈 달은 그대로 낭독 밖 */
   assert.match(cell, /aria-hidden="true">\s*\{month\}월/);
+});
+
+test("[1253 후속] 가로 스크롤 줄 안 sr-only — 칩이 기준 상자(relative)라 스크롤 줄이 자른다(/search 폰 화면 651px 로 벌어짐 회귀)", () => {
+  /* sr-only 는 position:absolute — 기준 상자가 가로 스크롤 줄 바깥이면 줄이 자르지 못해, 화면 밖 칩의 sr-only(정적 위치 x≈640)가
+     문서 폭을 넓힌다. 폰 크롬은 그 폭에 맞춰 화면을 축소해 그리고 고정 아래 탭 막대가 화면 밖으로 밀렸다(운영 실측 12-08). */
+  const scope = strip(read("app/search/SearchScope.tsx"));
+  const chips = scope.slice(scope.indexOf("export function RelatedChips("), scope.indexOf("export function areaDetail("));
+  assert.ok(chips.length > 300, "RelatedChips");
+  const hit = chips.match(/const hit =\s*"([^"]+)"/);
+  assert.ok(hit, "칩 클래스");
+  assert.ok(hit[1].split(/\s+/).includes("relative"), "칩(링크·버튼)이 sr-only 의 기준 상자");
+  assert.match(chips, /<span className="sr-only">곳 · \{r\.q\} 검색<\/span>/);
+  assert.match(chips, /className=\{hit\}>\s*\{body\(r\)\}/);
+  /* 같은 꼴(가로 레일 안 sr-only)의 다른 칩 — 동네 분류 레일은 이미 relative */
+  const town = strip(read("app/town/TownCategoryNav.tsx"));
+  assert.match(town, /className=\{`press relative flex h-10 shrink-0 flex-row/);
+  assert.match(town, /<span className="sr-only">/);
 });
 
 test("G3 · 푸터 누름 면 — '사업자 정보' 40px · 전화 · 문의 링크 24px(폰) · 패딩을 같은 음수 마진으로 되돌려 줄 간격 그대로", () => {
