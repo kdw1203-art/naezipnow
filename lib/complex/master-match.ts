@@ -23,6 +23,9 @@
  * (공작·목동성원)로 노드에서 직접 단위검증하는 것이 이 분리의 목적이다.
  */
 
+import { currentSigunguCd, getSigunguInfo } from "@/lib/national-data/region-codes";
+import { molitRegionLabel } from "@/lib/market/molit-core";
+
 export type MasterCandidate = {
   name: string;
   metadata: Record<string, unknown> | null;
@@ -118,4 +121,53 @@ export function pickBestMaster(
 
   /* 5) 판별 불가 — 예전엔 여기서 최단 이름을 임의로 골랐다(공작 사례의 원인). */
   return { best: null, reason: "ambiguous" };
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   [1254 · 1] 반대 방향 — 대장 1행(kapt id 화면)에서 실거래 (지역, 단지명)을 찾는다.
+
+   예전(getComplexByKaptCode)은 대장 주소 앞 두 토막("인천광역시 남동구")을 실거래 지역("인천 남동구")으로 썼다 —
+   운영 대장 22,410곳 중 0곳이 맞아 실거래 보강 왕복이 늘 0행이었다. 지역은 대장 행의 lawd_cd 를 적재와 **같은 규칙**
+   (molit-transactions: molitRegionLabel(getSigunguInfo(현재 코드)))으로 바꾸면 22,410곳 전부 표기가 선다.
+
+   단지명은 **정규화 완전일치만** 쓴다(운영 실측 12-08 · 그 지역 complex_tx_stats_base 안):
+     · 완전일치 하나 8,978곳 · 동명 여럿 중 법정동으로 하나 7곳 · 못 가름 5곳.
+     · 포함 관계(브랜드 기본형)는 쓰지 않는다 — 표본 40개에 "대치우성1차→대치" · "가락우성1차→우성" · "반지마을주공1·3단지→
+       반지마을주공" 같은 옆 단지가 섞였다. 틀린 실거래가 붙은 화면보다 대장만으로 그린 화면이 낫다(공작아파트 사고의 원칙).
+     · 대장 법정동(metadata.emd)을 알면 실거래 대표 주소에 그 동이 있어야 한다 — 완전일치 하나 792곳 중 7곳이 다른 동의
+       같은 이름이었다("천지아파트" 온산읍 ↔ 언양읍 · "동아" 이도이동 ↔ 화북일동).
+   ────────────────────────────────────────────────────────────────────────── */
+
+/** 대장 lawd_cd(5자리 시군구) → market_transactions.region_name 표기. 모르는 코드 · 시도 단위(…000)는 null */
+export function kaptRegionLabel(lawdCd: string | null | undefined): string | null {
+  const cd = (lawdCd ?? "").trim();
+  if (!/^\d{5}$/.test(cd) || cd.endsWith("000")) return null;
+  const info = getSigunguInfo(currentSigunguCd(cd));
+  return info ? molitRegionLabel(info) : null;
+}
+
+/** 대표 주소("{시군구} {법정동} {지번}")에 그 법정동 토막이 있는가 */
+function addressHasEmd(address: string | null | undefined, emd: string): boolean {
+  return ` ${(address ?? "").trim()} `.includes(` ${emd} `);
+}
+
+/**
+ * 대장 이름 · 법정동 → 그 지역 실거래 단지명(정규화 완전일치 · 하나로 갈릴 때만). 못 가르면 null(지어내지 않는다).
+ * rows 는 그 지역(region_name 하나)의 단지 목록이어야 한다.
+ */
+export function pickMarketNameForMaster(
+  masterName: string,
+  masterEmd: string | null | undefined,
+  rows: readonly { complex_name: string | null; address: string | null }[],
+): string | null {
+  const target = normalizeComplexName(masterName ?? "");
+  if (target.length < 2) return null;
+  const emd = (masterEmd ?? "").trim();
+  const hits = rows.filter(
+    (r) =>
+      typeof r.complex_name === "string" &&
+      normalizeComplexName(r.complex_name) === target &&
+      (!emd || addressHasEmd(r.address, emd)),
+  );
+  return hits.length === 1 ? (hits[0].complex_name as string) : null;
 }
