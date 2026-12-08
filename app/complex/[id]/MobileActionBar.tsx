@@ -6,6 +6,11 @@ import { Icon } from "@/app/components/Icon";
 import { WatchlistButton } from "./hub-client";
 import { CompareTrayButton } from "@/app/components/CompareTrayButton";
 import { useTabBarCompact } from "@/lib/client/use-scroll-state";
+import { WatchAlertCta } from "@/app/components/WatchAlertCta";
+import { readWatching } from "./watchlist-status";
+
+/** hub-client · WatchAlertCta 와 같은 이벤트 — 하트 · 알림 단추가 담고 빼면 바도 따라 바뀐다 */
+const WATCHLIST_EVENT = "nuguzip:watchlist";
 
 /* [967 · 17] 모바일 하단 액션 바 — 관심 등록 · 노트 쓰기 · 호가 점검 · AI 분석([1215 · 8] 아이콘 단추 + 채움 하나 한 줄).
    긴 단지 페이지의 중간에서도 다음 행동이 손에 닿게 한다. 세 행동 모두 페이지에
@@ -43,6 +48,23 @@ export function MobileActionBar({
      겹쳐 뜨는 걸 막는다(첫 화면은 보통 상단 CTA 가 보이는 상태다). */
   const [ctaInView, setCtaInView] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  /* [1254 · 1] 이 단지를 관심으로 담았나 — 비로그인은 요청 없이 false(watchlist-status · 단지별 30초 공유 프라미스) */
+  const [watching, setWatching] = useState<boolean | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void readWatching(complexId).then((w) => {
+      if (!cancelled) setWatching(w);
+    });
+    const onChange = (e: Event) => {
+      const d = (e as CustomEvent<{ complexId: string; watching: boolean }>).detail;
+      if (d && d.complexId === complexId) setWatching(d.watching);
+    };
+    window.addEventListener(WATCHLIST_EVENT, onChange);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(WATCHLIST_EVENT, onChange);
+    };
+  }, [complexId]);
   /* 배열 참조가 아니라 내용으로 의존 — 부모가 다시 그려도 관찰자를 새로 만들지 않는다 */
   const sentinelKey = sentinelIds.join("|");
 
@@ -121,7 +143,15 @@ export function MobileActionBar({
       data-low={low ? "1" : undefined}
     >
       <div className="glass flex w-full max-w-[560px] items-center gap-1 rounded-2xl p-1 shadow-[var(--shadow-md)]">
-        <WatchlistButton complexId={complexId} complexName={complexName} variant="bar" />
+        {/* [1254 · 1] 담기 전(비로그인 포함)에는 관심 하트 대신 노트 칸 — 채움 단추(가격 알림 받기)가 같은 관심 담기를 맡는다(같은 행동 두 번 X) */}
+        {watching === true ? (
+          <WatchlistButton complexId={complexId} complexName={complexName} variant="bar" />
+        ) : (
+          <Link href={noteHref} className={icon} aria-label="이 단지 노트 쓰기" title="이 단지 노트 쓰기">
+            <Icon name="notebook-pen" size={18} />
+            <span className="t-caption font-bold leading-none">노트</span>
+          </Link>
+        )}
         {/* [1008 · Q] 긴 페이지 중간에서도 결정 도구 하나 — 섹션으로 스크롤하며 펼친다(해시 링크, JS 없음) */}
         {askingHref && (
           <a href={askingHref} className={icon} aria-label="호가 점검" title="호가 점검">
@@ -134,15 +164,20 @@ export function MobileActionBar({
           <Icon name="sparkles" size={18} />
           <span className="t-caption font-bold leading-none">AI</span>
         </Link>
-        <Link
-          href={noteHref}
-          className="btn-primary press ml-1 inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 t-body font-bold whitespace-nowrap no-underline"
-        >
-          {/* [1249 · 디자인 11] 아이콘 칸이 넷(관심 · 호가 · 비교 · AI)이면 390px 폭에서 이름이 잘리지 않게 펜 아이콘은 뺀다 */}
-          {!askingHref && <Icon name="notebook-pen" size={18} />}
-          {/* [1230 · B4] 무엇에 쓰는지까지 — 아래 CTA · PC 레일과 같은 이름 */}
-          이 단지 노트 쓰기
-        </Link>
+        {watching === true ? (
+          <Link
+            href={noteHref}
+            className="btn-primary press ml-1 inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 t-body font-bold whitespace-nowrap no-underline"
+          >
+            {/* [1249 · 디자인 11] 아이콘 칸이 넷(관심 · 호가 · 비교 · AI)이면 390px 폭에서 이름이 잘리지 않게 펜 아이콘은 뺀다 */}
+            {!askingHref && <Icon name="notebook-pen" size={18} />}
+            {/* [1230 · B4] 무엇에 쓰는지까지 — 아래 CTA · PC 레일과 같은 이름 */}
+            이 단지 노트 쓰기
+          </Link>
+        ) : (
+          /* [1254 · 1] 관심 전 채움 = 가격 알림 받기(관심 담기 + 새 실거래 · 시세 알림). 비로그인은 가입 창 → 가입 뒤 이 단지로 돌아와 마저 담는다 */
+          <WatchAlertCta complexId={complexId} complexName={complexName} source="complex" variant="bar" />
+        )}
       </div>
     </div>
   );

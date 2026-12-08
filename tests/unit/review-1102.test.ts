@@ -94,7 +94,8 @@ test("잔여 화면 — 동 화면 순서 · 계산기 · 검색 · 단지 목�
   assert.match(dong, /last12\.filter\(\(m\) => !\(m\.open && m\.count === 0\)\)/);
   const calc = strip(read("app/calculator/calculator-client.tsx"));
   assert.doesNotMatch(calc, /<Segmented|RealEstateTools|대출·수익률/);
-  assert.match(calc, /title="대출 계산기"/);
+  /* [1254 · 번들] 셸(제목)은 서버 page.tsx 가 그린다 */
+  assert.match(strip(read("app/calculator/page.tsx")), /title="대출 계산기"/);
   assert.match(calc, /window\.location\.replace\("\/calculator\/jeonse-monthly"\)/, "예전 주소는 전월세 전환으로");
   const search = strip(read("app/search/search-client.tsx"));
   /* [1230] owner-approved: 결과가 아예 없으면 위 "지도에서 보기" 알약은 아래 결과 없음 칸의 "지도에서 찾기"와 중복이라 그리지 않는다 */

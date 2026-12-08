@@ -27,6 +27,21 @@ export function isChunkLoadFailure(message: unknown, name?: unknown): boolean {
 
 export const CHUNK_RELOAD_KEY_PREFIX = "nz:chunk-reload:";
 
+/* [1254 · 10] 운영 오류 수에 넣지 않는 무해한 두 가지 — 14일 client_error 56건 중 52건이 이 둘이었다(실제 오류가 묻혔다).
+   · ResizeObserver 루프 알림(26건 · /map/3d): 관찰 콜백이 같은 프레임에 크기를 또 바꿨다는 브라우저 경고. 다음 프레임에 그려지고
+     화면은 멀쩡하다(크롬 "loop limit exceeded" · 파이어폭스/사파리 "loop completed with undelivered notifications").
+   · 스택 없는 "Script error."(26건): 다른 출처 스크립트(광고 · 지도 SDK)의 오류를 브라우저가 내용 없이 가린 것 — 고칠 단서가 없다.
+     우리 스크립트의 오류는 같은 출처라 문구 · 스택이 그대로 온다. */
+const RESIZE_OBSERVER_RE = /^ResizeObserver loop (?:limit exceeded|completed with undelivered notifications)/i;
+const OPAQUE_SCRIPT_ERROR_RE = /^Script error\.?$/i;
+
+export function isBenignClientError(message: unknown, stack?: unknown): boolean {
+  const m = String(message ?? "").trim();
+  if (RESIZE_OBSERVER_RE.test(m)) return true;
+  const hasStack = typeof stack === "string" && stack.trim().length > 0;
+  return OPAQUE_SCRIPT_ERROR_RE.test(m) && !hasStack;
+}
+
 /** [1230 · A7] 새로고침을 건 오류 — 오류 경계의 보고 effect 가 보고 건너뛴다(새로고침이 고치는 일을 운영 오류로 세지 않는다).
  *  운영 3일 "[monitoring] exception ChunkLoadError" 3건이 새로고침과 같은 순간 보고된 것이었다. */
 export const chunkReloadStarted = new WeakSet<object>();

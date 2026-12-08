@@ -38,6 +38,8 @@ type SourceDef = {
   filter?: { column: string; value: boolean | string | number };
   /** [1177] 조건이 둘 이상일 때(적재 기록에서 "이 출처 · 성공"만) */
   filters?: { column: string; value: boolean | string | number }[];
+  /** [1254 · 10] 본 조회가 실패(시간 제한 등)하거나 비었을 때 읽는 두 번째 출처 — "모름"을 정지로 울리지 않게 */
+  fallback?: { table: string; column: string; filters: { column: string; value: boolean | string | number }[] };
   thresholdHours: number;
 };
 
@@ -119,6 +121,18 @@ const SOURCES: SourceDef[] = [
       { column: "property_type", value: "apartment" },
       { column: "is_cancelled", value: false },
     ],
+    /* [1254 · 10] 감시는 etl.yml 끝(매일 03시 KST쯤 · 실거래 적재 직후)에 돈다. 그때 이 조회가 시간 제한(API 8초)에 걸리면
+       오류를 버리고 "마지막 확인 불가 → 적재 정지"로 울렸다 — 12-08 경보 때 실거래 적재는 09:40 KST 에도 성공(202611 · 288행)했고
+       7일 신규 행이 100만을 넘었다. 본 조회가 실패하면 적재 기록(작은 표)의 마지막 성공을 읽는다 — 적재가 정말 멈추면 둘 다 멈춘다. */
+    fallback: {
+      table: "market_ingest_log",
+      column: "created_at",
+      filters: [
+        { column: "source", value: "molit" },
+        { column: "status", value: "ok" },
+        { column: "origin", value: "cron-fetch" },
+      ],
+    },
     thresholdHours: 72,
   },
   {
@@ -142,6 +156,32 @@ const SOURCES: SourceDef[] = [
   },
 ];
 
+type Sb = NonNullable<ReturnType<typeof getServiceSupabase>>;
+
+/** 조건에 맞는 최신 시각 한 줄. 조회 오류(시간 제한 등)는 null — 예전엔 `{ error }` 를 보지 않아 실패가 "빈 표"처럼 읽혔다 */
+async function latestAt(
+  sb: Sb,
+  table: string,
+  column: string,
+  filters: readonly { column: string; value: boolean | string | number }[],
+): Promise<string | null> {
+  try {
+    let q = sb.from(table).select(column).order(column, { ascending: false }).limit(1);
+    for (const f of filters) q = q.eq(f.column, f.value);
+    /* [1177] 빈 값은 건너뛴다 — 내림차순 정렬은 빈 값을 맨 앞에 두어 "확인 불가"로 읽혔다 */
+    q = q.not(column, "is", null);
+    const { data, error } = await q.maybeSingle();
+    if (error) {
+      console.warn(`[source-freshness] ${table}.${column} 조회 실패: ${error.message}`);
+      return null;
+    }
+    const raw = (data as Record<string, unknown> | null)?.[column];
+    return typeof raw === "string" ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadSourceFreshness(): Promise<SourceFreshnessRow[]> {
   const sb = getServiceSupabase();
   const now = Date.now();
@@ -149,21 +189,8 @@ export async function loadSourceFreshness(): Promise<SourceFreshnessRow[]> {
     SOURCES.map(async (s) => {
       let lastAt: string | null = null;
       if (sb) {
-        try {
-          let q = sb
-            .from(s.table)
-            .select(s.column)
-            .order(s.column, { ascending: false })
-            .limit(1);
-          for (const f of [...(s.filter ? [s.filter] : []), ...(s.filters ?? [])]) q = q.eq(f.column, f.value);
-          /* [1177] 빈 값은 건너뛴다 — 내림차순 정렬은 빈 값을 맨 앞에 두어 "확인 불가"로 읽혔다 */
-          q = q.not(s.column, "is", null);
-          const { data } = await q.maybeSingle();
-          const raw = (data as Record<string, unknown> | null)?.[s.column];
-          lastAt = typeof raw === "string" ? raw : null;
-        } catch {
-          lastAt = null;
-        }
+        lastAt = await latestAt(sb, s.table, s.column, [...(s.filter ? [s.filter] : []), ...(s.filters ?? [])]);
+        if (!lastAt && s.fallback) lastAt = await latestAt(sb, s.fallback.table, s.fallback.column, s.fallback.filters);
       }
       const ageHours = lastAt ? (now - Date.parse(lastAt)) / 3_600_000 : null;
       return {

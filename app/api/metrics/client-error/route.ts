@@ -5,6 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getServiceSupabase } from "@/lib/supabase/service";
 import { getClientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { telemetryWritesDisabled } from "@/lib/metrics/telemetry-write";
+import { isBenignClientError } from "@/lib/client/error-report";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,6 +21,8 @@ export async function POST(req: NextRequest): Promise<Response> {
   } catch {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
+  /* [1254 · 10] 배포 전 탭(거르기 전 코드)이 보낸 무해한 두 가지도 여기서 한 번 더 거른다 — 받되 쌓지 않는다 */
+  if (isBenignClientError(body.message, body.stack)) return NextResponse.json({ ok: true, skipped: true });
   const sb = getServiceSupabase();
   if (sb) {
     await sb.from("platform_activity_events").insert({

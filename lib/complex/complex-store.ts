@@ -18,22 +18,24 @@ import { getReadOnlySupabase } from "@/lib/newui/supabase-read";
 import { AREA_BANDS } from "@/lib/market/bands";
 import { APT_MASTER_SOURCE_KEY } from "@/lib/complex/apartment-master";
 import {
+  kaptRegionLabel,
   normalizeComplexName,
   parseMtAddress,
   pickBestMaster,
+  pickMarketNameForMaster,
 } from "@/lib/complex/master-match";
 import { logger } from "@/lib/log";
 /* [1008 · S] 단지 이름 검색 규칙(순수 함수) — searchComplexes·suggestComplexes 가 쓴다 */
 import {
-  complexNameKey,
   matchComplex,
   normalizeComplexQueryText,
   parseComplexQuery,
   rankComplexes,
   tokenizeComplexQuery,
-  trigramSimilarity,
 } from "@/lib/search/complex-match";
 import { expandComplexAlias } from "@/lib/search/normalize-query";
+/* [1254] 자판 낱자 오타(이마크빙 → 리마크빌) — 0건 제안의 조각 · 순위 */
+import { rankTokenSuggestions, typoNeedles } from "@/lib/search/fuzzy-suggest";
 import { decoratedParam } from "@/lib/seo/complex-slug";
 /* [967 · 16] 월별 접기(면적대 분할 포함) — getTransactionHistoryWithBands 가 쓴다 */
 import { foldTradesByMonth, type TxMonthBandSlice } from "@/lib/complex/tx-month-fold";
@@ -454,9 +456,14 @@ async function enrichFromApartmentComplex(
     }
     return null;
   }
-  const best = picked.best;
+  return aptEnrichFromMetadata(picked.best.metadata ?? {});
+}
 
-  const m = best.metadata ?? {};
+/**
+ * [1254 · 1] 대장 metadata 한 벌 → 보강값. enrichFromApartmentComplex(이름으로 고른 마스터)와 kapt 화면(코드로 집은 마스터)이
+ * 같은 규칙을 쓴다 — 예전 kapt 경로는 좌표 · 관리방식 · 분양형태만 따로 옮겨 적었다. 순수 함수.
+ */
+export function aptEnrichFromMetadata(m: Record<string, unknown>): AptEnrich {
   const approval = typeof m.approvalDate === "string" ? m.approvalDate : "";
   const buildYear = /^\d{8}$/.test(approval) ? Number(approval.slice(0, 4)) : null;
   const lat = typeof m.lat === "number" && Number.isFinite(m.lat) ? m.lat : null;
@@ -524,8 +531,9 @@ export async function getComplexBaseById(
   if (!parsed) return null;
   if (parsed.kind === "kapt") {
     /* kapt 경로는 마스터에서 시작해 실거래로 보강하므로 두 단계로 갈리지 않는다 —
-       여기서는 완성본을 돌려주고, enrichComplexRow 는 이를 그대로 통과시킨다. */
-    return getComplexByKaptCode(parsed.kaptCode);
+       여기서는 완성본을 돌려주고, enrichComplexRow 는 이를 그대로 통과시킨다.
+       [1254 · 1] 호출부 상한과 같은 시계를 받는다(예전엔 신호를 버려 2.5초 상한이 기다림도 못 끊었다). */
+    return getComplexByKaptCode(parsed.kaptCode, signal);
   }
   const dec = parsed;
   /* [973] 쓰기용 클라이언트(getServiceSupabase)에서 **읽기 전용**으로 바꾼다.
@@ -613,7 +621,8 @@ export function pickBaseSample(
  */
 export async function getComplexBaseFromSharedTrades(id: string): Promise<ComplexRow | null> {
   const parsed = parseComplexId(id);
-  if (!parsed || parsed.kind !== "name") return null;
+  if (!parsed) return null;
+  if (parsed.kind === "kapt") return kaptBaseFallback(parsed.kaptCode);
   const rows = await loadTradeRowsShared(parsed.region, parsed.name);
   if (rows.length === 0) return null;
   return toComplexRow(parsed.region, parsed.name);
@@ -776,63 +785,140 @@ function applyMasterEnrich(base: ComplexRow, apt: AptEnrich): ComplexRow {
   return base;
 }
 
-/**
- * K-apt 코드로 단지 허브 로드.
- * apartment_complexes.metadata.kaptCode 로 찾고, 이름·지역이 있으면 실거래로 보강.
- */
-export async function getComplexByKaptCode(kaptCode: string): Promise<ComplexRow | null> {
-  const code = kaptCode.trim().toUpperCase();
-  if (!code) return null;
-  const sb = getServiceSupabase();
-  if (!sb) return null;
+/* ──────────────────────────────────────────────────────────────────────────
+   [1254 · 1] kapt id 화면(/complex/kapt.A…) — 운영 "단지 정보 조회 시간 초과 (2500ms)"가 kapt id 에서만 오류 화면이 됐다.
+   질의 하나하나는 빠르다(대장 kapt 색인 0.1ms · 대표행 2ms · 지역 단지 목록 최대 786행 4ms — EXPLAIN ANALYZE 12-08).
+   느린 건 사슬이었다 — 배포 직후 몰릴 때(12-07 02:24 · 02:32 · 07:52Z) 단지 화면 전부가 2.5초를 넘겼고, 이름 id 는 폴백
+   (공용 매매 행 · 뼈대 행)으로 섰지만 kapt id 는 폴백이 없어 오류 화면이었다. 예전 사슬:
+     · 대장을 **쓰기** 클라이언트로 읽었다 — 시도별 상한 · 503 재시도 · 장애 차단기가 없어 몰릴 때 줄 맨 뒤에 섰다.
+     · 캐시가 없어 배포마다(ISR 이 비워진다) 대장부터 다시 물었고, 호출부의 취소 신호도 받지 않았다.
+     · 대장 주소 앞 두 토막("인천광역시 남동구")을 실거래 지역("인천 남동구")으로 썼다 — 22,410곳 중 0곳이 맞아 두 번째
+       왕복(실거래 대표행)은 늘 0행이었고 kapt 화면은 대장만으로 그려졌다.
+   이제: 대장 1행 → lawd_cd 로 실거래 지역 → 그 지역 단지 목록에서 정규화 이름이 하나로 맞는 실거래 이름(master-match
+   pickMarketNameForMaster)을 한 번에 풀어 **배포가 바뀌어도 남는 캐시**에 7일(대장 마스터 태그) 담는다. 읽기 전용 클라이언트 ·
+   기다림은 호출부 시계로 끊는다(raceAbort — 안의 조회는 끝까지 가서 캐시를 채운다). 대표행은 이름 화면과 같은 캐시
+   (baseSampleCached)라 따뜻하면 DB 왕복 0. 대장 보강은 이름 ILIKE 로 다시 고르지 않고 코드로 집은 그 대장 행을 그대로 쓴다.
+   ────────────────────────────────────────────────────────────────────────── */
+type KaptMaster = {
+  code: string;
+  /** 대장 이름(공백 정리) — 실거래 이름을 못 찾으면 화면 이름 */
+  name: string;
+  address: string | null;
+  /** 실거래 region_name 표기(lawd_cd → master-match kaptRegionLabel). 코드를 모르면 예전 규칙(주소 앞 두 토막) */
+  region: string;
+  /** 그 지역 실거래 단지명(정규화 완전일치 · 하나로 갈릴 때만) — null 이면 대장만으로 그린다 */
+  marketName: string | null;
+  enrich: AptEnrich;
+};
 
+/** 캐시 안에서 도는 본체 — 신호 없음(캐시 키가 될 수 없다). 실패는 던진다(캐시에 남지 않는다). */
+async function queryKaptMaster(code: string): Promise<KaptMaster | null> {
+  const sb = getReadOnlySupabase();
+  if (!sb) return null;
   const { data, error } = await sb
     .from("apartment_complexes")
-    .select("name, address, metadata")
+    .select("name, address, lawd_cd, metadata")
     .eq("source_key", APT_MASTER_SOURCE_KEY)
     .filter("metadata->>kaptCode", "eq", code)
     .limit(5);
   if (error) throw dbError(`apartment_complexes (kapt ${code})`, error);
   const rows =
     (data as
-      | { name: string; address: string | null; metadata: Record<string, unknown> | null }[]
+      | { name: string | null; address: string | null; lawd_cd: string | null; metadata: Record<string, unknown> | null }[]
       | null) ?? [];
   if (rows.length === 0) return null;
 
   const row = rows[0];
   const m = row.metadata ?? {};
-  const regionGuess =
-    typeof m.regionName === "string" && m.regionName.trim()
-      ? m.regionName.trim()
-      : (row.address ?? "").split(/\s+/).slice(0, 2).join(" ") || "전국";
   const name = row.name?.trim() || code;
+  const label = kaptRegionLabel(row.lawd_cd);
+  let marketName: string | null = null;
+  if (label) {
+    /* 그 지역 단지 목록(PK 앞 키 = region_name · 가장 큰 서울 서초구 786행 4ms) — 이름 비교는 정규화가 필요해 JS 에서 한다 */
+    const { data: list, error: listError } = await sb
+      .from("complex_tx_stats_base")
+      .select("complex_name, address")
+      .eq("region_name", label)
+      .order("tx_count", { ascending: false })
+      .limit(1000);
+    if (listError) throw dbError(`complex_tx_stats_base (kapt ${code} · ${label} 단지 목록)`, listError);
+    marketName = pickMarketNameForMaster(
+      name,
+      typeof m.emd === "string" ? m.emd : null,
+      (list as { complex_name: string | null; address: string | null }[] | null) ?? [],
+    );
+  }
+  const region =
+    label ??
+    (typeof m.regionName === "string" && m.regionName.trim()
+      ? m.regionName.trim()
+      : (row.address ?? "").split(/\s+/).slice(0, 2).join(" ") || "전국");
+  return {
+    code,
+    name,
+    address: row.address?.trim() || null,
+    region,
+    marketName,
+    enrich: { ...aptEnrichFromMetadata(m), kaptCode: code },
+  };
+}
 
-  /* 실거래가 있으면 name-id 경로로 풍부한 허브를 만들고 id 만 kapt 로 고정 */
+/** 대장은 거의 안 바뀐다 — 7일 · 대장 마스터 태그(수동 비움용). 0행(null)도 담긴다 — 화면이 어차피 7일 404 로 얼린다. */
+const kaptMasterCached = unstable_cache((code: string) => queryKaptMaster(code), ["complex-kapt-master-v1"], {
+  revalidate: COMPLEX_DATA_CACHE_S,
+  tags: [COMPLEX_MASTER_CACHE_TAG],
+});
+/** 한 렌더 안에서는 한 약속 — 1차 상한에 끊긴 조회를 2차 · 폴백이 이어서 기다린다(같은 조회를 또 얹지 않는다) */
+const kaptMasterShared = cache((code: string) => kaptMasterCached(code));
+
+/** 대장 1행 + (있으면) 실거래 대표행 → 화면 행. id 는 kapt 형태, canonical_id 는 이름 id(사이트맵과 같은 규칙) */
+function kaptComplexRow(
+  k: KaptMaster,
+  market: { name: string; sample: { address: string | null; build_year: number | null } } | null,
+): ComplexRow {
+  const base = market
+    ? toComplexRow(k.region, market.name, market.sample)
+    : toComplexRow(k.region, k.name, { address: k.address });
+  const row = applyMasterEnrich(base, k.enrich);
+  row.id = encodeKaptComplexId(k.code);
+  row.kapt_code = k.code;
+  return row;
+}
+
+/**
+ * K-apt 코드로 단지 허브 로드.
+ * apartment_complexes.metadata.kaptCode 로 찾고, 같은 지역 실거래 이름이 하나로 맞으면 그 실거래 대표행으로 보강.
+ */
+export async function getComplexByKaptCode(kaptCode: string, signal?: AbortSignal): Promise<ComplexRow | null> {
+  const code = kaptCode.trim().toUpperCase();
+  if (!code) return null;
+  const k = await raceAbort(kaptMasterShared(code), signal);
+  if (!k) return null;
+  if (k.marketName) {
+    /* 이름 화면과 같은 캐시 키(지역 · 실거래 이름) — 그 화면이 한 번 그려졌으면 DB 왕복 0. 오류는 던진다(호출부가 재시도 · 폴백). */
+    const rows = await raceAbort(baseSampleCached(k.region, k.marketName), signal);
+    if (rows.length > 0) return kaptComplexRow(k, { name: k.marketName, sample: pickBaseSample(rows) });
+  }
+  return kaptComplexRow(k, null);
+}
+
+/**
+ * [1254 · 1] kapt id 의 대표행 폴백(getComplexBaseFromSharedTrades) — 이름 id 의 뼈대 행에 해당한다.
+ * 대장 해석(kaptMasterShared — 1차가 띄운 같은 약속)을 기다려, 실거래 이름이 있으면 공용 매매 행(단지 화면이 어차피 읽는다)으로,
+ * 없으면 대장만으로 세운다. 못 읽었으면 null(판단 불가 — 부르는 쪽이 원래 오류를 다시 던진다).
+ */
+async function kaptBaseFallback(kaptCode: string): Promise<ComplexRow | null> {
   try {
-    const byName = await getComplexById(encodeComplexId(regionGuess, name));
-    if (byName) {
-      byName.id = encodeKaptComplexId(code);
-      byName.kapt_code = code;
-      return byName;
+    const k = await kaptMasterShared(kaptCode.trim().toUpperCase());
+    if (!k) return null;
+    if (k.marketName) {
+      const rows = await loadTradeRowsShared(k.region, k.marketName);
+      if (rows.length > 0) return kaptComplexRow(k, { name: k.marketName, sample: { address: null, build_year: null } });
     }
-  } catch (e) {
-    logger.warn("[complex] kapt→실거래 보강 실패 — 마스터만으로 계속", e);
+    return kaptComplexRow(k, null);
+  } catch {
+    return null;
   }
-
-  const base = toComplexRow(regionGuess, name, {
-    address: row.address,
-    build_year: typeof m.approvalDate === "string" ? Number(m.approvalDate.slice(0, 4)) || null : null,
-  });
-  base.id = encodeKaptComplexId(code);
-  base.kapt_code = code;
-  if (typeof m.lat === "number" && typeof m.lng === "number") {
-    base.lat = m.lat;
-    base.lng = m.lng;
-  }
-  /* [1024] 실거래 없는 kapt 단지도 관리방식·분양형태는 마스터가 안다 */
-  base.manage_type = typeof m.manageType === "string" && m.manageType.trim() ? m.manageType.trim() : null;
-  base.sale_type = typeof m.saleType === "string" && m.saleType.trim() ? m.saleType.trim() : null;
-  return base;
 }
 
 /* ------------------------------------------------------------------
@@ -1295,6 +1381,12 @@ async function listComplexesInStatsBase(
  * 실측(2026-09-21): "중리현대" 는 실거래 신고가 없는 단지(K-apt 대장에만 창원 마산회원구)다 —
  * 예전 제안은 0건이었고, 이제 같은 내서읍의 "중리백로"·"중리근로복지"·"중리2차서광" 이 먼저 뜬다.
  * 이건 "혹시 이 단지?" 라는 제안이지 검색 결과가 아니다 — 화면도 그렇게 적는다.
+ *
+ * [1254 · 검색 0건] 자판 오타("이마크빙" → 리마크빌 · "시그닟니" → 시그니처)는 토큰도 앞 두 글자도 안 겹친다. 3음절 이상 낱말의
+ * 나머지 두 글자 조각(lib/search/fuzzy-suggest typoNeedles — "마크" · "크빙")을 **따로** 한 번 더 묻고(같은 표 · 같은 꼴 · 나란히),
+ * 자판 낱자로 몇 타 차이인지(jamoTypoScore)를 순위 맨 앞에 둔다 — 허용 타수 밖이면 0 이라 예전 순서 그대로다.
+ * 조각 질의를 따로 두는 까닭: 흔한 조각("시티")이 합집합을 키워 최근 거래순 300행 컷에 예전 후보가 밀리지 않게.
+ * 매매가 없는 단지(trade_count 0 · 전월세만)는 단지 화면이 없다(404 — lib/search/complex-search 와 같은 규칙) — 두 질의 다 뺀다.
  */
 export async function suggestComplexes(query: string, limit = 6): Promise<ComplexRow[]> {
   const sb = getServiceSupabase();
@@ -1304,28 +1396,35 @@ export async function suggestComplexes(query: string, limit = 6): Promise<Comple
   const needles = new Set<string>(tokens.slice(0, 3));
   for (const t of tokens.slice(0, 3)) if (t.length >= 4) needles.add(t.slice(0, 2));
   if (needles.size === 0) return [];
+  const pieces = typoNeedles(raw).filter((p) => !needles.has(p));
 
-  const ors = [...needles].map((t) => `complex_name.${likeOp(t)}.%${t}%`).join(",");
-  const { data, error } = await sb
-    .from("complex_tx_stats_base")
-    .select("region_name, complex_name, address, build_year, trade_count, recent_trade_count")
-    .or(ors)
-    .order("recent_trade_count", { ascending: false })
-    .limit(300);
+  const ask = (ns: readonly string[], lim: number) =>
+    sb
+      .from("complex_tx_stats_base")
+      .select("region_name, complex_name, address, build_year, trade_count, recent_trade_count")
+      .or(ns.map((t) => `complex_name.${likeOp(t)}.%${t}%`).join(","))
+      .gt("trade_count", 0)
+      .order("recent_trade_count", { ascending: false })
+      .limit(lim);
+  const [main, typo] = await Promise.all([ask([...needles], 300), pieces.length > 0 ? ask(pieces, 200) : null]);
   /* 이 함수는 "결과가 하나도 없을 때" 부르는 대안 제안이다. 여기서 또 빈 배열을
      돌려주면 화면은 "제안할 만한 단지도 없다"까지 단정하게 된다. */
-  if (error) throw dbError("complex_tx_stats_base (대안 제안)", error);
+  if (main.error) throw dbError("complex_tx_stats_base (대안 제안)", main.error);
+  /* 조각 질의는 덤이다 — 실패하면 예전 후보만으로 */
+  if (typo?.error) logger.warn("[complex] 대안 제안 오타 조각 조회 실패 — 토큰 후보만 씁니다", { message: typo.error.message });
 
-  const rows = ((data as StatsBaseRow[] | null) ?? []).filter((r) => r.complex_name && r.region_name);
-  const scored = rows.map((r) => {
-    const nn = complexNameKey(r.complex_name);
-    const hay = `${nn} ${r.region_name} ${r.address ?? ""}`.toLowerCase();
-    let hits = 0;
-    for (const t of needles) if (hay.includes(t)) hits++;
-    return { r, hits, sim: trigramSimilarity(r.complex_name, raw), recent: r.recent_trade_count ?? 0 };
+  const seen = new Set<string>();
+  const rows = [
+    ...((main.data as StatsBaseRow[] | null) ?? []),
+    ...(typo && !typo.error ? ((typo.data as StatsBaseRow[] | null) ?? []) : []),
+  ].filter((r) => {
+    if (!r.complex_name || !r.region_name) return false;
+    const k = `${r.region_name}${SEP}${r.complex_name}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
   });
-  scored.sort((a, b) => b.hits - a.hits || b.sim - a.sim || b.recent - a.recent);
-  return scored.slice(0, limit).map(({ r }) => toComplexRow(r.region_name, r.complex_name, r));
+  return rankTokenSuggestions(raw, needles, rows, limit).map((r) => toComplexRow(r.region_name, r.complex_name, r));
 }
 
 // ── 지역 대비 상대 위치 (D6) ──────────────────────────────────────────
