@@ -92,7 +92,8 @@ test("[1216 · 디자인] 홈 머리 = 남색 판(지역 머리와 같은 꼴) �
   const page = readFileSync("app/page.tsx", "utf8");
   /* [1217 · 테마 통일] 소유자 선택 "흰 바탕으로 통일" — 남색 판을 걷고 제목(t-title) + 흰 카드 */
   assert.doesNotMatch(page, /bg-brand-navy/);
-  assert.match(page, /<h2 id="home-note-h" className="m-0 t-title text-ink">임장노트<\/h2>/);
+  /* [1255 · F] 소유자 "임장노트는 지우고 홈에 추가 버튼" — 보이는 제목은 걷고 낭독기용으로만 남긴다. 그 자리에 홈 화면에 추가 단추 */
+  assert.match(page, /<h2 id="home-note-h" className="sr-only">임장노트<\/h2>\s*<HomeInstall \/>/);
   assert.match(page, /<NoteStartSearch \/>/);
   /* [1218 · 1] 소유자 승인 — 장식용 "쓰는 순서" 세 걸음(누를 수 없음)은 걷었다. 카드는 검색 · 단추 한 덩이 */
   assert.doesNotMatch(page, /HOME_NOTE_STEPS/);

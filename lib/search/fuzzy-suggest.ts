@@ -156,7 +156,9 @@ export function rankFuzzySuggestions<T extends { id: string; name: string }>(
     const s = fuzzyNameScore(query, c.name);
     if (s >= floor) scored.push({ c, s, i });
   });
-  scored.sort((a, b) => b.s - a.s || a.i - b.i);
+  /* [1255] 같은 점수면 낱자 오타가 이름 첫머리에서 맞은 쪽 먼저("이마크빙" → 리마크빌구의 > 월영마크리움) → 들어온 순서 */
+  const anchorOf = (c: T) => jamoTypoAnchored(query, c.name);
+  scored.sort((a, b) => b.s - a.s || anchorOf(b.c) - anchorOf(a.c) || a.i - b.i);
   return scored.slice(0, max).map((x) => x.c);
 }
 
@@ -195,10 +197,13 @@ export function jamoKeys(s: string): string {
   return out;
 }
 
-/** 질의 a 를 글자 줄 b 의 **어딘가에** 맞출 때의 최소 편집 거리(b 의 앞뒤는 공짜 — 이름 가운데 든 단지명도 찾는다) */
-function infixDistance(a: string, b: string): number {
+/**
+ * 질의 a 를 글자 줄 b 의 **어딘가에** 맞출 때의 최소 편집 거리(b 의 앞뒤는 공짜 — 이름 가운데 든 단지명도 찾는다).
+ * anchored = true 면 b 의 앞은 공짜가 아니다(이름 첫머리부터 맞춘 거리 — [1255] 같은 타수끼리 순위 가르기).
+ */
+function infixDistance(a: string, b: string, anchored = false): number {
   const m = a.length;
-  let prev = new Array<number>(b.length + 1).fill(0);
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => (anchored ? j : 0));
   for (let i = 1; i <= m; i++) {
     const cur = new Array<number>(b.length + 1);
     cur[0] = i;
@@ -222,6 +227,23 @@ function jamoKeyScore(qKey: string, nKey: string): number {
   const b = jamoKeys(nKey).slice(0, 120);
   const d = infixDistance(a, b);
   return d <= allowedJamoEdits(a.length) ? 1 - d / a.length : 0;
+}
+
+/**
+ * [1255] 낱자 오타 맞춤이 이름 **첫머리**에서 시작하나(1/0) — 같은 타수 후보끼리의 순위 가르기.
+ * "이마크빙" ↔ 리마크빌구의 = 1(첫머리) · 월영마크리움주상복합 = 0(가운데). 허용 타수 밖이면 0.
+ */
+function jamoKeyAnchored(qKey: string, nKey: string): number {
+  const a = jamoKeys(qKey);
+  if (a.length < 6 || a.length > 60 || !nKey) return 0;
+  const b = jamoKeys(nKey).slice(0, 120);
+  const d = infixDistance(a, b);
+  if (d > allowedJamoEdits(a.length)) return 0;
+  return infixDistance(a, b, true) === d ? 1 : 0;
+}
+
+export function jamoTypoAnchored(query: string, name: string): number {
+  return jamoKeyAnchored(suggestKey(query), suggestKey(name));
 }
 
 /**
@@ -262,7 +284,7 @@ export function bigramCoverage(query: string, name: string): number {
 
 /**
  * [1254] 토큰 완화 제안(lib/complex/complex-store suggestComplexes)의 순위 — 자판 낱자 오타 점수(허용 타수 밖이면 0) →
- * 조각(needles)이 이름 · 지역 · 주소에 든 수 → 트라이그램 유사도 → 최근 6개월 거래. 낱자 오타가 없으면 예전 순서 그대로다.
+ * [1255] 이름 첫머리에서 맞았나 → 조각(needles)이 이름 · 지역 · 주소에 든 수 → 트라이그램 유사도 → 최근 6개월 거래. 낱자 오타가 없으면 예전 순서 그대로다.
  */
 export function rankTokenSuggestions<
   T extends { region_name: string; complex_name: string; address: string | null; recent_trade_count: number | null },
@@ -274,12 +296,13 @@ export function rankTokenSuggestions<
       return {
         r,
         typo: jamoTypoScore(raw, r.complex_name),
+        anchor: jamoTypoAnchored(raw, r.complex_name),
         hits: ns.filter((t) => hay.includes(t)).length,
         sim: trigramSimilarity(r.complex_name, raw),
         recent: r.recent_trade_count ?? 0,
       };
     })
-    .sort((a, b) => b.typo - a.typo || b.hits - a.hits || b.sim - a.sim || b.recent - a.recent)
+    .sort((a, b) => b.typo - a.typo || b.anchor - a.anchor || b.hits - a.hits || b.sim - a.sim || b.recent - a.recent)
     .slice(0, limit)
     .map((x) => x.r);
 }

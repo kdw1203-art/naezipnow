@@ -11,8 +11,10 @@
  * 호출부는 예전 실시간 조회):
  *   · 요약의 창(from_ym ~ to_ym)이 지금 묻는 창(이번 달 포함 3개월 · KST)과 같다
  *   · 30시간 안에 계산됐다(크론 안전망 26시간 + 여유) — 크론이 멈추면 오래된 값을 조용히 보이지 않는다
- *   · 후보 표기(transactionNameCandidates) 가운데 행이 있는 표기가 하나 이하다 — 둘 이상이면 중앙값을 합칠 수 없다(실시간은 행을
- *     합쳐 셌다 · 운영에선 부천 하나). 행이 없으면 "그 창에 원본이 없다"는 뜻이다(요약은 원본에 있는 모든 표기를 훑는다).
+ *   · 행이 하나 이하다. 후보 표기(transactionNameCandidates) 가운데 행이 있는 표기가 둘 이상이면(운영에선 부천 하나) [1255 · D] RPC 가
+ *     그 표기들을 합쳐 같은 규칙(ops.region_side_row)으로 그 자리에서 계산한 한 행을 준다 — 중앙값은 행끼리 합칠 수 없어서다
+ *     (supabase/migrations/20261209124707_p1255_side_summary_multi_names.sql). 둘 이상이 오면(옛 RPC) 실시간 조회로 물러선다.
+ *     행이 없으면 "그 창에 원본이 없다"는 뜻이다(요약은 원본에 있는 모든 표기를 훑는다).
  */
 import { ymDotLabel } from "@/lib/format/ym";
 import type { RegionRentSnapshot } from "./rent";

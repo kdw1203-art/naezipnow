@@ -16,8 +16,9 @@ import {
   WORKBENCH_CORE,
   WORKBENCH_ICONS,
   WORKBENCH_MORE,
-  workbenchCard,
 } from "../../app/analysis/tool-catalog.ts";
+/* [1255] workbenchCard 는 tool-catalog 에서 workbench-card.ts 로 옮겼다(클라이언트가 읽는 카탈로그에서 tool-identity 를 떼어 /analysis 첫 JS 감량) */
+import { workbenchCard } from "../../app/analysis/workbench-card.ts";
 
 /* ============================================================
    분석 허브 리디자인 회귀 잠금 (UI-01 ~ UI-10, 2026-08-25)

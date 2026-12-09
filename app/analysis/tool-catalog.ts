@@ -1,5 +1,7 @@
 import { ACTIVE_AI_TOOL_IDS, type AiAnalysisToolId } from "@/lib/ai/ai-tools";
-import { TOOL_IDENTITIES } from "@/lib/ai/tool-identity";
+/* [1255 · E] tool-identity 는 여기서 부르지 않는다 — 이 파일은 클라이언트(hub-hero: TIERS · WORKBENCH_CORE)도 읽는데,
+   workbenchCard 하나 때문에 tool-identity 와 그 lucide 아이콘 11종(약 4KB)이 /analysis 첫 JS 에 실려 있었다(쓰이지도 않은 채).
+   workbenchCard 는 app/analysis/workbench-card.ts 로 옮겼다. */
 
 /* ============================================================
    분석 허브 카탈로그 — [UI-01·02·04·06] 단일 진실 소스.
@@ -98,16 +100,6 @@ export const WORKBENCH_ICONS: Record<AiAnalysisToolId, string> = {
   "ai-economy": "bar",
   "contract-risk": "file-text",
 };
-
-export function workbenchCard(id: AiAnalysisToolId) {
-  const t = TOOL_IDENTITIES[id];
-  return {
-    href: `/analysis/ai/${id}`,
-    title: t.title,
-    desc: t.tagline,
-    icon: WORKBENCH_ICONS[id] ?? "sparkles",
-  };
-}
 
 /* 지역·시장 / 내 기록 화면.
    [UI-02] 중복은 **워크벤치 쪽 이름에 대상("이 단지"·"내")을 넣어** 풀었다. 제목은 도착 페이지가 스스로 쓰는 이름 그대로.

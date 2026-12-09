@@ -205,7 +205,9 @@ test("문구 — 실거래 자료에 '시세' 없음 · 실패는 '○○ 불러
     ["app/my/support/TicketList.tsx", ["문의 불러오기 실패 · 잠시 후 다시"], ["네트워크 오류가 발생했습니다"]],
     ["app/analysis/gap/page.tsx", ['title="전세가율 불러오기 실패"'], ["지역 시세 불러오기 실패"]],
     ["app/analysis/compare/RegionMarketSummary.tsx", ["지역 실거래 불러오는 중", "실거래 통계 없음"], ["지역 시세를", "시세 통계 없음"]],
-    ["app/notes/new/NoteForm.tsx", ["실거래·공기질·개발계획"], ["시세·공기질·개발계획"]],
+    /* [1255] 도우미 탭(현장 브리핑 빈 상태)은 NoteStepParts 로 옮겼다(/notes/new 첫 JS 감량) — 문구 그대로 */
+    ["app/notes/new/NoteStepParts.tsx", ["실거래·공기질·개발계획"], ["시세·공기질·개발계획"]],
+    ["app/notes/new/NoteForm.tsx", [], ["시세·공기질·개발계획"]],
     ["app/notes/best/page.tsx", ["기준을 채운 달 없음"], ["아직 기준을 채운 달이 없습니다"]],
     ["app/analysis/temperature/page.tsx", ["쌓인 주 없음</p>"], ["아직 쌓인 주가 없습니다.</p>"]],
     ["app/notes/new/VisitVerifyCard.tsx", ["현장 인증됨 · 단지 반경"], ["✓ 현장 인증됨"]],

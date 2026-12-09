@@ -114,10 +114,13 @@ export default async function Home() {
             남색 판(1216)을 걷고 다른 탭 화면과 같은 꼴: 머리 = 제목(t-title) + 오른쪽 사실 한 줄(PageHead 와 같은 줄) · 본문 = 흰 카드.
             채움 파랑은 "임장노트 쓰기" 하나. [1218 · 1] 세 걸음은 걷었다 — 폰 · PC 모두 검색 · 단추 한 덩이 */}
         <section aria-labelledby="home-note-h" className="flex flex-col gap-2">
-          <div className="page-head flex items-baseline justify-between gap-2 px-1">
-            <h2 id="home-note-h" className="m-0 t-title text-ink">임장노트</h2>
+          {/* [1255 · F] 소유자 2026-12-09 "임장노트는 지우고 홈에 추가 버튼" — 보이는 제목을 걷고 그 자리에 홈 화면에 추가 단추.
+              제목은 낭독기용으로 남긴다(칸 이름 · aria-labelledby). 단추는 설치할 수 있는 환경에서만 그려져 줄 높이를 h-9 로 미리 잡는다 */}
+          <div className="page-head flex min-h-9 items-center justify-between gap-2 px-1">
+            <h2 id="home-note-h" className="sr-only">임장노트</h2>
+            <HomeInstall />
             {/* [1227] 내 노트 · 임장 가이드 링크를 제목 줄 오른쪽으로(다른 칸의 "전체 ›" 자리) */}
-            <span className="flex items-baseline gap-3">
+            <span className="ml-auto flex items-baseline gap-3">
               {data.publicNotesTotal ? (
                 <span className="t-sub font-bold tabular-nums text-text-3">공개 {formatCount(data.publicNotesTotal)}편</span>
               ) : null}
@@ -134,8 +137,7 @@ export default async function Home() {
         {/* ①-2 [1216] 다시 온 사람 — 최근 본 단지로 쓰기 · 내 최근 노트(처음 온 사람에게는 비어 안 보인다) */}
         <HomeMine />
 
-        {/* ①-3 [1216] 홈 화면에 추가 — 설치할 수 있는 브라우저 · 인앱(안내)일 때만 보인다 */}
-        <HomeInstall />
+        {/* ①-3 [1216] 홈 화면에 추가 띠 — [1255 · F] 첫 칸 제목 자리 단추로 옮겼다(위) */}
 
         {/* ② 공개 임장노트 — 사진 · 제목 · 점수.
             [1249 · 4 고침] PC 격자는 다섯 칸 한 줄 — 여섯째부터 둘째 줄로 넘어가 한 장만 덩그러니 남던 것(폰은 넘김이라 전부) */}

@@ -1,5 +1,5 @@
 /* [1222 · 25 · 26 · 27 · 28 · 29 · 10] 홈 · 푸터 · 가입/로그인 · 노트 쓰기 · 임베드 — 운영 수치 + 폰 검토.
-   25 홈 화면에 추가 띠 = 두 번째 방문부터(localStorage 셈 · try/catch) · 닫기 그대로
+   25 홈 화면에 추가 띠 = 두 번째 방문부터 — [1255 · F] 띠를 걷고 첫 칸 제목 자리 단추로(방문 셈 · 닫기 규칙도 같이 걷었다)
    26 푸터 = 짧은 링크 묶음 그대로 · 사업자 정보 · 고지문은 닫힌 <details> "사업자 정보 · 고지"(글은 HTML 에) · 기준 · 출처 칸 그대로
    27 비회원 저장 = 어느 화면이든 이 기기 먼저 → 가입 권유(로그인 벽 없음)
    28 /signup · /login = 서비스 한 줄 + "예시 노트 보기 ›"(서버 컴포넌트)
@@ -8,72 +8,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import {
-  HOME_INSTALL_MIN_VISITS,
-  HOME_VISITS_KEY,
-  HOME_VISIT_SESSION_KEY,
-  countHomeVisit,
-} from "../../app/components/home/home-install-visit";
 import { EMBED_FULL_LABEL, embedFullHref } from "../../app/embed/embed-href";
 
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const strip = (s: string) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/[^\n]*$/gm, "");
 
-function mem(): Storage & { map: Map<string, string> } {
-  const map = new Map<string, string>();
-  return {
-    map,
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-    removeItem: (k: string) => void map.delete(k),
-  };
-}
-const throwing = {
-  getItem: () => {
-    throw new Error("blocked");
-  },
-  setItem: () => {
-    throw new Error("blocked");
-  },
-};
-
-test("[1222 · 25] 방문 셈 — 첫 방문 1(띠 없음) · 같은 세션 다시 열어도 1 · 새 세션이면 2(띠)", () => {
-  assert.equal(HOME_INSTALL_MIN_VISITS, 2);
-  const local = mem();
-  const s1 = mem();
-  assert.equal(countHomeVisit(local, s1), 1, "첫 방문");
-  assert.equal(countHomeVisit(local, s1), 1, "같은 세션 — 다시 세지 않는다");
-  assert.equal(local.getItem(HOME_VISITS_KEY), "1");
-  assert.equal(s1.getItem(HOME_VISIT_SESSION_KEY), "1");
-  const s2 = mem();
-  assert.equal(countHomeVisit(local, s2), 2, "두 번째 방문(새 세션)");
-  assert.ok(countHomeVisit(local, mem()) >= HOME_INSTALL_MIN_VISITS);
-});
-
-test("[1222 · 25] 방문 셈 — 저장소가 막히면 0(띠 없음) · 세션만 막히면 마운트마다 셈 · 깨진 값은 0 부터", () => {
-  assert.equal(countHomeVisit(null, mem()), 0);
-  assert.equal(countHomeVisit(throwing, mem()), 0);
-  const local = mem();
-  assert.equal(countHomeVisit(local, throwing), 1);
-  assert.equal(countHomeVisit(local, throwing), 2);
-  const bad = mem();
-  bad.setItem(HOME_VISITS_KEY, "abc");
-  assert.equal(countHomeVisit(bad, mem()), 1);
-});
-
-test("[1222 · 25] 홈 화면에 추가 — 첫 방문이면 none(standalone 에 접음) · 닫기 30일 · mode 한 줄 그대로", () => {
+test("[1222 · 25 → 1255 · F] 홈 화면에 추가 — 제목 자리 단추 · 방문 셈 · 닫기 없이 설치할 수 있을 때만 · mode 한 줄 그대로", () => {
   const c = strip(read("app/components/home/HomeInstall.tsx"));
-  assert.match(c, /import \{ homeInstallVisitReady \} from "\.\/home-install-visit";/);
-  assert.match(c, /const firstVisit = !homeInstallVisitReady\(\);\s*setEnv\(\{ standalone: isInstalled\(\) \|\| dismissedRecently\(\) \|\| firstVisit,/);
-  assert.match(c, /const DISMISS_KEY = "nz_home_install_dismissed_at";/);
+  assert.doesNotMatch(c, /home-install-visit|homeInstallVisitReady|DISMISS_KEY/);
+  assert.match(c, /setEnv\(\{ standalone: isInstalled\(\), ios: isIosSafari\(\), inapp: isInAppBrowser\(\) \}\);/);
   assert.match(c, /const mode: Mode = !env \|\| env\.standalone \? "none" : promptReady \? "prompt" : env\.ios \? "ios" : env\.inapp \? "inapp" : "none";/);
-  const v = read("app/components/home/home-install-visit.ts");
-  assert.match(v, /try \{\s*local = window\.localStorage;\s*\} catch \{\s*return false;\s*\}/, "저장소 접근 자체의 throw 도 감싼다");
+  assert.match(c, /if \(mode === "none"\) return null;/);
 });
 
 test("[1222 · 26] 푸터 — 사업자 고지는 접지 않는다(전자상거래법 · 토스 심사 요건 · [1073]) · 대표자만 안쪽 접기([1191])", () => {

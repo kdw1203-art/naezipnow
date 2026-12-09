@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { authorizeCron } from "@/lib/cron/authorize";
 import { loadSourceFreshness } from "@/lib/admin/source-freshness";
 import { logger } from "@/lib/log";
-import { loadIngestLogSummary24h } from "@/lib/admin/data-health-extras";
+import { loadIngestLogSummary24h, splitIngestErrors } from "@/lib/admin/data-health-extras";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,13 +33,16 @@ export async function GET(req: Request) {
   /* [1177] 지난 24시간 적재 오류도 사유와 함께 올린다 — 세종(36110)이 지역 표에 없어 실거래 1,634행이
      매번 버려지던 것이 적재 기록에만 남고 어디에도 울리지 않았다(운영 2026-11-14). */
   const ingest = (await loadIngestLogSummary24h()) ?? [];
-  const failing = ingest.filter((r) => r.error > 0);
+  /* [1255 · A] 마지막 적재가 오류인 소스만 경보한다. 운영 12-09 02:28 실행이 청약홈 "공고 업서트=0 (상세 0행 중)"을 다시 올렸는데,
+     그건 12-08 03:01 의 실패가 24시간 창에 남은 것이었다 — 12-09 02:32 적재는 공고 2,500건 성공. 오류 뒤 성공한 소스는 회복으로 따로 적는다. */
+  const { failing, recovered } = splitIngestErrors(ingest);
   for (const r of failing) {
     logger.error(`[freshness-watch] 적재 오류 ${r.source} — 24시간 ${r.error}회 · ${r.lastError ?? "사유 없음"}`);
   }
   return NextResponse.json({
     ok: true,
     ingestErrors: failing.map((r) => ({ source: r.source, error: r.error, reason: r.lastError ?? null })),
+    recovered: recovered.map((r) => ({ source: r.source, error: r.error, reason: r.lastError ?? null })),
     checked: rows.length,
     stale: stale.map((r) => ({ key: r.key, lastAt: r.lastAt, ageHours: r.ageHours })),
   });

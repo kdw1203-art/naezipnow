@@ -58,9 +58,10 @@ test("[1217 · 개선 10가지] 단지 빈 칸 · 겹친 단추 · 비회원 벨
   assert.match(read("app/notes/new/NoteForm.tsx"), /"30초 노트 · 단지 · 별점 · 한 줄"/);
   assert.match(read("app/notes/new/AiDraftPanel.tsx"), /공개 데이터 참고용 · 투자 판단은 본인 책임/);
   assert.doesNotMatch(read("app/map/page.tsx"), /size: "면적 통합"/);
+  /* [1255 · F] 홈 화면에 추가 띠(× 닫기 30일)는 첫 칸 제목 자리의 작은 단추로 옮겼다 — 띠가 없으니 닫기도 없다 */
   const inst = read("app/components/home/HomeInstall.tsx");
-  assert.match(inst, /const DISMISS_KEY = "nz_home_install_dismissed_at";/);
-  assert.match(inst, /aria-label="홈 화면에 추가 안내 닫기"/);
+  assert.doesNotMatch(inst, /nz_home_install_dismissed_at/);
+  assert.match(inst, /홈에 추가/);
   const note = strip(read("app/notes/[id]/(index)/page.tsx"));
   assert.doesNotMatch(note, /방문 기록 기준 항목 평점/);
   assert.match(note, /const chips = \[n\.region\]\.filter\(Boolean\);/);

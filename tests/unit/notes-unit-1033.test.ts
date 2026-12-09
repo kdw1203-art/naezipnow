@@ -65,7 +65,8 @@ test("재방문 프리필 — 지난 노트의 unit 을 그대로 싣는다(비�
   const s = src("app/notes/new/NoteForm.tsx");
   assert.match(s, /revisitSeed\?\.unit\s*\?\s*unitFromMetadata\(\{ unit: revisitSeed\.unit \}\)/);
   assert.match(s, /if \(seed\.unit\) setUnit\(\(cur\) => \(isEmptyUnit\(cur\) \? unitFromMetadata\(\{ unit: seed\.unit \}\) : cur\)\);/);
-  assert.match(s, /위치·타입·태그·체크 이어받음/);
+  /* [1255] 회차 배너는 NoteStepParts 로 옮겼다(/notes/new 첫 JS 감량) — 문구 그대로 */
+  assert.match(src("app/notes/new/NoteStepParts.tsx"), /위치·타입·태그·체크 이어받음/);
 });
 
 test("3단계 요약 — 타입 줄은 단지 다음, 비면 없음", () => {

@@ -30,7 +30,6 @@ import {
   CARRY_OVER_KEY,
   NOTE_STEPS,
   ONE_HAND_KEY,
-  carryOverAgeLabel,
   readCarryOver,
   readOneHand,
   serializeCarryOver,
@@ -129,12 +128,37 @@ import {
 } from "@/lib/notes/form-progress";
 import type { VisitVerified } from "./VisitVerifyCard";
 import type { RevisitFormState } from "@/lib/notes/form-extras";
-/* [OPT-27] 음성 녹음기는 새 노트에서만 쓰인다 — 폼 첫 로드 번들에서 분리 */
+/* [OPT-27] 음성 녹음기는 새 노트에서만 쓰인다 — 폼 첫 로드 번들에서 분리
+   [1255 · E] 음성 녹음기 · 현장 브리핑 래퍼는 도우미 탭과 함께 NoteStepParts 로 옮겼다 */
 import nextDynamic from "next/dynamic";
-const VoiceMemoRecorder = nextDynamic(
-  () => import("./VoiceMemoRecorder").then((m) => m.VoiceMemoRecorder),
-  { ssr: false, loading: () => <div className="h-10 animate-pulse rounded-xl bg-surface" /> },
-);
+/* [1255 · E] 도우미 탭 종류 — 탭 마크업과 함께 NoteStepParts 에 있다(타입만 — 정적 의존이 생기지 않는다) */
+import type { HelperTab } from "./NoteStepParts";
+/* [1255 · E] "자세히 적기"(일반 3단계) 전용 조각 다섯 — 회차 배너 · 단지 이어받기 · 도우미 탭 · 방문 정보 · 현장 체크.
+   새 노트의 첫 화면은 30초 노트라 이 마크업이 첫 로드에 필요 없는데 /notes/new 첫 JS 에 실려 있었다(예산 472KB 에 1.3KB 남음).
+   한 청크(NoteStepParts)로 따로 받고, 아래 효과가 쉬는 틈에 미리 받아 둔다 — "자세히 적기"를 누르면 보통 바로 그려진다.
+   서버 렌더는 그대로(ssr 기본값) — 서버가 그리는 수정 화면은 첫 HTML 에 카드가 있다. 자리표시는 같은 높이의 빈 칸
+   (방문 정보는 loading.tsx 골격과 같은 치수) — 받는 동안 아래가 뛰지 않게. 상태는 전부 여기(NoteForm)라 저장 경로는 그대로다. */
+export const loadNoteStepParts = () => import("./NoteStepParts");
+const NoteRevisitBanner = nextDynamic(() => loadNoteStepParts().then((m) => m.NoteRevisitBanner), {
+  loading: () => <div aria-hidden className="card h-[96px] rounded-lg" />,
+});
+const NoteCarryOverCard = nextDynamic(() => loadNoteStepParts().then((m) => m.NoteCarryOverCard), {
+  loading: () => <div aria-hidden className="card h-[64px] rounded-lg" />,
+});
+const NoteHelperTabs = nextDynamic(() => loadNoteStepParts().then((m) => m.NoteHelperTabs), {
+  loading: () => <div aria-hidden className="h-10" />,
+});
+const NoteVisitCard = nextDynamic(() => loadNoteStepParts().then((m) => m.NoteVisitCard), {
+  loading: () => (
+    <div aria-hidden className="card flex flex-col gap-2.5 p-4">
+      <div className="h-4" />
+      <div className="h-[196px] animate-pulse rounded-lg bg-bg" />
+    </div>
+  ),
+});
+const NoteFieldChecks = nextDynamic(() => loadNoteStepParts().then((m) => m.NoteFieldChecks), {
+  loading: () => <div aria-hidden className="card h-[547px] max-md:h-[627px]" />,
+});
 /* [985] AI 초안 패널도 분리 — "AI 초안 받기"를 누르기 전에는 필요 없다.
    /notes/new 예산(470KB) 여유가 1~2KB 뿐이라, 조건부로만 쓰이는 화면은
    초기 번들에 두지 않는다. */
@@ -154,10 +178,6 @@ const QuickLocHint = nextDynamic(() => import("./QuickLocHint").then((m) => m.Qu
 /* [1219 · 16 · 번들] 하단 고정 저장 바(30초 노트 자판 위 포함) · 한 손 모드 단계 바 — 첫 로드에서 뺐다(예산 470KB · 1219 항목을 얹을 자리) */
 const NoteSaveBar = nextDynamic(() => import("./NoteSaveBar").then((m) => m.NoteSaveBar), { ssr: false });
 const NoteStepNav = nextDynamic(() => import("./NoteStepNav").then((m) => m.NoteStepNav), { ssr: false });
-const FieldBriefCard = nextDynamic(
-  () => import("./FieldBriefCard").then((m) => m.FieldBriefCard),
-  { ssr: false },
-);
 /* [996 · 4] 2단계 "더 자세히 적기"(체크리스트 34·태그 16·고려사항)와 3단계 판단 카드도
    분리 — 첫 로드 469KB 로 예산(470KB)에 1KB 남은 상태에서 판단 카드를 얹으려면
    그만큼을 어디선가 빼야 한다. 둘 다 그 단계에 들어갔을 때만 내려받고, 상태는
@@ -277,7 +297,7 @@ const VISIT_DEFAULTS: Record<string, string> = {
   목적: "실거주",
 };
 
-const WEATHER_CHIPS = ["맑음", "흐림", "비", "눈", "더움", "추움"] as const;
+/* [1255 · E] 날씨 칩(WEATHER_CHIPS)은 방문 정보 카드와 함께 NoteStepParts 로 옮겼다 */
 
 /* [1006] "flip"(갈아타기 투자)은 설정에서만 고를 수 있다 — 목적 칩엔 없다. AI 라우트는 다섯 값을 다 받는다 */
 type InvestorRole = "live" | "invest" | "flip" | "rent" | "balanced";
@@ -584,8 +604,8 @@ function visitFromRevisit(seed: RevisitPrefill): Record<string, string> {
    이 표를 쓴다(lib 는 통합자 소유 · 보고서에 같은 값으로 바꿔 달라고 적었다). short(위치·체크·기록 · [1084] 예전 "어디·무엇" 구어 낱말)는 탭 그대로. */
 const STEP_TITLE: Record<NoteStep, string> = { 1: "위치와 방문 정보", 2: "현장 체크", 3: "메모와 판단" };
 
-/* [995 · 5a] 1단계 도우미 — 세 카드(AI 초안·음성 메모·현장 브리핑)를 한 줄 탭으로 */
-type HelperTab = "ai" | "voice" | "brief";
+/* [995 · 5a] 1단계 도우미 — 세 카드(AI 초안·음성 메모·현장 브리핑)를 한 줄 탭으로
+   [1255 · E] 탭 종류(HelperTab)는 탭 마크업과 함께 NoteStepParts 에 있다(위 type import) */
 
 export function NoteForm({
   template,
@@ -1214,6 +1234,26 @@ export function NoteForm({
       alive = false;
     };
   }, [isEdit]);
+
+  /* [1255 · E] "자세히 적기" 조각(NoteStepParts)을 쉬는 틈에 미리 받아 둔다 — 첫 로드(하이드레이션)에는 싣지 않고,
+     30초 노트에서 "자세히 적기"를 누르는 순간에는 이미 와 있게(calculator 의 결과 조각과 같은 방식). */
+  useEffect(() => {
+    const preload = () => {
+      void loadNoteStepParts().catch(() => {
+        /* 미리 받기 실패 — 그릴 때 다시 받는다 */
+      });
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(preload, { timeout: 3000 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const t = window.setTimeout(preload, 1500);
+    return () => window.clearTimeout(t);
+  }, []);
 
   /* [1206] 노트 쓰기 깔때기 — 30일 작성 화면 568회 → 사용자 노트 0편, 어디서 빠지는지 몰랐다.
      단계마다 한 번씩(open → save_attempt → login_required → save_done) platform_activity_events 로.
@@ -3213,43 +3253,7 @@ export function NoteForm({
             말없이 채워진 칸은 도움이 아니라 불안이다(984 · 05 와 같은 원칙). */}
         {/* [1015 · 규칙 C·D] 파란 띠 → 흰 카드, 설명 문장 → 사실 나열 */}
         {revisitActive && revisitSeed && (
-          <div role="status" className="rise-in card flex flex-col gap-1.5 rounded-lg px-4 py-3">
-            <div className="flex items-start gap-2.5">
-              <Icon name="repeat" size={18} className="shrink-0 text-primary" />
-              <div className="min-w-0 flex-1">
-                <div className="t-sub font-bold text-ink">
-                  {/* [1006] "3개월 전" — 언제 기록과 비교하는지 날짜만 두면 현장에서 셈을 해야 한다 */}
-                  재방문 ·{" "}
-                  {revisitSeed.previousAgoLabel
-                    ? `${revisitSeed.previousAgoLabel}(${revisitSeed.previousVisitDate})`
-                    : revisitSeed.previousVisitDate}{" "}
-                  기록 불러옴
-                </div>
-                <div className="t-caption text-text-3">
-                  {revisitSeed.unit ? "위치·타입·태그·체크 이어받음" : "위치·태그·체크 이어받음"} · 사진·메모는 새로 ·{" "}
-                  {revisitLinked
-                    ? `${revisitSeed.round}회차 · 저장 후 노트에서 지난 기록과 비교`
-                    : "다른 단지 · 회차로 묶지 않음"}
-                </div>
-              </div>
-            </div>
-            {/* [989] 문장 옆 텍스트 조작 — 24px(py-[5px] + 12px 글자) */}
-            <div className="flex items-center gap-4 pl-7">
-              <Link
-                href={`/notes/${revisitSeed.previousNoteId}`}
-                className="py-[5px] t-sub font-bold text-primary"
-              >
-                이전 노트 보기 ›
-              </Link>
-              <button
-                type="button"
-                onClick={clearRevisitSeed}
-                className="py-[5px] t-sub font-bold text-text-3"
-              >
-                비우기
-              </button>
-            </div>
-          </div>
+          <NoteRevisitBanner revisitSeed={revisitSeed} revisitLinked={revisitLinked} clearRevisitSeed={clearRevisitSeed} />
         )}
         {/* 모바일9 — 사진 첨부 1탭. 현장에서는 사진→메모 순서가 많은데 사진
             버튼이 폼 하단(메모 아래)에만 있었다. 상단에서 같은 input(fileRef)을
@@ -3267,43 +3271,7 @@ export function NoteForm({
             위치를 안 골랐을 때만. 언제 것인지 밝혀 준다("3일 전") — 모르는 값이
             저절로 채워지면 도움이 아니라 불안이다. 한 번 쓰거나 닫으면 사라진다. */}
         {!isEdit && carryOver && !carryOverUsed && !loc.aptName.trim() && (
-          /* [1015 · 규칙 C] 파란 띠 → 흰 카드 */
-          <div className="rise-in card flex items-center gap-2.5 rounded-lg px-4 py-3">
-            <Icon name="pin" size={18} className="shrink-0" />
-            <div className="min-w-0 flex-1">
-              <div className="truncate t-body font-bold text-ink">
-                {carryOver.aptName}
-              </div>
-              <div className="truncate t-caption text-text-3">
-                {carryOverAgeLabel(carryOver.savedAt, Date.now())} 이 기기에서 쓴 노트 ·{" "}
-                {carryOver.region}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setLoc({
-                  aptName: carryOver.aptName,
-                  region: carryOver.region,
-                  complexId: carryOver.complexId,
-                  lat: carryOver.lat,
-                  lng: carryOver.lng,
-                });
-                setCarryOverUsed(true);
-              }}
-              className="chip shrink-0 border border-line-strong bg-surface px-3 t-sub font-bold text-primary"
-            >
-              이어받기
-            </button>
-            <button
-              type="button"
-              onClick={() => setCarryOverUsed(true)}
-              aria-label="이어받기 제안 닫기"
-              className="tap-44 shrink-0 text-text-3"
-            >
-              ✕
-            </button>
-          </div>
+          <NoteCarryOverCard carryOver={carryOver} setLoc={setLoc} setCarryOverUsed={setCarryOverUsed} />
         )}
 
         {/* 위치 카드 — 단지·주소 검색으로 연결. [970 · B-11] 검증 오류의 스크롤 목적지 */}
@@ -3360,237 +3328,44 @@ export function NoteForm({
             그대로 쓴다 — 새 요청은 없다. 값을 메모에 자동으로 넣지는 않는다:
             시스템이 쓴 문장이 사용자의 관찰처럼 보이면 안 된다. 읽을 것만 준다.
             탭은 다시 누르면 닫힌다 — 기본이 닫힘이라 닫는 길도 같은 자리에 있다. */}
-        {(() => {
-          const helperTabs: Array<{ id: HelperTab; label: string; badge: string | null }> = [
-            ...(!isEdit
-              ? [
-                  {
-                    id: "ai" as const,
-                    label: "AI 초안",
-                    badge: aiDraftMeta ? "적용됨" : null,
-                  },
-                  {
-                    id: "voice" as const,
-                    label: "음성 메모",
-                    badge: voiceMemos.length > 0 ? String(voiceMemos.length) : null,
-                  },
-                ]
-              : []),
-            {
-              id: "brief" as const,
-              label: "현장 브리핑",
-              badge: briefCount != null && briefCount > 0 ? String(briefCount) : null,
-            },
-          ];
-          return (
-            <div className="flex flex-col gap-2">
-              {/* 라벨은 tablist 밖에 — 탭이 아닌 것을 탭 목록 안에 두면 보조기기가 개수를 틀린다 */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span id="note-helper-label" className="t-caption font-bold text-text-3">
-                  도우미
-                </span>
-              <div
-                role="tablist"
-                aria-labelledby="note-helper-label"
-                className="flex flex-wrap items-center gap-1.5"
-              >
-                {helperTabs.map((t) => {
-                  const selected = helperTab === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      role="tab"
-                      id={`note-helper-tab-${t.id}`}
-                      aria-selected={selected}
-                      aria-controls="note-helper-panel"
-                      onClick={() => setHelperTab(selected ? null : t.id)}
-                      /* [1012-R2 · 규칙 9] 선택 탭 = 한지 + 남색(.chip-active) */
-                      className={`chip min-h-10 border px-3 t-sub font-bold ${
-                        selected ? "chip-active" : "border-line bg-surface text-text-2"
-                      }`}
-                    >
-                      {t.label}
-                      {t.badge && (
-                        <span className="ml-1 font-semibold text-text-3">· {t.badge}</span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-              </div>
-              {helperTab && (
-                <div
-                  role="tabpanel"
-                  id="note-helper-panel"
-                  aria-labelledby={`note-helper-tab-${helperTab}`}
-                  className="rise-in"
-                >
-                  {helperTab === "ai" && !isEdit && (
-                    <AiDraftPanel
-                      region={loc.region}
-                      aptName={loc.aptName}
-                      complexId={loc.complexId ?? null}
-                      purpose={visit["목적"] || null}
-                      emphasize={preferAi || fromWelcome}
-                      /* [1005 · A2] 비회원은 401 을 받으러 가지 않는다 — 로그인 안내로 */
-                      guest={isGuest === true}
-                      onLoginNeeded={openAiSignup}
-                      onApply={applyAiDraft}
-                    />
-                  )}
-                  {helperTab === "voice" && !isEdit && (
-                    <VoiceMemoRecorder
-                      memos={voiceMemos}
-                      onChange={setVoiceMemos}
-                      guest={isGuest === true}
-                      onTranscript={(text) =>
-                        setMemo((prev) =>
-                          /* [1012] 규칙 4 — 본문에 남는 🎙 접두를 글자 "(음성)" 로 */
-                          prev.trim() ? `${prev.trimEnd()}\n\n(음성) ${text}` : `(음성) ${text}`,
-                        )
-                      }
-                    />
-                  )}
-                  {helperTab === "brief" && fieldContext !== null && (
-                    <FieldBriefCard context={fieldContext} todoItems={todoItems} setTodoItems={setTodoItems} />
-                  )}
-                  {/* 카드가 비면 빈 상자 대신 이유를 적는다 — "조회했는데 없다"(briefCount 0)와
-                      "아직 안 골랐다/못 받았다"(fieldContext null)는 다른 사실이다.
-                      판정 전(briefCount null)에는 아무 말도 얹지 않는다. */}
-                  {helperTab === "brief" && (fieldContext === null || briefCount === 0) && (
-                    <p className="rounded-lg border border-line bg-surface px-4 py-3 t-sub text-text-3">
-                      {fieldContext === null
-                        ? loc.region.trim()
-                          ? "이 지역 브리핑 없음. 위치를 고른 직후라면 잠시 뒤 다시."
-                          : "위치를 고르면 실거래·공기질·개발계획 표시"
-                        : "이 지역 실거래·공기질·개발계획 데이터 없음"}
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })()}
+        <NoteHelperTabs
+          isEdit={isEdit}
+          aiDraftMeta={aiDraftMeta}
+          voiceMemos={voiceMemos}
+          setVoiceMemos={setVoiceMemos}
+          briefCount={briefCount}
+          helperTab={helperTab}
+          setHelperTab={setHelperTab}
+          loc={loc}
+          visit={visit}
+          preferAi={preferAi}
+          fromWelcome={fromWelcome}
+          isGuest={isGuest}
+          openAiSignup={openAiSignup}
+          applyAiDraft={applyAiDraft}
+          setMemo={setMemo}
+          fieldContext={fieldContext}
+          todoItems={todoItems}
+          setTodoItems={setTodoItems}
+        />
 
         {/* 방문 정보 */}
-        <div className="rise-in-2 card flex flex-col gap-2.5 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="t-body font-bold text-ink">방문 정보</div>
-            <button
-              type="button"
-              onClick={() => {
-                timeSlotTouchedRef.current = true;
-                setVisit((prev) => ({
-                  ...prev,
-                  시간대: timeSlotFromClock(),
-                }));
-              }}
-              /* [989] 실측 세로 18px — 칩 줄 옆에 붙는 텍스트 버튼이라 24px 로만 키운다 · [1079] 폰은 .tap-line(32px) */
-              className="tap-line shrink-0 py-1 t-sub font-bold text-primary"
-            >
-              지금 시간대
-            </button>
-          </div>
-          {VISIT_GROUPS.map((g) => (
-            <div key={g.label} className="flex items-start gap-2">
-              <span className="w-14 shrink-0 pt-2 t-sub text-text-2">{g.label}</span>
-              <div className="flex flex-wrap gap-1.5">
-                {g.options.map((opt) => {
-                  const active = visit[g.label] === opt;
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => {
-                        if (g.label === "시간대") timeSlotTouchedRef.current = true;
-                        setVisit((prev) => ({ ...prev, [g.label]: opt }));
-                      }}
-                      /* [1012-R2 · 규칙 9 · 채점 C] 선택 표시 = 한지 + 남색(.chip-active). 파랑 외곽선+소프트는
-                         CTA 와 같은 색이라 "눌러야 할 것"으로 읽혔다 — 나우블루는 CTA·링크·하락 delta 에만. */
-                      className={`chip rounded-full border px-3 py-1.5 t-sub ${
-                        active ? "chip-active" : "border-line bg-surface text-text-2"
-                      }`}
-                    >
-                      {opt}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-          {/* [967 · 2] 방문일 — 오늘까지만. 촬영일로 채웠으면 그 사실을 적는다 */}
-          <div className="flex items-start gap-2">
-            <label htmlFor="note-visit-date" className="w-14 shrink-0 pt-1.5 t-sub text-text-2">
-              방문일
-            </label>
-            <div className="flex flex-1 flex-col gap-1">
-              <input
-                id="note-visit-date"
-                type="date"
-                value={visitDate}
-                max={todayIso}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  visitDateTouchedRef.current = true;
-                  setVisitDateFromPhoto(false);
-                  /* 빈 값(지우기)은 오늘로 — 방문일 없는 노트는 목록에서 정렬이 깨진다 */
-                  setVisitDate(v && v <= todayIso ? v : todayIso);
-                }}
-                className="w-full min-h-[36px] rounded-lg border border-line bg-surface px-2.5 py-1.5 t-sub text-text-1 outline-none"
-                aria-label="방문일"
-              />
-              {visitDateFromPhoto && (
-                <span role="status" className="t-caption text-text-3">
-                  사진 촬영일
-                </span>
-              )}
-            </div>
-          </div>
-          <div className="flex items-start gap-2">
-            <span className="w-14 shrink-0 pt-1.5 t-sub text-text-2">날씨</span>
-            <div className="flex flex-1 flex-col gap-1.5">
-              <div className="flex flex-wrap gap-1.5">
-                {WEATHER_CHIPS.map((opt) => {
-                  const active = weather === opt;
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => setWeather(active ? "" : opt)}
-                      /* [1012-R2 · 규칙 9] 같은 줄의 유형·시간대·목적 칩과 같은 선택 표시(한지 + 남색) */
-                      className={`chip rounded-full border px-3 py-1.5 t-sub ${
-                        active ? "chip-active" : "border-line bg-surface text-text-2"
-                      }`}
-                    >
-                      {opt}
-                    </button>
-                  );
-                })}
-              </div>
-              {weatherHint && (
-                <button
-                  type="button"
-                  onClick={() => setWeather(weatherHint.slice(0, 40))}
-                  className="self-start rounded-lg border border-line bg-bg px-2.5 py-1.5 text-left t-sub text-text-2"
-                >
-                  제안 · {weatherHint.slice(0, 48)}
-                  {weatherHint.length > 48 ? "…" : ""}
-                </button>
-              )}
-              <input
-                type="text"
-                value={weather}
-                onChange={(e) => setWeather(e.target.value.slice(0, 40))}
-                placeholder="직접 입력 (선택)"
-                /* [968 · 29] 한 줄 입력 — Enter 는 자판 닫기("완료") */
-                enterKeyHint="done"
-                className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 t-sub text-text-1 outline-none"
-                aria-label="방문 날씨"
-              />
-            </div>
-          </div>
-        </div>
+        <NoteVisitCard
+          visitGroups={VISIT_GROUPS}
+          visit={visit}
+          setVisit={setVisit}
+          timeSlotTouchedRef={timeSlotTouchedRef}
+          nowTimeSlot={timeSlotFromClock}
+          visitDate={visitDate}
+          setVisitDate={setVisitDate}
+          todayIso={todayIso}
+          visitDateTouchedRef={visitDateTouchedRef}
+          visitDateFromPhoto={visitDateFromPhoto}
+          setVisitDateFromPhoto={setVisitDateFromPhoto}
+          weather={weather}
+          setWeather={setWeather}
+          weatherHint={weatherHint}
+        />
         </div>
 
         {/* [984] 2단계 — 무엇을 봤나 */}
@@ -3607,84 +3382,15 @@ export function NoteForm({
             아래 "여기까지 저장" 버튼이 같은 사실을 말한다. */}
 
         {/* 현장 체크 — 세그먼트 평가 (9항목 → 5축 점수) */}
-        <div className="rise-in-3 card flex flex-col gap-2.5 p-4">
-          <div className="t-body font-bold text-ink">
-            현장 체크{" "}
-            <span className="t-sub font-medium text-text-3">
-              {/* [970 · B-10] 고른 항목만 점수가 된다 · [1213 간결 · 45] 이름 + 개수만(설명 문장은 뺐다) */}
-              {countCheckedItems(checks)}/{CHECK_KEYS.length}
-            </span>
-          </div>
-          {/* [995 · 3] 지난 체크 — 읽기만. 지난 값을 칸에 채워 두면 안 본 것을 본 것처럼
-              저장하게 되므로, 옆에 두고 이번 관찰과 견주게만 한다. 좋음 ✓ · 보통 – · 아쉬움 ✗ */}
-          {revisitLinked && revisitSeed && previousChips.length > 0 && (
-            <div
-              className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-bg px-2.5 py-1.5"
-              aria-label={`지난 체크 (${revisitSeed.previousVisitDate})`}
-            >
-              <span className="t-caption font-bold text-text-3">
-                지난 체크 · {revisitSeed.previousVisitDate}
-              </span>
-              {previousChips.map((c) => (
-                <span key={c.label} className="t-caption text-text-2">
-                  {c.label}{" "}
-                  <span aria-hidden="true" className={c.glyph === "✗" ? "text-danger" : c.glyph === "✓" ? "text-primary" : ""}>
-                    {c.glyph}
-                  </span>
-                  <span className="sr-only">{c.level}</span>
-                </span>
-              ))}
-            </div>
-          )}
-          {CHECK_KEYS.map((item) => (
-            <div key={item} className="flex items-center gap-2.5">
-              <span className="w-12 shrink-0 t-body font-semibold text-text-1">
-                {item}
-              </span>
-              {/* [989] h-9(36px) → 모바일에서만 44px */}
-              {renderLevels(item, "h-9 px-2 max-md:h-11")}
-            </div>
-          ))}
-
-          {/* 종합 만족도 — [970 · B-10] 기본 "미입력". 슬라이더를 움직이면 값이 생기고,
-              "지우기"로 다시 미입력으로 돌아간다(안 건드린 노트에 7.5 를 적지 않는다). */}
-          <div className="mt-0.5 flex flex-col gap-1.5">
-            <div className="flex items-center justify-between t-sub">
-              <span className="text-text-2">종합 만족도</span>
-              <span className="flex items-center gap-2">
-                {satisfaction === null ? (
-                  <span className="font-bold text-text-3">미입력</span>
-                ) : (
-                  <>
-                    <span className="font-bold text-primary">{satisfaction.toFixed(1)} / 10</span>
-                    <button
-                      type="button"
-                      onClick={() => setSatisfaction(null)}
-                      className="tap rounded-md px-1.5 py-0.5 t-caption font-bold text-text-3"
-                    >
-                      지우기
-                    </button>
-                  </>
-                )}
-              </span>
-            </div>
-            {/* 모바일10 — 히트 영역 확대: 슬라이더 입력 높이를 36px 로 (트랙은
-                그대로, 터치 판정 영역만 넓어진다). 미입력일 때는 가운데(5)에 흐리게 둔다 */}
-            <input
-              type="range"
-              min={0}
-              max={10}
-              step={0.5}
-              value={satisfaction ?? 5}
-              onChange={(e) => setSatisfaction(Number(e.target.value))}
-              /* [989] 슬라이더도 모바일에서 44px — 손잡이를 잡는 조작이라 세로가 좁으면 놓친다 */
-              /* [1026b] 미입력 = 회색 손잡이·채움 없는 막대(흐리게) — 가운데 5 에 파란 채움이 있으면 값을 고른 것처럼 읽혔다. 움직이면 보통 모양 */
-              className={`h-9 w-full cursor-pointer max-md:h-11 ${satisfaction === null ? "accent-line-strong opacity-40" : "accent-primary"}`}
-              aria-label="종합 만족도"
-              aria-valuetext={satisfaction === null ? "미입력" : `${satisfaction.toFixed(1)} / 10`}
-            />
-          </div>
-        </div>
+        <NoteFieldChecks
+          checks={checks}
+          revisitLinked={revisitLinked}
+          revisitSeed={revisitSeed}
+          previousChips={previousChips}
+          renderLevels={renderLevels}
+          satisfaction={satisfaction}
+          setSatisfaction={setSatisfaction}
+        />
 
         {/* [993] 2단계의 나머지 — 체크리스트(34)·태그(16)·고려사항(5)은 "같은 질문의 다른 형식"
             이라 기본 화면에서 접는다. 필수는 위치 하나이고, 현장 체크 9칸 + 만족도만으로도
