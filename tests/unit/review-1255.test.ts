@@ -74,3 +74,18 @@ test("[1255 · D] 계산 규칙은 ops.region_side_row 하나 — 갱신은 표�
   assert.match(sql, /grant execute on function public\.region_side_summary\(text\[\], text\) to service_role;/);
   assert.doesNotMatch(sql, /grant execute on function [^;]* to (anon|authenticated)/);
 });
+
+/* ── F · 홈 첫 칸 제목 자리 = 홈에 추가 단추 ─────────────────────────────── */
+
+test("[1255 · F] 홈 첫 칸 — 보이는 '임장노트' 제목 대신 홈에 추가 단추 · 아래 띠는 없다(같은 칸 둘 X)", () => {
+  const page = code("app/page.tsx");
+  assert.match(page, /<h2 id="home-note-h" className="sr-only">임장노트<\/h2>\s*<HomeInstall \/>/);
+  assert.equal(page.match(/<HomeInstall \/>/g)?.length, 1);
+  /* 단추는 설치할 수 있을 때만 그려진다 — 줄 높이를 단추 높이(h-9)로 미리 잡아 뜰 때 아래가 밀리지 않게 */
+  assert.match(page, /className="page-head flex min-h-9 items-center justify-between gap-2 px-1"/);
+  const btn = code("app/components/home/HomeInstall.tsx");
+  assert.match(btn, /className="press inline-flex h-9 items-center/);
+  assert.match(btn, /홈에 추가/);
+  assert.match(btn, /requestIosInstallHint\(\);/);
+  assert.match(btn, /이 앱에서는 안 됨 · 사파리 · 크롬에서 열기/);
+});
