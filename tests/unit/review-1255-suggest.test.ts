@@ -1,7 +1,8 @@
 /* [1255 · C] 자동완성(/api/search/suggest)을 통합 검색(1254 · #502)과 같은 수준으로
  *   1 지역 낱말 + 이름("광명롯데캐슬시그니처") — 범위 안 확실한 결과가 없을 때만 지역 안을 한 번 더 묻고 지역 먼저 → 철산역롯데캐슬&SKVIEW클래스티지 1위
  *   2 동 + 지번("서초동 1685") — 지번 꼴일 때만 대표 지번 주소로 한 줄(이름 색인과 나란히) → 삼풍아파트 · 아크로비스타(확실한 결과)
- *   3 자판 낱자 오타("이마크빙") — 0건 제안(similar)이 통합 검색과 같은 suggestComplexes 를 이미 부른다(손대지 않음)
+ *   3 자판 낱자 오타("이마크빙") — 0건 제안(similar)이 통합 검색과 같은 suggestComplexes 를 이미 부른다 ·
+ *     같은 타수면 이름 첫머리에서 맞은 쪽 먼저(lib/search/fuzzy-suggest jamoTypoAnchored) → 리마크빌구의 1위
  * 새 표 · 색인 · 함수 없음. 규칙과 조회는 lib/search/scope-boost · lib/search/complex-search 한 곳(통합 검색과 공용).
  * 아래 운영 행은 2026-12-09 실측(search_areas · search_complexes_preview_addr · complex_tx_stats_base). */
 import test from "node:test";
@@ -11,7 +12,7 @@ import { hasFilter, parseSearchIntent, resolveScope, type AreaRow } from "@/lib/
 import { expandComplexAlias } from "@/lib/search/normalize-query";
 import { parseComplexQuery } from "@/lib/search/complex-match";
 import { rankPreviewRows, type ComplexSearchHit, type PreviewRow } from "@/lib/search/complex-preview-rows";
-import { jamoTypoScore, rankTokenSuggestions } from "@/lib/search/fuzzy-suggest";
+import { jamoTypoAnchored, jamoTypoScore, rankFuzzySuggestions, rankTokenSuggestions } from "@/lib/search/fuzzy-suggest";
 import {
   inRegionScope,
   jibunQuery,
@@ -295,6 +296,22 @@ test("[1255 · C] 3 · '이마크빙' — 자동완성의 0건 제안(similar)�
   assert.ok(top.indexOf("리마크빌구의") <= 1, `리마크빌구의 가 앞 두 칸 안: ${top.join(",")}`);
   assert.ok(jamoTypoScore("이마크빙", "리마크빌구의") > 0);
   assert.equal(jamoTypoScore("이마크빙", "랜드마크시티센트럴더샵"), 0);
+});
+
+test("[1255 · C] 이마크빙 동률 — 같은 타수면 이름 첫머리에서 맞은 리마크빌구의가 최근 거래 많은 월영마크리움보다 위(제안 · 통합 둘 다)", () => {
+  /* 운영 12-09: 두 후보 모두 두 타 차이(0.78) → 예전에는 최근 거래(4 대 0)로 월영마크리움이 1위 */
+  assert.equal(jamoTypoScore("이마크빙", "리마크빌구의"), jamoTypoScore("이마크빙", "월영마크리움주상복합"));
+  assert.equal(jamoTypoAnchored("이마크빙", "리마크빌구의"), 1);
+  assert.equal(jamoTypoAnchored("이마크빙", "월영마크리움주상복합"), 0);
+  assert.equal(jamoTypoAnchored("시그닟니", "시그마"), 0, "허용 타수 밖이면 0");
+  const row = (complex_name: string, recent: number) => ({ region_name: "어딘가", complex_name, address: null, recent_trade_count: recent });
+  const token = rankTokenSuggestions("이마크빙", ["마크", "크빙"], [row("월영마크리움주상복합", 4), row("리마크빌구의", 0)], 5);
+  assert.deepEqual(token.map((x) => x.complex_name), ["리마크빌구의", "월영마크리움주상복합"]);
+  const fuzzy = rankFuzzySuggestions("이마크빙", [{ id: "a", name: "월영마크리움주상복합" }, { id: "b", name: "리마크빌구의" }], 5, 0);
+  assert.deepEqual(fuzzy.map((x) => x.name), ["리마크빌구의", "월영마크리움주상복합"]);
+  /* 점수가 다르면 예전 순서 그대로 — 첫머리 가르기는 동률일 때만 */
+  const diff = rankFuzzySuggestions("래미안", [{ id: "a", name: "래미안퍼스티지" }, { id: "b", name: "반포래미안" }], 5, 0);
+  assert.equal(diff[0].name, "래미안퍼스티지");
 });
 
 /* ── 배선 ───────────────────────────────────────────────────────────── */
