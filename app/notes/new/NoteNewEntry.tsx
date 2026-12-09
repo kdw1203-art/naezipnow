@@ -3,7 +3,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { NoteForm, type NoteFormTemplate } from "./NoteForm";
+import { NoteForm, loadNoteStepParts, type NoteFormTemplate } from "./NoteForm";
 import type { RevisitPrefill, RevisitSourceNote } from "@/lib/inspection/revisit-prefill";
 import {
   needsRemoteEntryData,
@@ -113,6 +113,10 @@ export function NoteNewEntry({ fallback }: { fallback: ReactNode }) {
       setResolved({ ...params, template: null, revisitOf: null });
       return;
     }
+    /* [1255 · E] ?tpl · ?revisit 은 일반 3단계로 열린다 — 그 조각(NoteStepParts)을 템플릿 · 지난 노트 조회와 나란히 받아 둔다(자리표시가 보일 틈을 줄인다) */
+    void loadNoteStepParts().catch(() => {
+      /* 미리 받기 실패 — 폼이 그릴 때 다시 받는다 */
+    });
     void (async () => {
       let revisitJob: Promise<RevisitPrefill | null> = Promise.resolve(null);
       if (params.revisitId) {

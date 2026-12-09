@@ -317,9 +317,11 @@ test("NoteForm — 새 UI 는 next/dynamic 조각(ssr:false), lib 규칙·키워
   assert.ok(src.includes("const before = revisitBeforeRef.current;"), "비우기 = 불러오기 전으로");
   assert.ok(src.includes('isEdit || typeof loc.lat === "number"'), "좌표 채움은 새 노트 · 폼 좌표가 비었을 때만");
   assert.ok(src.includes("context={fieldContext}"), "판단 제안에 market");
-  assert.ok(src.includes("<FieldBriefCard context={fieldContext} todoItems={todoItems} setTodoItems={setTodoItems} />"));
+  /* [1255] 도우미 탭(현장 브리핑)과 현장 체크 카드(만족도 슬라이더)는 NoteStepParts 로 옮겼다(/notes/new 첫 JS 감량) — 같은 마크업 */
+  const parts = code("app/notes/new/NoteStepParts.tsx");
+  assert.ok(parts.includes("<FieldBriefCard context={fieldContext} todoItems={todoItems} setTodoItems={setTodoItems} />"));
   assert.ok(src.includes("axisScores={showRail ? null : composeScoresFromChecks(checks)}"), "5축 막대는 레일 없는 화면만");
-  assert.ok(src.includes('satisfaction === null ? "accent-line-strong opacity-40" : "accent-primary"'), "만족도 미입력 = 회색·흐림");
+  assert.ok(parts.includes('satisfaction === null ? "accent-line-strong opacity-40" : "accent-primary"'), "만족도 미입력 = 회색·흐림");
   assert.ok(src.includes("facts={facts}"), "레일 미리보기 사실(단지 사실은 1단계 카드 한 곳)");
   assert.ok(src.includes("...facts,"), "3단계 요약에도 같은 사실");
 });

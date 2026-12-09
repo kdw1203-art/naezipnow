@@ -36,7 +36,10 @@ test("[1218 · 7] 항목 탭 — 앞 5개(채광 · 소음 · 주차 · 교통 �
   assert.match(quick, /onClick=\{\(\) => setChecksMore\(true\)\}/);
   assert.match(quick, /\+\{QUICK_CHECK_MORE\.length\} 더 보기/);
   /* 좋음 · 보통 · 아쉬움 칸은 3단계 현장 체크와 한 함수(renderLevels) — 같은 해제 규칙 */
-  assert.equal((form.match(/renderLevels\(item, "/g) ?? []).length, 2);
+  /* [1255] 3단계 현장 체크 카드는 NoteStepParts 로 옮겼다(renderLevels 는 NoteForm 이 넘긴다) — 두 파일을 합쳐 두 곳 */
+  const stepParts = strip(read("app/notes/new/NoteStepParts.tsx"));
+  assert.equal((form.match(/renderLevels\(item, "/g) ?? []).length + (stepParts.match(/renderLevels\(item, "/g) ?? []).length, 2);
+  assert.match(form, /renderLevels=\{renderLevels\}/);
   assert.match(form, /if \(prev\[item\] === lv\) \{\s*const next = \{ \.\.\.prev \};\s*delete next\[item\];/);
 });
 

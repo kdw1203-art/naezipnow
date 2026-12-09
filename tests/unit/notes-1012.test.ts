@@ -66,7 +66,9 @@ test("[1012] 노트 쓰기 — AI 초안·녹음 버튼에서 반짝이·마이�
   const voice = stripComments(read("app/notes/new/VoiceMemoRecorder.tsx"));
   assert.ok(!voice.includes("🎙") && voice.includes('<Icon name="mic"'));
   const form = stripComments(read("app/notes/new/NoteForm.tsx"));
-  assert.ok(!form.includes("🎙") && form.includes("`(음성) ${text}`"));
+  /* [1255] 도우미 탭(음성 메모 → 메모 붙이기)은 NoteStepParts 로 옮겼다(/notes/new 첫 JS 감량) — 접두 규칙은 그대로 */
+  const parts = stripComments(read("app/notes/new/NoteStepParts.tsx"));
+  assert.ok(!form.includes("🎙") && !parts.includes("🎙") && parts.includes("`(음성) ${text}`"));
   const tpl = stripComments(read("app/notes/templates/page.tsx"));
   assert.ok(!tpl.includes("시작하세요"));
   /* [1015] 사용법 문장("~ 중 하나를 고르면 그 항목이 채워진 노트가 열려요")을 걷고 숫자 한 줄만 남겼다 — 실제 목록 길이는 그대로 */
