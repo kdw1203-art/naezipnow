@@ -45,7 +45,21 @@ export type IngestLogSummaryRow = {
   lastMessage: string | null;
   /** [1177] 가장 최근 오류 행의 "첫오류=" 사유(없으면 그 행 메시지 앞부분) — 숫자("오류 2")만 보고는 원인을 알 수 없었다 */
   lastError?: string | null;
+  /** [1255 · A] 24시간 안 가장 최근 행의 상태(ok · skipped · error) — 오류 뒤에 성공했으면 회복된 것이다 */
+  lastStatus?: string | null;
 };
+
+/** [1255 · A] 24시간 오류가 있는 소스를 "아직 실패"(마지막 행이 오류)와 "회복"(오류 뒤 ok · skipped)으로 가른다. 순수 함수. */
+export function splitIngestErrors(rows: readonly IngestLogSummaryRow[]): {
+  failing: IngestLogSummaryRow[];
+  recovered: IngestLogSummaryRow[];
+} {
+  const withErrors = rows.filter((r) => r.error > 0);
+  return {
+    failing: withErrors.filter((r) => r.lastStatus == null || r.lastStatus === "error"),
+    recovered: withErrors.filter((r) => r.lastStatus != null && r.lastStatus !== "error"),
+  };
+}
 
 export async function loadIngestLogSummary24h(): Promise<IngestLogSummaryRow[] | null> {
   const sb = getServiceSupabase();
@@ -67,6 +81,8 @@ export async function loadIngestLogSummary24h(): Promise<IngestLogSummaryRow[] |
       const row =
         map.get(source) ?? { source, ok: 0, skipped: 0, error: 0, lastMessage: null };
       const status = String(r.status ?? "");
+      /* 최신순으로 읽으므로 소스마다 처음 본 행이 가장 최근 상태다 */
+      if (row.lastStatus == null) row.lastStatus = status || null;
       if (status === "ok") row.ok += 1;
       else if (status === "skipped") row.skipped += 1;
       else if (status === "error") {
