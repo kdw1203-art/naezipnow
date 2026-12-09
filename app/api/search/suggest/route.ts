@@ -2,7 +2,13 @@ import { NextResponse } from "next/server";
 import { parseDong } from "@/lib/complex/dong";
 import { searchComplexes, suggestComplexes, type ComplexRow } from "@/lib/complex/complex-store";
 import { expandComplexAlias, stripLoneJamo } from "@/lib/search/normalize-query";
-import { searchComplexPreviews, type ComplexSearchHit } from "@/lib/search/complex-search";
+import {
+  searchComplexPreviews,
+  searchComplexesByJibun,
+  searchComplexesInScope,
+  type ComplexSearchHit,
+} from "@/lib/search/complex-search";
+import { inRegionScope, jibunQuery, mergeJibunHits, nameScope, scopeFirst } from "@/lib/search/scope-boost";
 import { isPlaceSearchConfigured, searchPlaces } from "@/lib/search/place-search";
 import { logger } from "@/lib/log";
 import {
@@ -32,7 +38,13 @@ import {
    그 밖(단지 이름)은 예전 그대로다. 응답에 intent(검색 범위·조건 칩) · areas(지역 줄) · related(연관 검색)를 싣는다.
    단지 줄에는 roadAddress(도로명)도 — 화면이 "도로명 (동 번지)" 음영 줄을 그린다.
    [1026e · 연관 검색어] next(띄어 쓴 뒤 붙일 낱말 + 단지 수) · complete(마지막 낱말 완성) · related(검색어 + 낱말) —
-   lib/search/intent-server loadSuggestWords(search_next_words). */
+   lib/search/intent-server loadSuggestWords(search_next_words).
+   [1255 · C] 통합 검색(1254)과 같은 두 가지 — 같은 규칙 · 같은 조회(lib/search/scope-boost · lib/search/complex-search):
+     · 동 + 지번("서초동 1685") — 지번 꼴일 때만 대표 지번 주소로 한 줄(이름 색인과 나란히) → 삼풍아파트 · 아크로비스타
+     · 지역 낱말 + 이름("광명롯데캐슬시그니처") — 범위 안 확실한 결과가 없을 때만 그 지역 안을 한 번 더 묻고 지역 먼저
+       → 철산역롯데캐슬&SKVIEW클래스티지 가 노원 · 강릉롯데캐슬시그니처 위
+   둘 다 집계표(complex_tx_stats_base)를 지역 열(기본 키 앞자리)로 좁힌 한 줄이라 싸다. 못 물어봤으면 캐시하지 않는다.
+   자판 낱자 오타("이마크빙" → 리마크빌구의)는 0건 제안(similar · suggestComplexes)이 1254 부터 통합 검색과 같은 함수로 이미 받는다. */
 
 export const runtime = "nodejs";
 
@@ -192,12 +204,23 @@ export async function GET(req: Request) {
     );
   }
   try {
+    /* [1255 · C] 동 + 지번("서초동 1685") — 이름 색인은 숫자를 이름에서만 찾아 0건이었다(통합 검색 1254 와 같은 규칙 · 같은 조회).
+       지번 꼴(읍면동 범위 + 지번 낱말 하나)일 때만, 이름 색인을 기다리기 전에 띄운다. */
+    const jq = jibunQuery(plan);
+    const jibunP = jq ? searchComplexesByJibun(jq, LIMIT).catch(() => null) : null;
     const hits =
       earlyHits && plan.nameQuery === pre.nameQuery ? await earlyHits : await searchComplexPreviews(plan.nameQuery, LIMIT);
     /* [1008 · 리뷰 B] RPC 를 못 물어봤으면(null) 아래 집계표 경로의 답은 오타 추정이 빠진 불완전한 답이다 —
        비어 있어도·차 있어도 CDN 에 한 시간 얹지 않는다(예전엔 실패 + 집계표 0건이 "없어요" 로 굳었다). */
     if (hits === null) partial = true;
-    if (hits && hits.some((h) => !h.fuzzy)) {
+    /* [1255 · C] 지번이 맞으면 그 단지가 확실한 결과다 — 이름 결과는 확실한 것만 붙인다(lib/search/scope-boost mergeJibunHits ·
+       3자리 이상 · 부번이면 지번 먼저). 집계표 물러서기 · 지역 먼저는 돌지 않는다. 지번 조회를 못 물어봤으면 캐시하지 않는다. */
+    const byJibun = jibunP ? await jibunP : null;
+    if (jibunP && byJibun === null) partial = true;
+    const jibunHit = jq !== null && byJibun !== null && byJibun.length > 0;
+    if (jibunHit) {
+      suggestions = mergeJibunHits(byJibun.map(hitToItem), (hits ?? []).map(hitToItem), jq, LIMIT);
+    } else if (hits && hits.some((h) => !h.fuzzy)) {
       /* 확실한 일치(이름·토큰)가 하나라도 있으면 RPC 순위(TS 규칙으로 다시 세운 것)를 그대로 쓴다. */
       suggestions = hits.map(hitToItem);
     } else {
@@ -216,6 +239,16 @@ export async function GET(req: Request) {
         logger.warn(`[search/suggest] 집계표 경로 실패 — 비슷한 이름 후보만 보냅니다 (q=${plan.nameQuery})`, e);
       }
       suggestions = rows.length > 0 ? rows.slice(0, LIMIT).map(rowToItem) : (hits ?? []).map(hitToItem);
+    }
+    /* [1255 · C] 지역 낱말 + 이름("광명롯데캐슬시그니처" · "광명 롯데캐슬시그니처") — 범위 줄은 광명시인데 1위가 노원롯데캐슬시그니처였다.
+       범위(시·군·구·동) 안 확실한 결과가 없을 때만 그 지역 안에서 이름 조각으로 한 번 더 묻고(집계표 · 지역 열 한 곳), 지역 안 비슷한
+       이름을 다른 지역의 비슷한 이름보다 위에 둔다 — 통합 검색(1254)과 같은 조건 · 같은 줄 세우기(lib/search/scope-boost scopeFirst).
+       지역 안 후보는 '비슷한 이름'(fuzzy)이라 지도 ?q= 자동 선택은 여전히 고르지 않는다. 지번이 맞은 줄은 손대지 않는다. */
+    const rs = jibunHit ? null : nameScope(plan);
+    if (rs && !suggestions.some((c) => c.fuzzy !== true && inRegionScope(c, rs))) {
+      const scoped = await searchComplexesInScope(rs, plan.nameTokens.join(" "), LIMIT).catch(() => null);
+      if (scoped === null) partial = true;
+      suggestions = scopeFirst(suggestions, (scoped ?? []).map(hitToItem), rs, LIMIT);
     }
     if (suggestions.length === 0) {
       similar = (await suggestComplexes(plan.nameQuery, 5)).map(rowToItem);
