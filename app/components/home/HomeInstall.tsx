@@ -93,7 +93,7 @@ export function HomeInstall() {
         홈에 추가
       </button>
       {mode === "inapp" && open && (
-        <div className="card absolute left-0 top-full z-20 mt-1.5 flex w-[min(300px,calc(100vw-2rem))] flex-col gap-1.5 rounded-xl p-3 shadow-lg">
+        <div className="card absolute left-0 top-full z-20 mt-1.5 flex w-[min(300px,calc(100vw-2rem))] flex-col gap-1.5 rounded-xl p-3 shadow-md">
           <span className="t-sub text-text-2">이 앱에서는 안 됨 · 사파리 · 크롬에서 열기</span>
           <button type="button" onClick={copyUrl} className="tap-line self-start t-sub font-bold text-ink">
             {copied ? "주소 복사됨" : "주소 복사"}
