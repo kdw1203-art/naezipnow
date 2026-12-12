@@ -1,0 +1,85 @@
+/* [1256 · B] 늦게 끼어들거나 바꿔 끼우며 아래 칸을 미는 자리(CLS) — 운영 측정으로 찾은 두 갈래.
+   1) 같은 동네 최근 실거래(/api/region-deals) 칸: 받는 동안 같은 높이의 빈 줄로 자리를 잡는다(단지 · 지역 실거래 · 동네).
+   2) next/dynamic(ssr) 빈 판 바꿔 끼우기: 서버는 같은 부품을 바로(serverSyncLazy), 브라우저는 따로 받는 청크. */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { serverSyncLazy } from "../../lib/client/server-sync-lazy.ts";
+
+const read = (p: string) => readFileSync(p, "utf8");
+
+test("빈 줄(DealRowListSkeleton)은 DealRow 와 같은 틀 — 줄 높이를 만드는 클래스가 둘 다에 있다", () => {
+  const row = read("app/components/deals/DealRows.tsx");
+  const sk = read("app/components/deals/RegionDealCardsShell.tsx");
+  for (const cls of [
+    "m-0 grid list-none grid-cols-1 gap-x-8 p-0 md:grid-cols-2",
+    "flex min-h-14 items-center gap-3 border-b border-line py-2.5",
+    "flex min-w-0 flex-1 flex-col gap-0.5",
+    "flex min-w-0 items-baseline gap-1.5",
+    "flex min-w-0 items-center gap-1.5 t-caption",
+    "flex shrink-0 flex-col items-end gap-0.5",
+  ]) {
+    assert.ok(row.includes(cls), `DealRow: ${cls}`);
+    assert.ok(sk.includes(cls), `빈 줄: ${cls}`);
+  }
+  // 막대는 떠 있어(absolute) 줄 높이를 바꾸지 않는다 — 높이는 같은 글자 크기의 빈 글자(&nbsp;)가 만든다
+  assert.match(sk, /const NBSP = "\\u00a0"/);
+  assert.equal((sk.match(/skeleton absolute inset-y-\[22%\]/g) ?? []).length, 3);
+  assert.match(sk, /aria-hidden="true"/);
+  // 단지 화면 첫 번들에 실리므로 링크 말고는 들이지 않는다
+  assert.deepEqual(
+    [...sk.matchAll(/^import .* from "([^"]+)";$/gm)].map((m) => m[1]),
+    ["react", "@/app/components/IntentLink"],
+  );
+});
+
+test("RegionDealCards — 받는 동안 자리 잡기 · 없거나 실패면 접기 · 떠나며 끊은 요청은 접지 않음", () => {
+  const src = read("app/components/deals/RegionDealCards.tsx");
+  assert.match(src, /useState<DealCardView\[\] \| null>\(null\)/);
+  assert.match(src, /if \(!ac\.signal\.aborted\) setCards\(\[\]\)/);
+  assert.match(src, /Array\.isArray\(j\?\.rows\) \? pickRegionCards\(j\.rows, 4, exclude\)/);
+  assert.match(src, /if \(!region \|\| \(cards && cards\.length === 0\)\) return null;/);
+  assert.match(src, /busy=\{cards == null\}/);
+  assert.match(src, /\{cards \? <DealRowList cards=\{cards\} \/> : <DealRowListSkeleton \/>\}/);
+});
+
+test("단지 화면 RegionDealCardsLazy — 청크를 받는 동안에도 서버 HTML 부터 같은 틀(제목 · 빈 줄 4)", () => {
+  const src = read("app/complex/[id]/RegionDealCardsLazy.tsx");
+  assert.match(src, /ssr: false,\s*loading: LoadingShell,/);
+  assert.match(src, /<ShellProps\.Provider value=\{props\}>/);
+  assert.match(src, /<RegionDealCardsShell title=\{p\.title\} className=\{p\.className\} busy>\s*<DealRowListSkeleton \/>/);
+  // 부르는 쪽은 그대로(제목 · 여백은 props 로)
+  assert.match(read("app/complex/[id]/page.tsx"), /<RegionDealCardsLazy region=\{regionKey\.region\} exclude=\{regionKey\.name\} title="같은 동네 최근 실거래" className="mt-3" \/>/);
+});
+
+const SYNC_LAZY: Array<[file: string, mod: string, skeleton: string]> = [
+  ["app/complex/[id]/TxTrendLazy.tsx", "./TxTrendSection", "h-[420px]"],
+  ["app/complex/[id]/PriceTrendLazy.tsx", "./PriceTrendPanel", "h-[372px]"],
+  ["app/complex/[id]/DealListLazy.tsx", "./DealList", "h-[290px]"],
+  ["app/components/viz/ScrubLineLazy.tsx", "./ScrubLine", "h-[256px]"],
+  ["app/components/home/HomeRegionTable.tsx", "./HomeRegionTableBody", "h-[220px]"],
+  ["app/notes/[id]/NoteRatingLazy.tsx", "./NoteRating", "h-[68px]"],
+  ["app/notes/[id]/NoteLazyParts.tsx", "./NoteComments", "h-[120px]"],
+];
+
+test("빈 판이 있던 ssr lazy 일곱 곳 — 서버는 require(바로), 브라우저는 import() 청크, 같은 높이의 Suspense 빈 판", () => {
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+  for (const [file, mod, sk] of SYNC_LAZY) {
+    const src = read(file);
+    assert.match(src, /import \{ serverSyncLazy \} from "@\/lib\/client\/server-sync-lazy";/, file);
+    // require 는 typeof window === "undefined" 가지 안에만 — 브라우저 번들에서 빠지는 조건
+    assert.match(src, new RegExp(`typeof window === "undefined"\\s*\\?\\s*// eslint-disable-next-line @typescript-eslint/no-require-imports\\s*\\(require\\("${esc(mod)}"\\)`), file);
+    assert.equal((src.match(/require\(/g) ?? []).length, 1, `${file}: require 는 한 번`);
+    assert.match(src, new RegExp(`\\(\\) => import\\("${esc(mod)}"\\)`), file);
+    assert.match(src, new RegExp(`<Suspense fallback=\\{<div className="skeleton ${esc(sk)} w-full`), file);
+    const codeOnly = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    assert.doesNotMatch(codeOnly, /ssr:\s*false/, `${file}: 서버 HTML 에 본문이 있어야 한다`);
+  }
+});
+
+test("serverSyncLazy — 서버 부품이 있으면 그대로, 없으면(브라우저) React.lazy", () => {
+  const Server = () => null;
+  assert.equal(serverSyncLazy(Server, async () => Server), Server);
+  const lazyC = serverSyncLazy<object>(null, async () => Server) as unknown as { $$typeof: symbol };
+  assert.equal(lazyC.$$typeof, Symbol.for("react.lazy"));
+});
