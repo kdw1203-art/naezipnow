@@ -163,8 +163,9 @@ export function IosInstallHint() {
       <button
         type="button"
         onClick={dismiss}
-        /* [1256 · E] 누름 면 40 → 44px(애플 최소 누름 크기 · E2E ios-install-hint 가 재는 값). 띠 위아래 여백을 4 → 2px 로 줄여 띠 높이 48px 는 그대로 */
-        className="min-h-11 shrink-0 rounded-lg px-3 t-sub font-medium text-text-2"
+        /* [1256 · E] 누름 면 40 → 44px(애플 최소 누름 크기 · E2E ios-install-hint 가 재는 값). min-h-11 이 아니라 px 고정값:
+           폰 간격 눈금(3.75px · data-mscale 3px)에서 min-h-11 은 41.25 / 33px 로 줄어든다. 띠 위아래 여백을 py-1 → py-0.5 로 줄여 띠 높이는 거의 그대로(+0.25px) */
+        className="min-h-[44px] shrink-0 rounded-lg px-3 t-sub font-medium text-text-2"
       >
         닫기
       </button>
