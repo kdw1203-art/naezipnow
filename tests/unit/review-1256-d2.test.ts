@@ -105,9 +105,9 @@ test("[1256 · D2] 배선 — 리포터는 보내기 직전 합치고 · 수신�
   assert.match(route, /const VALID_SCOPES = new Set\(\["route", "doc", "both"\]\);/);
 });
 
-test("[1256 · D2] 대기 SQL — cwv_page_check 는 기준 줄 두 개만 바꾸고(각 한 번 · 이미 적용이면 건너뜀) · 주간 뷰는 문서 단위 · 지우는 문 없음", () => {
-  const f = readdirSync(new URL("supabase/migrations/", ROOT)).find((n) => n.endsWith("_1256_vitals_both_scope.sql"));
-  assert.ok(f, "대기 SQL 파일");
+test("[1256 · D2] 마이그레이션 SQL — cwv_page_check 는 기준 줄 두 개만 바꾸고(각 한 번 · 이미 적용이면 건너뜀) · 주간 뷰는 문서 단위 · 지우는 문 없음", () => {
+  const f = readdirSync(new URL("supabase/migrations/", ROOT)).find((n) => /^\d{14}_p1256_vitals_both_scope\.sql$/.test(n));
+  assert.ok(f, "운영에 적용한 마이그레이션 파일(20261212084447)");
   const sql = raw(`supabase/migrations/${f}`);
   const body = sql.replace(/^\s*--.*$/gm, "");
   assert.match(body, /a_route constant text := \$q\$\(scope = 'route' and metric in \('CLS','INP'\)\)\$q\$;/);
