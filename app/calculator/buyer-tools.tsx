@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Segmented } from "@/app/components/ui/Segmented";
 import { manwonText, nb } from "@/lib/finance/money";
 import {
+  capitalGainsTax,
   computeAcquisitionTax,
   contribution,
   subscriptionScore,
@@ -185,6 +186,79 @@ export function ContributionCalc() {
       >
         <ResultRow label="권리가액" value={ready ? manwonText(c.rights) : "—"} />
         <ResultRow label="조합원 분양가" value={ready ? manwonText(num(member)) : "—"} />
+      </ResultPanel>
+    </div>
+  );
+}
+
+/* ---------- 4. 양도세 [1231] ---------- */
+
+const CGT_HOUSES = [
+  { value: "1", label: "1주택" },
+  { value: "2", label: "2주택" },
+  { value: "3", label: "3주택 이상" },
+] as const;
+
+export function CapitalGainsCalc() {
+  const [sale, setSale] = useState("");
+  const [acq, setAcq] = useState("");
+  const [exp, setExp] = useState("");
+  const [hold, setHold] = useState("");
+  const [live, setLive] = useState("");
+  const [houses, setHouses] = useState<(typeof CGT_HOUSES)[number]["value"]>("1");
+  const [adjAcq, setAdjAcq] = useState<YN>("no");
+  const [adjNow, setAdjNow] = useState<YN>("yes");
+
+  const h = Number(houses) as 1 | 2 | 3;
+  const t = capitalGainsTax({
+    saleManwon: num(sale),
+    acquisitionManwon: num(acq),
+    expensesManwon: num(exp),
+    holdYears: num(hold),
+    liveYears: num(live),
+    houses: h,
+    adjustedAtAcquisition: adjAcq === "yes",
+    adjustedNow: adjNow === "yes",
+  });
+  /* 빈 칸을 0으로 넣으면 결과가 달라진다(보유 0년 = 단기 70%) — 매도가·취득가·보유 기간이 차야 계산 */
+  const ready = num(sale) > 0 && acq !== "" && hold !== "" && (h !== 1 || live !== "");
+  const sentence = !ready
+    ? null
+    : t.exempt
+      ? "1세대 1주택 비과세 요건 충족 · 12억원 이하라 양도세 없음"
+      : `양도차익 ${nb(manwonText(t.gain))} → 세금 합계 ${nb(manwonText(t.total))}(지방소득세 포함)`;
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <ToolCard title="주택 양도소득세" subtitle="2026년 11월 기준 · 일반적인 경우">
+        <Field label="양도가액(판 금액)" value={sale} onChange={setSale} unit="만원" hint={manHint(sale)} />
+        <Field label="취득가액(산 금액)" value={acq} onChange={setAcq} unit="만원" hint={manHint(acq)} />
+        <Field label="필요경비(취득세·중개보수 등)" value={exp} onChange={setExp} unit="만원" hint={manHint(exp)} />
+        <Field label="보유 기간" value={hold} onChange={setHold} unit="년" />
+        <Choice label="팔 때 보유 주택 수(파는 집 포함)" options={CGT_HOUSES} value={houses} onChange={setHouses} />
+        {h === 1 ? (
+          <>
+            <Field label="거주 기간" value={live} onChange={setLive} unit="년" />
+            <Choice label="살 때 조정대상지역이었음" options={YES_NO} value={adjAcq} onChange={setAdjAcq} />
+          </>
+        ) : (
+          <Choice label="지금 조정대상지역에 있음" options={YES_NO} value={adjNow} onChange={setAdjNow} />
+        )}
+      </ToolCard>
+
+      <ResultPanel
+        conclusion={sentence}
+        primaryLabel="내야 할 세금 합계"
+        primaryValue={ready ? <TweenMoney value={t.total} /> : "—"}
+        note="양도소득세 + 지방소득세(10%)"
+      >
+        <ResultRow label="양도차익" value={ready ? manwonText(t.gain) : "—"} />
+        <ResultRow label="과세 대상 차익" value={ready ? manwonText(t.taxableGain) : "—"} />
+        <ResultRow label={`장기보유특별공제${ready ? ` ${Math.round(t.ltcgRate * 100)}%` : ""}`} value={ready ? manwonText(t.ltcg) : "—"} />
+        <ResultRow label="과세표준" value={ready ? manwonText(t.base) : "—"} />
+        <ResultRow label="적용 세율" value={ready ? t.rateLabel : "—"} />
+        <ResultRow label="양도소득세" value={ready ? manwonText(t.tax) : "—"} />
+        <ResultRow label="지방소득세" value={ready ? manwonText(t.local) : "—"} />
       </ResultPanel>
     </div>
   );

@@ -161,7 +161,7 @@ test("지역 서술·인용(#14·#25) — 있는 값만 · 출처·기준월 · 
 });
 
 test("계산기 본문(#13·#21) — 6개 · 공식·예시·확인·관련 · 링크 실재 · 3쪽에 꽂힘", () => {
-  const ids = ["brokerage", "jeonse-monthly", "gap", "rental-yield", "rent-vs-buy", "loan", "acquisition-tax", "subscription-score", "contribution"]; // [1230] 셋 추가
+  const ids = ["brokerage", "jeonse-monthly", "gap", "rental-yield", "rent-vs-buy", "loan", "acquisition-tax", "subscription-score", "contribution", "capital-gains"]; // [1230] 셋 · [1231] 양도세 추가
   assert.deepEqual(Object.keys(CALCULATOR_EXPLAINERS).sort(), [...ids].sort());
   for (const id of ids) {
     const e = calculatorExplainer(id);

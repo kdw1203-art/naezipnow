@@ -133,3 +133,94 @@ export function contribution(i: { appraisalManwon: number; ratioPct: number; mem
   const due = Math.max(0, i.memberPriceManwon) - rights;
   return { rights, due };
 }
+
+/* ── 주택 양도소득세(정밀 아님 · 일반적인 경우) ─ 소득세법 제89·95·103·104조, 규정 확인일 2026-11-30 ──────────
+   · 1세대 1주택 비과세: 2년 이상 보유(취득 당시 조정대상지역이면 2년 이상 거주까지) · 양도가액 12억 이하 전액,
+     12억 초과는 차익 × (양도가액 − 12억) ÷ 양도가액 만 과세
+   · 장기보유특별공제: 보유 3년 이상부터. 1주택 + 거주 2년 이상 = 보유 연 4%(최대 40%) + 거주 연 4%(최대 40%),
+     그 밖 = 보유 연 2%(최대 30%). 다주택 중과 대상은 공제 없음
+   · 다주택 중과(2026-05-10 양도분부터 재시행): 조정대상지역 2주택 기본세율 + 20%p · 3주택 이상 + 30%p
+   · 단기 양도: 보유 1년 미만 70% · 2년 미만 60%(중과와 겹치면 큰 쪽)
+   · 기본공제 250만원 · 지방소득세 = 양도소득세의 10%
+   2026 세제개편안(2027~2028 중과 한시 완화 · 장특 거주 중심 개편)은 국회 심의 전이라 반영하지 않는다. */
+
+export const CGT_BRACKETS: readonly { upTo: number; rate: number; deduct: number }[] = [
+  { upTo: 1_400, rate: 0.06, deduct: 0 },
+  { upTo: 5_000, rate: 0.15, deduct: 126 },
+  { upTo: 8_800, rate: 0.24, deduct: 576 },
+  { upTo: 15_000, rate: 0.35, deduct: 1_544 },
+  { upTo: 30_000, rate: 0.38, deduct: 1_994 },
+  { upTo: 50_000, rate: 0.4, deduct: 2_594 },
+  { upTo: 100_000, rate: 0.42, deduct: 3_594 },
+  { upTo: Infinity, rate: 0.45, deduct: 6_594 },
+];
+
+/** 기본세율(누진) 산출세액(만원) + 가산 세율(중과 %p) */
+export function basicCgt(base: number, surcharge = 0): number {
+  if (base <= 0) return 0;
+  const b = CGT_BRACKETS.find((x) => base <= x.upTo) ?? CGT_BRACKETS[CGT_BRACKETS.length - 1];
+  return base * b.rate - b.deduct + base * surcharge;
+}
+
+export type CgtInput = {
+  saleManwon: number;
+  acquisitionManwon: number;
+  expensesManwon: number;
+  holdYears: number;
+  liveYears: number;
+  /** 양도 시점 보유 주택 수(파는 집 포함 · 3 = 3주택 이상) */
+  houses: 1 | 2 | 3;
+  /** 취득 당시 조정대상지역(1주택 비과세 거주 요건) */
+  adjustedAtAcquisition: boolean;
+  /** 지금 조정대상지역(다주택 중과) */
+  adjustedNow: boolean;
+};
+
+export function capitalGainsTax(i: CgtInput) {
+  const sale = Math.max(0, i.saleManwon);
+  const gain = Math.max(0, sale - Math.max(0, i.acquisitionManwon) - Math.max(0, i.expensesManwon));
+  const hold = Math.max(0, i.holdYears);
+  const live = Math.max(0, Math.min(i.liveYears, hold));
+  const oneHouse = i.houses === 1;
+  const exemptEligible = oneHouse && hold >= 2 && (!i.adjustedAtAcquisition || live >= 2);
+  const heavy = i.houses >= 2 && i.adjustedNow ? (i.houses === 2 ? 0.2 : 0.3) : 0;
+
+  let taxableGain = gain;
+  if (exemptEligible) taxableGain = sale <= 120_000 ? 0 : (gain * (sale - 120_000)) / sale;
+
+  let ltcgRate = 0;
+  if (!heavy && hold >= 3) {
+    const yh = Math.floor(hold);
+    if (oneHouse && live >= 2) ltcgRate = Math.min(0.4, 0.04 * yh) + Math.min(0.4, 0.04 * Math.floor(live));
+    else ltcgRate = Math.min(0.3, 0.02 * yh);
+  }
+  const ltcg = taxableGain * ltcgRate;
+  const income = taxableGain - ltcg;
+  const base = Math.max(0, income - 250);
+
+  let tax = basicCgt(base, heavy);
+  let rateLabel = heavy ? `기본세율 + ${heavy * 100}%p` : "기본세율 6~45%";
+  if (hold < 2 && base > 0) {
+    const flat = base * (hold < 1 ? 0.7 : 0.6);
+    if (flat >= tax) {
+      tax = flat;
+      rateLabel = hold < 1 ? "단기 70%" : "단기 60%";
+    }
+  }
+  tax = Math.max(0, tax);
+  const local = tax * 0.1;
+  return {
+    gain,
+    exempt: exemptEligible && sale <= 120_000,
+    exemptEligible,
+    taxableGain,
+    ltcgRate,
+    ltcg,
+    base,
+    heavy: heavy > 0,
+    rateLabel,
+    tax,
+    local,
+    total: tax + local,
+  };
+}
