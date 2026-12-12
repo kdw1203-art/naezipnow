@@ -1,6 +1,6 @@
 /* [1012 · 규칙 8] font-bold(800) → font-bold(700) — 굵기 3단(400·500·700). 이 파일의 모든 자리에 적용. */
 import Link from "@/app/components/IntentLink";
-import { buildComplexTxSlug, type ComplexSummary } from "@/lib/market/complex-transactions";
+import { buildComplexTxSlug, regionDistrictKey, type ComplexSummary } from "@/lib/market/complex-transactions";
 import { complexHrefFromNames } from "@/lib/seo/complex-slug";
 import { formatEokMan } from "@/lib/format/eok-man";
 
@@ -22,10 +22,14 @@ export function RegionComplexList({
   summaries,
   regionId,
   failed = false,
+  showDistrict = false,
 }: {
   summaries: ComplexSummary[];
   regionId: string;
   failed?: boolean;
+  /** [1256 · D1] 목록이 여러 구에 걸치면(부천: 원미 · 소사 · 오정) 줄마다 구 이름 — 같은 이름의 다른 단지("두산")를 가른다.
+      접힌 5줄 · 펼친 30줄이 같게 보이도록 판정은 화면(page.tsx)이 전체 목록으로 한 번 한다. */
+  showDistrict?: boolean;
 }) {
   if (failed) {
     return (
@@ -47,11 +51,13 @@ export function RegionComplexList({
         /* [1215 · 1줄로] 소유자 "1줄 이상은 1줄로" — 대표 면적 · 평균 평당가를 걷고 연식 · 12개월 건수만(한 줄 · 넘치면 말줄임).
            면적은 오른쪽 최근 거래 줄(㎡)이, 평당가는 단지 화면이 말한다. */
         const meta = [
+          showDistrict && s.regionName ? regionDistrictKey(s.regionName) : null,
           s.buildYear ? `${s.buildYear}년` : null,
           `12개월 ${s.txCount12m.toLocaleString("ko-KR")}건`,
         ].filter(Boolean);
         return (
-          <li key={s.complexName}>
+          /* [1256 · D1] 열쇠 = 표기 + 이름 — 여러 구를 함께 읽으면 같은 이름이 두 줄일 수 있다 */
+          <li key={`${s.regionName}|${s.complexName}`}>
             <Link
               href={href}
               className="press flex items-start justify-between gap-3 py-2.5 no-underline"

@@ -29,6 +29,7 @@ import type { PublicNoteCard } from "@/lib/inspection/store-db";
 import {
   findComplexTxRegionById,
   listDistrictComplexSummaries,
+  regionDistrictKey,
   type ComplexSummary,
   type ComplexTxRegion,
 } from "@/lib/market/complex-transactions";
@@ -512,6 +513,8 @@ export default async function RegionHubPage({
   const series: Array<{ period: string; value: number }> = seriesR.ok ? seriesR.data : [];
   const transactions: RegionTransactionRow[] = transactionsR.ok ? transactionsR.data : [];
   const complexSummaries: ComplexSummary[] = complexR.ok ? complexR.data : [];
+  /* [1256 · D1] 단지 목록이 여러 구에 걸치면(부천 — 실거래는 원미 · 소사 · 오정 세 구로만 적재) 줄마다 구 이름을 단다 */
+  const complexShowDistrict = new Set(complexSummaries.map((s) => regionDistrictKey(s.regionName))).size > 1;
   const volume: RegionMonthlyVolumeRow[] = volumeR.ok ? volumeR.data : [];
   const supply: SupplyItem[] = supplyR.ok ? supplyR.data : [];
   /* 쿼리가 이미 is_public 으로 걸러 오므로 여기서 다시 보지 않는다
@@ -969,6 +972,7 @@ export default async function RegionHubPage({
               summaries={complexSummaries.slice(0, 5)}
               regionId={id}
               failed={!complexR.ok}
+              showDistrict={complexShowDistrict}
             />
           }
           expanded={
@@ -976,6 +980,7 @@ export default async function RegionHubPage({
               summaries={complexSummaries}
               regionId={id}
               failed={!complexR.ok}
+              showDistrict={complexShowDistrict}
             />
           }
         />
