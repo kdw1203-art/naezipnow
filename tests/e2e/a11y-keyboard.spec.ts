@@ -101,24 +101,30 @@ test("a11y-k2. 포커스 표시 — 홈에서 Tab 첫 5개 요소 모두 시각�
 });
 
 test("a11y-k3. 가입 폼 키보드 완주 — 필수 입력·약관 체크·제출 도달", async ({ page }) => {
+  /* [1142] 가입은 두 걸음 — 첫 걸음(계정 칸)에서 Enter 로 다음 걸음(기본 정보 · 약관)을 연다. 서버 요청 없이 화면에서만 넘어간다.
+     걸음 계측(/api/platform/event)은 가입 깔때기 숫자에 섞이지 않게 막는다. 값 제출(실가입)은 하지 않는다. */
+  await page.route("**/api/platform/event", (r) => r.fulfill({ status: 204, body: "" }));
   await openReduced(page, "/signup");
-  /* 폼 코어 요소가 키보드 도달 가능한지 — 값 제출은 하지 않는다(실가입 금지) */
-  const reachable = await page.evaluate(() => {
-    const sels = [
-      'input[type="email"]',
-      'input[type="password"]',
-      'input[type="checkbox"]',
-      'button[type="submit"]',
-    ];
-    return sels.map((sel) => {
-      const el = document.querySelector<HTMLElement>(sel);
-      if (!el) return { sel, present: false, focusable: false };
-      el.focus();
-      return { sel, present: true, focusable: document.activeElement === el };
-    });
-  });
-  for (const r of reachable) {
-    expect(r.present, `${r.sel} 이 가입 화면에 없음`).toBe(true);
-    expect(r.focusable, `${r.sel} 이 키보드 포커스를 받지 못함`).toBe(true);
-  }
+  /* 폼 코어 요소가 키보드 도달 가능한지 — 보이는 것 중 첫 요소에 초점을 줘 본다 */
+  const reach = (sels: string[]) =>
+    page.evaluate((list) => {
+      return list.map((sel) => {
+        const el = [...document.querySelectorAll<HTMLElement>(sel)].find((e) => e.offsetParent !== null) ?? null;
+        if (!el) return { sel, present: false, focusable: false };
+        el.focus();
+        return { sel, present: true, focusable: document.activeElement === el };
+      });
+    }, sels);
+  const check = (rows: Array<{ sel: string; present: boolean; focusable: boolean }>) => {
+    for (const r of rows) {
+      expect(r.present, `${r.sel} 이 가입 화면에 없음`).toBe(true);
+      expect(r.focusable, `${r.sel} 이 키보드 포커스를 받지 못함`).toBe(true);
+    }
+  };
+  check(await reach(['input[type="email"]', 'input[type="password"]', 'button[type="submit"]']));
+  await page.locator('input[type="email"]').fill("a11y-k3@example.com");
+  await page.locator('input[type="password"]').fill("E2eKeyboard#2026");
+  await page.locator('input[type="password"]').press("Enter");
+  await expect(page.locator('input[type="checkbox"]').first()).toBeVisible({ timeout: 5000 });
+  check(await reach(['input[type="checkbox"]', 'button[type="submit"]']));
 });

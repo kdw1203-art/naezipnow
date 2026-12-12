@@ -137,7 +137,7 @@ export function IosInstallHint() {
       aria-label="홈 화면에 추가 안내"
       /* z-50 은 탭바, z-[190] 은 소프트 가입 모달 — 그 사이(InstallPrompt 와 동일).
          정렬에 transform 을 쓰지 않는다(.fade-in 과 충돌 방지, InstallPrompt 주석 참고). */
-      className="fade-in fixed inset-x-0 z-[60] mx-auto flex w-[min(420px,calc(100%-28px))] items-center gap-2.5 rounded-2xl border border-line bg-surface py-1 pl-3 pr-1 [box-shadow:var(--shadow-md)]"
+      className="fade-in fixed inset-x-0 z-[60] mx-auto flex w-[min(420px,calc(100%-28px))] items-center gap-2.5 rounded-2xl border border-line bg-surface py-0.5 pl-3 pr-1 [box-shadow:var(--shadow-md)]"
       style={{ bottom }}
     >
       {/* iOS 공유 아이콘(위로 향한 화살표 + 상자) — 찾아야 할 버튼과 같은 모양 */}
@@ -163,7 +163,8 @@ export function IosInstallHint() {
       <button
         type="button"
         onClick={dismiss}
-        className="min-h-[40px] shrink-0 rounded-lg px-3 t-sub font-medium text-text-2"
+        /* [1256 · E] 누름 면 40 → 44px(애플 최소 누름 크기 · E2E ios-install-hint 가 재는 값). 띠 위아래 여백을 4 → 2px 로 줄여 띠 높이 48px 는 그대로 */
+        className="min-h-11 shrink-0 rounded-lg px-3 t-sub font-medium text-text-2"
       >
         닫기
       </button>
