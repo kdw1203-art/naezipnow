@@ -1667,16 +1667,6 @@ export default async function NoteDetailPage({
           {/* [993] "판단 근거 정리" 패널 삭제 — 결론·점수·체크는 맨 위 판단 카드로 갔다(모바일에서 맨 끝에 오던 문제). */}
           {/* [1101 · 같은 사실 한 번] 오른쪽 "기록 점수" 카드(링 110px + 축 막대 다섯)는 뺐다 — 맨 위 판단 카드가 같은 점수(알약 · 링)와
               같은 다섯 축(레이더 · 축마다 점수)을 이미 그렸다(운영 실측: 점수 60 이 한 화면에 세 번 · 다섯 축이 두 번). 계산 설명(ⓘ)은 판단 카드 줄에 있다. */}
-          {/* [1048] AI 다요인 분석 — 이 노트 지역의 시장 신호 8요인 + 이 노트 기록 점수(현장). 늦으면 그리지 않는다(스트리밍). */}
-          <Suspense fallback={null}>
-            <NoteSignals
-              region={realNote.region}
-              complexParam={complexIdFromHref ?? (visitComplexId || null)}
-              totalScore={v.totalScore ?? null}
-              lab={Boolean(v.lab)}
-            />
-          </Suspense>
-
           {/* 기록 완성도 (10f).
               [1015 · 규칙 E] 체크 N/N 은 판단 카드에도 있어 폰에서는 카드째 숨긴다(데스크톱 레일만).
               [1015 · 규칙 I] 통계 행 묶음 = 리퀴드 판(blue). "시간대 커버리지"는 실제 값(회차 수)과 이름이 달라 "방문 회차"로. */}
@@ -1707,6 +1697,19 @@ export default async function NoteDetailPage({
 
           {/* [1015 · 규칙 G] 데스크톱 오른쪽 레일 광고 1곳(홈과 같은 hidden lg:block). 폰은 글 끝 article_end 하나뿐 */}
           <AdZone placement="sidebar" seed={0} plan={null} className="hidden lg:block" />
+
+          {/* [1048] AI 다요인 분석 — 이 노트 지역의 시장 신호 8요인 + 이 노트 기록 점수(현장). 늦으면 그리지 않는다(스트리밍).
+              [1256 · E] 레일 맨 끝으로 — 맨 위에 있을 때는 늦게(운영 PC 1.7초) 끼어들며 아래 "기록 완성도" 카드를 화면 밖으로 밀어냈다(PC CLS 0.027).
+              결과가 없으면 그리지 않는 칸이라 미리 높이를 잡을 수 없고, 광고 칸도 채우기 전에 안내 카드를 그리므로 그 위에 두면 광고가 밀린다 —
+              아래에 아무것도 없는 자리면 늦게 와도 밀리는 칸이 없다. */}
+          <Suspense fallback={null}>
+            <NoteSignals
+              region={realNote.region}
+              complexParam={complexIdFromHref ?? (visitComplexId || null)}
+              totalScore={v.totalScore ?? null}
+              lab={Boolean(v.lab)}
+            />
+          </Suspense>
         </aside>
       </div>
 

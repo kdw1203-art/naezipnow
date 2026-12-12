@@ -23,14 +23,17 @@ test("1. home renders with GNB labels 임장노트·지도·분석·동네·뉴�
   await expect(nav.getByRole("link", { name: "동네이야기", exact: true })).toHaveCount(0);
 });
 
-test("2. home header has 노트 쓰기 CTA linking to /notes/new", async ({ page }) => {
-  await page.goto("/");
+test("2. header has 노트 쓰기 CTA linking to /notes/new (홈은 본문 단추라 머리에서 감춤)", async ({ page }) => {
+  /* [1229] 홈 · 노트 목록 · 작성 화면은 본문에 같은 단추가 있어 머리 "노트 쓰기"를 감춘다(Header HIDE_HEADER_WRITE) — 다른 화면에서 본다 */
+  await page.goto("/search");
   const cta = page.locator("header a.btn-cta", { hasText: "노트 쓰기" });
   await expect(cta).toBeVisible();
   await expect(cta).toHaveAttribute("href", "/notes/new");
+  await page.goto("/");
+  await expect(page.locator("header a.btn-cta", { hasText: "노트 쓰기" })).toHaveCount(0);
 });
 
-test("3. GNB hover dropdown shows child links (동네 → 모임)", async ({ page }) => {
+test("3. GNB hover dropdown shows child links (동네 → 청약)", async ({ page }) => {
   await page.goto("/");
   const parent = page
     .locator("header nav")
@@ -41,9 +44,9 @@ test("3. GNB hover dropdown shows child links (동네 → 모임)", async ({ pag
      "임장 모임 보기 ›"(예정된 모임이 0건일 때만 렌더)가 있어서 이름이
      부분 일치로 두 개 잡혔다 — strict mode 위반으로 실패했다.
      즉 모임 데이터 유무에 따라 붙었다 떨어졌다 하는 테스트였다. */
-  /* [1108] 하위 라벨은 "모임"(/town/groups) — nav-data 와 글자까지 같게 */
+  /* [1108] 하위 라벨은 nav-data 와 글자까지 같게. [1209] 토론 · 모임은 메뉴에서 뺐다 — 동네 하위는 동네이야기 · 청약 · 정비사업 · 전문가 찾기 */
   await expect(
-    page.locator("header nav").getByRole("link", { name: "모임", exact: true }),
+    page.locator("header nav").getByRole("link", { name: "청약", exact: true }),
   ).toBeVisible();
 });
 
@@ -102,7 +105,8 @@ test("9. /map renders map shell (title + zoom controls, no tile wait)", async ({
 test("10. /search renders with search input", async ({ page }) => {
   await page.goto("/search");
   /* [1026d] 검색어 읽기(지역 · 조건) 뒤 안내 문구가 바뀌었다 — 문구 전체 대신 역할(searchbox)과 앞머리("단지·지역")로 본다 */
-  await expect(page.getByPlaceholder(/^단지·지역/)).toBeVisible();
+  /* [1256] 안내 문구가 "단지 · 지역 · 예: 마포구 신축"(가운뎃점 앞뒤 띄움)이 됐다. 머리 검색("단지 · 지역 · 동네 검색")과 겹치지 않게 "예"까지 본다 */
+  await expect(page.getByPlaceholder(/^단지 · 지역 · 예/)).toBeVisible();
 });
 
 // ---------- AI 분석 ----------
@@ -110,7 +114,8 @@ test("10. /search renders with search input", async ({ page }) => {
 test("11. /analysis renders AI 분석 hub", async ({ page }) => {
   await page.goto("/analysis", { waitUntil: "domcontentloaded" });
   await expect(page.locator("main").first()).toBeVisible({ timeout: 15000 });
-  await expect(page.getByText("AI 분석 도구").first()).toBeVisible({ timeout: 15000 });
+  /* [1256] 허브 머리는 "AI 분석"(PageHead) — 예전 "AI 분석 도구" 문구는 없어졌다 */
+  await expect(page.getByRole("heading", { name: "AI 분석", exact: true }).first()).toBeVisible({ timeout: 15000 });
 });
 
 test("12. /analysis/compare renders", async ({ page }) => {
@@ -447,7 +452,7 @@ test("39. /my/saved-searches renders (login prompt when logged out)", async ({ p
 
 // ---------- 정비사업 지도 (재개발·재건축 사업장) ----------
 
-test("40. /redevelopment renders 정비사업 지도 with 사업종류 filter + 데이터 출처", async ({
+test("40. /redevelopment renders 정비사업 지도 with 지도 필터 링크 + 7단계", async ({
   page,
 }) => {
   await page.goto("/redevelopment", { waitUntil: "domcontentloaded" });
@@ -455,8 +460,9 @@ test("40. /redevelopment renders 정비사업 지도 with 사업종류 filter + 
   await expect(
     page.getByRole("heading", { name: /정비사업 지도/ }).first(),
   ).toBeVisible({ timeout: 15000 });
-  await expect(page.getByText(/사업종류/).first()).toBeVisible({ timeout: 15000 });
-  await expect(page.getByText(/데이터 출처/).first()).toBeVisible({ timeout: 15000 });
+  /* [1213] 사업종류 · 단계 고르기는 통합 지도 정비 필터(/map?filter=redev)로 옮겼다 — 이 화면은 그 지도로 가는 칸 · 7단계 · 조서 · 뉴스 */
+  await expect(page.locator('main a[href="/map?filter=redev"]').first()).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole("heading", { name: "정비사업 7단계" }).first()).toBeVisible({ timeout: 15000 });
 });
 
 test("41. /api/redevelopment/projects returns filtered items", async ({ request }) => {
