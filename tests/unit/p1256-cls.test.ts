@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { serverSyncLazy } from "../../lib/client/server-sync-lazy.ts";
+import { serverFallback, serverSyncLazy } from "../../lib/client/server-sync-lazy.ts";
 
 const read = (p: string) => readFileSync(p, "utf8");
 
@@ -70,12 +70,17 @@ test("빈 판이 있던 ssr lazy 일곱 곳 — 서버는 require(바로), 브�
   const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
   for (const [file, mod, sk] of SYNC_LAZY) {
     const src = read(file);
-    assert.match(src, /import \{ serverSyncLazy \} from "@\/lib\/client\/server-sync-lazy";/, file);
+    assert.match(src, /import \{ (serverFallback, )?serverSyncLazy \} from "@\/lib\/client\/server-sync-lazy";/, file);
     // require 는 typeof window === "undefined" 가지 안에만 — 브라우저 번들에서 빠지는 조건
     assert.match(src, new RegExp(`typeof window === "undefined"\\s*\\?\\s*// eslint-disable-next-line @typescript-eslint/no-require-imports\\s*\\(require\\("${esc(mod)}"\\)`), file);
     assert.equal((src.match(/require\(/g) ?? []).length, 1, `${file}: require 는 한 번`);
     assert.match(src, new RegExp(`\\(\\) => import\\("${esc(mod)}"\\)`), file);
-    assert.match(src, new RegExp(`<Suspense fallback=\\{<div className="skeleton ${esc(sk)} w-full`), file);
+    // 빈 판은 그대로 둔다 — 바로 fallback 이거나, [1256 · E] serverFallback(서버는 본문 사본 · 브라우저는 빈 판)의 세 번째 값
+    assert.match(
+      src,
+      new RegExp(`<Suspense fallback=\\{<div className="skeleton ${esc(sk)} w-full|fallback=\\{serverFallback\\([\\s\\S]*?<div className="skeleton ${esc(sk)} w-full`),
+      file,
+    );
     const codeOnly = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     assert.doesNotMatch(codeOnly, /ssr:\s*false/, `${file}: 서버 HTML 에 본문이 있어야 한다`);
   }
@@ -86,4 +91,37 @@ test("serverSyncLazy — 서버 부품이 있으면 그대로, 없으면(브라�
   assert.equal(serverSyncLazy(Server, async () => Server), Server);
   const lazyC = serverSyncLazy<object>(null, async () => Server) as unknown as { $$typeof: symbol };
   assert.equal(lazyC.$$typeof, Symbol.for("react.lazy"));
+});
+
+/* [1256 · E] React 19.2 서버 렌더는 큰 화면(앞서 보낸 HTML 12.8KB 초과)의 500바이트 넘는 경계를 따로 빼서 제자리에 fallback 을 쓰고
+   본문은 문서 끝에서 바꿔 끼운다 — 이미 다 그린 경계도. 운영 단지 화면: 추이 그래프 빈 판 420px → 본문 345~448px(폰 CLS 0.026). */
+test("serverFallback — 서버(부품 있음)는 본문 사본, 브라우저(null)는 빈 판", () => {
+  const Server = (p: { a: number }) => null && p;
+  const el = serverFallback(Server, { a: 1 }, "skeleton") as unknown as { type: unknown; props: { a: number } };
+  assert.equal(el.type, Server);
+  assert.equal(el.props.a, 1);
+  assert.equal(serverFallback<{ a: number }>(null, { a: 1 }, "skeleton"), "skeleton");
+});
+
+test("추이 그래프 — 서버 fallback 은 같은 그래프 사본(fallbackCopy) · 사본은 tx-trend id 를 뺀다(ComplexMiniBar 가 찾는 id)", () => {
+  const lazySrc = read("app/complex/[id]/TxTrendLazy.tsx");
+  const code = lazySrc.replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(code, /const ServerSection =\s*typeof window === "undefined"/);
+  assert.match(code, /serverSyncLazy<Props>\(ServerSection,/);
+  assert.match(code, /fallback=\{serverFallback\(\s*ServerSection,\s*\{ \.\.\.props, fallbackCopy: true \},/);
+  const section = read("app/complex/[id]/TxTrendSection.tsx");
+  assert.match(section, /fallbackCopy = false \}: \{ data: TxTrendData; complexName: string; fallbackCopy\?: boolean \}/);
+  assert.match(section, /<div id=\{fallbackCopy \? undefined : "tx-trend"\}/);
+  assert.equal((section.match(/"tx-trend"/g) ?? []).length, 1, "고정 id 는 한 곳");
+  assert.match(read("app/complex/[id]/page.tsx"), /hideWhileId: "tx-trend"/);
+});
+
+test("노트 PC 레일 — 늦게 오는 다요인 분석(NoteSignals)은 맨 끝(아래에 밀릴 칸이 없게)", () => {
+  const page = read("app/notes/[id]/(index)/page.tsx");
+  const aside = page.slice(page.indexOf("===== 우측: AI 분석 ====="), page.indexOf("</aside>", page.indexOf("===== 우측: AI 분석 =====")));
+  const sig = aside.indexOf("<NoteSignals");
+  assert.ok(sig > 0);
+  assert.ok(aside.indexOf("기록 완성도</h2>") < sig, "기록 완성도 → 다요인 분석");
+  assert.ok(aside.indexOf('<AdZone placement="sidebar"') < sig, "광고 칸 → 다요인 분석");
+  assert.doesNotMatch(aside.slice(sig), /<div className=|<AdZone/, "다요인 분석 아래에 다른 칸이 없다");
 });
