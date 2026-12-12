@@ -49,8 +49,17 @@ export function diffDir(diff: number | null | undefined, eps = 0): DeltaDir | nu
   return diff > 0 ? "up" : "down";
 }
 
+/* [1256 · C] 지도 반응(INP) — toLocaleString(locale, 옵션)은 부를 때마다 숫자 서식기를 새로 만든다(지도 마커 수백 개 · 폰 4배 감속 실측
+   지역 누름 한 번에 약 36ms). 자릿수별 서식기 하나를 만들어 다시 쓴다 — ECMA-402 상 toLocaleString 과 같은 결과다. */
+const fixedFormats = new Map<number, Intl.NumberFormat>();
+
 function fixed(n: number, digits: number): string {
-  return n.toLocaleString("ko-KR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  let f = fixedFormats.get(digits);
+  if (!f) {
+    f = new Intl.NumberFormat("ko-KR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    fixedFormats.set(digits, f);
+  }
+  return f.format(n);
 }
 
 /** 절댓값 % — "3.2%" */

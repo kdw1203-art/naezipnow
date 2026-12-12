@@ -318,9 +318,11 @@ test("[1024] 단지 상세 — 시안 섹션 순서·흰 머리·번들 규칙(�
   for (const keep of ["getComplexDeals", "getTransactionHistoryWithBands", "getTradeWindowSamples", "loadRentHistory(region, args.name)", "buildComplexCitableSummary(", "webPageJsonLd(", "hubFaqPriceAnswer(", "<MarketFreshnessLine label={freshness}", "AskingCheckToggle", "ComplexAreaBands", "RegionRelative", "ComplexRentSection", "ComplexAround", "ComplexReviewsLazy", "export const revalidate = 604_800"]) {
     assert.ok(page.includes(keep), `유지: ${keep}`);
   }
-  /* 새 클라이언트 부품은 next/dynamic 으로만 — 라우트 번들 478/480KB */
+  /* 새 클라이언트 부품은 따로 받는 청크로만 — 라우트 번들 예산.
+     [1256 · B] next/dynamic → serverSyncLazy: 서버는 바로(require · 첫 HTML 에 그래프), 브라우저는 import() 청크 */
   const lazy = code("app/complex/[id]/TxTrendLazy.tsx");
-  assert.match(lazy, /nextDynamic\(\(\) => import\("\.\/TxTrendSection"\)/);
+  assert.match(lazy, /\(\) => import\("\.\/TxTrendSection"\)/);
+  assert.match(lazy, /typeof window === "undefined"\s*\?[^:]*require\("\.\/TxTrendSection"\)/);
   assert.doesNotMatch(lazy, /ssr:\s*false/, "그래프는 서버 HTML 에도 있어야 한다");
   assert.ok(!page.includes('from "./TxTrendSection"'), "page 는 본체를 직접 import 하지 않는다");
   /* 채움 파랑: page(폰 하단 CTA, lg:hidden) 1 · ComplexRail(lg) 1 — 파일당 1개 */

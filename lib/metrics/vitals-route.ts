@@ -42,8 +42,10 @@
  * (tests/unit/vitals-route-979.test.ts). 전송은 리포터가 한다.
  */
 
-/** 이 줄이 재는 단위 — 화면 하나인가, 문서(방문) 하나인가 */
-export type VitalScope = "route" | "doc";
+/** 이 줄이 재는 단위 — 화면 하나인가, 문서(방문) 하나인가.
+ *  [1256 · D2] "both" = 둘 다 — 첫 화면 줄과 문서 줄이 글자 그대로 같아(화면을 옮기지 않은 방문의 CLS · INP) 한 줄로 합친 것.
+ *  화면 단위로 읽는 쪽도 문서 단위로 읽는 쪽도 이 줄을 센다(lib/metrics/vitals-scope · ops.cwv_page_check). */
+export type VitalScope = "route" | "doc" | "both";
 
 export type RouteVitalSample = {
   metric: string;
@@ -299,4 +301,48 @@ export class RouteVitalsLedger {
     }
     return out;
   }
+}
+
+/* ── [1256 · D2] 쌍둥이 줄 합치기 ─────────────────────────────────────────────
+ * 운영 web_vitals 3일(12-09~12 · 258행): (지표 · 값 · 화면 · 저장 시각)이 같은 줄 묶음 54개 · 남는 줄 56개(21.7%).
+ * 54개 중 51개가 위 "문서 단위 줄"과 첫 화면의 "화면 단위 줄" 한 쌍이었다(scope 만 doc · route 로 다르고 값 · 요소 · 등급 ·
+ * 열린 방식까지 같다 — 화면을 옮기지 않은 방문은 두 단위가 같은 값을 잰다). 등록이 두 번 되거나(문서당 한 번 걸쇠 ·
+ * 리포터는 app/layout 한 곳) 숨김 · pagehide 로 두 번 나간 것(문서 줄은 한 번 · 통은 비운 뒤라 빈 값)이 아니다.
+ * 나머지 3묶음은 같은 화면을 한 방문에서 여러 번 다시 연 화면 이동 줄(soft-nav · CLS 0) — 화면 방문이 실제로 여럿이다.
+ *
+ * 둘을 그대로 보내면 단위를 가리지 않는 집계(public.web_vitals_weekly → 관리 › 트래픽 주간 p75)가 한 방문을 두 번 세고,
+ * 표를 보는 사람에게는 같은 줄 두 개로 보인다. 보내기 직전 한 묶음 안에서 글자 그대로 같은 쌍만 "both" 한 줄로 바꾼다 —
+ * 값이 하나라도 다르면(여러 화면을 다닌 방문의 문서 합계 등) 손대지 않는다. 잃는 정보는 없다. */
+
+/** 두 줄이 같은 측정인가 — 단위(scope)와 화면 순번만 빼고 보내는 칸이 모두 같다 */
+function sameReading(a: RouteVitalSample, b: RouteVitalSample): boolean {
+  return (
+    a.metric === b.metric &&
+    a.value === b.value &&
+    a.path === b.path &&
+    a.navType === b.navType &&
+    a.rating === b.rating &&
+    a.element === b.element &&
+    a.attrUrl === b.attrUrl
+  );
+}
+
+/**
+ * 보낼 묶음에서 "문서 줄 = 첫 화면(navIndex 0) 줄"인 쌍을 scope "both" 한 줄로 합친다. 순수 함수 — 순서는 지키고
+ * (합친 줄은 문서 줄 자리), 쌍이 아닌 줄은 그대로 둔다. 같은 묶음 안에서만 본다(다른 비콘으로 나간 줄은 이미 저장됐다).
+ */
+export function mergeScopeTwins(samples: readonly RouteVitalSample[]): RouteVitalSample[] {
+  const out = [...samples];
+  const dropped = new Set<number>();
+  for (let i = 0; i < out.length; i++) {
+    const doc = out[i];
+    if (doc.scope !== "doc") continue;
+    const twin = out.findIndex(
+      (r, k) => k !== i && !dropped.has(k) && r.scope === "route" && r.navIndex === 0 && sameReading(r, doc),
+    );
+    if (twin < 0) continue;
+    out[i] = { ...doc, scope: "both" };
+    dropped.add(twin);
+  }
+  return dropped.size === 0 ? out : out.filter((_, k) => !dropped.has(k));
 }

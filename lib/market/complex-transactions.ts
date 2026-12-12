@@ -10,6 +10,7 @@ import { SEOUL_DISTRICTS, METRO_EXPLORE_DISTRICTS, METRO_CITY_DISTRICTS } from "
 import { AREA_BANDS } from "@/lib/market/bands";
 import { APT_MASTER_SOURCE_KEY } from "@/lib/complex/apartment-master";
 import { mergeRecentByContract } from "@/lib/market/recent-merge";
+import { marketRegionNameCandidates } from "@/lib/market/region-name-candidates";
 
 /* ---------- 지역 매핑 ---------- */
 
@@ -72,18 +73,26 @@ export const SEOUL_BROWSE_REGIONS: ComplexTxRegion[] = (() => {
 
 /**
  * market_transactions.region_name 표기("서울 강남구"·"고양 덕양구"·"과천시")와
- * 내부 표기("강남구"·"고양시 덕양구")를 잇는 후보 목록 (store.ts 규칙과 동일).
+ * 내부 표기("강남구"·"고양시 덕양구")를 잇는 후보 목록.
+ *
+ * [1256 · D1] 규칙은 lib/market/region-name-candidates 하나다(지역 화면의 곁다리 요약 · 최근 실거래 · 거래량과 같다).
+ * 예전엔 이 파일에 사본이 따로 있었다 — 구 단위로만 적재되는 시(부천: 원미 · 소사 · 오정)를 몰라 "부천시"만 찾았고,
+ * 인천 밖 단일 낱말 구 · 군에는 "서울 "을 붙였다("서울 해운대구"). 그래서 /region 의 단지별 현황이 부천 · 부산 9곳 ·
+ * 대구 3곳 · 대전 2곳 · 광주 광산구 · 울산 울주군(18곳)에서 "수집된 단지별 매매 실거래 없음"이었다 — 같은 화면의 요약은
+ * 부천 매매 1,153건을 세는데도(운영 12-12 실측 · market_transactions 의 부천 표기는 세 구뿐, "부천시" 행은 0).
  */
 export function transactionRegionCandidates(region: ComplexTxRegion): string[] {
-  const name = region.name.trim();
-  const out = new Set<string>([name]);
-  if (name.includes(" ")) {
-    // "고양시 덕양구" → "고양 덕양구"
-    out.add(name.replace("시 ", " "));
-  } else if (name.endsWith("구")) {
-    out.add(`${region.city === "인천" ? "인천" : "서울"} ${name}`);
-  }
-  return [...out];
+  return marketRegionNameCandidates(region.id, region.name);
+}
+
+/**
+ * [1256 · D1] 같은 구를 가리키는 표기끼리 같은 값 — region_name 의 마지막 낱말("서울 강남구" · "강남구" → "강남구").
+ * 후보가 여러 구에 걸치는 시(부천)에서는 구마다 달라진다. 같은 이름의 다른 단지(운영: 부천 소사구 · 원미구의
+ * "두산" · "현대" · "동신")를 한 줄로 합치지 않는 데 쓴다.
+ */
+export function regionDistrictKey(regionName: string): string {
+  const parts = regionName.trim().split(/\s+/);
+  return parts[parts.length - 1] ?? "";
 }
 
 /** 표기 라벨 — "서울 강남구" · "고양시 덕양구" */
@@ -322,8 +331,18 @@ export async function listDistrictComplexSummaries(
   if (cached) return cached.slice(0, limit);
 
   const rows = await fetchDistrictTransactions(region, 1000, signal);
-  const cutoffYm = twelveMonthsAgoYm();
+  const summaries = summarizeComplexRows(rows, twelveMonthsAgoYm());
+  summaryCache.set(cacheKey, { at: Date.now(), data: summaries });
+  return summaries.slice(0, limit);
+}
 
+/**
+ * 최신순 거래 행 → 단지별 요약(최신 거래순). 순수 함수 — node:test 가 운영 행 모양으로 부른다.
+ * [1256 · D1] 묶는 열쇠는 구(regionDistrictKey) + 단지명 — 예전엔 단지명만이라 부천처럼 세 구를 함께 읽으면
+ * 소사구 "두산"과 원미구 "두산"이 한 줄(건수 합산 · 링크는 한쪽)이 됐다. 한 구만 읽는 지역은 예전과 같다
+ * ("서울 강남구" · "강남구" 는 같은 열쇠).
+ */
+export function summarizeComplexRows(rows: ComplexTransactionRecord[], cutoffYm: string): ComplexSummary[] {
   interface Agg {
     latest: ComplexTransactionRecord;
     count12m: number;
@@ -333,9 +352,10 @@ export async function listDistrictComplexSummaries(
     address: string | null;
     buildYear: number | null;
   }
-  const byName = new Map<string, Agg>();
+  const byComplex = new Map<string, Agg>();
   for (const rec of rows) {
-    let agg = byName.get(rec.complexName);
+    const key = `${regionDistrictKey(rec.regionName)}\u0001${rec.complexName}`;
+    let agg = byComplex.get(key);
     if (!agg) {
       agg = {
         latest: rec, // 최신순 정렬이므로 첫 행이 최근 거래
@@ -346,7 +366,7 @@ export async function listDistrictComplexSummaries(
         address: null,
         buildYear: null,
       };
-      byName.set(rec.complexName, agg);
+      byComplex.set(key, agg);
     }
     if (agg.address === null && rec.address) agg.address = rec.address;
     if (agg.buildYear === null && rec.buildYear !== null) agg.buildYear = rec.buildYear;
@@ -364,7 +384,7 @@ export async function listDistrictComplexSummaries(
     }
   }
 
-  const summaries: ComplexSummary[] = [...byName.values()].map((agg) => {
+  const summaries: ComplexSummary[] = [...byComplex.values()].map((agg) => {
     let repArea: number | null = null;
     let best = 0;
     for (const [area, n] of agg.areaFreq) {
@@ -396,9 +416,7 @@ export async function listDistrictComplexSummaries(
     if (dayA !== dayB) return dayB - dayA;
     return b.txCount12m - a.txCount12m;
   });
-
-  summaryCache.set(cacheKey, { at: Date.now(), data: summaries });
-  return summaries.slice(0, limit);
+  return summaries;
 }
 
 /** 특정 단지 거래 이력 (최신순, 기본 30건) */
@@ -450,11 +468,25 @@ export async function listComplexTransactions(
       `market_transactions 조회 실패 (${complexName}): ${error.message ?? "알 수 없는 오류"}`,
     );
   }
-  const rows = ((data ?? []) as RawTxRow[])
-    .map(toRecord)
-    .filter((r): r is ComplexTransactionRecord => r !== null);
+  const rows = rowsOfOneDistrict(
+    ((data ?? []) as RawTxRow[])
+      .map(toRecord)
+      .filter((r): r is ComplexTransactionRecord => r !== null),
+  );
   txCache.set(cacheKey, { at: Date.now(), fetched: want, data: rows });
   return rows.slice(0, limit);
+}
+
+/**
+ * [1256 · D1] 단지 하나 조회(이름 + 지역)는 한 구 안에서만 답한다. 후보가 여러 구에 걸치는 시(부천)에서 같은 이름이
+ * 두 구에서 나오면(운영: 소사구 · 원미구 "두산") 어느 단지인지 모른다 — 두 단지 거래를 섞지 않고 빈 목록(예전 "부천시"만
+ * 찾던 때와 같은 0건). 한 구만 읽는 지역은 표기가 둘이어도("서울 강남구" · "강남구") 그대로다.
+ */
+export function rowsOfOneDistrict(rows: ComplexTransactionRecord[]): ComplexTransactionRecord[] {
+  const first = rows[0];
+  if (!first) return rows;
+  const key = regionDistrictKey(first.regionName);
+  return rows.every((r) => regionDistrictKey(r.regionName) === key) ? rows : [];
 }
 
 /* ---------- 단지 상세 파생 집계 ---------- */

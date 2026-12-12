@@ -108,6 +108,10 @@ export function redevStageCounts(
   return out;
 }
 
+/* [1256 · C] 지도 반응(INP) — 구역 수천 곳의 이름표 · 안내창을 만들 때마다 toLocaleString 이 숫자 서식기를 새로 만들었다.
+   서식기 하나를 다시 쓴다 — 결과는 toLocaleString("ko-KR") 과 같다. */
+const householdsFormat = new Intl.NumberFormat("ko-KR");
+
 /**
  * 이름표 글자. 세대수가 공개 자료에 없으면 "—" — 0 이나 추정값으로 채우지 않는다
  * (지도 구 버블이 값 없는 구를 "—" 로 띄우는 것과 같은 규칙).
@@ -119,7 +123,7 @@ export function redevMarkerLabel(
   if (mode === "stage") return stageLabel(p.stageKey);
   if (mode === "households") {
     return p.households != null && Number.isFinite(p.households) && p.households > 0
-      ? `${Math.round(p.households).toLocaleString("ko-KR")}세대`
+      ? `${householdsFormat.format(Math.round(p.households))}세대`
       : "—";
   }
   return p.name;
@@ -163,7 +167,7 @@ export function buildRedevInfoHtml(p: RedevelopmentProject): string {
   const loc = locationLabel({ sigungu: p.sigungu, address: p.address });
   const households =
     p.households != null && Number.isFinite(p.households) && p.households > 0
-      ? `${Math.round(p.households).toLocaleString("ko-KR")}세대`
+      ? `${householdsFormat.format(Math.round(p.households))}세대`
       : "";
   const asOf = p.asOf
     ? `<div style="font-size:12px;color:var(--text-3);margin-top:2px">${escapeHtml(p.asOf)} 공개자료 기준 · 최신 단계와 다를 수 있음</div>`

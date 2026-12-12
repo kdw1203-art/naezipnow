@@ -33,8 +33,10 @@ type VitalsPayload = {
   hv?: unknown;
 };
 
-/* [979] 리포터가 보내는 단위. 표에는 이 둘 또는 NULL(옛 표본)만 들어간다. */
-const VALID_SCOPES = new Set(["route", "doc"]);
+/* [979] 리포터가 보내는 단위. 표에는 이 셋 또는 NULL(옛 표본)만 들어간다.
+   [1256 · D2] "both" = 첫 화면 줄과 문서 줄이 같아 리포터가 한 줄로 합친 것(lib/metrics/vitals-route mergeScopeTwins) —
+   예전엔 같은 값이 scope 만 다른 두 줄로 저장됐다(운영 3일 258행 중 51쌍). 모르는 값을 NULL 로 두면 옛 표본으로 읽히니 여기서 받는다. */
+const VALID_SCOPES = new Set(["route", "doc", "both"]);
 
 /* [1007 · V2a-5] 한 요청에 받는 표본 상한 — 리포터(WebVitalsReporter MAX_QUEUE)와 같다.
    그 이상은 잘라 버린다(도배 방어 — 수집이지 계약이 아니다). */

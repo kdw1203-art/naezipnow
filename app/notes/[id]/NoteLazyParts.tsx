@@ -1,7 +1,8 @@
 "use client";
 
 import nextDynamic from "next/dynamic";
-import type { ComponentProps } from "react";
+import { Suspense, type ComponentProps } from "react";
+import { serverSyncLazy } from "@/lib/client/server-sync-lazy";
 import type { NoteComments as Comments } from "./NoteComments";
 import type { NoteAudioTools as AudioTools } from "./NoteAudioTools";
 import type { NoteSoftWall as SoftWall } from "./NoteSoftWall";
@@ -16,9 +17,15 @@ import type { CompareTrayButton as CompareTray } from "@/app/components/CompareT
    (로컬 495.2KB — Vercel 은 로컬에 없는 공개 설정값이 번들에 들어가 조금 더 크다). 독자 평가(NoteRatingLazy, 1043)와 같은 방식으로
    댓글 · 음성 메모 도구 · 가입 배너를 따로 받는 청크로 뺀다. 서버 렌더는 그대로(ssr:false 가 아니다 — 첫 HTML 에 댓글이 있다).
    라우트 번들에는 이 얇은 파일만 잡힌다. 클라이언트 이동으로 처음 그릴 때만 같은 자리의 빈 판이 잠깐 보인다. */
-const LazyComments = nextDynamic(() => import("./NoteComments").then((m) => m.NoteComments), {
-  loading: () => <div className="skeleton h-[120px] w-full rounded-lg" aria-hidden="true" />,
-});
+/* [1256 · B] 댓글은 빈 판(120px)이 있는 유일한 칸 — next/dynamic 은 서버 첫 렌더(ISR 첫 생성)에서 빈 판을 HTML 에 넣고 본문을 끝에서 바꿔 끼워
+   높이 차이만큼 아래가 움직였다(CLS). 서버는 같은 부품을 바로(serverSyncLazy), 브라우저는 따로 받는 청크 그대로. */
+const LazyComments = serverSyncLazy<ComponentProps<typeof Comments>>(
+  typeof window === "undefined"
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+      (require("./NoteComments") as typeof import("./NoteComments")).NoteComments
+    : null,
+  () => import("./NoteComments").then((m) => m.NoteComments),
+);
 const LazyAudioTools = nextDynamic(() => import("./NoteAudioTools").then((m) => m.NoteAudioTools));
 const LazySoftWall = nextDynamic(() => import("./NoteSoftWall").then((m) => m.NoteSoftWall));
 /* [1086 · A7] 공개 노트 카카오톡 공유 — 단지·리포트와 같은 칩(KakaoShareButton). 노트 상세는 번들 상한(495KB)에 붙어 있어 따로 받는다 */
@@ -53,7 +60,11 @@ export function CompareTrayButtonLazy(props: ComponentProps<typeof CompareTray>)
 }
 
 export function NoteCommentsLazy(props: ComponentProps<typeof Comments>) {
-  return <LazyComments {...props} />;
+  return (
+    <Suspense fallback={<div className="skeleton h-[120px] w-full rounded-lg" aria-hidden="true" />}>
+      <LazyComments {...props} />
+    </Suspense>
+  );
 }
 
 export function NoteAudioToolsLazy(props: ComponentProps<typeof AudioTools>) {

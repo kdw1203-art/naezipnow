@@ -122,6 +122,10 @@ function markerSignature(d: MapMarkerData, collapsed = false): string {
    판정 자체가 틀린 것이므로, 브라우저가 쓰는 것과 같은 폰트로 canvas 에
    재서 쓴다. canvas 를 못 쓰는 환경에서만 어림값으로 내려간다. */
 let measureCtx: CanvasRenderingContext2D | null | undefined;
+/* [1256 · C] 지도 반응(INP) — 겹침 판정이 지도를 멈추거나 누를 때마다 라벨 수백 개를 다시 쟀다(ctx.font 다시 넣기 + measureText ·
+   폰 4배 감속 실측 지역 누름 한 번에 80~95ms). 재는 글꼴은 시스템 글꼴(sans-serif)이라 같은 글꼴 · 같은 글자는 늘 같은 폭 — 잰 값을 다시 쓴다.
+   가격 · 이름 라벨 종류는 유한하지만 끝없이 커지지 않게 4천 개를 넘으면 비운다. */
+const textWidthMemo = new Map<string, number>();
 
 function textWidth(text: string, font: string, fallbackPerChar: number): number {
   if (!text) return 0;
@@ -133,8 +137,14 @@ function textWidth(text: string, font: string, fallbackPerChar: number): number 
     }
   }
   if (!measureCtx) return text.length * fallbackPerChar;
-  measureCtx.font = font;
-  return measureCtx.measureText(text).width;
+  const key = `${font}\u0000${text}`;
+  const hit = textWidthMemo.get(key);
+  if (hit !== undefined) return hit;
+  if (measureCtx.font !== font) measureCtx.font = font;
+  const w = measureCtx.measureText(text).width;
+  if (textWidthMemo.size >= 4000) textWidthMemo.clear();
+  textWidthMemo.set(key, w);
+  return w;
 }
 
 export interface MapIdleInfo {
@@ -1452,14 +1462,17 @@ function buildClusterMarkerHtml(
   return `<div style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:9999px;background:${color};color:#fff;font:bold 13px sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);border:3px solid #fff">${count}</div>`;
 }
 
+/* [1256 · C] 마커마다 부른다 — toLocaleString 대신 서식기 하나를 다시 쓴다(결과는 같다) */
+const eokLabelFormat = new Intl.NumberFormat("ko-KR");
+
 /** 평균가(원)를 억/만 단위 라벨로 (예: 28.5억, 8,200만) */
 function formatEokLabel(won: number): string {
   if (!Number.isFinite(won) || won <= 0) return "—";
   if (won >= 100_000_000) {
     const eok = won / 100_000_000;
-    return `${eok >= 10 ? Math.round(eok).toLocaleString("ko-KR") : eok.toFixed(1)}억`;
+    return `${eok >= 10 ? eokLabelFormat.format(Math.round(eok)) : eok.toFixed(1)}억`;
   }
-  return `${Math.round(won / 10_000).toLocaleString("ko-KR")}만`;
+  return `${eokLabelFormat.format(Math.round(won / 10_000))}만`;
 }
 
 /** [1009 · C] 말풍선 등락 글자 — "▲3.2%" · "▼1.1%" · "보합"(소수 첫째 자리, lib/format/delta). 상자 크기 거울(priceMarkerBox)도 같은 글자를 잰다 */

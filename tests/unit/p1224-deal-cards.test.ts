@@ -161,7 +161,8 @@ test("[1229 · A3·A4] 지역 카드 — 신고가 먼저 · 단지 한 장 · �
   /* 7일 ISR 화면은 1시간 재료를 렌더에서 읽지 않는다 */
   for (const f of ["app/tx/[region]/page.tsx", "app/complex/[id]/page.tsx"]) {
     const src = readFileSync(f, "utf8");
-    assert.match(src, /<RegionDealCards(Lazy)? region=/, f);
+    /* [1256] 단지 화면은 자리 틀(fallback)을 함께 넘겨 여러 줄로 쓴다 — 줄바꿈도 받는다 */
+    assert.match(src, /<RegionDealCards(Lazy)?\s+region=/, f);
     assert.doesNotMatch(src, /loadRegionDealCards|loadDealCards/, f);
   }
   assert.match(readFileSync("app/api/region-deals/route.ts", "utf8"), /s-maxage=3600/);

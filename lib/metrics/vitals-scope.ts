@@ -9,7 +9,10 @@ export const VITAL_SCOPE_FOR: Readonly<Record<string, "route" | "doc">> = {
   TTFB: "doc",
 };
 
-/** 이 줄을 지표 집계에 써도 되는가 — 옛 표본(scope 없음)과 단위가 맞지 않는 줄은 뺀다 */
+/** 이 줄을 지표 집계에 써도 되는가 — 옛 표본(scope 없음)과 단위가 맞지 않는 줄은 뺀다.
+ *  [1256 · D2] "both"(첫 화면 줄 = 문서 줄이라 리포터가 한 줄로 합친 것)는 두 단위 어느 쪽으로 읽어도 맞다 — 센다 */
 export function vitalRowUsable(metric: string, scope: string | null | undefined): boolean {
-  return scope != null && scope === VITAL_SCOPE_FOR[metric];
+  const want = VITAL_SCOPE_FOR[metric];
+  if (scope == null || want == null) return false;
+  return scope === want || scope === "both";
 }

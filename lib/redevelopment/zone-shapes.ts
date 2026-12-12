@@ -31,16 +31,46 @@ export function roughMeters(aLng: number, aLat: number, bLng: number, bLat: numb
 /** 이름으로 짝지을 때 허용하는 거리 — 구역 대표점과 도형 중심 사이 */
 export const SHAPE_NAME_MATCH_M = 1200;
 
+/* [1256 · C] 지도 반응(INP) — 지도를 멈출 때마다 구역 목록이 새로 와 redevShown → redevMatched 가 다시 돌고,
+   구역마다 도형 수천 개를 훑으며 도형 이름 열쇠(zoneNameKey · 정규식 두 번)를 매번 새로 만들었다(폰 4배 감속 실측 한 번에 약 640ms 중 580ms).
+   ① 도형 이름 열쇠는 도형마다 한 번만 만든다 ② 같은 도형 배열 · 같은 구역(이름 · 좌표)의 짝짓기 결과는 다시 쓴다.
+   도형 배열(zoneShapes 상태)은 늘 새 배열로 바뀌고(setZoneShapes([...])) 고쳐 쓰지 않는다 — 배열이 바뀌면 결과도 새로 만든다.
+   길이가 달라지면(누가 push 했다면) 그 배열의 결과를 버린다. 결과는 예전과 같다(같은 입력 → 같은 도형). */
+const shapeKeyMemo = new WeakMap<ZoneShape, string>();
+function shapeNameKey(s: ZoneShape): string {
+  let k = shapeKeyMemo.get(s);
+  if (k === undefined) {
+    k = zoneNameKey(s.n);
+    shapeKeyMemo.set(s, k);
+  }
+  return k;
+}
+const matchMemo = new WeakMap<readonly ZoneShape[], { len: number; hits: Map<string, ZoneShape | null> }>();
+
 /** 구역 하나의 도형 찾기 — **이름이 같은 도형만**: ① 점을 품는 것(가장 작은 것) ② 가까운 것. 없으면 null(그리지 않는다).
     이름이 다른데 점만 안에 든 도형은 쓰지 않는다 — 대표점이 근사값이라 옆 구역에 들 수 있다(실측: 장위4 → 장위8). */
 export function matchZoneShape(zone: { name: string; lat: number; lng: number }, shapes: readonly ZoneShape[]): ZoneShape | null {
+  let memo = matchMemo.get(shapes);
+  if (!memo || memo.len !== shapes.length) {
+    memo = { len: shapes.length, hits: new Map() };
+    matchMemo.set(shapes, memo);
+  }
+  const memoKey = `${zone.name}\u0000${zone.lat}\u0000${zone.lng}`;
+  const cached = memo.hits.get(memoKey);
+  if (cached !== undefined) return cached;
+  const found = matchZoneShapeUncached(zone, shapes);
+  memo.hits.set(memoKey, found);
+  return found;
+}
+
+function matchZoneShapeUncached(zone: { name: string; lat: number; lng: number }, shapes: readonly ZoneShape[]): ZoneShape | null {
   const key = zoneNameKey(zone.name);
   let insideNamed: ZoneShape | null = null;
   let near: { s: ZoneShape; d: number } | null = null;
   for (const s of shapes) {
     const d = roughMeters(zone.lng, zone.lat, s.c[0], s.c[1]);
     if (d > 3000) continue;
-    const named = sameZoneKey(key, zoneNameKey(s.n)) !== null;
+    const named = sameZoneKey(key, shapeNameKey(s)) !== null;
     if (pointInShape(zone.lng, zone.lat, s.p)) {
       if (named && (!insideNamed || s.a < insideNamed.a)) insideNamed = s;
     } else if (named && d <= SHAPE_NAME_MATCH_M && (!near || d < near.d)) near = { s, d };
@@ -55,7 +85,7 @@ export function uniqueShapeCenter(zoneName: string, shapes: readonly ZoneShape[]
   if (key.length < 3) return null;
   let hit: ZoneShape | null = null;
   for (const s of shapes) {
-    if (sameZoneKey(key, zoneNameKey(s.n)) !== "eq") continue;
+    if (sameZoneKey(key, shapeNameKey(s)) !== "eq") continue;
     if (hit && roughMeters(hit.c[0], hit.c[1], s.c[0], s.c[1]) > 600) return null;
     if (!hit || s.a > hit.a) hit = s;
   }
