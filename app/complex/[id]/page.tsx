@@ -168,6 +168,7 @@ import {
 import { seoAlternates } from "@/lib/seo/alternates";
 import { ComplexDealBadges } from "./ComplexDealBadges";
 import { RegionDealCardsLazy } from "./RegionDealCardsLazy";
+import { DealRowListSkeleton, RegionDealCardsShell } from "@/app/components/deals/RegionDealCardsShell";
 /* [1218 · 26] 거리뷰 단추는 위치 지도 카드(ComplexAreaMap · 따로 받는 청크) "크게 보기" 옆으로 — 머리 "더보기"를 걷었다 */
 import {
   listApprovedListings,
@@ -1878,7 +1879,20 @@ export default async function ComplexHubPage({
             band={txFailed ? null : tableBand}
           />
           {/* [1229 · A4] 단지 → 다음 행동 — 같은 시군구 신고가 · 최근 실거래 카드(이 단지 빼고 최대 4장 · 화면 밖 API). 없으면 칸째 없음 */}
-          {regionKey && <RegionDealCardsLazy region={regionKey.region} exclude={regionKey.name} title="같은 동네 최근 실거래" className="mt-3" />}
+          {regionKey && (
+            <RegionDealCardsLazy
+              region={regionKey.region}
+              exclude={regionKey.name}
+              title="같은 동네 최근 실거래"
+              className="mt-3"
+              /* [1256 · B] 받는 동안 같은 높이의 틀(제목 · 빈 줄 4) — 서버에서 그려 넘긴다(첫 번들 밖) */
+              fallback={
+                <RegionDealCardsShell title="같은 동네 최근 실거래" className="mt-3" busy>
+                  <DealRowListSkeleton />
+                </RegionDealCardsShell>
+              }
+            />
+          )}
 
           {/* [1024] 전세가율 · 갭 — 같은 재료(complex-facts 6개월 중앙값, 전 타입) */}
           <JeonseGapCards jeonse={facts.jeonseRatio} reason={facts.jeonseRatioReason} />

@@ -43,13 +43,17 @@ test("RegionDealCards — 받는 동안 자리 잡기 · 없거나 실패면 접
   assert.match(src, /\{cards \? <DealRowList cards=\{cards\} \/> : <DealRowListSkeleton \/>\}/);
 });
 
-test("단지 화면 RegionDealCardsLazy — 청크를 받는 동안에도 서버 HTML 부터 같은 틀(제목 · 빈 줄 4)", () => {
+test("단지 화면 RegionDealCardsLazy — 청크를 받는 동안에도 서버 HTML 부터 같은 틀(제목 · 빈 줄 4) · 틀은 서버가 그려 넘긴다", () => {
   const src = read("app/complex/[id]/RegionDealCardsLazy.tsx");
   assert.match(src, /ssr: false,\s*loading: LoadingShell,/);
-  assert.match(src, /<ShellProps\.Provider value=\{props\}>/);
-  assert.match(src, /<RegionDealCardsShell title=\{p\.title\} className=\{p\.className\} busy>\s*<DealRowListSkeleton \/>/);
-  // 부르는 쪽은 그대로(제목 · 여백은 props 로)
-  assert.match(read("app/complex/[id]/page.tsx"), /<RegionDealCardsLazy region=\{regionKey\.region\} exclude=\{regionKey\.name\} title="같은 동네 최근 실거래" className="mt-3" \/>/);
+  assert.match(src, /<Fallback\.Provider value=\{fallback\}>/);
+  // 틀 코드는 단지 화면 첫 번들(예산 435KB) 밖 — 클라이언트 래퍼는 틀을 import 하지 않는다
+  assert.doesNotMatch(src, /RegionDealCardsShell"|from "@\/app\/components\/deals\/RegionDealCardsShell"/);
+  const page = read("app/complex/[id]/page.tsx");
+  assert.match(page, /import \{ DealRowListSkeleton, RegionDealCardsShell \} from "@\/app\/components\/deals\/RegionDealCardsShell";/);
+  assert.match(page, /title="같은 동네 최근 실거래"\s*className="mt-3"[\s\S]{0,160}fallback=\{\s*<RegionDealCardsShell title="같은 동네 최근 실거래" className="mt-3" busy>\s*<DealRowListSkeleton \/>/);
+  // 틀 파일은 서버 컴포넌트로도 쓰인다 — "use client" 가 없어야 page 가 서버에서 그린다
+  assert.doesNotMatch(read("app/components/deals/RegionDealCardsShell.tsx"), /^"use client"/m);
 });
 
 const SYNC_LAZY: Array<[file: string, mod: string, skeleton: string]> = [
