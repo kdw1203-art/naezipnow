@@ -58,7 +58,7 @@ select
   (date_trunc('week', created_at at time zone 'Asia/Seoul'))::date as week_start,
   metric,
   count(*)::bigint as samples,
-  percentile_cont(0.75) within group (order by value) as p75
+  percentile_cont(0.75::double precision) within group (order by (value::double precision)) as p75
 from public.web_vitals
 where created_at >= now() - interval '84 days'
   -- [1256 · D2] 주간 시계열의 단위 = 문서 하나(doc · both · 옛 표본 NULL) — 화면 줄을 섞으면 한 방문이 여러 표본이 된다
