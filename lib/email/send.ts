@@ -82,10 +82,12 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
       const { sendViaSmtp } = await import("@/lib/email/smtp-send");
       const r = await sendViaSmtp(smtp, { from: resolveFrom(), ...input });
       /* [1195] SMTP 인증 실패(535 등)는 운영 경보로 — 2026-11-18 네이버 비밀번호가 바뀐 뒤 환영 메일이 조용히 실패했다. 성공하면 경보를 닫는다 */
+      /* [1256 · D3] 경보는 쿨다운을 시작한 실패에서 한 번 — 쿨다운 중 바로 돌려준 메일마다 RPC 를 기다리지 않는다(lib/email/smtp-auth-cooldown) */
+      if (!r.sent && r.cooldown === "active") return { sent: false, reason: r.reason };
       const { reportOpsAlert } = await import("@/lib/ops/report-alert");
       if (!r.sent && /SMTP 인증 실패/.test(r.reason ?? "")) await reportOpsAlert("ops.email:smtp", "critical", `사이트 메일 SMTP 인증 실패 — Vercel 환경변수의 SMTP 비밀번호(네이버 애플리케이션 비밀번호) 확인 · ${r.reason}`);
       else if (r.sent) await reportOpsAlert("ops.email:smtp", "ok", "사이트 메일 발송 회복");
-      return r;
+      return r.sent ? r : { sent: false, reason: r.reason };
     }
     if (!warnedUnconfigured) {
       warnedUnconfigured = true;

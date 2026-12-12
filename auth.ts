@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import NextAuth from "next-auth";
+import { after } from "next/server";
 import type { JWT } from "@auth/core/jwt";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
@@ -16,6 +17,19 @@ import { recordAuthLoginOutcome } from "@/lib/auth/login-telemetry";
 import { logger } from "@/lib/log";
 import { isAllowlistedAdmin, resolveProjectAdminEmail } from "@/lib/auth/admin-emails";
 import { keyRateLimit, memoryKeyRateLimit, getClientIp, AUTH_RATE_LIMIT } from "@/lib/rate-limit";
+
+/* [1256 · D3] 로그인 응답 뒤의 메일(환영 · 관리자 로그인 알림) — after() 가 로그인 요청(waitUntil) 안에서 끝까지 돌린다.
+   버려둔 Promise 는 응답 뒤 함수가 얼었다가 **다음 요청 안에서** 깨어난다: 2026-12-11 13:50 가입 →
+   POST /api/auth/callback/password 의 환영 메일이 2초 뒤 /welcome 의 GET /api/me/onboarding 안에서 SMTP 535 와
+   경보 RPC 를 돌렸다(그 요청 로그로 찍힘). after() 를 쓸 수 없는 자리(요청 밖)에서만 예전처럼 띄운다. 실패는 삼킨다. */
+function afterSignInResponse(task: () => Promise<unknown>): void {
+  const run = () => task().catch(() => {});
+  try {
+    after(run);
+  } catch {
+    void run();
+  }
+}
 
 /** 프로덕션에서는 반드시 `AUTH_SECRET` 환경변수를 두세요. 비우면 세션 API가 500 → ClientFetchError 납니다. */
 const DEV_AUTH_SECRET_FALLBACK =
@@ -480,7 +494,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   },
   events: {
     async signIn({ user, account }) {
-      /* [945 #14] 환영 메일 — 모든 provider 의 첫 로그인에서 1회 (fire-and-forget).
+      /* [945 #14] 환영 메일 — 모든 provider 의 첫 로그인에서 1회 (로그인을 기다리게 하지 않는다 · [1256 · D3] 응답 뒤 after).
          welcomed_at 원자 선점으로 중복 발송을 막는다 — 상세는 welcome-email.ts */
       if (typeof user?.email === "string" && user.email) {
         const email = user.email;
@@ -502,15 +516,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             /* 로그인은 그대로 */
           }
         }
-        void import("@/lib/auth/welcome-email")
-          .then(({ maybeSendWelcomeEmail }) => maybeSendWelcomeEmail(email, name))
-          .catch(() => {});
+        afterSignInResponse(() =>
+          import("@/lib/auth/welcome-email").then(({ maybeSendWelcomeEmail }) => maybeSendWelcomeEmail(email, name)),
+        );
         /* [945 #36] 관리자 계정 로그인은 매번 관측한다 — 2차 인증 전의 최소 방어 */
         if (isAllowlistedAdmin(email)) {
           const provider = account?.provider ?? "unknown";
-          void import("@/lib/auth/admin-login-alert")
-            .then(({ notifyAdminLogin }) => notifyAdminLogin({ email, provider }))
-            .catch(() => {});
+          afterSignInResponse(() =>
+            import("@/lib/auth/admin-login-alert").then(({ notifyAdminLogin }) => notifyAdminLogin({ email, provider })),
+          );
         }
       }
       /* password 경로는 authorizeWithPassword 에서 이미 기록 — OAuth만 여기서 */
