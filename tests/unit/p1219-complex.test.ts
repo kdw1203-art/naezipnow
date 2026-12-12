@@ -31,7 +31,8 @@ test("27 · 위에 붙는 한 줄 — 머리 끝 표식 · 따로 받는 청크 
   assert.match(bar, /aria-hidden="true"/);
   assert.match(bar, /e\.boundingClientRect\.top < 0/, "표식이 위로 지나갔을 때만");
   assert.match(bar, /\(max-width: 767px\)/, "폰에서만 그래프 카드와 비켜 선다");
-  assert.match(strip(read(`${D}/TxTrendSection.tsx`)), /<div id="tx-trend" className="flex flex-col gap-2">/);
+  /* [1256 · E] 서버 fallback 사본(fallbackCopy)만 id 를 뺀다 — 본문은 그대로 tx-trend */
+  assert.match(strip(read(`${D}/TxTrendSection.tsx`)), /<div id=\{fallbackCopy \? undefined : "tx-trend"\} className="flex flex-col gap-2">/);
 });
 
 test("28 · 관심 등록 뒤 가격 알림 한 줄 — 새로 담기 성공에서만 · 단지마다 한 번 · /my/watchlist", () => {
