@@ -191,10 +191,11 @@ test("④ [1202] 메뉴 — 상단 넷 · 실거래 대분류 없음 · 지도·
 
 test("⑤ E2E 스모크 — 지금 화면의 문구를 본다(낡은 19건) · 설치 배너 검사는 사흘 방문 상태로 시작", () => {
   const smoke = read("tests/e2e/smoke.spec.ts");
-  for (const gone of ['"이 집은 이사 갔어요"', '"비밀번호를 잊으셨나요?"', "/멤버십 요금제/", "/대출·수익률 계산기/", '"단지·매물·임장노트·뉴스 통합 검색"', 'getByText("로그인이 필요해요")', "/눌러서 변경/", "/이 템플릿으로 노트 쓰기/", 'name: "오픈 알림 받기"']) {
+  /* [1256 · E] 검색 안내 문구 "단지 · 지역 · 예: …"(가운뎃점 앞뒤 띄움) — 예전 'getByPlaceholder(/^단지·지역/)' 은 낡은 문구 */
+  for (const gone of ['getByPlaceholder(/^단지·지역/)', '"이 집은 이사 갔어요"', '"비밀번호를 잊으셨나요?"', "/멤버십 요금제/", "/대출·수익률 계산기/", '"단지·매물·임장노트·뉴스 통합 검색"', 'getByText("로그인이 필요해요")', "/눌러서 변경/", "/이 템플릿으로 노트 쓰기/", 'name: "오픈 알림 받기"']) {
     assert.ok(!smoke.includes(gone), `낡은 문구가 남았다: ${gone}`);
   }
-  for (const now of ['for (const name of ["임장노트", "지도·분석", "동네", "뉴스"])', "/기록은 무료, 판단은 더 깊게/", "/대출 계산기/", "/페이지 없음/", '"비밀번호 찾기", exact: true', 'getByPlaceholder(/^단지·지역/)', '"로그인 필요"']) {
+  for (const now of ['for (const name of ["임장노트", "지도·분석", "동네", "뉴스"])', "/기록은 무료, 판단은 더 깊게/", "/대출 계산기/", "/페이지 없음/", '"비밀번호 찾기", exact: true', 'getByPlaceholder(/^단지 · 지역 · 예/)', '"로그인 필요"']) {
     assert.ok(smoke.includes(now), `지금 문구가 없다: ${now}`);
   }
   assert.match(read("tests/e2e/install-prompt.spec.ts"), /localStorage\.setItem\("nuguzip:visit-days", JSON\.stringify\(\[d\(2\), d\(1\), d\(0\)\]\)\)/);
