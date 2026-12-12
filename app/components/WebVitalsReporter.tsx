@@ -52,6 +52,7 @@ import {
 } from "@/lib/metrics/vitals-sample";
 import {
   RouteVitalsLedger,
+  mergeScopeTwins,
   type RouteVitalSample,
   type VitalInput,
 } from "@/lib/metrics/vitals-route";
@@ -137,7 +138,9 @@ function isSampledSession(): boolean {
 /** 큐에 쌓인 표본을 한 번의 비콘으로 보낸다(비어 있으면 아무것도 안 한다) */
 function sendQueued() {
   if (queue.length === 0) return;
-  const batch = queue;
+  /* [1256 · D2] 첫 화면 줄과 문서 줄이 글자 그대로 같으면(화면을 옮기지 않은 방문의 CLS · INP) 한 줄(scope "both")로 —
+     운영 3일 258행 중 51쌍이 그 쌍둥이였다. 근거 · 규칙은 lib/metrics/vitals-route mergeScopeTwins */
+  const batch = mergeScopeTwins(queue);
   queue = [];
   /* [1043] 점검 로봇 세션(localStorage nz_probe = "1")의 표본은 보내지 않는다 — lib/client/probe.ts */
   if (isProbeSession()) return;
