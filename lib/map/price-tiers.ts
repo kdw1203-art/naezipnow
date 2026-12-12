@@ -107,11 +107,16 @@ export function tierTextColor(manwonPerPyeong: number | null | undefined): strin
   return findPriceTier(manwonPerPyeong)?.textColor ?? NO_DATA_TEXT_COLOR;
 }
 
+/* [1256 · C] 지도 반응(INP) — 단지 마커마다 부르는데 toLocaleString 은 부를 때마다 서식기를 새로 만든다
+   (폰 4배 감속 실측 단지 누름 한 번에 약 28ms). 서식기 하나를 다시 쓴다 — 결과는 toLocaleString("ko-KR") 과 같다. */
+let pyeongFormat: Intl.NumberFormat | null = null;
+
 /** 평단가 라벨 — "4,020만/평". 값이 없으면 null(호출부가 "데이터 없음"을 고른다). */
 export function pyeongPriceLabel(manwonPerPyeong: number | null | undefined): string | null {
   if (manwonPerPyeong == null) return null;
   if (!Number.isFinite(manwonPerPyeong) || manwonPerPyeong <= 0) return null;
-  return `${Math.round(manwonPerPyeong).toLocaleString("ko-KR")}만/평`;
+  pyeongFormat ??= new Intl.NumberFormat("ko-KR");
+  return `${pyeongFormat.format(Math.round(manwonPerPyeong))}만/평`;
 }
 
 /** 원/평 → 만원/평. 소수점은 버린다(표시 단위가 만원이라 의미가 없다). */

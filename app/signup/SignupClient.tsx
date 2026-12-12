@@ -4,8 +4,8 @@
 import { SIGNUP_FREE_DAYS } from "@/lib/billing/free-grant";
 import { validateRequiredBasicInfo, type BasicField } from "@/lib/account/basic-info";
 import { BasicInfoFields, EMPTY_DRAFT, basicFieldId, type BasicDraft } from "@/app/components/account/BasicInfoFields";
-import { capsLockOn } from "@/lib/auth/auth-ux";
-import { CapsLockNote } from "@/app/components/auth/CapsLockNote";
+/* [1256 · C] 비밀번호 칸 · 강도 줄 · Caps Lock 줄은 SignupPasswordField 로 */
+import { SignupPasswordField } from "./SignupPasswordField";
 import { SignupSteps } from "@/app/components/auth/SignupSteps";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "@/app/components/IntentLink";
@@ -25,14 +25,12 @@ import { browserFamily, deviceClass } from "@/lib/client/browser-family";
 import { TurnstileWidget } from "@/app/components/TurnstileWidget";
 import {
   NAME_MAX,
-  PASSWORD_MIN,
   RESEND_COOLDOWN_SEC,
   emailProblem,
   emailTypoFix,
   mailboxFor,
   normalizeEmail,
   passwordProblem,
-  scorePassword,
   stashAuthEmail,
   takeAuthEmail,
 } from "@/lib/auth/signup-form";
@@ -99,7 +97,8 @@ export function SignupClient({
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  /* [1256 · C] 비밀번호 값은 칸(SignupPasswordField)이 갖고, 여기서는 제출 때만 읽는다 — 키 하나에 가입 화면 전체를 다시 그리지 않게 */
+  const passwordRef = useRef("");
   /* [1138] 기본 정보(필수) — 생년월일 · 주소 · 휴대전화 · 직업 · 보유 주택 · 이용 목적 */
   /* [1142] 가입 폼 두 걸음 — 1 계정 · 2 기본 정보 · 동의 */
   const [formStep, setFormStep] = useState<1 | 2>(1);
@@ -118,7 +117,6 @@ export function SignupClient({
   const [agreeLocation, setAgreeLocation] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resendBusy, setResendBusy] = useState(false);
-  const [caps, setCaps] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /* [1039] 칸마다 오류 — 제출 때 한꺼번에 세우고, 고치면 그 칸만 지운다. 칸을 떠났을 때(touched)도 그 칸만 본다 */
   const [fieldErr, setFieldErr] = useState<{ email?: string; password?: string; consent?: string }>({});
@@ -202,13 +200,15 @@ export function SignupClient({
     stashSignupHandoff({ regions: [], profile: {}, purpose: null });
   }, []);
 
-  const pw = scorePassword(password);
   const typoFix = emailTypoFix(email);
   const allAgreed = agree && agreeMarketing && agreeLocation;
   /* 칸을 떠난 뒤에만 그 칸 오류를 보인다(치는 중에는 조용히) — 제출 오류가 있으면 그것이 먼저 */
   const emailErr = fieldErr.email ?? (touched.email && email ? emailProblem(email) ?? undefined : undefined);
   /* 비밀번호는 치는 동안 강도 줄("5/8자")이 같은 말을 하므로, 오류 줄은 제출했을 때만 세운다(같은 말 두 줄 금지) */
   const passwordErr = fieldErr.password;
+  /* [1256 · C] 비밀번호 칸(memo)에 넘기는 손잡이 — 늘 같은 함수라 이메일 · 이름을 칠 때 그 칸이 다시 그려지지 않는다 */
+  const clearPasswordErr = useCallback(() => setFieldErr((f) => ({ ...f, password: undefined })), []);
+  const toggleShowPw = useCallback(() => setShowPw((v) => !v), []);
 
   /* 인증 메일 안내 화면으로 바뀌면 제목으로 초점 — 화면 낭독기가 바뀐 화면을 읽는다 */
   useEffect(() => {
@@ -268,6 +268,8 @@ export function SignupClient({
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    /* [1256 · C] 제출한 그 순간의 값(예전 상태값과 같다) — 아래 검사 · 가입 요청 · 자동 로그인이 모두 이 값을 쓴다 */
+    const password = passwordRef.current;
     setError(null);
     setDupEmail(null);
     /* [1142] 첫 걸음 — 계정 칸만 검사하고 다음 걸음을 연다(서버 요청 없음) */
@@ -697,63 +699,14 @@ export function SignupClient({
             {typoFix} 로 고치기
           </button>
         )}
-        <div className="njn-field relative">
-          <input
-            id="signup-password"
-            name="password"
-            type={showPw ? "text" : "password"}
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (fieldErr.password) setFieldErr((f) => ({ ...f, password: undefined }));
-            }}
-            placeholder=" "
-            autoComplete="new-password"
-            enterKeyHint="done"
-            aria-required="true"
-            aria-invalid={passwordErr ? true : undefined}
-            aria-describedby={passwordErr ? "signup-password-err" : "signup-password-meter"}
-            style={{ paddingRight: 64 }}
-            /* [1040] Caps Lock 표시 */
-            onKeyDown={(e) => setCaps(capsLockOn(e))}
-            onKeyUp={(e) => setCaps(capsLockOn(e))}
-            onBlur={() => setCaps(false)}
-          />
-          <label htmlFor="signup-password">비밀번호 ({PASSWORD_MIN}자 이상)</label>
-          <button
-            type="button"
-            onClick={() => setShowPw((v) => !v)}
-            aria-pressed={showPw}
-            aria-label={showPw ? "비밀번호 숨기기" : "비밀번호 표시"}
-            className="absolute right-1 top-1/2 inline-flex h-10 min-w-10 -translate-y-1/2 items-center justify-center rounded-lg px-2 t-sub font-bold text-text-3"
-          >
-            {showPw ? "숨김" : "표시"}
-          </button>
-        </div>
-        {/* [1039] 비밀번호 강도 — 서버가 거절(유출·흔한 비밀번호)하기 전에 화면에서 먼저 보인다. 막대 4칸 + 낱말 */}
-        {password.length > 0 && !passwordErr && (
-          <div id="signup-password-meter" className="-mt-1 flex items-center gap-2 px-1">
-            <span className="flex flex-1 gap-1" aria-hidden="true">
-              {[1, 2, 3, 4].map((k) => (
-                <i
-                  key={k}
-                  className={`h-1 flex-1 rounded-sm ${
-                    k <= pw.score ? (pw.score <= 1 ? "bg-danger" : pw.score === 2 ? "bg-warning" : "bg-success") : "bg-line"
-                  }`}
-                />
-              ))}
-            </span>
-            <span className={`t-caption font-bold ${pw.score <= 1 ? "text-danger" : pw.score === 2 ? "text-warning" : "text-success"}`}>
-              {password.length < PASSWORD_MIN ? `${password.length}/${PASSWORD_MIN}자` : pw.hint}
-            </span>
-          </div>
-        )}
-        {passwordErr && (
-          <p id="signup-password-err" className="-mt-1 px-1 t-caption font-bold text-danger">
-            {passwordErr}
-          </p>
-        )}
-        <CapsLockNote on={caps} />
+        {/* [1256 · C] 비밀번호 칸 · 강도 줄 · 오류 줄 · Caps Lock — 칸 안의 상태로 그린다(DOM · 문구는 예전과 같다) */}
+        <SignupPasswordField
+          valueRef={passwordRef}
+          error={passwordErr}
+          onEdit={clearPasswordErr}
+          showPw={showPw}
+          onToggleShow={toggleShowPw}
+        />
         </div>
         <div className={formStep === 2 ? "flex flex-col gap-2" : "hidden"}>
         {/* [1138 · 기본 정보(필수)] 소유자 2026-11-11 — 접지 않고 펼쳐 둔다(필수 칸을 접어 두면 못 보고 지나친다) */}
