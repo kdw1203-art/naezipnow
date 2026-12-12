@@ -116,12 +116,14 @@ test("추이 그래프 — 서버 fallback 은 같은 그래프 사본(fallbackC
   assert.match(read("app/complex/[id]/page.tsx"), /hideWhileId: "tx-trend"/);
 });
 
-test("노트 PC 레일 — 늦게 오는 다요인 분석(NoteSignals)은 맨 끝(아래에 밀릴 칸이 없게)", () => {
+test("노트 PC 레일 — 기록 완성도 → 다요인 분석 → 광고(더 늦게 붙는 광고 상자가 맨 끝)", () => {
   const page = read("app/notes/[id]/(index)/page.tsx");
   const aside = page.slice(page.indexOf("===== 우측: AI 분석 ====="), page.indexOf("</aside>", page.indexOf("===== 우측: AI 분석 =====")));
   const sig = aside.indexOf("<NoteSignals");
-  assert.ok(sig > 0);
+  const ad = aside.indexOf('<AdZone placement="sidebar"');
+  assert.ok(sig > 0 && ad > 0);
   assert.ok(aside.indexOf("기록 완성도</h2>") < sig, "기록 완성도 → 다요인 분석");
-  assert.ok(aside.indexOf('<AdZone placement="sidebar"') < sig, "광고 칸 → 다요인 분석");
-  assert.doesNotMatch(aside.slice(sig), /<div className=|<AdZone/, "다요인 분석 아래에 다른 칸이 없다");
+  /* #506 운영: 광고 상자(336×280)가 하이드레이션 + 로그인 확인 뒤(PC 3.5초) 붙으며 아래 다요인 분석을 286px 밀었다(CLS 0.030) */
+  assert.ok(sig < ad, "다요인 분석 → 광고 칸");
+  assert.doesNotMatch(aside.slice(ad + 1), /<div className=|<AdZone|<Suspense|<section/, "광고 칸 아래에 다른 칸이 없다");
 });
