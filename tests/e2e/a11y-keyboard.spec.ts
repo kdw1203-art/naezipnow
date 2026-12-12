@@ -122,6 +122,15 @@ test("a11y-k3. 가입 폼 키보드 완주 — 필수 입력·약관 체크·제
     }
   };
   check(await reach(['input[type="email"]', 'input[type="password"]', 'button[type="submit"]']));
+  /* React 가 붙기 전에 Enter 를 누르면 브라우저가 폼을 그대로(GET) 보내 칸 값이 주소에 실린다 — 칸에 React 표식이 붙을 때까지 기다린다 */
+  await page.waitForFunction(
+    () => {
+      const el = document.querySelector('input[type="email"]');
+      return !!el && Object.keys(el).some((k) => k.startsWith("__reactProps$"));
+    },
+    undefined,
+    { timeout: 20000 },
+  );
   await page.locator('input[type="email"]').fill("a11y-k3@example.com");
   await page.locator('input[type="password"]').fill("E2eKeyboard#2026");
   await page.locator('input[type="password"]').press("Enter");
