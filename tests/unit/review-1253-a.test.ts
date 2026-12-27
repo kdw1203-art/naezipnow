@@ -284,7 +284,7 @@ test("[1253 · 2·3·26] 단지 재료는 Data Cache 를 거친다 — 화면과
   assert.match(store, /tags: complexDataTags\(region, name\)/);
   assert.match(store, /const r = complexRegionTag\(region\);/);
   assert.match(store, /const b = complexBucketTag\(region, name\);/);
-  assert.match(read("app/api/cron/molit-transactions-ingest/route.ts"), /complexInvalidationTagsFor\(result\.touchedComplexes\)/);
+  assert.match(read("app/api/cron/molit-transactions-ingest/route.ts"), /complexInvalidationTagsFor\(result\.touchedTruncated \? result\.touchedComplexes : overflow\)/);
   /* 렌더 안 중복 제거(React cache)는 그대로 바깥에 */
   assert.match(store, /const loadTradeRowsShared = cache\(\(region: string, name: string\): Promise<TradeRowLite\[\]> => tradeRowsCached\(region, name\)\);/);
   /* 지역명을 못 받으면 빈 목록을 캐시에 남기지 않는다(던지고 바깥에서 [] 로) */

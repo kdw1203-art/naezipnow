@@ -49,8 +49,11 @@ const SOURCE_MAP: Record<string, { tags: string[]; paths: string[]; pageRoutes?:
       "/digest",
     ],
     /* [1027] 구역 상세의 "주변 아파트 실거래"가 실거래 집계를 읽는다(지도 시세 색상과 같은 뷰). 그 뷰가 실제로 새 값이
-       되는 것은 집계 갱신 뒤라, 그때도 한 번 더 비운다(lib/region/invalidate-market.ts invalidateMarketAnalysisRoutes). */
-    pageRoutes: ["/analysis/ai/[tool]", "/reports/season/[slug]", "/redevelopment/[id]"],
+       되는 것은 집계 갱신 뒤라, 그때도 한 번 더 비운다(lib/region/invalidate-market.ts invalidateMarketAnalysisRoutes).
+       [1257] 구역 상세(/redevelopment/[id] · 사이트맵 1,001쪽)는 여기서 뺐다 — 적재 실행마다(하루 여러 번) 1,001쪽을 통째로 비워
+       크롤러가 올 때마다 앞단에서 다시 그렸는데, 그 칸이 읽는 집계 뷰는 집계 갱신 뒤에야 바뀐다. 집계 갱신 직후의
+       invalidateMarketAnalysisRoutes(부동산원 적재 · 집계 크론, 하루 1회)가 계속 비우고, 화면 수명도 하루다. */
+    pageRoutes: ["/analysis/ai/[tool]", "/reports/season/[slug]"],
   },
   reb: { tags: [CACHE_TAGS.market], paths: ["/analysis"] },
   kb: { tags: [CACHE_TAGS.market], paths: [] },
@@ -72,8 +75,10 @@ const SOURCE_MAP: Record<string, { tags: string[]; paths: string[]; pageRoutes?:
   news: {
     tags: [],
     paths: [...TOWN_NEWS_PATHS, ...TOWN_FEED_PATHS, "/redevelopment", "/digest", "/digest/archive"],
-    /* [1027] 구역 상세의 "관련 기사"도 같은 적재를 읽는다 */
-    pageRoutes: [TOWN_REGION_ROUTE, "/redevelopment/[id]"],
+    /* [1027] 구역 상세의 "관련 기사"도 같은 적재를 읽는다 — [1257] 그래도 구역 상세 1,001쪽은 비우지 않는다.
+       뉴스 적재는 하루 세 번 이상(news-revalidate 23·1·5시 UTC + 주간 글 · 신고가 글 · 지역 소개 글)이라 그때마다 통째로
+       다시 그려졌다. 관련 기사 칸은 화면 수명(하루) 안에 따라오고, 집계 갱신 뒤 비움(invalidateMarketAnalysisRoutes)도 하루 1회 돈다. */
+    pageRoutes: [TOWN_REGION_ROUTE],
   },
   /* [1010] 공매 적재 — /auctions 한 장. 크론이 직접 경로를 부르던 것을 창구로 모은다. */
   onbid: { tags: [], paths: ["/auctions"] },

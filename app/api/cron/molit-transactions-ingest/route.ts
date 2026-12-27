@@ -20,9 +20,9 @@ import { complexInvalidationTagsFor } from "@/lib/complex/region-tag";
 import { authorizeCron } from "@/lib/cron/authorize";
 import { currentTargetMonth, defaultTargetMonth, ingestMolitTransactions, type MolitIngestResult } from "@/lib/market/molit-transactions";
 import { ingestErrorMessage, logIngest } from "@/lib/market/store";
-import { invalidateAfterIngest, invalidateComplexIds, invalidatePathList } from "@/lib/cache/invalidate";
+import { invalidateAfterIngest, invalidatePathList } from "@/lib/cache/invalidate";
 import { invalidateImjangForTxRegions } from "@/lib/town/invalidate-town";
-import { complexCacheIdsFromNames } from "@/lib/complex/complex-invalidate";
+import { planTouchedComplexInvalidation } from "@/lib/complex/complex-cache-paths";
 import {
   buildComplexTxSlug,
   findComplexTxRegionByTransactionName,
@@ -33,6 +33,11 @@ import { withBudget, CRON_WORK_BUDGET_MS } from "@/lib/async/with-budget";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
+
+/** [1257] 한 실행에서 경로로 비우는 단지 화면 상한 — 단지당 사본 경로 3개(complexCachePathsFromNames) × 1,200곳.
+    운영 하루 가장 많은 슬라이스(12-17 09:40 · 1,137곳)도 들어간다. 넘친 단지만 묶음 태그로 비운다(아래 invalidateTouchedComplexes).
+    예전 상한 2,000 은 단지 4경로 × 500곳이었고, 넘치면 건드린 단지 전부의 묶음 태그를 비웠다. */
+const TOUCHED_COMPLEX_PATH_BUDGET = 3_600;
 
 async function handle(req: Request) {
   const url = new URL(req.url);
@@ -186,7 +191,7 @@ async function handle(req: Request) {
  * [1010] 이번 적재가 실제로 바꾼 단지 화면만 비운다.
  *
  * 비우는 것:
- *  · `/complex/{정규 슬러그}.{id}` · `/embed/complex/{id}` — invalidateComplexIds
+ *  · `/complex/{정규 슬러그}.{id}` · `/embed/complex/{id}` — complexCachePathsFromNames(경로 상한 안) · 넘친 단지는 묶음 태그
  *    (두 라우트가 서로 다른 id 표기로 캐시돼 있다 — lib/complex/complex-cache-paths.ts 주석)
  *  · `/complex/tx/{단지명--지역id}` — 같은 실거래 행만으로 그려지는 화면.
  *    내부 지역 목록(서울 25구 + 광역 탐색 구 + 세종)으로 되짚을 수 없는 표기는 건너뛴다.
@@ -195,27 +200,28 @@ async function handle(req: Request) {
  */
 async function invalidateTouchedComplexes(result: MolitIngestResult): Promise<{ revalidated: number }> {
   try {
-    const ids: string[] = [];
+    /* [1257] 단지당 실제 사본 경로만(complexCachePathsFromNames) · 상한 안은 경로로, 넘친 단지는 아래 묶음 태그로 */
+    const { paths, overflow } = planTouchedComplexInvalidation(result.touchedComplexes, TOUCHED_COMPLEX_PATH_BUDGET);
     const txPaths: string[] = [];
     for (const c of result.touchedComplexes) {
-      ids.push(...complexCacheIdsFromNames(c.region, c.name));
       const region = findComplexTxRegionByTransactionName(c.region);
       if (region) txPaths.push(`/complex/tx/${buildComplexTxSlug(c.name, region.id)}`);
     }
-    /* 상한을 명시한다. 기본값(800)은 단지 4경로 × 200곳까지라 한 슬라이스를 덮지 못하고,
-       상한 없이 수천 건을 밀어 넣으면 요청 끝 플러시가 크론 응답을 잡아먹는다(헬퍼 주석).
-       2,000 = 단지 500곳 × 4경로 — 슬라이스 하나(시군구 16곳)의 상당 부분을 덮으면서
-       revalidatePath 호출 수가 네 자리 초반에 머문다. 남는 몫은 7일 TTL 이 받는다. */
-    const stats = invalidateComplexIds(ids, { budget: 2_000 });
-    /* [1089] 위 상한(단지 500곳)을 넘는 날에도 빠뜨리지 않게 — 이번 적재가 건드린 지역의 단지 화면을 태그로 비운다.
-       [1091] 두 가지를 좁혔다. (1) 태그는 **id 비움이 상한에 걸린 날에만** — 바뀐 단지가 전부 경로로 비워진 날에 지역까지 비우면
-       바뀌지 않은 단지 수천 쪽을 괜히 다시 만든다(운영 실측 10/18~23: 바뀐 단지 58~3,224곳/일 · 상한 500곳 안인 날이 절반).
-       (2) 비울 때도 지역 전체가 아니라 **지역 안 묶음**(단지 이름 해시 32묶음)만 — 묶음이 1,000개를 넘는 날은 지역 태그로
-       물러선다(lib/complex/region-tag complexInvalidationTagsFor). 건드린 단지 자체도 1091 부터 "바뀐 행이 있는 단지"뿐이다. */
-    if (stats.truncated || result.touchedTruncated) {
-      const inv = complexInvalidationTagsFor(result.touchedComplexes);
+    /* 상한을 명시한다. 기본값(800)은 한 슬라이스를 덮지 못하고, 상한 없이 수천 건을 밀어 넣으면 요청 끝 플러시가
+       크론 응답을 잡아먹는다(헬퍼 주석). 경로로 비우면 그 화면이 읽은 단지별 재료(unstable_cache)도 같은 화면의
+       암묵 태그(_N_T_/complex/…)로 함께 낡은 것이 된다 — 1091 의 "상한 안인 날"과 같은 길이다. */
+    const stats = invalidatePathList(paths, { budget: TOUCHED_COMPLEX_PATH_BUDGET, label: "complex" });
+    /* [1089] 상한을 넘는 날에도 빠뜨리지 않게 — 태그로 비운다. [1091] 지역 전체가 아니라 **지역 안 묶음**(단지 이름 해시 32묶음)만,
+       묶음이 1,000개를 넘으면 지역 태그로 물러선다(lib/complex/region-tag complexInvalidationTagsFor).
+       [1257] 태그는 **경로 상한을 넘친 단지에만** 쓴다. 1091 까지는 단지 500곳(4경로 × 500)을 넘는 순간 이번 적재가 건드린 단지
+       **전부의** 묶음을 비웠다 — 운영 실측(12-09 · 12-13 · 12-17 09:40 적재, 바뀐 단지 845 · 925 · 1,137곳): 묶음 태그가 그 지역
+       단지 화면 1,967 · 4,279 · 2,139쪽을 비웠다(바뀐 단지의 2~4.6배). 비워진 화면은 크롤러가 올 때마다 앞단에서 다시 그려진다
+       (ISR 쓰기 · 원본 전송 · 함수 CPU). 상한 1,200곳이면 하루 가장 많은 슬라이스도 경로만으로 끝난다.
+       적재 목록 자체가 잘린 날(touchedTruncated · 2,000곳)은 모르는 단지가 있으니 예전처럼 건드린 단지 전부의 태그를 비운다. */
+    if (result.touchedTruncated || overflow.length > 0) {
+      const inv = complexInvalidationTagsFor(result.touchedTruncated ? result.touchedComplexes : overflow);
       for (const tag of inv.tags) revalidateTag(tag);
-      logger.info(`[molit-ingest] 단지 화면 태그 비움 — ${inv.mode} ${inv.tags.length}개`);
+      logger.info(`[molit-ingest] 단지 화면 태그 비움 — ${inv.mode} ${inv.tags.length}개 · 경로 상한 넘침 ${overflow.length}곳`);
     }
     invalidatePathList(txPaths, { budget: 1_000, label: "complex-tx" });
     /* [1010 · 동네축] 지역 임장 가이드(/imjang/{slug})와 그 인덱스(/imjang)도 이 실거래만으로
@@ -224,9 +230,9 @@ async function invalidateTouchedComplexes(result: MolitIngestResult): Promise<{ 
        /tx/{slug} 와 같은 한 줄(regionToSlug)이라 지역 표기를 그대로 넘긴다. */
     invalidateImjangForTxRegions(result.touchedComplexes.map((c) => c.region));
     /* [1211] 비교 조합 화면은 지웠다(지도 팝업 · /api/map/complex-pair 는 CDN 6시간) — 조합 화면 비우기를 걷었다 */
-    if (stats.truncated || result.touchedTruncated) {
+    if (result.touchedTruncated) {
       logger.warn(
-        "[molit-tx] 단지 무효화 일부 생략 — 남은 단지는 TTL(7일)로 처리",
+        "[molit-tx] 적재 목록이 상한에서 잘림 — 건드린 단지 전부의 태그로 비웠다",
         `touched=${result.touchedComplexes.length}${result.touchedTruncated ? "(상한)" : ""}`,
         `paths=${stats.revalidated}/${stats.requested}`,
       );

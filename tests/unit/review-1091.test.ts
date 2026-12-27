@@ -111,7 +111,8 @@ test("실거래 적재 — 받은 행 가운데 DB 와 다른 행만(새 키 · 
   /* 크론: 바뀐 행이 0 이면 비움 없음(그대로) · 태그 비움은 id 비움이 상한에 걸린 날에만 */
   const route = strip(read("app/api/cron/molit-transactions-ingest/route.ts"));
   assert.match(route, /if \(run\.value\.inserted > 0\) \{\s*invalidateAfterIngest\("molit"\);\s*touchedStats = await invalidateTouchedComplexes\(run\.value\);\s*\}/); // [1093] 비교 조합 좁히기로 async
-  assert.match(route, /if \(stats\.truncated \|\| result\.touchedTruncated\) \{\s*const inv = complexInvalidationTagsFor\(result\.touchedComplexes\);/);
+  /* [1257] 태그는 경로 상한을 넘친 단지에만(적재 목록이 잘린 날은 건드린 단지 전부) */
+  assert.match(route, /if \(result\.touchedTruncated \|\| overflow\.length > 0\) \{\s*const inv = complexInvalidationTagsFor\(result\.touchedTruncated \? result\.touchedComplexes : overflow\);/);
 });
 
 /* ── 화면 ─────────────────────────────────────────────────────────────── */

@@ -68,3 +68,43 @@ export function complexCacheIdsFromNames(
   if (!r || !n) return [];
   return idsFromHref(complexHrefFromNames(r, n));
 }
+
+/**
+ * [1257] (region_name, complex_name) → **실제로 ISR 사본이 있는** 경로만(중복 없음 · 허브 먼저).
+ *  · `/complex/{장식}` — 허브 정규 주소(사이트맵 25,310개 · canonical 이 이 문자열).
+ *  · `/embed/complex/{순수 id}` — EmbedSnippet 이 만드는 주소(실제 사본).
+ *  · `/embed/complex/{장식}` — /widget 에 정규 주소를 붙여 넣으면 생길 수 있는 사본.
+ * `/complex/{순수 id}` 는 넣지 않는다 — 미들웨어가 정규 주소로 308 을 보내 사본이 생기지 않는다.
+ * invalidateComplexIds(complexCacheIdsFromNames(..)) 는 단지당 4경로(그중 하나는 늘 헛것)를 만들었다 — 같은 상한으로 단지를 1/3 더 비운다.
+ * kapt id(장식 = 순수)는 2경로.
+ */
+export function complexCachePathsFromNames(
+  region: string | null | undefined,
+  name: string | null | undefined,
+): string[] {
+  const [decorated, pure = decorated] = complexCacheIdsFromNames(region, name);
+  if (!decorated) return [];
+  const out = [`/complex/${decorated}`, `/embed/complex/${pure}`];
+  if (pure !== decorated) out.push(`/embed/complex/${decorated}`);
+  return out;
+}
+
+/**
+ * [1257] 적재가 건드린 단지 → 경로 상한 안에서 비울 사본 경로 + 상한을 넘친 단지(→ 묶음 태그로 비운다).
+ * 앞의 단지부터 채운다(적재 순서 그대로). 이름이 비어 경로를 못 만드는 단지는 어느 쪽에도 넣지 않는다.
+ */
+export function planTouchedComplexInvalidation<T extends { region: string; name: string }>(
+  touched: Iterable<T>,
+  pathBudget: number,
+): { paths: string[]; overflow: T[] } {
+  const paths: string[] = [];
+  const overflow: T[] = [];
+  const budget = Math.max(0, pathBudget);
+  for (const c of touched) {
+    const own = complexCachePathsFromNames(c.region, c.name);
+    if (own.length === 0) continue;
+    if (paths.length + own.length <= budget) paths.push(...own);
+    else overflow.push(c);
+  }
+  return { paths, overflow };
+}
