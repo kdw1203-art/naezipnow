@@ -4,6 +4,11 @@
   "installCommand": "npm install",
   "buildCommand": "STRICT_ENV_CHECK=1 npm run build",
   "ignoreCommand": "node scripts/vercel-ignore.mjs",
+  "git": {
+    "deploymentEnabled": {
+      "main": false
+    }
+  },
   "regions": [
     "icn1"
   ],

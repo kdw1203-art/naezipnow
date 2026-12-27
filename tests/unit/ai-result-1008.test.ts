@@ -262,7 +262,9 @@ test("[1008] 12종 전부 타일 4칸 · 결론에 내부 용어 없음 · 재�
     assert.doesNotMatch(v.headline, JARGON, `${tool}: ${v.headline}`);
     assert.equal(v.bandLabel, BAND_LABEL[v.band]);
   }
-  const d = buildVerdict({ tool: "ai-diagnosis", ctx, footnotes: [], extras: { recent6: { count: 57, fromYm: "202603", toYm: "202608", span: 6 } } });
+  /* [1257] 기준일을 위 반복과 같은 날로 묶는다 — 빠져 있어 오늘 날짜로 계산됐고, 202608 자료가 120일을 넘긴 12월 중순부터
+     "stale" 로 떨어져 운영 빌드(test:unit)가 막혔다. */
+  const d = buildVerdict({ tool: "ai-diagnosis", ctx, footnotes: [], extras: { recent6: { count: 57, fromYm: "202603", toYm: "202608", span: 6 } }, now: new Date("2026-09-21T00:00:00Z") });
   assert.deepEqual(d.tiles?.map((t) => t.key), ["price", "regionYoy", "trades6m", "jeonseRatio"]);
   assert.equal(d.tiles?.[0].value, "6.5억");
   /* 대표가는 규칙상 최근 거래 3~6건 평균 — "거래 적음" 을 매번 붙이지 않는다(오래됨만 본다) */

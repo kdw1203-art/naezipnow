@@ -43,9 +43,12 @@ const IGNORABLE = [
   /^LICENSE(\.[a-z]+)?$/,
 ];
 
-/* main 은 **절대 건너뛰지 않는다** — 운영 배포는 Vercel Git 연동이 만든다(2026-09-20 실측:
-   운영 배포 dpl_BJTJB… `source: "git"`, Vercel 빌드 192s). deploy.yml 의 prebuilt 경로는 보조다.
-   여기서 main 을 막으면 운영 배포가 멈춘다. 문서만 바뀐 main 커밋은 아래 파일 규칙으로만 건너뛴다. */
+/* [1257] main 의 Git 연동 배포는 이제 vercel.json `git.deploymentEnabled.main: false` 로 아예 시작하지 않는다.
+   2026-12-27 실측: main 커밋 하나에 운영 배포가 두 번 났다 — Git 연동(source git, Vercel 빌드 머신 192s)과
+   9분 뒤 deploy.yml(source cli, `vercel deploy --prebuilt`). 같은 SHA 를 두 번 올리면서 Vercel 빌드 CPU 를 따로 쓰고,
+   ISR 캐시가 두 번 비워져 크롤러 재렌더(ISR 쓰기)도 두 배가 됐다. 지금 운영 배포는 deploy.yml 한 곳뿐이다.
+   그래서 이 스크립트가 실제로 판정하는 것은 미리보기 빌드다. main 을 여기서 건너뛰지 않는 규칙은 그대로 둔다 —
+   누가 vercel.json 의 git 설정을 되돌리면 예전처럼 Git 연동이 운영 배포를 만든다. */
 const SKIP_BRANCH_PREFIXES = ["dependabot/"];
 
 /**

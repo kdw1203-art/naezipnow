@@ -33,7 +33,6 @@ import { MomentProvider } from "./components/motion/MomentProvider";
 import { NavigationProgress } from "./components/motion/NavigationProgress";
 import { PageTransition } from "./components/motion/PageTransition";
 import { RevealOnScroll } from "./components/motion/RevealOnScroll";
-import { Analytics } from "@vercel/analytics/next";
 import { BUILD_MARK } from "@/lib/monitoring/build-mark";
 
 export const metadata: Metadata = {
@@ -378,9 +377,8 @@ export default function RootLayout({
                       주소창이 접히고 펴질 때마다 resize 를 쏘고, 그때마다 핸들러가
                       돌며 fetch 를 보냈다(홈 INP p75 1,296ms 의 한 조각). 기기 분포는
                       web_vitals.user_agent 로 이미 알 수 있다. */}
-                  {/* Vercel Web Analytics — 프로덕션(Vercel 배포)에서만 수집,
-                      로컬에서는 아무것도 전송하지 않는다. */}
-                  <Analytics />
+                  {/* [1257] Vercel Web Analytics(<Analytics />)는 뺐다 — 이벤트마다 Vercel 요금이 붙는데,
+                      같은 페이지뷰를 GA4(Ga4GtagLoader)와 1st-party TrafficRecorder(어드민 트래픽)가 이미 모은다. */}
                 </UpgradePaywallProvider>
               </SoftSignupProvider>
             </MomentProvider>
