@@ -32,3 +32,71 @@ test("[1257 · 2] Vercel Web Analytics 컴포넌트 없음 — GA4 · TrafficRec
   assert.match(src, /<Ga4GtagLoader\s*\/>/, "GA4 유지");
   assert.match(src, /<TrafficRecorder\s*\/>/, "1st-party 페이지뷰 유지");
 });
+
+/* ── [1257 · 3] 실거래 적재 — 바뀐 단지만 비운다(경로 상한 1,200곳 · 넘친 단지만 묶음 태그) ─────────────
+ *  운영 실측(12-09 · 12-13 · 12-17 09:40 적재): 바뀐 단지 845 · 925 · 1,137곳이 예전 상한(단지 500곳)을 넘자
+ *  건드린 단지 **전부의** 묶음 태그가 그 지역 단지 화면 1,967 · 4,279 · 2,139쪽을 비웠다(바뀐 단지의 2~4.6배).
+ *  비워진 화면은 크롤러가 올 때마다 다시 그려진다 — 렌더 한 번에 HTML 222KB + RSC 112KB 를 ISR 에 쓴다. */
+test("[1257 · 3] 단지 사본 경로 — 허브 정규 주소 · 임베드 두 표기만(308 주소 /complex/{순수 id} 는 없다)", async () => {
+  const { complexCachePathsFromNames, complexCacheIdsFromNames } = await import("../../lib/complex/complex-cache-paths.ts");
+  const { complexHrefFromNames } = await import("../../lib/seo/complex-slug.ts");
+  const [decorated, pure] = complexCacheIdsFromNames("서울 강남구", "은마");
+  assert.ok(decorated && pure && decorated !== pure, "장식 · 순수 id 가 다르다");
+  const paths = complexCachePathsFromNames("서울 강남구", "은마");
+  assert.deepEqual(paths, [`/complex/${decorated}`, `/embed/complex/${pure}`, `/embed/complex/${decorated}`]);
+  assert.equal(paths[0], complexHrefFromNames("서울 강남구", "은마"), "허브 경로 = 사이트맵 · canonical 문자열");
+  assert.ok(!paths.includes(`/complex/${pure}`), "308 주소는 ISR 사본이 없다 — 비울 필요 없음");
+  assert.equal(new Set(paths).size, paths.length, "중복 없음");
+  assert.deepEqual(complexCachePathsFromNames("서울 강남구", ""), [], "이름이 비면 경로 없음");
+  assert.deepEqual(complexCachePathsFromNames(null, "은마"), [], "지역이 비면 경로 없음");
+});
+
+test("[1257 · 3] 적재가 건드린 단지 → 경로 상한 안은 경로로, 넘친 단지만 따로(묶음 태그 대상)", async () => {
+  const { planTouchedComplexInvalidation, complexCachePathsFromNames } = await import("../../lib/complex/complex-cache-paths.ts");
+  const touched = Array.from({ length: 5 }, (_, i) => ({ region: "서울 송파구", name: `단지${i}` }));
+  const all = planTouchedComplexInvalidation(touched, 3_600);
+  assert.equal(all.overflow.length, 0);
+  assert.deepEqual(all.paths, touched.flatMap((c) => complexCachePathsFromNames(c.region, c.name)));
+
+  /* 단지당 3경로 — 상한 7 이면 앞의 2곳(6경로)만 경로로, 나머지 3곳은 넘침 */
+  const cut = planTouchedComplexInvalidation(touched, 7);
+  assert.equal(cut.paths.length, 6);
+  assert.deepEqual(cut.overflow, touched.slice(2), "넘친 단지는 적재 순서 그대로");
+  /* 이름이 빈 단지는 어느 쪽에도 넣지 않는다 */
+  const blank = planTouchedComplexInvalidation([{ region: "서울 송파구", name: " " }, ...touched.slice(0, 1)], 3);
+  assert.equal(blank.paths.length, 3);
+  assert.equal(blank.overflow.length, 0);
+  assert.equal(planTouchedComplexInvalidation(touched, 0).overflow.length, 5, "상한 0 → 전부 태그로");
+});
+
+test("[1257 · 3] 실거래 적재 크론 — 경로 상한 3,600(단지 1,200곳) · 태그는 넘친 단지만(목록이 잘린 날만 전부)", () => {
+  const route = strip(read("app/api/cron/molit-transactions-ingest/route.ts"));
+  assert.match(route, /const TOUCHED_COMPLEX_PATH_BUDGET = 3_600;/);
+  assert.match(route, /const \{ paths, overflow \} = planTouchedComplexInvalidation\(result\.touchedComplexes, TOUCHED_COMPLEX_PATH_BUDGET\);/);
+  assert.match(route, /invalidatePathList\(paths, \{ budget: TOUCHED_COMPLEX_PATH_BUDGET, label: "complex" \}\)/);
+  assert.match(route, /complexInvalidationTagsFor\(result\.touchedTruncated \? result\.touchedComplexes : overflow\)/);
+  /* 예전 길 — 단지당 4경로(그중 /complex/{순수 id} 는 헛것) · 상한을 넘으면 건드린 단지 전부의 묶음 태그 */
+  assert.doesNotMatch(route, /invalidateComplexIds\(/);
+  assert.doesNotMatch(route, /if \(stats\.truncated \|\| result\.touchedTruncated\)/);
+  /* 운영 하루 가장 많은 슬라이스(1,137곳)도 경로만으로 끝나는 상한 · 적재 목록 상한(2,000곳)보다 작다 */
+  const budget = 3_600 / 3;
+  assert.ok(budget >= 1_137 && budget < 2_000);
+});
+
+/* ── [1257 · 4] 구역 상세(/redevelopment/[id] · 1,001쪽)는 적재마다 비우지 않는다 ─────────────
+ *  실거래 적재(바뀐 행이 있을 때마다) · 뉴스 적재(하루 3슬롯 + 글 크론 3곳)가 모두 이 라우트를 통째로 비워
+ *  하루 6~10번 1,001쪽이 다시 그려졌다. 그 칸들이 읽는 집계 뷰는 집계 갱신 뒤에야 바뀐다 — 집계 갱신 직후 비움은 그대로. */
+test("[1257 · 4] SOURCE_MAP — 실거래 · 뉴스 적재는 구역 상세를 비우지 않는다 · 집계 갱신 뒤 비움은 유지", () => {
+  const inv = strip(read("lib/cache/invalidate.ts"));
+  const molit = inv.slice(inv.indexOf("molit: {"), inv.indexOf("reb: {"));
+  const news = inv.slice(inv.indexOf("news: {"), inv.indexOf("onbid: {"));
+  assert.ok(molit.length > 0 && news.length > 0, "SOURCE_MAP 구획을 찾았다");
+  assert.doesNotMatch(molit, /\/redevelopment\/\[id\]/);
+  assert.doesNotMatch(news, /\/redevelopment\/\[id\]/);
+  /* 목록(/redevelopment)은 뉴스 적재가 계속 비운다 — 한 장이다 */
+  assert.match(news, /"\/redevelopment"/);
+  const market = strip(read("lib/region/invalidate-market.ts"));
+  assert.match(market, /for \(const route of \["\/analysis\/ai\/\[tool\]", "\/reports\/season\/\[slug\]", "\/redevelopment\/\[id\]"\]\) \{/);
+  /* 화면 수명 하루 — 비움을 놓쳐도 하루 안에 따라온다 */
+  assert.match(read("app/redevelopment/[id]/page.tsx"), /export const revalidate = 86_?400;/);
+});

@@ -151,7 +151,7 @@ test("진행 패널 — 상세 페이지에서는 머리 없이(h2), 목록 화�
   assert.ok(panel.includes('className="inline-flex min-h-[40px] shrink-0 items-center rounded-full bg-primary-soft px-3 t-sub font-bold text-primary no-underline"'));
 });
 
-test("사이트맵·캐시 — 구역 상세 유형 등록(슬러그·로더·라우트) · 실거래/뉴스 적재가 비운다", () => {
+test("사이트맵·캐시 — 구역 상세 유형 등록(슬러그·로더·라우트) · 집계 갱신 뒤에 비운다(적재마다 통째로 비우지 않는다)", () => {
   assert.ok(readFileSync("lib/seo/sitemap-slugs.ts", "utf8").includes('"redevelopment",'));
   const sections = readFileSync("lib/seo/sitemap-sections.ts", "utf8");
   assert.match(sections, /slug: "redevelopment", label: "정비사업 구역", required: false, load: loadRedevelopmentEntries, hub: "\/redevelopment"/);
@@ -161,8 +161,10 @@ test("사이트맵·캐시 — 구역 상세 유형 등록(슬러그·로더·�
   assert.ok(build.includes("listDbProjects({ limit: 3000 })"), "시드 폴백이 아니라 DB 확정분만");
   assert.match(readFileSync("app/sitemap-redevelopment.xml/route.ts", "utf8"), /sitemapSectionRoute\("redevelopment"\)/);
   const inv = readFileSync("lib/cache/invalidate.ts", "utf8");
-  assert.ok(inv.includes('pageRoutes: ["/analysis/ai/[tool]", "/reports/season/[slug]", "/redevelopment/[id]"],'));
-  assert.ok(inv.includes('pageRoutes: [TOWN_REGION_ROUTE, "/redevelopment/[id]"],'));
+  /* [1257] 실거래 · 뉴스 적재(하루 여러 번)마다 구역 상세 1,001쪽을 통째로 비우던 것을 걷었다 — 집계 갱신 뒤 하루 1회만 */
+  assert.ok(inv.includes('pageRoutes: ["/analysis/ai/[tool]", "/reports/season/[slug]"],'));
+  assert.ok(inv.includes('pageRoutes: [TOWN_REGION_ROUTE],'));
+  assert.ok(readFileSync("lib/region/invalidate-market.ts", "utf8").includes('for (const route of ["/analysis/ai/[tool]", "/reports/season/[slug]", "/redevelopment/[id]"]) {'));
   assert.ok(readFileSync("app/redevelopment/(index)/page.tsx", "utf8").includes('<section id="stage-guide"'));
   /* 공개 캐시 정책 — 이 줄이 없으면 미들웨어가 문서 응답에 no-store 를 붙여 크롤러 요청마다 오리진이 그린다 */
   const policy = readFileSync("lib/http/cache-policy.ts", "utf8");

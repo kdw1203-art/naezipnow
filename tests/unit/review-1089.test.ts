@@ -134,7 +134,7 @@ test("빌드 게이트 — scripts/check-isr-ttl: next build 뒤 · 단지 · �
   assert.match(read("app/complex/[id]/page.tsx"), /export const revalidate = 604_800;/);
 });
 
-test("실거래 지역 태그 — 단지 화면은 이름 id 의 지역으로 태그를 붙이고, 실거래 적재는 건드린 지역만 비운다(상한 500곳 밖도 빠뜨리지 않게)", () => {
+test("실거래 지역 태그 — 단지 화면은 이름 id 의 지역으로 태그를 붙이고, 실거래 적재는 건드린 지역만 비운다(경로 상한 밖 단지도 빠뜨리지 않게)", () => {
   assert.equal(complexRegionTag("서울 송파구"), `cx-r:${encodeURIComponent("서울 송파구")}`);
   assert.equal(complexRegionTag("  서울   송파구 "), complexRegionTag("서울 송파구"), "공백 정규화");
   assert.match(complexRegionTag("서울 송파구") ?? "", /^[\x21-\x7e]+$/, "헤더(x-next-cache-tags)에 실리므로 ASCII");
@@ -159,7 +159,7 @@ test("실거래 지역 태그 — 단지 화면은 이름 id 의 지역으로 �
   /* [1091] id 비움이 상한에 걸린 날에만 · 묶음 태그(상한 안) 또는 지역 태그 — complexInvalidationTagsFor */
   assert.match(
     ingest,
-    /const stats = invalidateComplexIds\(ids, \{ budget: 2_000 \}\);\s*if \(stats\.truncated \|\| result\.touchedTruncated\) \{\s*const inv = complexInvalidationTagsFor\(result\.touchedComplexes\);\s*for \(const tag of inv\.tags\) revalidateTag\(tag\);/,
+    /const stats = invalidatePathList\(paths, \{ budget: TOUCHED_COMPLEX_PATH_BUDGET, label: "complex" \}\);\s*if \(result\.touchedTruncated \|\| overflow\.length > 0\) \{\s*const inv = complexInvalidationTagsFor\(result\.touchedTruncated \? result\.touchedComplexes : overflow\);\s*for \(const tag of inv\.tags\) revalidateTag\(tag\);/,
   );
   /* 과거 이력 채우기(4시간마다)는 지역 태그를 비우지 않는다 — 새 실거래가 아니라 지난 달 보충이다 */
   assert.doesNotMatch(read("app/api/cron/molit-history-backfill/route.ts"), /complexRegionTag/);
