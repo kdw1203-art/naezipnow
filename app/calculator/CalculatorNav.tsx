@@ -17,6 +17,7 @@ export const CALCULATORS = [
   { href: "/calculator/acquisition-tax", label: "취득세 계산기" },
   { href: "/calculator/subscription-score", label: "청약 가점 계산기" },
   { href: "/calculator/contribution", label: "분담금 계산기" },
+  { href: "/calculator/capital-gains", label: "양도세 계산기" },
   /* [1025 · 담당 S] 살까·빌릴까 — 매매·전세·월세 총비용(app/calculator/rent-vs-buy) */
   { href: "/calculator/rent-vs-buy", label: "살까·빌릴까 계산기" },
   /* [1121 · 기능 통폐합] 시장·대출 시나리오(금리 · 시세 · 보유 기간을 바꿔 보는 계산) — 계산기 묶음의 한 칸(주소 /analysis/scenario 그대로) */
