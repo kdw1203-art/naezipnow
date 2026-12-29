@@ -25,11 +25,15 @@ async function probe(): Promise<boolean> {
     .eq("transaction_type", "rent")
     .in("property_type", [...NONAPT_PROPERTY_TYPES])
     .limit(1);
-  if (error) {
-    logger.warn("[rent] 비아파트 전월세 탐침 실패(지역 탭)", error.message);
-    return false;
-  }
-  return (data?.length ?? 0) > 0;
+  if (error) throw new Error(`비아파트 전월세 탐침 실패: ${error.message}`);
+  if ((data?.length ?? 0) === 0) throw new NoNonAptRentYet();
+  return true;
+}
+
+/* [1258] true 만 캐시에 남긴다 — 태그를 뗐으므로 false(행 없음 · 조회 실패)를 7일 붙잡으면 적재 뒤에도 탭이 안 나온다.
+   unstable_cache 는 던진 결과를 저장하지 않는다 → 아직 없으면 렌더마다 1행 탐침(limit 1)을 다시 묻는다. */
+class NoNonAptRentYet extends Error {
+  override name = "NoNonAptRentYet";
 }
 
 const cachedProbe = unstable_cache(probe, ["rent-nonapt-any-v2"], {
@@ -41,7 +45,7 @@ export async function hasAnyNonAptRent(): Promise<boolean> {
   try {
     return await cachedProbe();
   } catch (e) {
-    logger.warn("[rent] 비아파트 전월세 탐침(캐시) 실패", e);
+    if (!(e instanceof NoNonAptRentYet)) logger.warn("[rent] 비아파트 전월세 탐침(캐시) 실패", e);
     return false;
   }
 }

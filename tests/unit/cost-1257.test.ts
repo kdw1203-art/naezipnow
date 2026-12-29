@@ -117,3 +117,10 @@ test("[1258 · 1] 단지 화면 수명 30일 — 화면과 그 화면이 읽는 
   assert.match(board, /\["related-town-posts-stale-v1"\],\s*\{ revalidate: 604_800 \}/, "뉴스 상세는 7일 판 그대로");
   assert.match(readFileSync("app/complex/[id]/section-loaders.ts", "utf8"), /await readRelatedTownPostsForComplex\(\)/);
 });
+
+test("[1258 · 리뷰] 탐침은 true 만 캐시(false 는 던져 저장 안 함) · 단지 CDN 눈금 = 화면 수명 30일", () => {
+  const any = readFileSync("lib/rent/any-rows.ts", "utf8");
+  assert.match(any, /if \(\(data\?\.length \?\? 0\) === 0\) throw new NoNonAptRentYet\(\);/);
+  assert.match(any, /if \(error\) throw new Error\(/);
+  assert.match(readFileSync("lib/http/cache-policy.ts", "utf8"), /route: "\/complex\/\[id\]", test: [^\n]*sMaxAge: 2_592_000, swr: 2_592_000/);
+});
