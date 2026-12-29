@@ -91,7 +91,7 @@ async function tableHasRowsNow(table: PoiTable): Promise<boolean> {
    수명은 단지 화면 수명(7일) 이상이어야 한다 — 더 짧으면 단지 화면 수명이 그만큼 끌려 내려간다(scripts/check-isr-ttl 이 빌드를 멈춘다).
    대신 빈 표가 처음 채워지면 ingestPoi 가 태그("poi")로 바로 비운다 — 채운 뒤 7일을 기다리지 않는다. */
 const poiTableHasRows = unstable_cache(tableHasRowsNow, ["poi-table-has-rows-v1"], {
-  revalidate: 604_800,
+  revalidate: 2_592_000,
   tags: ["poi"],
 });
 
@@ -152,7 +152,7 @@ async function queryNearbyPoi(lat: number, lng: number, withSchools: boolean, wi
 
 /** [1253 · 8] 좌표별 결과 — 같은 단지 화면이 다시 그려질 때(단지 태그 비움 · 7일 수명) DB 를 다시 묻지 않는다 */
 const nearbyPoiCached = unstable_cache(queryNearbyPoi, ["nearby-poi-v1"], {
-  revalidate: 604_800,
+  revalidate: 2_592_000,
   tags: ["poi"],
 });
 

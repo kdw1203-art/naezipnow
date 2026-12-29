@@ -7,7 +7,7 @@ import { getAreaBands, getRegionRelative } from "@/lib/complex/complex-store";
 import { getSupplyForAreaStrict } from "@/lib/market/supply";
 import { unstable_cache } from "next/cache";
 import { getServiceSupabase } from "@/lib/supabase/service";
-import { readRelatedTownPostsStale } from "@/lib/newui/board-posts";
+import { readRelatedTownPostsForComplex } from "@/lib/newui/board-posts";
 import { logger } from "@/lib/log";
 import { startDeadline, SectionBudgetExpiredError, type Deadline } from "@/lib/data/section-budget";
 /* [1015 · 규칙 H] 노트 목록 썸네일 — 홈·동네 피드·프로필과 같은 함수(고른 썸네일 → 첫 사진 → null) */
@@ -74,7 +74,7 @@ export const loadRegionRelative = cache((complexId: string) => getRegionRelative
 const loadSupplyDataCached = unstable_cache(
   (area: string, city: string) => getSupplyForAreaStrict(area, 24, undefined, city || null),
   ["upcoming-supply-v3"],
-  { revalidate: 604_800 },
+  { revalidate: 2_592_000 },
 );
 export const loadUpcomingSupply = cache((area: string, city: string) =>
   loadSupplyDataCached(area, city),
@@ -247,7 +247,7 @@ export interface HubNewsRow {
 async function readRelatedNews(name: string, region: string): Promise<HubNewsRow[]> {
   try {
     /* [1090] 태그 없는 판 — 뉴스 재검증 크론이 단지 화면 2.4만 쪽을 비우지 않게(lib/newui/board-posts 주석) */
-    const posts = await readRelatedTownPostsStale();
+    const posts = await readRelatedTownPostsForComplex();
     const core = normalizeComplexName(name);
     // 지역명은 "서울 노원구" 처럼 붙어 오므로 토막으로 쪼개 각각 본다.
     const regionTokens = region

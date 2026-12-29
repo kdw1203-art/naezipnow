@@ -106,7 +106,9 @@ test("② 뉴스 주제 허브 — 20장이 한 벌(태그 캐시 · 화면 수�
   assert.match(strip(bp), /kind === "taghub" \? BOARD_SELECT_TAGHUB/);
   assert.match(strip(bp), /export function readNewsTagBoardPosts\(\): Promise<Post\[\]> \{\s*return mergeTownPosts\(loadBoardPosts\(BOARD_POSTS_LIMIT, "taghub"\)\);/);
   /* 단지 화면 · 뉴스 상세 번들에 들어가는 모듈에는 새 (태그) 캐시를 두지 않는다 — check-isr-ttl NO_GLOBAL_TAGS */
-  assert.equal((strip(bp).match(/unstable_cache\(/g) ?? []).length, 2, "board-posts 의 캐시는 예전 둘 그대로");
+  /* [1258] 셋째는 단지 화면(30일)용 관련 글 판 — 태그 없음(전역 태그가 단지 화면에 붙지 않게) */
+  assert.equal((strip(bp).match(/unstable_cache\(/g) ?? []).length, 3, "board-posts 의 캐시는 예전 둘 + 단지 화면 30일 판");
+  assert.match(strip(bp), /\["related-town-posts-30d-v1"\],\s*\{ revalidate: 2_592_000 \},?\s*\)/, "30일 판은 태그 없음");
 });
 
 test("② 뉴스 주제 허브 — 운영 재검증 중 실패는 던져 직전 화면을 둔다 · 빌드 중에만 실패 화면", () => {

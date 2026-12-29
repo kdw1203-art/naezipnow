@@ -155,7 +155,7 @@ export type DongWindowStats = { months: DongMonth[]; bands: DongBandCell[]; deal
      전역 아님) — 실거래 적재 뒤 경로로 비우는 동과 같은 목록을 함께 비운다(invalidateChangedMarketRegions). 그 화면들은 이미 경로로
      비워지므로 다시 그리는 횟수는 늘지 않고, 다시 그린 화면이 적재 전 요약을 읽는 일만 막는다.
    · 서비스 키가 없으면(null) 캐시하지 않는다 · 실패는 던진다(unstable_cache 는 throw 를 저장하지 않는다 — 다음 렌더가 다시 묻는다). */
-const DONG_STATS_CACHE_S = 604_800;
+const DONG_STATS_CACHE_S = 2_592_000;
 
 export async function loadDongStats(region: string, dong: string, now: Date = new Date()): Promise<DongWindowStats | null> {
   if (!getServiceSupabase()) return null;
@@ -228,7 +228,7 @@ const listDongLandingsDataCache = unstable_cache(
     return list;
   },
   ["dong-landings-v1"],
-  { revalidate: 604_800 },
+  { revalidate: 2_592_000 },
 );
 async function listDongLandingsCached(): Promise<DongLanding[]> {
   try {
@@ -278,7 +278,7 @@ const loadAllPairsCached = unstable_cache(
   async (): Promise<PairSlim[]> =>
     (await listComplexPairs()).map((p) => ({ region: p.regionName, dong: p.dong, a: p.complexA, b: p.complexB, href: complexPairPath(p), pairTradeCount: p.pairTradeCount })),
   ["complex-pairs-all-v1"],
-  { revalidate: 604_800 },
+  { revalidate: 2_592_000 },
 );
 
 export async function loadDongPairs(region: string, dong: string, max = 6): Promise<DongPairLink[]> {

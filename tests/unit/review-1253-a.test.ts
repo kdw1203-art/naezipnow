@@ -274,8 +274,8 @@ test("[1253 · 2·3·26] 단지 재료는 Data Cache 를 거친다 — 화면과
     assert.ok(store.includes(`"${key}"`), key);
   }
   /* 화면 수명(7일)보다 짧은 캐시는 화면 수명을 끌어내린다(scripts/check-isr-ttl) — 하루짜리가 하나도 없어야 한다 */
-  assert.match(store, /const COMPLEX_DATA_CACHE_S = 604_800;/);
-  assert.match(read("app/complex/[id]/page.tsx"), /export const revalidate = 604_800;/);
+  assert.match(store, /const COMPLEX_DATA_CACHE_S = 2_592_000;/);
+  assert.match(read("app/complex/[id]/page.tsx"), /export const revalidate = 2_592_000;/);
   assert.doesNotMatch(store, /revalidate: (DAY_S|86_400|3_600)/);
   /* 전역 태그("market" 등)는 단지 화면(NO_GLOBAL_TAGS)에 붙으면 하루 세 번 2.4만 쪽이 통째로 비워진다 */
   assert.doesNotMatch(store, /tags: \[[^\]]*"(market|economy|supply|town-posts|weekly-digest|home-data)"/);
@@ -341,7 +341,7 @@ test("[1253 · 4·5] 배선 — 느린 화면 30초 상한 · /dong 빌드 안�
   assert.match(hub, /await buildPhaseSafe\("\/dong", \(\) => listSitemapDongs\(\), \(\): DongLanding\[\] => \[\]\)/);
   assert.match(hub, /\{degraded \? \(/);
   const landing = read("lib/dong/landing.ts");
-  assert.match(landing, /\["dong-landings-v1"\],\s*\{ revalidate: 604_800 \}/, "동 · 단지 화면(7일) 번들에도 드는 모듈 — 더 짧거나 태그를 달면 그 화면 수명이 끌려 내려간다");
+  assert.match(landing, /\["dong-landings-v1"\],\s*\{ revalidate: 2_592_000 \}/, "동 · 단지 화면(7일) 번들에도 드는 모듈 — 더 짧거나 태그를 달면 그 화면 수명이 끌려 내려간다");
   assert.match(landing, /if \(list\.length === 0\) throw new EmptyDongList/, "빈 목록은 캐시하지 않는다");
   const town = read("app/town/[region]/page.tsx");
   assert.equal(town.match(/withBuildDeadline\(/g)?.length, 5);
@@ -522,7 +522,7 @@ test("[1253 · 25] 동 거래 창 요약 — 하루 칸 데이터 캐시(7일 ·
   assert.equal(f.dongStatsSlot(new Date("2026-12-07T14:59:59Z")), "2026-12-07");
   assert.equal(f.dongStatsSlot(new Date("2026-12-07T15:00:00Z")), "2026-12-08");
   const land = read("lib/dong/landing.ts");
-  assert.match(land, /const DONG_STATS_CACHE_S = 604_800;/);
+  assert.match(land, /const DONG_STATS_CACHE_S = 2_592_000;/);
   assert.match(land, /\["dong-stats-v1", region, dong, dongStatsSlot\(now\)\], \{\s*revalidate: DONG_STATS_CACHE_S,\s*tags: \[dongWindowTag\(region, dong\)\],/);
   /* 서비스 키 없음은 캐시하지 않는다 */
   assert.match(land, /export async function loadDongStats\([^)]*\)[^{]*\{\s*if \(!getServiceSupabase\(\)\) return null;/);

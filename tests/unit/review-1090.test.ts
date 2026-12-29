@@ -29,9 +29,9 @@ test("단지 화면 · 뉴스 상세 — 관련 글 목록은 태그 없는 판 
   assert.match(board, /\["related-town-posts-v1"\],\s*\{ revalidate: 604_800, tags: \["news", TOWN_POSTS_TAG\] \}/);
 
   const loaders = strip(read("app/complex/[id]/section-loaders.ts"));
-  assert.match(loaders, /import \{ readRelatedTownPostsStale \} from "@\/lib\/newui\/board-posts";/);
+  assert.match(loaders, /import \{ readRelatedTownPostsForComplex \} from "@\/lib\/newui\/board-posts";/);
   assert.doesNotMatch(loaders, /readRelatedTownPosts\(/, "단지 화면은 태그 판을 부르지 않는다");
-  assert.match(loaders, /\["upcoming-supply-v3"\],\s*\{ revalidate: 604_800 \}/);
+  assert.match(loaders, /\["upcoming-supply-v3"\],\s*\{ revalidate: 2_592_000 \}/);
   assert.doesNotMatch(loaders, /tags: \["supply"\]/);
 
   const news = strip(read("app/town/news/[id]/page.tsx"));

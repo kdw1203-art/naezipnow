@@ -190,7 +190,7 @@ test("⑤ 실거래만 있는 자리에 '시세' 낱말 없음 — 지도 폴백
 /* [1222 · 6] 던지기(오류 화면) → 그리기 + 판 수명 2분(shortenComplexPageLife). 운영: 이 throw 가 ISR 미스마다 사람에게 오류 화면을
    보였다. "실패 판을 7일 캐시에 남기지 않는다"는 뜻은 수명 장치로 지킨다 — 순서(4/5 판정 → 실거래 → toView 전)만 그대로 본다. */
 test("⑥ 단지 상세 — 실거래 조회 실패(오류·예산 초과)면 [1222] 던지지 않고 짧은 수명으로 · 기존 4/5 임계 뒤 · 캐시 7일 유지", () => {
-  assert.ok(complexPage.includes("export const revalidate = 604_800"));
+  assert.ok(complexPage.includes("export const revalidate = 2_592_000"));
   const view = complexPage.slice(complexPage.indexOf("async function loadView("), complexPage.indexOf("function tradeDeltaViews("));
   const thr = view.indexOf("const sideCollapsed = sideFailures >= SIDE_FAILURE_ABORT_THRESHOLD;");
   const tx = view.indexOf("if (!txR.ok) {\n    logger.warn(");

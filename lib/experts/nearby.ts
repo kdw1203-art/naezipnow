@@ -70,5 +70,5 @@ export const listVerifiedExpertsCached = unstable_cache(
     }));
   },
   ["verified-experts-lite-v2"],
-  { revalidate: 604_800, tags: ["verified-experts"] },
+  { revalidate: 2_592_000, tags: ["verified-experts"] },
 );

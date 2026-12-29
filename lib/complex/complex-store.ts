@@ -317,7 +317,7 @@ export function skeletonComplexRowFromId(id: string): ComplexRow | null {
    실패(throw)는 캐시에 남지 않는다 — 다음 요청이 다시 묻는다.
    ────────────────────────────────────────────────────────────────────────── */
 /** 단지 화면 revalidate(604_800)와 같다 — 이보다 짧으면 화면 수명을 끌어내린다 */
-const COMPLEX_DATA_CACHE_S = 604_800;
+const COMPLEX_DATA_CACHE_S = 2_592_000;
 const COMPLEX_MASTER_CACHE_TAG = "complex-master";
 
 /** 단지의 실거래 지역 · 묶음 태그 — 단지 화면이 tagComplexPageRegion 으로 붙이는 것과 같은 두 개 */
