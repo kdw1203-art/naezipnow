@@ -315,7 +315,7 @@ test("[1024] 단지 상세 — 시안 섹션 순서·흰 머리·번들 규칙(�
   for (const keep of ["<NearbyRedevelopment", "<UpcomingSupply", "<ComplexNearbyPoi", "loadNearbyRedevelopment(", "loadNearbySupply(", "loadComplexNearbyPoi("]) {
     assert.ok(around.includes(keep), `주변 칸 유지: ${keep}`);
   }
-  for (const keep of ["getComplexDeals", "getTransactionHistoryWithBands", "getTradeWindowSamples", "loadRentHistory(region, args.name)", "buildComplexCitableSummary(", "webPageJsonLd(", "hubFaqPriceAnswer(", "<MarketFreshnessLine label={freshness}", "AskingCheckToggle", "ComplexAreaBands", "RegionRelative", "ComplexRentSection", "ComplexAround", "ComplexReviewsLazy", "export const revalidate = 604_800"]) {
+  for (const keep of ["getComplexDeals", "getTransactionHistoryWithBands", "getTradeWindowSamples", "loadRentHistory(region, args.name)", "buildComplexCitableSummary(", "webPageJsonLd(", "hubFaqPriceAnswer(", "<MarketFreshnessLine label={freshness}", "AskingCheckToggle", "ComplexAreaBands", "RegionRelative", "ComplexRentSection", "ComplexAround", "ComplexReviewsLazy", "export const revalidate = 2_592_000"]) {
     assert.ok(page.includes(keep), `유지: ${keep}`);
   }
   /* 새 클라이언트 부품은 따로 받는 청크로만 — 라우트 번들 예산.

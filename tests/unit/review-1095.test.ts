@@ -31,7 +31,7 @@ test("개요 스트립 — 아는 값 2개 이하면 한 줄(— 없음) · 0개
 
 test("비교 조합 — 7일 데이터 캐시 한 벌(날짜 필드 없이) · 동 화면은 같은 동 조합 · 단지 화면은 이 단지가 낀 조합 · 실패는 빈 배열", () => {
   const src = strip(read("lib/dong/landing.ts"));
-  assert.match(src, /const loadAllPairsCached = unstable_cache\(\s*async \(\): Promise<PairSlim\[\]> =>\s*\(await listComplexPairs\(\)\)\.map\(\(p\) => \(\{ region: p\.regionName, dong: p\.dong, a: p\.complexA, b: p\.complexB, href: complexPairPath\(p\), pairTradeCount: p\.pairTradeCount \}\)\),\s*\["complex-pairs-all-v1"\],\s*\{ revalidate: 604_800 \},\s*\);/);
+  assert.match(src, /const loadAllPairsCached = unstable_cache\(\s*async \(\): Promise<PairSlim\[\]> =>\s*\(await listComplexPairs\(\)\)\.map\(\(p\) => \(\{ region: p\.regionName, dong: p\.dong, a: p\.complexA, b: p\.complexB, href: complexPairPath\(p\), pairTradeCount: p\.pairTradeCount \}\)\),\s*\["complex-pairs-all-v1"\],\s*\{ revalidate: 2_592_000 \},\s*\);/);
   assert.match(src, /export async function loadDongPairs\(region: string, dong: string, max = 6\)/);
   assert.match(src, /\.filter\(\(p\) => p\.region === region && p\.dong === dong\)/);
   assert.match(src, /export async function loadComplexPairLinks\(region: string, name: string, max = 4\)/);

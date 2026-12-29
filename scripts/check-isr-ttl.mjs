@@ -40,7 +40,8 @@ const ROUTES = [
 ];
 
 /** 일정으로 비워지는 태그가 붙으면 안 되는 화면 — 바뀐 단지 · 지역 · 기사만 비운다(lib/cache/invalidate · complex-invalidate · region-tag) */
-const NO_GLOBAL_TAGS = new Set(["complex/[id]", "town/news/[id]"]);
+/* [1258] 지역 탭(RegionTabs) 화면 — 비아파트 전월세 탐침의 "market" 태그가 이 화면들을 적재마다 통째로 비웠다(lib/rent/any-rows) */
+const NO_GLOBAL_TAGS = new Set(["complex/[id]", "town/news/[id]", "tx/[region]", "region/[id]", "imjang/[slug]"]);
 /** 크론이 일정으로 revalidateTag 하는 태그(1090 전수 · lib/cache/invalidate SOURCE_MAP · lib/town/invalidate-town):
  *  market · economy(실거래 · 부동산원 · KB · 경제 적재 하루 3회+) · supply(입주물량 적재 매일) · town-posts · weekly-digest(뉴스 재검증 하루 3슬롯) ·
  *  map-*(실거래 적재) · home-data(글 · 노트 작성). 롱테일 화면에 하나라도 붙으면 그 일정마다 수만 쪽이 통째로 비워진다. */
@@ -50,7 +51,9 @@ const GLOBAL_TAGS = ["market", "economy", "supply", "town-posts", "weekly-digest
  *  tests/unit 이 "태그 없는 판을 부른다"를 소스로 잠근다(review-1090). */
 const ALLOW = {
   "town/news/[id]|related-notes-pool-v1": "공개 노트 상세(RelatedNotes)만 부른다 — 같은 청크에 함께 묶였다",
-  "complex/[id]|related-town-posts-v1": "단지 화면은 태그 없는 판(related-town-posts-stale-v1)을 부른다 — 같은 모듈(board-posts)이라 번들에 함께 있다",
+  "complex/[id]|related-town-posts-v1": "단지 화면은 태그 없는 판(30일 · related-town-posts-30d-v1)을 부른다 — 같은 모듈(board-posts)이라 번들에 함께 있다",
+  /* [1258] 단지 화면 수명 30일 — 7일 판은 뉴스 상세용, 단지 화면은 readRelatedTownPostsForComplex(30일 판)를 부른다 */
+  "complex/[id]|related-town-posts-stale-v1": "단지 화면은 30일 판(related-town-posts-30d-v1)을 부른다 — 7일 판은 뉴스 상세용, 같은 모듈이라 번들에 함께 있다",
   "town/news/[id]|related-town-posts-v1": "뉴스 상세는 태그 없는 판(related-town-posts-stale-v1)을 부른다 — 같은 모듈이라 번들에 함께 있다",
   /* [1222 · 6] 일부러 짧게 — 조회가 실패한 "부분 렌더"에서만 부른다(lib/complex/degraded-page-life · shortenComplexPageLife).
      실패 화면을 7일 붙잡지 않으려고 그 렌더만 2분으로 내린다. 정상 렌더는 부르지 않아 7일 그대로(tests/unit/p1222-complex 가 호출 자리를 잠근다). */

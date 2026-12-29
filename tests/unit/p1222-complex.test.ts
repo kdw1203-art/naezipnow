@@ -80,7 +80,7 @@ test("6 · loadView — 던지지 않는다 · 실패한 칸이 있는 판만 �
   assert.match(page, /"실거래 불러오기 실패 · 잠시 후 다시"/);
   assert.match(page, /"매물 정보 불러오기 실패 · 잠시 후 다시"/);
   /* 라우트 수명 · 정적 분류 그대로 */
-  assert.match(page, /export const revalidate = 604_800;/);
+  assert.match(page, /export const revalidate = 2_592_000;/);
   assert.match(page, /export function generateStaticParams\(\): \{ id: string \}\[\] \{\s*return \[\];/);
 });
 

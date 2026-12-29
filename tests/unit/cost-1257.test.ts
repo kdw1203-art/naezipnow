@@ -100,3 +100,20 @@ test("[1257 · 4] SOURCE_MAP — 실거래 · 뉴스 적재는 구역 상세를 
   /* 화면 수명 하루 — 비움을 놓쳐도 하루 안에 따라온다 */
   assert.match(read("app/redevelopment/[id]/page.tsx"), /export const revalidate = 86_?400;/);
 });
+
+test("[1258 · 2] 지역 탭 탐침 — 전역 \"market\" 태그 없음 · 지역 탭 화면도 빌드 게이트가 전역 태그를 막는다", () => {
+  const any = readFileSync("lib/rent/any-rows.ts", "utf8");
+  assert.doesNotMatch(any, /CACHE_TAGS\.market|tags: \[/, "탐침이 지역 화면 844쪽에 전역 태그를 붙이지 않는다");
+  assert.match(any, /\["rent-nonapt-any-v2"\]/);
+  const gate = readFileSync("scripts/check-isr-ttl.mjs", "utf8");
+  for (const r of ["tx/[region]", "region/[id]", "imjang/[slug]"]) assert.ok(gate.includes(`"${r}"`) && /NO_GLOBAL_TAGS = new Set\([^)]*imjang/.test(gate), r);
+});
+
+test("[1258 · 1] 단지 화면 수명 30일 — 화면과 그 화면이 읽는 데이터 캐시가 같은 수명", () => {
+  assert.match(readFileSync("app/complex/[id]/page.tsx", "utf8"), /export const revalidate = 2_592_000;/);
+  assert.match(readFileSync("lib/complex/complex-store.ts", "utf8"), /const COMPLEX_DATA_CACHE_S = 2_592_000;/);
+  const board = readFileSync("lib/newui/board-posts.ts", "utf8");
+  assert.match(board, /\["related-town-posts-30d-v1"\],\s*\{ revalidate: 2_592_000 \}/);
+  assert.match(board, /\["related-town-posts-stale-v1"\],\s*\{ revalidate: 604_800 \}/, "뉴스 상세는 7일 판 그대로");
+  assert.match(readFileSync("app/complex/[id]/section-loaders.ts", "utf8"), /await readRelatedTownPostsForComplex\(\)/);
+});

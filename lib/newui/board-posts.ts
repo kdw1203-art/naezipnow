@@ -464,6 +464,16 @@ const readRelatedTownPostsUntagged = unstable_cache(
 
 export const readRelatedTownPostsStale = cache((): Promise<Post[]> => readRelatedTownPostsUntagged());
 
+/* [1258 · 비용] 단지 화면(수명 30일)용 판 — 같은 조회 · 같은 모양, 수명만 30일. 7일 판을 단지 화면이 읽으면 화면 수명이 7일로
+   끌려 내려간다(scripts/check-isr-ttl). 뉴스 상세(7일)는 위 7일 판 그대로라 관련 기사가 더 늦어지지 않는다. */
+const readRelatedTownPostsLongLived = unstable_cache(
+  (): Promise<Post[]> => mergeTownPosts(readLightBoardPosts()),
+  ["related-town-posts-30d-v1"],
+  { revalidate: 2_592_000 },
+);
+
+export const readRelatedTownPostsForComplex = cache((): Promise<Post[]> => readRelatedTownPostsLongLived());
+
 async function mergeTownPosts(boardPromise: Promise<Post[]>): Promise<Post[]> {
   const [storePosts, boardPosts] = await Promise.all([
     readPosts().catch((e): Post[] => {

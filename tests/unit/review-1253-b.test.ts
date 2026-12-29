@@ -89,9 +89,9 @@ test("8 조회 — 설정 없는 종류는 DB 를 묻지 않는다 · 표 비었
   assert.doesNotMatch(fn, /\.from\("poi_/, "공개 함수는 표를 직접 묻지 않는다(캐시 경유)");
   /* 캐시 수명은 단지 화면(7일) 이상 — scripts/check-isr-ttl. 태그 poi */
   for (const key of ["poi-table-has-rows-v1", "nearby-poi-v1"]) {
-    assert.match(store, new RegExp(`unstable_cache\\(\\w+, \\["${key}"\\], \\{\\s*revalidate: 604_800,\\s*tags: \\["poi"\\],\\s*\\}\\)`), key);
+    assert.match(store, new RegExp(`unstable_cache\\(\\w+, \\["${key}"\\], \\{\\s*revalidate: 2_592_000,\\s*tags: \\["poi"\\],\\s*\\}\\)`), key);
   }
-  assert.match(read("app/complex/[id]/page.tsx"), /export const revalidate = 604_800;/, "캐시 수명 = 단지 화면 수명");
+  assert.match(read("app/complex/[id]/page.tsx"), /export const revalidate = 2_592_000;/, "캐시 수명 = 단지 화면 수명");
   /* 비었거나 설정 없는 표는 좌표 조회에서도 빠진다 */
   assert.match(store, /withSchools \? rowsInBox\("poi_schools", "name, category, lat, lng", 300, box\) : Promise\.resolve<PoiRow\[\]>\(\[\]\)/);
   assert.match(store, /withStations \? rowsInBox\("poi_stations", "name, line, lat, lng", 120, box\) : Promise\.resolve<PoiRow\[\]>\(\[\]\)/);

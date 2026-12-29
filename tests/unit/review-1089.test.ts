@@ -112,7 +112,7 @@ test("API — /api/complex/insight: 예전 두 섹션의 규칙 · 예산 · 공
 
 test("캐시 수명 — 인증 전문가 7일(승인은 태그로 즉시) · 뉴스 상세 단지 링크 캐시는 market 태그 없음", () => {
   const experts = read("lib/experts/nearby.ts");
-  assert.match(experts, /\["verified-experts-lite-v2"\],\s*\{ revalidate: 604_800, tags: \["verified-experts"\] \}/);
+  assert.match(experts, /\["verified-experts-lite-v2"\],\s*\{ revalidate: 2_592_000, tags: \["verified-experts"\] \}/);
   assert.match(read("app/api/admin/experts/route.ts"), /revalidateTag\("verified-experts"\);/);
   const link = strip(read("lib/newui/complex-link.ts"));
   /* [1232] owner-approved: 다른 지역 단지로 굳은 링크를 비우려 키 v2 → v3(수명 · 태그 규칙은 그대로) */
@@ -125,13 +125,13 @@ test("빌드 게이트 — scripts/check-isr-ttl: next build 뒤 · 단지 · �
   assert.match(pkg.scripts.build, /next build && .*npm run check:cache-policy && npm run check:isr-ttl$/);
   const gate = read("scripts/check-isr-ttl.mjs");
   assert.match(gate, /"complex\/\[id\]",/);
-  assert.match(gate, /const NO_GLOBAL_TAGS = new Set\(\["complex\/\[id\]", "town\/news\/\[id\]"\]\);/);
+  assert.match(gate, /const NO_GLOBAL_TAGS = new Set\(\["complex\/\[id\]", "town\/news\/\[id\]", "tx\/\[region\]", "region\/\[id\]", "imjang\/\[slug\]"\]\);/);
   /* [1090] 일정으로 비워지는 태그 전부(supply · town-posts · weekly-digest · map-* · home-data 까지) */
   assert.match(gate, /const GLOBAL_TAGS = \["market", "economy", "supply", "town-posts", "weekly-digest", "map-region-markers", "map-danji", "home-data"\];/);
   /* 산출물 모양이 바뀌어 못 읽으면 경고만(빌드를 잘못 세우지 않는다) */
   assert.match(gate, /if \(analyzed === 0\) \{[\s\S]*?process\.exit\(0\);/);
   /* 화면 선언 TTL 그대로 */
-  assert.match(read("app/complex/[id]/page.tsx"), /export const revalidate = 604_800;/);
+  assert.match(read("app/complex/[id]/page.tsx"), /export const revalidate = 2_592_000;/);
 });
 
 test("실거래 지역 태그 — 단지 화면은 이름 id 의 지역으로 태그를 붙이고, 실거래 적재는 건드린 지역만 비운다(경로 상한 밖 단지도 빠뜨리지 않게)", () => {
