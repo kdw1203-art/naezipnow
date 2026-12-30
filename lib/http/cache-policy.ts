@@ -246,8 +246,9 @@ export const PUBLIC_CACHE_PATTERN_RULES: readonly PublicCachePatternRule[] = [
      크롤러 재방문 ≈2.2일 — 1시간 눈금은 크롤 1회당 오리진 1회와 사실상 같았다.
      이제 내용을 바꾸는 쓰기(이야기 글·댓글·공감 · 공개 임장노트 · 매물 승인/수정/삭제 ·
      실거래 적재)가 그 단지만 즉시 비운다. 자세한 목록은 app/complex/[id]/page.tsx 의
-     revalidate 주석. s-maxage 와 라우트 revalidate 를 같은 값으로 맞춘다. */
-  { route: "/complex/[id]", test: /^\/complex\/[^/]+$/, sMaxAge: 604_800, swr: 604_800 },
+     revalidate 주석. s-maxage 와 라우트 revalidate 를 같은 값으로 맞춘다.
+     [1258] 7일 → 30일 — 라우트 revalidate(2_592_000)와 같은 눈금. 7일에 두면 8~30일째 CDN 이 오리진에 다시 묻는다. */
+  { route: "/complex/[id]", test: /^\/complex\/[^/]+$/, sMaxAge: 2_592_000, swr: 2_592_000 },
   /* [1010] 아래 둘은 라우트 revalidate 604_800(7일)과 눈금을 맞춘다 — 둘 다 국토부 실거래만으로
      그려지고, 적재 크론이 끝나면 각각 경로·라우트 단위로 비운다. */
   { route: "/complex/tx/[slug]", test: /^\/complex\/tx\/[^/]+$/, sMaxAge: 604_800, swr: 604_800 },

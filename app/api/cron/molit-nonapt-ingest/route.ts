@@ -24,6 +24,7 @@ import { ingestMolitNonApt } from "@/lib/market/molit-nonapt";
 import { listTargetTypeKeys } from "@/lib/market/molit-transactions";
 import { ingestErrorMessage, logIngest } from "@/lib/market/store";
 import { withBudget, CRON_WORK_BUDGET_MS } from "@/lib/async/with-budget";
+import { syncNonAptRentProbe } from "@/lib/rent/any-rows";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -76,7 +77,9 @@ async function handle(req: Request) {
   /* 비아파트 행은 단지 허브(/complex)·아파트 집계 화면을 바꾸지 않는다 — /rent/[region] 은 revalidate 6h(담당 S).
      그래서 여기서는 캐시를 비우지 않는다. */
   const { touchedComplexes, ...payload } = run.value;
-  return NextResponse.json({ ...payload, touched: touchedComplexes.length, finishedAt: new Date().toISOString() });
+  /* [1258] 지역 탭 "전월세" 탐침만 — 첫 행이 생겼을 때 한 번(lib/rent/any-rows). 실패는 응답을 막지 않는다 */
+  const rentProbeRefreshed = payload.inserted > 0 ? await syncNonAptRentProbe().catch(() => false) : false;
+  return NextResponse.json({ ...payload, touched: touchedComplexes.length, rentProbeRefreshed, finishedAt: new Date().toISOString() });
 }
 
 export async function GET(req: Request) {

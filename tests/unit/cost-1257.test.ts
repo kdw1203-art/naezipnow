@@ -103,8 +103,8 @@ test("[1257 · 4] SOURCE_MAP — 실거래 · 뉴스 적재는 구역 상세를 
 
 test("[1258 · 2] 지역 탭 탐침 — 전역 \"market\" 태그 없음 · 지역 탭 화면도 빌드 게이트가 전역 태그를 막는다", () => {
   const any = readFileSync("lib/rent/any-rows.ts", "utf8");
-  assert.doesNotMatch(any, /CACHE_TAGS\.market|tags: \[/, "탐침이 지역 화면 844쪽에 전역 태그를 붙이지 않는다");
-  assert.match(any, /\["rent-nonapt-any-v2"\]/);
+  assert.doesNotMatch(any, /CACHE_TAGS\.market/, "탐침이 지역 화면 844쪽에 전역 태그를 붙이지 않는다");
+  assert.match(any, /tags: \[NONAPT_RENT_PROBE_TAG\]/, "붙는 태그는 이 탐침 전용 하나");
   const gate = readFileSync("scripts/check-isr-ttl.mjs", "utf8");
   for (const r of ["tx/[region]", "region/[id]", "imjang/[slug]"]) assert.ok(gate.includes(`"${r}"`) && /NO_GLOBAL_TAGS = new Set\([^)]*imjang/.test(gate), r);
 });
@@ -116,4 +116,17 @@ test("[1258 · 1] 단지 화면 수명 30일 — 화면과 그 화면이 읽는 
   assert.match(board, /\["related-town-posts-30d-v1"\],\s*\{ revalidate: 2_592_000 \}/);
   assert.match(board, /\["related-town-posts-stale-v1"\],\s*\{ revalidate: 604_800 \}/, "뉴스 상세는 7일 판 그대로");
   assert.match(readFileSync("app/complex/[id]/section-loaders.ts", "utf8"), /await readRelatedTownPostsForComplex\(\)/);
+});
+
+test("[1258 · 리뷰] 탐침 — false 도 캐시(행 0개면 시간 초과 조회) · 전용 태그 · 비아파트 적재가 첫 행 때만 비운다 · 단지 CDN 30일", () => {
+  const any = readFileSync("lib/rent/any-rows.ts", "utf8");
+  assert.match(any, /\["rent-nonapt-any-v3"\], \{\s*revalidate: 604_800,\s*tags: \[NONAPT_RENT_PROBE_TAG\],\s*\}/);
+  assert.match(any, /export const NONAPT_RENT_PROBE_TAG = "rent-nonapt-probe";/);
+  assert.doesNotMatch(any, /CACHE_TAGS\.market/);
+  assert.match(any, /if \(await hasAnyNonAptRent\(\)\) return false;\s*if \(!\(await probe\(\)\)\) return false;\s*revalidateTag\(NONAPT_RENT_PROBE_TAG\);/);
+  const gate = readFileSync("scripts/check-isr-ttl.mjs", "utf8");
+  assert.ok(!/GLOBAL_TAGS = \[[^\]]*rent-nonapt/.test(gate), "전용 태그는 일정 비움 목록 밖");
+  const route = readFileSync("app/api/cron/molit-nonapt-ingest/route.ts", "utf8");
+  assert.match(route, /payload\.inserted > 0 \? await syncNonAptRentProbe\(\)/);
+  assert.match(readFileSync("lib/http/cache-policy.ts", "utf8"), /route: "\/complex\/\[id\]", test: [^\n]*sMaxAge: 2_592_000, swr: 2_592_000/);
 });
