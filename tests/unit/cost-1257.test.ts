@@ -18,9 +18,9 @@ test("[1257 · 1] main 은 Git 연동으로 배포하지 않는다 — 운영 �
   assert.ok(de && typeof de === "object", "git.deploymentEnabled 는 브랜치별 객체(미리보기는 계속 켜 둔다)");
   assert.equal((de as Record<string, boolean>).main, false, "main 의 Git 연동 배포 끔");
 
-  /* 대신 deploy.yml 이 main 푸시마다 운영으로 올려야 한다 — 이게 빠지면 운영 배포가 멈춘다 */
+  /* 대신 deploy.yml 이 운영으로 올려야 한다 — 이게 빠지면 운영 배포가 멈춘다. [1259] 푸시마다가 아니라 하루 한 번(cost-1259 가 잠근다) */
   const wf = read(".github/workflows/deploy.yml");
-  assert.match(wf, /push:\s*\n(?:\s*#.*\n)*\s*branches:\s*\["main"\]/, "main 푸시에 실행");
+  assert.match(wf, /schedule:\s*\n(?:\s*#.*\n)*\s*- cron: "7 18 \* \* \*"/, "매일 실행");
   assert.match(wf, /vercel build \$\{\{ github\.ref_name == 'main' && '--prod'/, "운영 빌드");
   assert.match(wf, /vercel deploy --prebuilt[^\n]*'--prod'/, "운영 배포");
 });
